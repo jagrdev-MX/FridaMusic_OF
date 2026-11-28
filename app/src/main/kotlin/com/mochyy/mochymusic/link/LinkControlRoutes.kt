@@ -117,6 +117,9 @@ internal class LinkControlRoutes(
                     "next" -> connection.seekToNext()
                     "previous" -> connection.seekToPrevious()
                     "seek" -> if (position >= 0) connection.seekTo(position)
+                    "volume" -> setVolume(connection, body.optDouble("value", -1.0))
+                    "volume_up" -> stepVolume(connection, up = true)
+                    "volume_down" -> stepVolume(connection, up = false)
                     "like" -> connection.toggleLike()
                     "open" -> onOpenPlayer()
                 }
@@ -136,6 +139,7 @@ internal class LinkControlRoutes(
                 .put("position", player.currentPosition.coerceAtLeast(0L))
                 .put("duration", player.duration.coerceAtLeast(0L))
                 .put("index", player.currentMediaItemIndex)
+                .put("volume", volumeOf(connection))
                 .put("upNext", upNext(player))
                 .apply { song?.let { put("song", LinkSongs.toJson(it)) } }
         }
@@ -146,6 +150,40 @@ internal class LinkControlRoutes(
             .put("liked", liked)
             .put("style", style ?: PlayerStyle.FLAGSHIP.name)
             .put("styles", JSONArray(styles.map { JSONObject().put("name", it.name).put("label", it.selectorName) }))
+    }
+
+    // the device's media volume as a share of its range, the one its own volume keys move; a tv with a fixed volume gives mochy's own instead
+    private fun volumeOf(connection: PlayerConnection): Double {
+        val player = connection.player
+        val info = player.deviceInfo
+        val range = info.maxVolume - info.minVolume
+        if (range <= 0) return connection.service.playerVolume.value.toDouble()
+        return ((player.deviceVolume - info.minVolume).toDouble() / range).coerceIn(0.0, 1.0)
+    }
+
+    // a step of the device's own volume, shown with its usual volume panel, so a tv looks the same as when its remote does it
+    private fun setVolume(connection: PlayerConnection, value: Double) {
+        if (value !in 0.0..1.0) return
+        val player = connection.player
+        val info = player.deviceInfo
+        val range = info.maxVolume - info.minVolume
+        if (range <= 0) {
+            connection.service.playerVolume.value = value.toFloat()
+            return
+        }
+        player.setDeviceVolume(info.minVolume + kotlin.math.round(value * range).toInt(), C.VOLUME_FLAG_SHOW_UI)
+    }
+
+    // one of the device's own volume steps, what its remote's volume key does
+    private fun stepVolume(connection: PlayerConnection, up: Boolean) {
+        val player = connection.player
+        val info = player.deviceInfo
+        if (info.maxVolume - info.minVolume <= 0) {
+            val volume = connection.service.playerVolume
+            volume.value = (volume.value + if (up) AppVolumeStep else -AppVolumeStep).coerceIn(0f, 1f)
+            return
+        }
+        if (up) player.increaseDeviceVolume(C.VOLUME_FLAG_SHOW_UI) else player.decreaseDeviceVolume(C.VOLUME_FLAG_SHOW_UI)
     }
 
     // the songs still to play, in the order they will, shuffle included
@@ -183,5 +221,6 @@ internal class LinkControlRoutes(
 
     private companion object {
         const val MaxUpNext = 25
+        const val AppVolumeStep = 0.1f
     }
 }

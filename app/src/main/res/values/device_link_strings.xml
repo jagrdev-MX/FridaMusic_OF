@@ -73,6 +73,8 @@
     <string name="remote_previous">Previous</string>
     <string name="remote_play_pause">Play or pause</string>
     <string name="remote_next">Next</string>
+    <string name="remote_volume_down">Turn it down</string>
+    <string name="remote_volume_up">Turn it up</string>
     <string name="remote_remove_from_queue">Remove from the queue</string>
     <string name="remote_settings_on">Settings on %1$s</string>
     <string name="remote_settings_loading">Getting its settings…</string>

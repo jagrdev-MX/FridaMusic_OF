@@ -26,6 +26,8 @@ data class RemoteNow(
     val liked: Boolean,
     val upNext: List<RemoteQueueItem>,
     val readAt: Long,
+    // the device's volume, 0 to 1; null from a device too old to say
+    val volume: Float? = null,
 ) {
     // where the song is now, carried on from the last answer while it plays
     fun positionAt(now: Long): Long {
@@ -49,6 +51,7 @@ data class RemoteNow(
                     RemoteQueueItem(item.optInt("index"), song)
                 },
                 readAt = readAt,
+                volume = if (json.has("volume")) json.optDouble("volume").toFloat().coerceIn(0f, 1f) else null,
             )
         }
     }

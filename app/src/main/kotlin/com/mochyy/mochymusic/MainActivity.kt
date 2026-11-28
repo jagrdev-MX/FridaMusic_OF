@@ -403,6 +403,28 @@ class MainActivity : ComponentActivity() {
         if (isFinishing) coil3.SingletonImageLoader.get(this).memoryCache?.clear()
     }
 
+    // only a phone with something paired can be steering anything, so nothing of the link wakes up for everyone else
+    private fun steeringRemote(): com.mochyy.mochymusic.link.remote.RemoteControl? {
+        if (isTelevision() || !com.mochyy.mochymusic.link.phone.PhoneLinkHost.hasPairedDevices(this)) return null
+        return dagger.hilt.android.EntryPointAccessors.fromApplication(
+            applicationContext,
+            com.mochyy.mochymusic.link.remote.RemoteControlEntryPoint::class.java,
+        ).remoteControl()
+    }
+
+    // steering a device and playing nothing here, the volume keys turn that device up and down like its own remote
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        val code = event.keyCode
+        if (code == android.view.KeyEvent.KEYCODE_VOLUME_UP || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
+            val remote = steeringRemote()
+            if (remote != null && remote.takesVolumeKeys()) {
+                if (event.action == android.view.KeyEvent.ACTION_DOWN) remote.stepVolume(up = code == android.view.KeyEvent.KEYCODE_VOLUME_UP)
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     // home can show the same playlist in two rows, so the card under the finger claims the page's grow animation before the tap lands
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {

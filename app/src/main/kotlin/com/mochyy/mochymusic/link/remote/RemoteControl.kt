@@ -23,6 +23,8 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,10 +63,19 @@ class RemoteControl @Inject constructor(
     // how many remotes are open; while one is, the device is asked every second instead of now and then
     private val watchers = MutableStateFlow(0)
 
+    // the volume slider's latest spot; only the newest waits while one is on its way, so a drag isn't a request every frame
+    private val wantedVolume = MutableSharedFlow<Float>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
     init {
         if (!context.isTelevision()) {
             scope.launch { poll() }
             scope.launch { host.arrivals.collect(::onArrival) }
+            scope.launch {
+                wantedVolume.collect { volume ->
+                    command("volume", JSONObject().put("value", volume.toDouble()))
+                    delay(VolumeEveryMs)
+                }
+            }
             // a device unlinked, or with remote control switched off, can't be steered any more
             scope.launch {
                 host.devices.collect { list ->
@@ -115,6 +126,26 @@ class RemoteControl @Inject constructor(
         _now.update { it?.copy(liked = !it.liked) }
         command("like")
     }
+
+    fun setVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        _now.update { it?.copy(volume = clamped) }
+        wantedVolume.tryEmit(clamped)
+    }
+
+    // a held volume key repeats every few frames, so steps closer together than that are let go instead of each being a request
+    private var lastStepAt = 0L
+
+    fun stepVolume(up: Boolean) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastStepAt < VolumeEveryMs) return
+        lastStepAt = now
+        command(if (up) "volume_up" else "volume_down")
+    }
+
+    // the phone's volume keys go to the steered device while the phone plays nothing itself and the device can be turned up from here
+    fun takesVolumeKeys(): Boolean =
+        _target.value != null && _reachable.value && _now.value?.volume != null && LinkPlayer.connection?.isPlaying?.value != true
 
     // a tv pulls the phone's library now, so a playlist change made here shows there straight away
     fun syncLibrary() = command("sync")
@@ -247,6 +278,7 @@ class RemoteControl @Inject constructor(
 
     private companion object {
         const val FastPollMs = 1_000L
+        const val VolumeEveryMs = 120L
         const val SlowPollMs = 5_000L
         const val MaxSent = 300
         const val MaxBefore = 50

@@ -129,6 +129,12 @@ private fun ColumnScope.RemoteControlContent(link: DevicesLink, onClose: () -> U
             onToggle = link.remote::toggle,
             onNext = link.remote::next,
         )
+        VolumeBar(
+            now = now,
+            enabled = reachable,
+            onVolume = link.remote::setVolume,
+            onStep = link.remote::stepVolume,
+        )
         HandOverRow(steered, onHandOver = link.remote::handOver)
         val upNext = now?.upNext.orEmpty()
         if (upNext.isNotEmpty()) {
@@ -326,6 +332,58 @@ private fun Transport(playing: Boolean, enabled: Boolean, onPrevious: () -> Unit
         }
         IconButton(onClick = onNext, enabled = enabled) {
             Icon(painterResource(R.drawable.skip_next), contentDescription = stringResource(R.string.remote_next), tint = Color.White, modifier = Modifier.size(30.dp))
+        }
+    }
+}
+
+// the device's own volume, the one its remote turns; tap or drag along it, or step it with the buttons either side
+@Composable
+private fun VolumeBar(now: RemoteNow?, enabled: Boolean, onVolume: (Float) -> Unit, onStep: (Boolean) -> Unit) {
+    // an older device doesn't say its volume, so there's nothing to show for it
+    val volume = now?.volume ?: return
+    val latest by rememberUpdatedState(volume)
+    val dragging = remember { mutableStateOf(false) }
+    val dragLevel = remember { mutableFloatStateOf(0f) }
+    val level: State<Float> = remember { derivedStateOf { if (dragging.value) dragLevel.floatValue else latest } }
+    Spacer(Modifier.height(6.dp))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onStep(false) }, enabled = enabled) {
+            Icon(painterResource(R.drawable.volume_down), contentDescription = stringResource(R.string.remote_volume_down), tint = Muted, modifier = Modifier.size(22.dp))
+        }
+        Box(
+            Modifier
+                .weight(1f)
+                .height(28.dp)
+                .pointerInput(enabled) {
+                    if (!enabled) return@pointerInput
+                    detectTapGestures { offset -> onVolume((offset.x / size.width).coerceIn(0f, 1f)) }
+                }
+                .pointerInput(enabled) {
+                    if (!enabled) return@pointerInput
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset ->
+                            dragging.value = true
+                            dragLevel.floatValue = (offset.x / size.width).coerceIn(0f, 1f)
+                            onVolume(dragLevel.floatValue)
+                        },
+                        onDragEnd = { dragging.value = false },
+                        onDragCancel = { dragging.value = false },
+                        onHorizontalDrag = { change, _ ->
+                            dragLevel.floatValue = (change.position.x / size.width).coerceIn(0f, 1f)
+                            onVolume(dragLevel.floatValue)
+                        },
+                    )
+                }
+                .drawBehind {
+                    val height = 4.dp.toPx()
+                    val top = (size.height - height) / 2
+                    val radius = CornerRadius(height / 2)
+                    drawRoundRect(Color.White.copy(alpha = 0.18f), Offset(0f, top), Size(size.width, height), radius)
+                    drawRoundRect(Color.White, Offset(0f, top), Size(size.width * level.value, height), radius)
+                },
+        )
+        IconButton(onClick = { onStep(true) }, enabled = enabled) {
+            Icon(painterResource(R.drawable.volume_up), contentDescription = stringResource(R.string.remote_volume_up), tint = Muted, modifier = Modifier.size(22.dp))
         }
     }
 }
