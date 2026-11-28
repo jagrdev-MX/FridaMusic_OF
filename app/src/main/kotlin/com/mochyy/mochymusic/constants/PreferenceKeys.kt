@@ -1038,6 +1038,8 @@ val CanvasThumbnailAnimationKey = booleanPreferencesKey("canvasThumbnailAnimatio
 val CanvasWifiOnlyKey = booleanPreferencesKey("canvasWifiOnly")
 // animated covers play the sharpest version there is (apple's go up to 4k); off, or with data saver on, they play a lighter one
 val CanvasBestQualityKey = booleanPreferencesKey("canvasBestQuality")
+// keeps which animated cover each song has and its video on the phone, so covers seen before start at once and skip the lookups; on by default
+val KeepCanvasesKey = booleanPreferencesKey("keepCanvases")
 // which canvas sources get asked first; spotify only joins once it's turned on and signed in on its own page
 val CanvasOrderKey = stringPreferencesKey("canvasOrder")
 val SpotifyCanvasKey = booleanPreferencesKey("spotifyCanvas")

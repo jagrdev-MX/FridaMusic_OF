@@ -438,6 +438,12 @@
     <string name="storage_clear_canvas_gifs_action">Clear</string>
     <string name="storage_canvas_gifs_none">No GIFs saved</string>
     <string name="storage_canvas_gifs_detail">%1$s · %2$d GIFs</string>
+    <string name="storage_clear_animated_covers">Clear animated covers</string>
+    <string name="storage_clear_animated_covers_title">Clear animated covers?</string>
+    <string name="storage_clear_animated_covers_message">The animated covers kept on this phone are deleted. They load again the next time their songs play.</string>
+    <string name="storage_clear_animated_covers_action">Clear</string>
+    <string name="storage_animated_covers_none">Nothing kept</string>
+    <string name="storage_animated_covers_detail">%1$s kept</string>
     <string name="eight_d_title">8D Audio</string>
     <string name="eight_d_description">Rotating spatial sound that moves around you</string>
     <string name="eight_d_reset">Reset 8D Audio settings</string>

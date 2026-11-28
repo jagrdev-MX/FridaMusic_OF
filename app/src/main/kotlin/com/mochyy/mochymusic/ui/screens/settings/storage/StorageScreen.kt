@@ -272,6 +272,14 @@ private fun ClearButtons(viewModel: StorageViewModel, downloadCount: Int, usage:
     val gifTitle = stringResource(R.string.storage_clear_canvas_gifs_title)
     val gifMessage = stringResource(R.string.storage_clear_canvas_gifs_message)
     val gifAction = stringResource(R.string.storage_clear_canvas_gifs_action)
+    val coversRefresh = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // the animated covers kept by keep animated covers, measured again after a clear
+    val keptCovers by androidx.compose.runtime.produceState(0L, coversRefresh.intValue, busy) {
+        value = com.mochyy.mochymusic.ui.player.keptCanvasBytes(context)
+    }
+    val keptTitle = stringResource(R.string.storage_clear_animated_covers_title)
+    val keptMessage = stringResource(R.string.storage_clear_animated_covers_message)
+    val keptAction = stringResource(R.string.storage_clear_animated_covers_action)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         StorageActionButton(
             label = removeAction,
@@ -303,6 +311,21 @@ private fun ClearButtons(viewModel: StorageViewModel, downloadCount: Int, usage:
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                         com.mochyy.mochymusic.discord.CanvasGifStore.clear(context)
                         gifRefresh.intValue++
+                    }
+                }
+            },
+        )
+        StorageActionButton(
+            label = stringResource(R.string.storage_clear_animated_covers),
+            detail = if (keptCovers <= 0L) stringResource(R.string.storage_animated_covers_none)
+            else stringResource(R.string.storage_animated_covers_detail, formatSize(keptCovers)),
+            danger = true,
+            enabled = !busy && keptCovers > 0L,
+            onClick = {
+                menuState.showConfirm(keptTitle, keptMessage, keptAction) {
+                    scope.launch {
+                        com.mochyy.mochymusic.ui.player.forgetKeptCanvases(context)
+                        coversRefresh.intValue++
                     }
                 }
             },

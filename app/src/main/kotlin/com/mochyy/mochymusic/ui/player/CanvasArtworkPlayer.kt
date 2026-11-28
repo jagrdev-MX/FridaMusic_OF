@@ -38,6 +38,7 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.mochyy.mochymusic.constants.CanvasBestQualityKey
+import com.mochyy.mochymusic.constants.KeepCanvasesKey
 import com.mochyy.mochymusic.utils.followAppProxy
 import com.mochyy.mochymusic.utils.rememberDataSaverActive
 import com.mochyy.mochymusic.utils.rememberPreference
@@ -54,17 +55,38 @@ import android.view.ViewGroup
 import android.view.TextureView
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 
+private const val CanvasVideoFolder = "canvas_video"
+
 private object CanvasVideoCache {
     @Volatile private var cache: SimpleCache? = null
+
+    // empties it when keep animated covers is turned off; a canvas reading a file right now still has it open
+    fun clear(context: Context) {
+        val all = get(context)
+        all.keys.toList().forEach { key -> runCatching { all.removeResource(key) } }
+    }
 
     fun get(context: Context): SimpleCache =
         cache ?: synchronized(this) {
             cache ?: SimpleCache(
-                java.io.File(context.cacheDir, "canvas_video"),
+                java.io.File(context.cacheDir, CanvasVideoFolder),
                 LeastRecentlyUsedCacheEvictor(300L * 1024 * 1024),
                 StandaloneDatabaseProvider(context),
             ).also { cache = it }
         }
+}
+
+// keep animated covers turned off: forgets every song's cover and deletes the kept videos
+internal suspend fun forgetKeptCanvases(context: Context) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    CanvasLookupStore.clear(context)
+    CanvasArtworkPlaybackCache.clear()
+    runCatching { CanvasVideoCache.clear(context.applicationContext) }
+}
+
+// how much room the kept covers and their videos take, for storage
+internal suspend fun keptCanvasBytes(context: Context): Long = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    val videos = java.io.File(context.applicationContext.cacheDir, CanvasVideoFolder).walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    videos + CanvasLookupStore.bytes(context)
 }
 
 /** how long a canvas has to stay before its video starts */
@@ -149,6 +171,7 @@ fun CanvasArtworkPlayer(
     val currentOnPlayingSize by rememberUpdatedState(onPlayingSize)
     // data saver keeps covers on the light version even with the sharpest one picked
     val bestQuality = rememberPreference(CanvasBestQualityKey, defaultValue = true).value && !rememberDataSaverActive()
+    val keepCanvases by rememberPreference(KeepCanvasesKey, defaultValue = true)
     // release the canvas decoder and texture surface while the app is backgrounded so media codecs and gl buffers drop to zero
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     if (!lifecycle.isAtLeast(Lifecycle.State.STARTED)) return
@@ -164,11 +187,13 @@ fun CanvasArtworkPlayer(
 
     val okHttpClient = CanvasHttpClient
     val mediaSourceFactory =
-        remember(okHttpClient) {
+        remember(okHttpClient, keepCanvases) {
             val upstreamFactory = DefaultDataSource.Factory(
                 context,
                 OkHttpDataSource.Factory(okHttpClient),
             )
+            // with keep animated covers off the video streams and nothing is written to the phone
+            if (!keepCanvases) return@remember DefaultMediaSourceFactory(upstreamFactory)
             val cacheDataSourceFactory = CacheDataSource.Factory()
                 .setCache(CanvasVideoCache.get(context.applicationContext))
                 .setUpstreamDataSourceFactory(upstreamFactory)

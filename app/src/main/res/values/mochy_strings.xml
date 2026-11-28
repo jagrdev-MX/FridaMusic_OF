@@ -1056,6 +1056,8 @@
     <string name="canvas_quality_light_desc">A smaller version that starts faster and saves data</string>
     <string name="canvas_best_quality">Sharpest animated covers</string>
     <string name="canvas_best_quality_desc">Plays the best version there is, up to 4K. Data saver turns it off</string>
+    <string name="canvas_keep">Keep animated covers</string>
+    <string name="canvas_keep_desc">Covers you\'ve seen start straight away and don\'t download again. Uses up to 300 MB</string>
     <string name="video_mode_song_info">Song info</string>
     <string name="recap_tap_hint">tap here for your recap!!</string>
     <string name="experimental_unlock_landscape">Unlock landscape</string>
