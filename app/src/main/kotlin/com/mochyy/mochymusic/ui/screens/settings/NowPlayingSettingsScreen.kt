@@ -29,6 +29,7 @@ import com.mochyy.mochymusic.constants.CanvasThumbnailAnimationKey
 import com.mochyy.mochymusic.constants.CanvasWifiOnlyKey
 import com.mochyy.mochymusic.constants.DisableVideoAutoplayKey
 import com.mochyy.mochymusic.constants.KeepCanvasesKey
+import com.mochyy.mochymusic.constants.NotificationLyricsKey
 import com.mochyy.mochymusic.constants.LyricsHighBloomKey
 import com.mochyy.mochymusic.constants.LyricsSoftLightKey
 import com.mochyy.mochymusic.constants.LyricsMotionStyle
@@ -119,6 +120,7 @@ private fun lyricsItems(): List<SettingsItem> {
     val (softLight, onSoftLightChange) = rememberPreference(LyricsSoftLightKey, defaultValue = true)
     val (lyricsStyle) = rememberEnumPreference(LyricsMotionStyleKey, defaultValue = LyricsMotionStyle.MOTION)
     val (floatingLyrics, onFloatingLyricsChange) = rememberFloatingLyricsSwitch()
+    val (notificationLyrics, onNotificationLyricsChange) = rememberPreference(NotificationLyricsKey, defaultValue = false)
     return listOf(
         switchItem(
             key = "Translations from YouTube",
@@ -174,6 +176,14 @@ private fun lyricsItems(): List<SettingsItem> {
             icon = painterResource(R.drawable.lyrics),
             checked = floatingLyrics,
             onCheckedChange = onFloatingLyricsChange,
+        ),
+        switchItem(
+            key = "Lyrics in the notification",
+            title = stringResource(R.string.settings_notification_lyrics),
+            description = stringResource(R.string.settings_notification_lyrics_desc),
+            icon = painterResource(R.drawable.lyrics),
+            checked = notificationLyrics,
+            onCheckedChange = onNotificationLyricsChange,
         ),
     )
 }

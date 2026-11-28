@@ -239,4 +239,6 @@
     <string name="settings_floating_lyrics">Floating lyrics</string>
     <string name="settings_floating_lyrics_desc">Keep the line being sung in a little bubble over other apps</string>
     <string name="settings_floating_lyrics_detail">Tap the cover for play and pause, or hold it to open Mochy. Drag it and it snaps to the nearest edge. Drop it on Close to hide it until you\'re back in Mochy, or on Don\'t show again to turn it off.</string>
+    <string name="settings_notification_lyrics">Lyrics in the notification</string>
+    <string name="settings_notification_lyrics_desc">The line being sung shows as the song title in the notification and on the lock screen while the screen is on. Apps that read what\'s playing see it too</string>
 </resources>

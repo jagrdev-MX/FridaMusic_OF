@@ -945,7 +945,7 @@ class MusicService :
 
     // floating and car lyrics follow the song after the app hides, so the playback thread reads their flags live
     private fun wantsFinePosition(): Boolean =
-        needsFinePositionWake || floatingLyrics?.isOpen == true
+        needsFinePositionWake || floatingLyrics?.isOpen == true || carLyrics?.isActive == true
 
     // the session's new wrapper, with the old one let go so it can't keep a finished player alive
     private fun wrapSessionPlayer(base: ExoPlayer): OriginCardPlayer {
@@ -1125,7 +1125,8 @@ class MusicService :
                 // the same cover comes back done at once, so a new car lyric line doesn't blank the picture while it loads again
                 ).setBitmapLoader(CacheBitmapLoader(CoilBitmapLoader(this, scope)))
                 .build()
-        carLyrics = CarLyrics(this, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, { player }, sessionPlayer, scope)
+        screenOnFlow.value = powerManager?.isInteractive != false
+        carLyrics = CarLyrics(this, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, { player }, cardPlayer.wrappedPlayer as CarLyricsPlayer, scope, screenOnFlow)
             .also { it.start() }
         floatingLyrics = com.mochyy.mochymusic.floating.FloatingLyrics(
             this, database, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, playerFlow, scope,
