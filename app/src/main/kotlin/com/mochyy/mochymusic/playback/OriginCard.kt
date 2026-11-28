@@ -176,11 +176,19 @@ class OriginCardPlayer(player: Player, private val liked: (mediaId: String) -> B
     // the session's own listeners, told when the heart or the loop mode changes since the player underneath never changes its metadata for those
     private val listeners = CopyOnWriteArrayList<Player.Listener>()
 
+    private val modeListener = object : Player.Listener {
+        override fun onRepeatModeChanged(repeatMode: Int) = refresh()
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = refresh()
+    }
+
     init {
-        player.addListener(object : Player.Listener {
-            override fun onRepeatModeChanged(repeatMode: Int) = refresh()
-            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = refresh()
-        })
+        player.addListener(modeListener)
+    }
+
+    // lets go of the player underneath once the session moves to a new one, so the old player isn't kept alive by this wrapper
+    fun detach() {
+        wrappedPlayer.removeListener(modeListener)
+        listeners.clear()
     }
 
     // call on the main thread, the session checks it reads the player there

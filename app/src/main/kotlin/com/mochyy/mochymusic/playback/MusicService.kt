@@ -891,6 +891,9 @@ class MusicService :
 
     private var selfControllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
     private var unregisterMemoryTrim: (() -> Unit)? = null
+    private var activeCardPlayer: OriginCardPlayer? = null
+    private var crossfadePairListener: Pair<ExoPlayer, Player.Listener>? = null
+    private var crossmixPairListener: Pair<ExoPlayer, Player.Listener>? = null
     private val appInForegroundFlow = MutableStateFlow(
         androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED),
     )
@@ -944,6 +947,16 @@ class MusicService :
     private fun wantsFinePosition(): Boolean =
         needsFinePositionWake || floatingLyrics?.isOpen == true
 
+    // the session's new wrapper, with the old one let go so it can't keep a finished player alive
+    private fun wrapSessionPlayer(base: ExoPlayer): OriginCardPlayer {
+        activeCardPlayer?.detach()
+        val wrapped = OriginCardPlayer(sessionPlayer(base)) { id ->
+            currentSong.value?.takeIf { it.id == id }?.song?.liked == true
+        }
+        activeCardPlayer = wrapped
+        return wrapped
+    }
+
     private fun trimServiceCaches() {
         val now = System.currentTimeMillis()
         val keepIds = HashSet<String>(4)
@@ -969,11 +982,18 @@ class MusicService :
         decoderNotices.keys.retainAll(keepIds)
         playingStreams.keys.retainAll(keepIds)
         recoveredSongs.retainAll(keepIds)
+        musicVideoAudioSongs.retainAll(keepIds)
+        forcedRoutes.keys.retainAll(keepIds)
         currentMediaIdRetryCount.keys.retainAll(keepIds)
+        if (artistPhotos.size > 64) artistPhotos.clear()
+        if (artistPhotoAsked.size > 128) artistPhotoAsked.clear()
         if (usedInfiniteSeeds.size > 64) usedInfiniteSeeds.clear()
         if (failedInfiniteSeeds.size > 64) failedInfiniteSeeds.clear()
         streamFacts.update { all -> all.filterKeys { it in keepIds } }
+        _playingFrom.update { all -> all.filterKeys { it in keepIds } }
+        playerCrossmixProcessors.values.forEach { it.releaseIdleBuffers() }
         if (crossmixAnalysisInit) crossmixAnalysisRepository.trimMemory()
+        scope.launch { widgetManager.trimMemory(isPlaying = player.isPlaying) }
     }
 
     private val audioDeviceCallback = object : AudioDeviceCallback() {
@@ -1088,11 +1108,9 @@ class MusicService :
             toggleStartRadio = ::toggleStartRadio
             toggleLibrary = ::toggleLibrary
         }
-        val sessionPlayer = sessionPlayer(player)
-        // vivo's music card reads the heart and its loop button off the metadata (OriginCard.kt)
-        val cardPlayer = OriginCardPlayer(sessionPlayer) { id -> currentSong.value?.takeIf { it.id == id }?.song?.liked == true }
+        val cardPlayer = wrapSessionPlayer(player)
         scope.launch {
-            currentSong.map { it?.id to (it?.song?.liked == true) }.distinctUntilChanged().collect { cardPlayer.refresh() }
+            currentSong.map { it?.id to (it?.song?.liked == true) }.distinctUntilChanged().collect { activeCardPlayer?.refresh() }
         }
         mediaSession =
             MediaLibrarySession
@@ -5001,6 +5019,12 @@ class MusicService :
         carLyrics = null
         floatingLyrics?.stop()
         floatingLyrics = null
+        crossfadePairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
+        crossfadePairListener = null
+        crossmixPairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
+        crossmixPairListener = null
+        activeCardPlayer?.detach()
+        activeCardPlayer = null
         mediaSession.release()
         mediaLibrarySessionCallback.release()
         secondaryPlayer?.let { sec ->
@@ -5017,6 +5041,7 @@ class MusicService :
         player.removeListener(this)
         player.removeListener(sleepTimer)
         unregisterEqualizer(player)
+        playerEqProcessors.values.toList().forEach { equalizerService.removeAudioProcessor(it) }
         playerSilenceProcessors.clear()
         playerReplayGain.clear()
         playerCrossmixProcessors.clear()
@@ -5502,7 +5527,8 @@ class MusicService :
         // song the new player was starting - so it played twice over itself.
         fadingPlayer?.pauseAtEndOfMediaItems = true
 
-        nextPlayer.addListener(object : Player.Listener {
+        crossfadePairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
+        val pairListener = object : Player.Listener {
             // only the listener's own pause and play move both songs together: the new song stalling while it loads used to pause the old one too, a cut or a hitch right as the fade began
             private fun follow() {
                 val out = fadingPlayer
@@ -5523,7 +5549,9 @@ class MusicService :
             override fun onIsPlayingChanged(isPlaying: Boolean) = follow()
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = follow()
-        })
+        }
+        nextPlayer.addListener(pairListener)
+        crossfadePairListener = nextPlayer to pairListener
 
         nextPlayer.removeListener(secondaryPlayerListener)
         nextPlayer.addListener(this)
@@ -5535,9 +5563,11 @@ class MusicService :
         onMediaItemTransition(player.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
 
         try {
-            (mediaSession as MediaSession).player = sessionPlayer(player)
+            (mediaSession as MediaSession).player = wrapSessionPlayer(player)
         } catch (e: Exception) {
             timber.log.Timber.e(e, "Failed to swap player in MediaSession")
+            // release builds drop timber, and a failed swap leaves the notification on the old song while the new one plays
+            com.mochyy.mochymusic.utils.PlaybackLogManager.log(com.mochyy.mochymusic.utils.PlaybackLogLevel.ERROR, "Notification didn't move to the crossfaded song", e.toString())
         }
 
         crossfadeJob = scope.launch {
@@ -5638,6 +5668,8 @@ class MusicService :
     }
 
     private fun cleanupCrossfade() {
+        crossfadePairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
+        crossfadePairListener = null
         fadingPlayer?.let { runCatching { announceEffectSession(it.audioSessionId, open = false) } }
         fadingPlayer?.stop()
         fadingPlayer?.clearMediaItems()
@@ -5645,6 +5677,8 @@ class MusicService :
         fadingPlayer?.let(playerCrossmixProcessors::remove)
         fadingPlayer?.let(playerSilenceProcessors::remove)
         fadingPlayer?.let(playerReplayGain::remove)
+        fadingPlayer?.let(playerSpectra::remove)
+        fadingPlayer?.let(playerInspectors::remove)
         fadingPlayer?.let(::unregisterEqualizer)
         fadingPlayer = null
         fadingLoudnessEnhancer?.runCatching { release() }
@@ -6011,8 +6045,9 @@ class MusicService :
             incoming.addListener(this@MusicService)
             incoming.addListener(sleepTimer)
             sleepTimer.player = incoming
+            crossmixPairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
             val pairedOutgoing = outgoing
-            incoming.addListener(object : Player.Listener {
+            val pairListener = object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     if (!crossmixDirector.isTransitioning || fadingPlayer !== pairedOutgoing) {
                         incoming.removeListener(this)
@@ -6027,12 +6062,16 @@ class MusicService :
                         pairedOutgoing.pause()
                     }
                 }
-            })
+            }
+            incoming.addListener(pairListener)
+            crossmixPairListener = incoming to pairListener
 
             try {
-                (mediaSession as MediaSession).player = sessionPlayer(incoming)
+                (mediaSession as MediaSession).player = wrapSessionPlayer(incoming)
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "Failed to swap player in MediaSession")
+                // release builds drop timber, and a failed swap leaves the notification on the old song while the new one plays
+                com.mochyy.mochymusic.utils.PlaybackLogManager.log(com.mochyy.mochymusic.utils.PlaybackLogLevel.ERROR, "Notification didn't move to the mixed-in song", e.toString())
             }
 
             // the hooks a song change runs (loudness, scrobbling, queue top-up, saving the queue)
@@ -6047,6 +6086,8 @@ class MusicService :
         }
 
         override fun release(outgoing: ExoPlayer) {
+            crossmixPairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
+            crossmixPairListener = null
             runCatching { announceEffectSession(outgoing.audioSessionId, open = false) }
             runCatching {
                 outgoing.stop()
@@ -6057,7 +6098,6 @@ class MusicService :
             playerSilenceProcessors.remove(outgoing)
             playerReplayGain.remove(outgoing)
             playerSpectra.remove(outgoing)
-            playerEqProcessors.remove(outgoing)
             playerInspectors.remove(outgoing)
             unregisterEqualizer(outgoing)
             if (fadingPlayer === outgoing) fadingPlayer = null
@@ -6076,7 +6116,6 @@ class MusicService :
             playerSilenceProcessors.remove(incoming)
             playerReplayGain.remove(incoming)
             playerSpectra.remove(incoming)
-            playerEqProcessors.remove(incoming)
             playerInspectors.remove(incoming)
             unregisterEqualizer(incoming)
             updateFinePositionWake()
@@ -6182,7 +6221,6 @@ class MusicService :
             playerSilenceProcessors.remove(player)
             playerReplayGain.remove(player)
             playerSpectra.remove(player)
-            playerEqProcessors.remove(player)
             playerInspectors.remove(player)
             unregisterEqualizer(player)
         }

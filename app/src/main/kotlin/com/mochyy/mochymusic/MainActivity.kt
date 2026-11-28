@@ -376,6 +376,7 @@ class MainActivity : ComponentActivity() {
         // drop the recorded backdrop display list and idle video players while the window is hidden
         rootGlassState?.discard()
         com.mochyy.mochymusic.ui.player.video.YouTubeVideoSessions.releaseIdle()
+        if (!isChangingConfigurations) (application as? App)?.let { com.mochyy.mochymusic.utils.AppMemory.onWindowHidden(it, it.applicationScope) }
         unbindService(serviceConnection)
         super.onStop()
     }
