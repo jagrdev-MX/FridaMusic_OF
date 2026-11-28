@@ -1062,9 +1062,8 @@ object LyricsUtils {
         withContext(Dispatchers.Default) {
             val tokens = kuromojiTokenizer.tokenize(text)
             tokens.mapIndexed { index, token ->
-                val reading = token.reading?.takeIf { it.isNotEmpty() && it != "*" } ?: token.surface
-                val next = tokens.getOrNull(index + 1)
-                val nextReading = next?.reading?.takeIf { it.isNotEmpty() && it != "*" } ?: next?.surface
+                val reading = readingOf(token.surface, token.reading)
+                val nextReading = tokens.getOrNull(index + 1)?.let { readingOf(it.surface, it.reading) }
                 val start = token.position
                 (start until start + token.surface.length) to katakanaToRomaji(reading, nextReading)
             }
@@ -1223,24 +1222,34 @@ object LyricsUtils {
     suspend fun romanizeJapanese(text: String): String = withContext(Dispatchers.Default) {
         val tokens = kuromojiTokenizer.tokenize(text)
         val romanizedTokens = tokens.mapIndexed { index, token ->
-            val currentReading = if (token.reading.isNullOrEmpty() || token.reading == "*") {
-                token.surface
-            } else {
-                token.reading
-            }
-            val nextTokenReading = if (index + 1 < tokens.size) {
-                tokens[index + 1].reading?.takeIf { it.isNotEmpty() && it != "*" } ?: tokens[index + 1].surface
-            } else {
-                null
-            }
-            katakanaToRomaji(currentReading, nextTokenReading)
+            val nextTokenReading = tokens.getOrNull(index + 1)?.let { readingOf(it.surface, it.reading) }
+            katakanaToRomaji(readingOf(token.surface, token.reading), nextTokenReading)
         }
         romanizedTokens.joinToString(" ")
     }
 
+    // a word the dictionary has no reading for (a name, a rare compound) used to keep its kanji in the romaji, so each kanji is looked up alone instead
+    private fun readingOf(surface: String, reading: String?): String {
+        reading?.takeIf { it.isNotEmpty() && it != "*" }?.let { return it }
+        if (surface.none { scriptOf(it) == Script.HAN }) return surface
+        return buildString {
+            for (ch in surface) {
+                val alone = if (scriptOf(ch) == Script.HAN) {
+                    kuromojiTokenizer.tokenize(ch.toString()).firstOrNull()?.reading?.takeIf { it.isNotEmpty() && it != "*" }
+                } else {
+                    null
+                }
+                append(alone ?: ch)
+            }
+        }
+    }
+
     // a word's katakana reading in romaji; the next word's reading is only for a small tsu that ends this one
-    fun katakanaToRomaji(katakana: String?, nextKatakana: String? = null): String {
-        if (katakana.isNullOrEmpty()) return ""
+    fun katakanaToRomaji(kana: String?, nextKana: String? = null): String {
+        if (kana.isNullOrEmpty()) return ""
+        // the table is katakana, and a word without a dictionary reading comes in as hiragana, which went through untouched
+        val katakana = toKatakana(kana)
+        val nextKatakana = nextKana?.let(::toKatakana)
 
         val romaji = StringBuilder(katakana.length * 2)
         var i = 0
@@ -1271,6 +1280,14 @@ object LyricsUtils {
             }
         }
         return romaji.toString().lowercase()
+    }
+
+    // hiragana moved to the katakana block, the two sit 0x60 apart
+    private fun toKatakana(text: String): String {
+        if (text.none { it in '\u3041'..'\u3096' }) return text
+        return buildString(text.length) {
+            for (ch in text) append(if (ch in '\u3041'..'\u3096') ch + 0x60 else ch)
+        }
     }
 
     // the consonant a small tsu doubles before kana, or null when there's no consonant to double
