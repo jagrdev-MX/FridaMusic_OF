@@ -821,6 +821,9 @@ class MusicService :
     // the line being sung floating over other apps, when it's turned on
     private var floatingLyrics: com.mochyy.mochymusic.floating.FloatingLyrics? = null
 
+    // the line being sung as a live update, what hyperos 4 shows on its island; android 16+ only
+    private var islandLyrics: IslandLyrics? = null
+
     // what android auto's templated player reads, handed over by the car app
     val platformSessionToken: android.media.session.MediaSession.Token
         get() = mediaSession.platformToken
@@ -947,9 +950,9 @@ class MusicService :
             (screenInteractive && widgetManager.hasTickingWidgets)
     }
 
-    // floating and car lyrics follow the song after the app hides, so the playback thread reads their flags live
+    // floating, car and island lyrics follow the song after the app hides, so the playback thread reads their flags live
     private fun wantsFinePosition(): Boolean =
-        needsFinePositionWake || floatingLyrics?.isOpen == true || carLyrics?.isActive == true
+        needsFinePositionWake || floatingLyrics?.isOpen == true || carLyrics?.isActive == true || islandLyrics?.isActive == true
 
     // the session's new wrapper, with the old one let go so it can't keep a finished player alive
     private fun wrapSessionPlayer(base: ExoPlayer): OriginCardPlayer {
@@ -1135,6 +1138,10 @@ class MusicService :
         floatingLyrics = com.mochyy.mochymusic.floating.FloatingLyrics(
             this, database, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, playerFlow, scope,
         ).also { it.start() }
+        if (Build.VERSION.SDK_INT >= 36) {
+            islandLyrics = IslandLyrics(this, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, { player }, scope, screenOnFlow)
+                .also { it.start() }
+        }
         androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)
         if (!screenReceiverRegistered) {
             val screenFilter = android.content.IntentFilter().apply {
@@ -5033,6 +5040,8 @@ class MusicService :
         carLyrics = null
         floatingLyrics?.stop()
         floatingLyrics = null
+        islandLyrics?.stop()
+        islandLyrics = null
         crossfadePairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
         crossfadePairListener = null
         crossmixPairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }

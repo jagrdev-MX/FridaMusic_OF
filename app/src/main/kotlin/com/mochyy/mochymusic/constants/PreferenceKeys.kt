@@ -935,6 +935,8 @@ val SwipeLyricsKey = booleanPreferencesKey("swipeLyrics")
 val CarLyricsKey = booleanPreferencesKey("carLyrics")
 // the line being sung as the song title in the media notification and on the lock screen; off by default since other apps reading what's playing see it too
 val NotificationLyricsKey = booleanPreferencesKey("notificationLyrics")
+// the line being sung as an android 16 live update, which hyperos 4 puts on its island; off by default
+val IslandLyricsKey = booleanPreferencesKey("islandLyrics")
 // the line being sung floating over other apps in a little pill, off until turned on and allowed to draw over them
 val FloatingLyricsKey = booleanPreferencesKey("floatingLyrics")
 // where the floating lyrics pill was left on screen, in px from the top left; missing until it's first moved

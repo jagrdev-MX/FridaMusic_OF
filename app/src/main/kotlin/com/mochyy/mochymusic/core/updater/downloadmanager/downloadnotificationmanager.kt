@@ -11,6 +11,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.toColorInt
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.utils.isMiui
 
 object DownloadNotificationManager {
     private lateinit var notificationManager: NotificationManager
@@ -95,72 +96,34 @@ object DownloadNotificationManager {
 
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     private fun showDownloadStartingModern(version: String, fileSize: String) {
-        val progressStyle = Notification.ProgressStyle()
-            .also {
-
-                for (i in 0 until 4) {
-                    it.addProgressSegment(
-                        Notification.ProgressStyle.Segment(25)
-                            .setColor(
-                                if (i % 2 == 0) {
-                                    "#4285F4".toColorInt()
-                                } else {
-                                    "#8E24AA".toColorInt()
-                                }
-                            )
-                    )
-                }
-            }
-            .setProgress(0)
-
         val builder = Notification.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.mochy_notification)
             .setContentTitle(appContext.getString(R.string.downloading_update))
             .setContentText(appContext.getString(R.string.version_file_size, version, fileSize))
             .setOngoing(true)
-            .setStyle(progressStyle)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setWhen(System.currentTimeMillis())
-
-        setRequestPromotedOngoingSafely(builder, true)
-        setShortCriticalTextSafely(builder, appContext.getString(R.string.starting))
+            .setRequestPromotedOngoing(true)
+            .setShortCriticalText(appContext.getString(R.string.starting))
+        setProgressBar(builder, 0)
 
         notificationManager.notify(NOTIFICATION_ID, builder.build())
     }
 
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     private fun updateDownloadProgressModern(progress: Int, version: String) {
-        val progressStyle = Notification.ProgressStyle()
-            .also {
-
-                for (i in 0 until 4) {
-                    it.addProgressSegment(
-                        Notification.ProgressStyle.Segment(25)
-                            .setColor(
-                                if (i % 2 == 0) {
-                                    "#4285F4".toColorInt()
-                                } else {
-                                    "#8E24AA".toColorInt()
-                                }
-                            )
-                    )
-                }
-            }
-            .setProgress(progress)
-
         val builder = Notification.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.mochy_notification)
             .setContentTitle(appContext.getString(R.string.downloading_update))
             .setContentText(appContext.getString(R.string.version_progress, version, progress))
             .setOngoing(progress < 100)
-            .setStyle(progressStyle)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setWhen(System.currentTimeMillis())
-
-        setRequestPromotedOngoingSafely(builder, progress < 100)
-        setShortCriticalTextSafely(builder, "$progress%")
+            .setRequestPromotedOngoing(progress < 100)
+            .setShortCriticalText("$progress%")
+        setProgressBar(builder, progress)
 
         notificationManager.notify(NOTIFICATION_ID, builder.build())
     }
@@ -187,65 +150,35 @@ object DownloadNotificationManager {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val progressStyle = Notification.ProgressStyle()
-            .also {
-
-                for (i in 0 until 4) {
-                    it.addProgressSegment(
-                        Notification.ProgressStyle.Segment(25)
-                            .setColor(
-                                if (i % 2 == 0) {
-                                    "#4285F4".toColorInt()
-                                } else {
-                                    "#8E24AA".toColorInt()
-                                }
-                            )
-                    )
-                }
-            }
-            .setProgress(100)
-
         val builder = Notification.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.updated)
             .setContentTitle(appContext.getString(R.string.update_ready))
             .setContentText(appContext.getString(R.string.tap_to_install_version, version))
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .setStyle(progressStyle)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_STATUS)
             .setWhen(System.currentTimeMillis())
-
-        setRequestPromotedOngoingSafely(builder, false)
-        setShortCriticalTextSafely(builder, appContext.getString(R.string.done))
+            .setRequestPromotedOngoing(false)
+            .setShortCriticalText(appContext.getString(R.string.done))
+        setProgressBar(builder, 100)
 
         notificationManager.notify(NOTIFICATION_ID, builder.build())
     }
 
-    private fun setShortCriticalTextSafely(builder: Notification.Builder, text: String) {
-        try {
-            val method = Notification.Builder::class.java.getMethod("setShortCriticalText", CharSequence::class.java)
-            method.invoke(builder, text)
-        } catch (e: Exception) {
-            builder.getExtras().putCharSequence("android.shortCriticalText", text)
+    // hyperos only half draws android 16's segmented bar, with a stray dot and the text squashed into it, so it gets the plain bar there
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    private fun setProgressBar(builder: Notification.Builder, progress: Int) {
+        if (isMiui) {
+            builder.setProgress(100, progress, false)
+            return
         }
-    }
-
-    private fun setRequestPromotedOngoingSafely(builder: Notification.Builder, promoted: Boolean) {
-
-        builder.getExtras().putBoolean("android.requestPromotedOngoing", promoted)
-
-        try {
-
-            val methodNames = arrayOf("setRequestPromotedOngoing", "setPromotedOngoing", "setOngoingActivity")
-            for (name in methodNames) {
-                try {
-                    val method = Notification.Builder::class.java.getMethod(name, Boolean::class.javaPrimitiveType)
-                    method.invoke(builder, promoted)
-                    break
-                } catch (e: Exception) {}
-            }
-        } catch (e: Exception) {}
+        val style = Notification.ProgressStyle()
+        for (i in 0 until 4) {
+            val color = if (i % 2 == 0) "#4285F4".toColorInt() else "#8E24AA".toColorInt()
+            style.addProgressSegment(Notification.ProgressStyle.Segment(25).setColor(color))
+        }
+        builder.setStyle(style.setProgress(progress))
     }
 
     private fun showDownloadStartingLegacy(version: String, fileSize: String) {

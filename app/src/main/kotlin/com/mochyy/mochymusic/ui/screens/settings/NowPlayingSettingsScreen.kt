@@ -46,6 +46,8 @@ import com.mochyy.mochymusic.constants.VideoQualityKey
 import com.mochyy.mochymusic.constants.YouTubeCaptionTranslationKey
 import com.mochyy.mochymusic.constants.YtVideoBackgroundLyricsSyncKey
 import com.mochyy.mochymusic.floating.rememberFloatingLyricsSwitch
+import com.mochyy.mochymusic.playback.IslandLyricsSupported
+import com.mochyy.mochymusic.playback.rememberIslandLyricsSwitch
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.component.SettingsHighlight
 import com.mochyy.mochymusic.ui.component.SettingsItem
@@ -121,6 +123,7 @@ private fun lyricsItems(): List<SettingsItem> {
     val (lyricsStyle) = rememberEnumPreference(LyricsMotionStyleKey, defaultValue = LyricsMotionStyle.MOTION)
     val (floatingLyrics, onFloatingLyricsChange) = rememberFloatingLyricsSwitch()
     val (notificationLyrics, onNotificationLyricsChange) = rememberPreference(NotificationLyricsKey, defaultValue = false)
+    val (islandLyrics, onIslandLyricsChange) = rememberIslandLyricsSwitch()
     return listOf(
         switchItem(
             key = "Translations from YouTube",
@@ -184,6 +187,15 @@ private fun lyricsItems(): List<SettingsItem> {
             icon = painterResource(R.drawable.lyrics),
             checked = notificationLyrics,
             onCheckedChange = onNotificationLyricsChange,
+        ),
+        switchItem(
+            key = "Lyrics on the island",
+            title = stringResource(R.string.settings_island_lyrics),
+            description = stringResource(R.string.settings_island_lyrics_desc),
+            icon = painterResource(R.drawable.lyrics),
+            checked = islandLyrics,
+            onCheckedChange = onIslandLyricsChange,
+            visible = IslandLyricsSupported,
         ),
     )
 }
