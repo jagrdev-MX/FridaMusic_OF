@@ -68,7 +68,7 @@ class CrashHandler private constructor(
             """(?i)(Authorization|Proxy-Authorization|X-Mochy-Auth|X-Mochy-Key)\s*[:=]\s*([^\r\n,]+)""",
         )
         private val BearerOrBasicPattern = Regex(
-            """(?i)\b(Bearer|Basic|SAPISIDHASH|DeepL-Auth-Key)\s+[A-Za-z0-9._~+/=-]{6,}""",
+            """(?i)\b(Bearer|Basic|Token|SAPISIDHASH|DeepL-Auth-Key)\s+[A-Za-z0-9._~+/=-]{6,}""",
         )
         private val CookieHeaderPattern = Regex(
             """(?i)\b(Cookie|Set-Cookie)\s*[:=]\s*([^\r\n]+)""",

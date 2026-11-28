@@ -400,6 +400,10 @@ val LibreFmSessionKey = stringPreferencesKey("librefmSession")
 val LibreFmUsernameKey = stringPreferencesKey("librefmUsername")
 val EnableLibreFmScrobblingKey = booleanPreferencesKey("librefmScrobblingEnable")
 
+val ListenBrainzTokenKey = stringPreferencesKey("listenbrainzToken")
+val ListenBrainzUsernameKey = stringPreferencesKey("listenbrainzUsername")
+val EnableListenBrainzScrobblingKey = booleanPreferencesKey("listenbrainzScrobblingEnable")
+
 /** Now Playing and loves go to every signed-in scrobbling service, not only Last.fm. */
 val LastFMUseNowPlaying = booleanPreferencesKey("lastfmUseNowPlaying")
 val LastFMUseSendLikes = booleanPreferencesKey("lastfmUseSendLikes")

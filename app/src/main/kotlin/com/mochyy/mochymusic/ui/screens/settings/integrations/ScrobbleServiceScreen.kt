@@ -147,11 +147,11 @@ private fun ScrobbleAccountGroup(
                 title = { Text(stringResource(R.string.scrobble_sign_in_title, site.label)) },
                 highlightKey = site.label,
                 descriptionText = stringResource(
-                    if (site.api.isConfigured) R.string.scrobble_sign_in_desc else R.string.scrobble_not_set_up,
+                    if (site.backend.isConfigured) R.string.scrobble_sign_in_desc else R.string.scrobble_not_set_up,
                 ),
                 icon = painterResource(R.drawable.login),
                 iconShape = CircleShape,
-                enabled = site.api.isConfigured,
+                enabled = site.backend.isConfigured,
                 onClick = onSignIn,
             ),
         )

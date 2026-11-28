@@ -46,6 +46,9 @@ class IntegrationsViewModel @Inject constructor(
     suspend fun signIn(site: ScrobbleSite, username: String, password: String): String =
         scrobbler.signIn(site, username, password)
 
+    suspend fun signInWithToken(site: ScrobbleSite, token: String): String =
+        scrobbler.signInWithToken(site, token)
+
     fun signOut(site: ScrobbleSite) {
         viewModelScope.launch { scrobbler.signOut(site) }
     }

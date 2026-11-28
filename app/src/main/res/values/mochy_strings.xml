@@ -394,11 +394,16 @@
     <string name="scrobble_signed_in">Signed in to %1$s as %2$s. Songs you play are scrobbled from now on.</string>
     <string name="scrobble_signed_out">%1$s signed Mochy out. Sign in again in Settings → Integrations to keep scrobbling.</string>
     <string name="scrobble_sign_in_body">Use your %1$s username and password. Mochy only keeps the sign-in key %1$s sends back, never your password.</string>
+    <string name="scrobble_token_sign_in_body">Paste your %1$s user token. You can copy it from your %1$s settings page.</string>
     <string name="scrobble_username_hint">Your %1$s username</string>
     <string name="scrobble_password_hint">Your %1$s password</string>
+    <string name="scrobble_user_token">User token</string>
+    <string name="scrobble_user_token_hint">Paste your %1$s user token</string>
+    <string name="scrobble_get_token">Get your user token on %1$s</string>
     <string name="scrobble_sign_in_button">Sign in</string>
     <string name="scrobble_signing_in">Signing in…</string>
     <string name="scrobble_sign_in_wrong">That username or password didn\'t work. Check them and try again.</string>
+    <string name="scrobble_token_wrong">That user token didn\'t work. Copy it from your %1$s settings and try again.</string>
     <string name="scrobble_sign_in_busy">%1$s couldn\'t sign you in right now. Try again in a moment.</string>
     <string name="scrobble_sign_in_offline">Couldn\'t reach %1$s. Check your connection and try again.</string>
     <string name="scrobble_sign_up">No account yet? Make one on %1$s</string>

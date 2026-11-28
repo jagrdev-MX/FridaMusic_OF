@@ -56,6 +56,7 @@ import com.mochyy.mochymusic.constants.HomeStyleKey
 import com.mochyy.mochymusic.constants.LarpModeKey
 import com.mochyy.mochymusic.constants.LastFMSessionKey
 import com.mochyy.mochymusic.constants.LibreFmSessionKey
+import com.mochyy.mochymusic.constants.ListenBrainzTokenKey
 import com.mochyy.mochymusic.constants.LyricsMotionStyleKey
 import com.mochyy.mochymusic.constants.PauseOnMute
 import com.mochyy.mochymusic.constants.PlayerStyleKey
@@ -282,7 +283,11 @@ private val RecommendedOptions = listOf(
         pageRes = R.string.integrations,
         route = scrobbleServiceRoute(ScrobbleSite.LASTFM),
         icon = { painterResource(R.drawable.music_history) },
-        applies = { it.prefs[LastFMSessionKey].isNullOrEmpty() && it.prefs[LibreFmSessionKey].isNullOrEmpty() },
+        applies = {
+            it.prefs[LastFMSessionKey].isNullOrEmpty() &&
+                it.prefs[LibreFmSessionKey].isNullOrEmpty() &&
+                it.prefs[ListenBrainzTokenKey].isNullOrEmpty()
+        },
     ),
     RecommendedSetting(
         titleRes = R.string.settings_rec_discord,
