@@ -3,22 +3,15 @@
 package com.mochyy.mochymusic.ui.screens.devices
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -38,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -55,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.link.LinkPeer
 import com.mochyy.mochymusic.link.LinkWire
+import com.mochyy.mochymusic.ui.component.CodeBoxes
 import com.mochyy.mochymusic.ui.component.PopupSheetHandle
 import com.mochyy.mochymusic.ui.component.PopupSheetState
 import com.mochyy.mochymusic.ui.component.SheetLabel
@@ -155,6 +148,8 @@ private fun ColumnScope.PairCodeContent(link: DevicesLink, tv: LinkPeer?, onClos
                 CodeBoxes(
                     code = code,
                     focus = codeFocus,
+                    length = CodeLength,
+                    boxColor = BoxColor,
                     onCode = { typed ->
                         code = typed
                         val peer = target
@@ -169,49 +164,6 @@ private fun ColumnScope.PairCodeContent(link: DevicesLink, tv: LinkPeer?, onClos
                     color = if (state.isProblem) Color(0xFFFF8A80) else Muted,
                     modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).height(18.dp),
                 )
-            }
-        }
-    }
-}
-
-// six boxes the typed code fills in, over a hidden field that takes the keyboard
-@Composable
-private fun CodeBoxes(code: String, focus: FocusRequester, onCode: (String) -> Unit) {
-    Box(Modifier.fillMaxWidth()) {
-        BasicTextField(
-            value = code,
-            onValueChange = { typed -> onCode(typed.filter(Char::isDigit).take(CodeLength)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-            modifier = Modifier.fillMaxWidth().height(1.dp).alpha(0f).focusRequester(focus),
-        )
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { runCatching { focus.requestFocus() } },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            repeat(CodeLength) { index ->
-                val digit = code.getOrNull(index)
-                val active = index == code.length
-                val ring by animateFloatAsState(if (active) 1f else 0f, tween(180), label = "codeBox")
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .aspectRatio(0.8f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(BoxColor)
-                        .border(1.5.dp, Color.White.copy(alpha = 0.15f + 0.65f * ring), RoundedCornerShape(14.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        digit?.toString().orEmpty(),
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp,
-                        color = Color.White,
-                    )
-                }
             }
         }
     }

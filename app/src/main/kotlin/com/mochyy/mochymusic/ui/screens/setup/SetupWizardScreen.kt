@@ -44,7 +44,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.DisableBlurKey
 import com.mochyy.mochymusic.importer.account.AccountImportState
@@ -344,6 +344,11 @@ fun SetupWizardScreen(
     LaunchedEffect(step) {
         if (step != Step.Profile || prefilled) return@LaunchedEffect
         prefilled = true
+        // a profile made from "Create new profile" already has a name and maybe a picture
+        com.mochyy.mochymusic.profiles.Profiles.active()?.let { made ->
+            if (username.isBlank() && made.name.isNotBlank()) username = made.name
+            if (profilePicUri == null) made.avatarPath?.let { profilePicUri = Uri.fromFile(java.io.File(it)) }
+        }
         if (username.isBlank()) vm.accountName()?.let { username = it }
         if (profilePicUri == null) {
             val photo = vm.accountPhoto()

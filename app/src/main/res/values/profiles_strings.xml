@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- profiles on one phone: who's listening, the profile sheet, passcodes and the backup question (ui/screens/profiles) -->
+<resources>
+    <string name="profiles_whos_listening">Who\'s Listening?</string>
+    <string name="profiles_or">or</string>
+    <string name="profiles_create_new">Create new profile</string>
+    <string name="profiles_unnamed">No name yet</string>
+    <string name="profiles_locked_cd">Has a passcode</string>
+
+    <string name="profiles_enter_passcode">Enter passcode</string>
+    <plurals name="profiles_wrong_passcode">
+        <item quantity="one">That\'s not it. %1$d more try before a short wait.</item>
+        <item quantity="other">That\'s not it. %1$d more tries before a short wait.</item>
+    </plurals>
+    <string name="profiles_wait">Too many tries. Try again in %1$s.</string>
+    <plurals name="profiles_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+
+    <string name="profiles_forgot">Forgot passcode?</string>
+    <string name="profiles_answer_hint">Your answer</string>
+    <string name="profiles_answer_wrong">That answer doesn\'t match.</string>
+    <string name="profiles_answer_wait">Too many tries. Wait a little, then try again.</string>
+    <string name="profiles_continue">Continue</string>
+    <string name="profiles_passcode_removed">Passcode removed. You can set a new one in Edit profile.</string>
+
+    <string name="profiles_create_title">Create a new profile</string>
+    <string name="profiles_username">Username</string>
+    <string name="profiles_username_hint">What should we call you?</string>
+    <string name="profiles_passcode">Passcode</string>
+    <string name="profiles_passcode_optional">Optional, 6 digits. Leave it empty if you don\'t want one.</string>
+    <string name="profiles_create_button">Create profile</string>
+
+    <string name="profiles_sheet_title">Profile</string>
+    <string name="profiles_edit_cd">Edit profile</string>
+    <string name="profiles_delete_cd">Delete profile</string>
+    <string name="profiles_export_cd">Export profile</string>
+    <string name="profiles_exported">Profile exported</string>
+    <string name="profiles_cancel">Cancel</string>
+
+    <string name="profiles_delete_title">Delete %1$s?</string>
+    <string name="profiles_delete_body">Their library, history, settings, logins and downloads are deleted from this phone. This can\'t be undone.</string>
+    <string name="profiles_delete_last_body">This is the last profile. Everything is deleted and Mochy starts fresh with setup. This can\'t be undone.</string>
+    <string name="profiles_delete_passcode">Enter their passcode to delete</string>
+    <string name="profiles_delete_confirm">Delete</string>
+
+    <string name="profiles_set_passcode">Set passcode</string>
+    <string name="profiles_change_passcode">Change passcode</string>
+    <string name="profiles_remove_passcode">Remove passcode</string>
+    <string name="profiles_add_backup_question">Add a backup question</string>
+    <string name="profiles_change_backup_question">Change backup question</string>
+    <string name="profiles_passcode_current">Enter your current passcode</string>
+    <string name="profiles_passcode_new">Choose a 6-digit passcode</string>
+    <string name="profiles_passcode_repeat">Type it again</string>
+    <string name="profiles_passcode_mismatch">Those didn\'t match. Try again.</string>
+    <string name="profiles_passcode_saved">Passcode saved</string>
+    <string name="profiles_passcode_removed_plain">Passcode removed</string>
+
+    <string name="profiles_backup_title">Backup question</string>
+    <string name="profiles_backup_body">If you forget your passcode, the right answer lets you back in.</string>
+    <string name="profiles_backup_question_hint">A question only you can answer</string>
+    <string name="profiles_backup_saved">Backup question saved</string>
+    <string name="profiles_save">Save</string>
+</resources>

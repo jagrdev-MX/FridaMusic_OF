@@ -30,6 +30,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -100,6 +101,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
@@ -120,6 +122,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -144,6 +147,8 @@ import com.mochyy.mochymusic.ui.component.ProgressiveGlassBackground
 import com.mochyy.mochymusic.ui.component.glassRoot
 import com.mochyy.mochymusic.ui.screens.profile.ProfileMorphHost
 import com.mochyy.mochymusic.ui.screens.profile.rememberProfileMorphState
+import com.mochyy.mochymusic.ui.screens.profiles.CardLook
+import com.mochyy.mochymusic.ui.screens.profiles.LocalProfileSheet
 import com.mochyy.mochymusic.ui.screens.profile.zoomsAwayFor
 import com.mochyy.mochymusic.ui.screens.recap.DateLong
 import com.mochyy.mochymusic.ui.screens.recap.Emphasized
@@ -258,6 +263,7 @@ fun ProfileScreen(navController: NavController) {
 
     // the profile page that opens out of the card (ui/screens/profile)
     val profile = rememberProfileMorphState()
+    val profileSheet = LocalProfileSheet.current
     val cardPress = remember { MutableInteractionSource() }
     val cardPressed by cardPress.collectIsPressedAsState()
     val profileViewModel: UserProfileViewModel = hiltViewModel()
@@ -644,10 +650,23 @@ fun ProfileScreen(navController: NavController) {
                                     profile.cardTiltX = leanX
                                     profile.cardTiltY = leanY
                                     cameraDistance = 14f * this.density
-                                    alpha = if (cardHidden) 0f else 1f
+                                    // while the profile sheet is up its copy of the card is the one on screen
+                                    alpha = if (cardHidden || profileSheet.isOpen) 0f else 1f
                                 }
-                                .clickable(enabled = stage == HeaderStage.Collapsed, interactionSource = cardPress, indication = RemoteFocus) {
-                                    if (expand > 0f) return@clickable
+                                .combinedClickable(
+                                    enabled = stage == HeaderStage.Collapsed,
+                                    interactionSource = cardPress,
+                                    indication = RemoteFocus,
+                                    // holding the card lifts it into the profile sheet, to switch or manage profiles
+                                    onLongClick = {
+                                        if (expand > 0f) return@combinedClickable
+                                        val slot = profile.cardSlot?.takeIf { it.isAttached } ?: return@combinedClickable
+                                        val from = Rect(slot.positionInRoot(), slot.size.toSize())
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        profileSheet.open(from, CardLook(accountName, photo, cardNumber, joinedText))
+                                    },
+                                ) {
+                                    if (expand > 0f) return@combinedClickable
                                     haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                                     profile.open()
                                 },
