@@ -284,6 +284,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 import timber.log.Timber
 import java.io.ObjectInputStream
@@ -890,6 +891,58 @@ class MusicService :
 
     private var selfControllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
     private var unregisterMemoryTrim: (() -> Unit)? = null
+    private val appInForegroundFlow = MutableStateFlow(
+        androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED),
+    )
+    @Volatile
+    private var needsFinePositionWake = true
+    // lyrics in the notification rest while nobody can see them
+    private val screenOnFlow = MutableStateFlow(true)
+    private var screenReceiverRegistered = false
+    private val queueSaveMutex = kotlinx.coroutines.sync.Mutex()
+
+    private val appLifecycleObserver = androidx.lifecycle.LifecycleEventObserver { _, _ ->
+        val visible = androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+        val cameBack = visible && !appInForegroundFlow.value
+        appInForegroundFlow.value = visible
+        updateFinePositionWake()
+        // the discord preview in settings skipped updates while hidden, so catch it up on the way back
+        if (cameBack) publishPresence()
+    }
+
+    private val screenStateReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenOnFlow.value = false
+                    stopWidgetUpdates()
+                    updateFinePositionWake()
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    screenOnFlow.value = true
+                    updateFinePositionWake()
+                    if (player.isPlaying && widgetManager.hasTickingWidgets && widgetUpdateJob == null) {
+                        startWidgetUpdates()
+                    }
+                }
+            }
+        }
+    }
+
+    // keeps the 100 ms position wake on only while the app, a lyric widget or a mix is following the position
+    private fun updateFinePositionWake() {
+        val screenInteractive = powerManager?.isInteractive != false
+        val crossmixActive = crossmixDirectorInit && crossmixDirector.isArmingOrRunning
+        needsFinePositionWake = appInForegroundFlow.value ||
+            isCrossfading ||
+            crossmixMixing.value ||
+            crossmixActive ||
+            (screenInteractive && widgetManager.hasTickingWidgets)
+    }
+
+    // floating and car lyrics follow the song after the app hides, so the playback thread reads their flags live
+    private fun wantsFinePosition(): Boolean =
+        needsFinePositionWake || floatingLyrics?.isOpen == true
 
     private fun trimServiceCaches() {
         val now = System.currentTimeMillis()
@@ -1059,6 +1112,21 @@ class MusicService :
         floatingLyrics = com.mochyy.mochymusic.floating.FloatingLyrics(
             this, database, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, playerFlow, scope,
         ).also { it.start() }
+        androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)
+        if (!screenReceiverRegistered) {
+            val screenFilter = android.content.IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            }
+            androidx.core.content.ContextCompat.registerReceiver(
+                this,
+                screenStateReceiver,
+                screenFilter,
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            screenReceiverRegistered = true
+        }
+        updateFinePositionWake()
         player.repeatMode = dataStore.get(RepeatModeKey, REPEAT_MODE_OFF)
 
         if (dataStore.get(RememberShuffleAndRepeatKey, true)) {
@@ -1256,10 +1324,12 @@ class MusicService :
         combine(
             currentMediaMetadata.distinctUntilChangedBy { it?.id },
             dataStore.data.map { it[ShowLyricsKey] ?: false }.distinctUntilChanged(),
-        ) { mediaMetadata, showLyrics ->
-            mediaMetadata to showLyrics
-        }.collectLatest(scope) { (mediaMetadata, showLyrics) ->
-            if (showLyrics && mediaMetadata != null && database.lyrics(mediaMetadata.id)
+            appInForegroundFlow,
+        ) { mediaMetadata, showLyrics, visible ->
+            Triple(mediaMetadata, showLyrics, visible)
+        }.collectLatest(scope) { (mediaMetadata, showLyrics, visible) ->
+            // skip background lyrics fetches when the ui is hidden so track changes don't wake every lyrics provider
+            if (visible && showLyrics && mediaMetadata != null && database.lyrics(mediaMetadata.id)
                     .first() == null
             ) {
                 val lyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
@@ -3426,6 +3496,7 @@ class MusicService :
 
         if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED)) {
             isPlayingFlow.value = player.isPlaying
+            updateFinePositionWake()
             updateWidgetUI(player.isPlaying)
             if (player.isPlaying) {
                 startWidgetUpdates()
@@ -4136,6 +4207,9 @@ class MusicService :
 
     /** Tells the Discord status what's playing; it ignores this when Discord isn't signed in or is off. */
     private fun publishPresence() {
+        val presenceActive = discordPresence.isActive
+        // skip presence work in the background when discord is off, while keeping the foreground preview current
+        if (!presenceActive && !appInForegroundFlow.value) return
         val metadata = player.currentMetadata
         val state = player.playbackState
         if (metadata == null || state == Player.STATE_IDLE || state == Player.STATE_ENDED) {
@@ -4152,7 +4226,8 @@ class MusicService :
                 artist = metadata.artists.joinToString { it.name },
                 album = metadata.album?.title ?: song?.song?.albumName,
                 artworkUrl = metadata.thumbnailUrl,
-                artistArtworkUrl = song?.artists?.firstNotNullOfOrNull { it.thumbnailUrl } ?: artistPhotoFor(song?.artists),
+                artistArtworkUrl = song?.artists?.firstNotNullOfOrNull { it.thumbnailUrl }
+                    ?: if (presenceActive) artistPhotoFor(song?.artists) else null,
                 durationMs = player.duration.takeIf { it > 0 } ?: (metadata.duration * 1000L),
                 positionMs = player.currentPosition,
                 readAtMs = System.currentTimeMillis(),
@@ -4690,9 +4765,11 @@ class MusicService :
                         return mediaFormat
                     }
 
-                    // the loop sleeps half the audio buffer, and speed on the audio track sizes that for 8x, so it slept a whole second and the position went that stale
-                    override fun getDurationToProgressUs(positionUs: Long, elapsedRealtimeUs: Long, isOnBufferAvailableListenerRegistered: Boolean): Long =
-                        minOf(super.getDurationToProgressUs(positionUs, elapsedRealtimeUs, isOnBufferAvailableListenerRegistered), PositionWakeUs)
+                    // the loop sleeps half the audio buffer, about a second with speed on the track, so it's held to 100 ms only while something follows the position
+                    override fun getDurationToProgressUs(positionUs: Long, elapsedRealtimeUs: Long, isOnBufferAvailableListenerRegistered: Boolean): Long {
+                        val base = super.getDurationToProgressUs(positionUs, elapsedRealtimeUs, isOnBufferAvailableListenerRegistered)
+                        return if (wantsFinePosition()) minOf(base, PositionWakeUs) else base
+                    }
 
                     // a mixer module that decodes the stream itself (atmos objects) reads each encoded frame just before the decoder does
                     override fun onQueueInputBuffer(buffer: androidx.media3.decoder.DecoderInputBuffer) {
@@ -4707,8 +4784,10 @@ class MusicService :
                         prec?.sourceFormat = format
                     }
 
-                    override fun getDurationToProgressUs(positionUs: Long, elapsedRealtimeUs: Long): Long =
-                        minOf(super.getDurationToProgressUs(positionUs, elapsedRealtimeUs), PositionWakeUs)
+                    override fun getDurationToProgressUs(positionUs: Long, elapsedRealtimeUs: Long): Long {
+                        val base = super.getDurationToProgressUs(positionUs, elapsedRealtimeUs)
+                        return if (wantsFinePosition()) minOf(base, PositionWakeUs) else base
+                    }
                 })
             }
         }.apply {
@@ -4775,7 +4854,6 @@ class MusicService :
         savedPosition = position
 
         try {
-
             // the whole queue is only gathered when it's going to be written
             val persistQueue = if (writeQueue) currentQueue.toPersistQueue(
                 title = queueTitle,
@@ -4817,58 +4895,58 @@ class MusicService :
             val playlistIdToSave = if (writeQueue) activePlaylistId else null
             val writePlaylistId = writeQueue
 
+            // write a side file and swap it in, so a crash mid-save can't leave half a queue behind
+            fun writeAtomicObject(fileName: String, obj: Any) {
+                val target = filesDir.resolve(fileName)
+                val temp = filesDir.resolve("$fileName.tmp")
+                temp.outputStream().use { fos ->
+                    ObjectOutputStream(fos).use { oos -> oos.writeObject(obj) }
+                }
+                if (!temp.renameTo(target)) {
+                    temp.copyTo(target, overwrite = true)
+                    temp.delete()
+                }
+            }
+
+            // one write at a time, so two saves never interleave in the same file
             return scope.launch(Dispatchers.IO) {
-                if (persistQueue != null) runCatching {
-                    filesDir.resolve(PERSISTENT_QUEUE_FILE).outputStream().use { fos ->
-                        ObjectOutputStream(fos).use { oos ->
-                            oos.writeObject(persistQueue)
-                        }
+                queueSaveMutex.withLock {
+                    if (persistQueue != null) runCatching {
+                        writeAtomicObject(PERSISTENT_QUEUE_FILE, persistQueue)
+                        Timber.tag(TAG).d("Queue saved successfully")
+                    }.onFailure {
+                        Timber.tag(TAG).e(it, "Failed to save queue")
+                        reportException(it)
                     }
-                    Timber.tag(TAG).d("Queue saved successfully")
-                }.onFailure {
-                    Timber.tag(TAG).e(it, "Failed to save queue")
-                    reportException(it)
-                }
 
-                if (writePlaylistId) runCatching {
-                    val file = filesDir.resolve(PERSISTENT_PLAYLIST_ID_FILE)
-                    if (playlistIdToSave != null) file.writeText(playlistIdToSave) else file.delete()
-                }.onFailure {
-                    Timber.tag(TAG).e(it, "Failed to save active playlist id")
-                }
-
-                if (manualIndices != null) runCatching {
-                    filesDir.resolve(PERSISTENT_MANUAL_QUEUE_FILE).outputStream().use { fos ->
-                        ObjectOutputStream(fos).use { oos ->
-                            oos.writeObject(manualIndices)
-                        }
+                    if (writePlaylistId) runCatching {
+                        val file = filesDir.resolve(PERSISTENT_PLAYLIST_ID_FILE)
+                        if (playlistIdToSave != null) file.writeText(playlistIdToSave) else file.delete()
+                    }.onFailure {
+                        Timber.tag(TAG).e(it, "Failed to save active playlist id")
                     }
-                }.onFailure {
-                    Timber.tag(TAG).e(it, "Failed to save manual queue marks")
-                }
 
-                if (persistAutomix != null) runCatching {
-                    filesDir.resolve(PERSISTENT_AUTOMIX_FILE).outputStream().use { fos ->
-                        ObjectOutputStream(fos).use { oos ->
-                            oos.writeObject(persistAutomix)
-                        }
+                    if (manualIndices != null) runCatching {
+                        writeAtomicObject(PERSISTENT_MANUAL_QUEUE_FILE, manualIndices)
+                    }.onFailure {
+                        Timber.tag(TAG).e(it, "Failed to save manual queue marks")
                     }
-                    Timber.tag(TAG).d("Automix saved successfully")
-                }.onFailure {
-                    Timber.tag(TAG).e(it, "Failed to save automix")
-                    reportException(it)
-                }
 
-                runCatching {
-                    filesDir.resolve(PERSISTENT_PLAYER_STATE_FILE).outputStream().use { fos ->
-                        ObjectOutputStream(fos).use { oos ->
-                            oos.writeObject(persistPlayerState)
-                        }
+                    if (persistAutomix != null) runCatching {
+                        writeAtomicObject(PERSISTENT_AUTOMIX_FILE, persistAutomix)
+                        Timber.tag(TAG).d("Automix saved successfully")
+                    }.onFailure {
+                        Timber.tag(TAG).e(it, "Failed to save automix")
+                        reportException(it)
                     }
-                    Timber.tag(TAG).d("Player state saved successfully")
-                }.onFailure {
-                    Timber.tag(TAG).e(it, "Failed to save player state")
-                    reportException(it)
+
+                    runCatching {
+                        writeAtomicObject(PERSISTENT_PLAYER_STATE_FILE, persistPlayerState)
+                        Timber.tag(TAG).d("Player state saved successfully")
+                    }.onFailure {
+                        Timber.tag(TAG).e(it, "Failed to save player state")
+                        reportException(it)
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -4889,6 +4967,11 @@ class MusicService :
 
     override fun onDestroy() {
         isRunning = false
+        androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.removeObserver(appLifecycleObserver)
+        if (screenReceiverRegistered) {
+            runCatching { unregisterReceiver(screenStateReceiver) }
+            screenReceiverRegistered = false
+        }
         unregisterMemoryTrim?.invoke()
         unregisterMemoryTrim = null
         selfControllerFuture?.let { MediaController.releaseFuture(it) }
@@ -5403,6 +5486,7 @@ class MusicService :
     private fun performCrossfadeSwap(durationMs: Long, skipCurve: Boolean = false, incomingFx: CrossmixTransitionAudioProcessor? = null) {
         val nextPlayer = secondaryPlayer ?: return
         isCrossfading = true
+        updateFinePositionWake()
         val currentPlayer = player
 
         fadingPlayer = currentPlayer
@@ -5566,6 +5650,7 @@ class MusicService :
         fadingLoudnessEnhancer?.runCatching { release() }
         fadingLoudnessEnhancer = null
         isCrossfading = false
+        updateFinePositionWake()
         sleepTimer.notifySongTransition()
         prefetchNeighbours()
     }
@@ -5978,6 +6063,7 @@ class MusicService :
             if (fadingPlayer === outgoing) fadingPlayer = null
             fadingLoudnessEnhancer?.runCatching { release() }
             fadingLoudnessEnhancer = null
+            updateFinePositionWake()
             sleepTimer.notifySongTransition()
         }
 
@@ -5993,6 +6079,7 @@ class MusicService :
             playerEqProcessors.remove(incoming)
             playerInspectors.remove(incoming)
             unregisterEqualizer(incoming)
+            updateFinePositionWake()
         }
 
         override fun customTransition(outMediaId: String, inMediaId: String): com.mochyy.mochymusic.db.entities.PlaylistTransition? {
@@ -6064,6 +6151,7 @@ class MusicService :
 
         override fun onMixingChanged(mixing: Boolean) {
             crossmixMixing.value = mixing
+            updateFinePositionWake()
         }
 
         override fun settings(): CrossmixSettings = crossmixSettings

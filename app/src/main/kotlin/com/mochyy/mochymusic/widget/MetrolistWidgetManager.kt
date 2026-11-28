@@ -44,6 +44,7 @@ class MochyWidgetManager @Inject constructor(
 
     private var cachedArtworkUri: String? = null
     private var cachedAlbumArt: Bitmap? = null
+    private var cachedRoundedAlbumArt: Bitmap? = null
     private var cachedCircularAlbumArt: Bitmap? = null
 
     // the now playing widgets' frosted backdrop, rounded thumbnail and header colour, made once per song instead of every tick
@@ -54,6 +55,8 @@ class MochyWidgetManager @Inject constructor(
 
     // widgets that already hold a full drawing of this song, so a tick only sends them text and nothing flashes
     private val npDrawn = HashSet<Int>()
+    // the classic widgets drawn for this song, and whether each got the full layout with a progress bar
+    private val classicDrawn = HashMap<Int, Boolean>()
 
     // two lyric blocks take turns: new lines go into the hidden one and the flipper crossfades to it
     private var lyricNow = ""
@@ -101,6 +104,27 @@ class MochyWidgetManager @Inject constructor(
         }
     }
 
+    // frees cached widget bitmaps when paused or when no widgets are placed
+    suspend fun trimMemory(isPlaying: Boolean) = withContext(Dispatchers.Default) {
+        updating.withLock {
+            if (!isPlaying || !hasTickingWidgets) {
+                clearArtworkCaches()
+            }
+        }
+    }
+
+    private fun clearArtworkCaches() {
+        cachedArtworkUri = null
+        cachedAlbumArt = null
+        cachedRoundedAlbumArt = null
+        cachedCircularAlbumArt = null
+        npArtworkUri = null
+        npBackdrop = null
+        npThumb = null
+        npDrawn.clear()
+        classicDrawn.clear()
+    }
+
     private suspend fun drawWidgets(
         title: String,
         artist: String,
@@ -127,37 +151,57 @@ class MochyWidgetManager @Inject constructor(
         hasTickingWidgets = widgetIds.isNotEmpty() || hasLyricWidgets
         if (widgetIds.isEmpty() && turntableWidgetIds.isEmpty() &&
             np2x2Ids.isEmpty() && np4x1Ids.isEmpty() && np4x2Ids.isEmpty()
-        ) return
+        ) {
+            if (!progressOnly) clearArtworkCaches()
+            return
+        }
 
         val albumArt: Bitmap?
+        val roundedAlbumArt: Bitmap?
         val circularAlbumArt: Bitmap?
 
         if (artworkUri != null && artworkUri == cachedArtworkUri && cachedAlbumArt != null) {
             albumArt = cachedAlbumArt
+            roundedAlbumArt = cachedRoundedAlbumArt
             circularAlbumArt = cachedCircularAlbumArt
         } else {
             albumArt = artworkUri?.let { loadAlbumArt(it, 300) }
+            roundedAlbumArt = albumArt?.let { getRoundedCornerBitmap(it, 48f) }
             circularAlbumArt = albumArt?.let { getCircularBitmap(it) }
 
             cachedArtworkUri = artworkUri
             cachedAlbumArt = albumArt
+            cachedRoundedAlbumArt = roundedAlbumArt
             cachedCircularAlbumArt = circularAlbumArt
+            classicDrawn.clear()
         }
 
         if (widgetIds.isNotEmpty()) {
+            val level = if (duration > 0) ((currentPosition.toDouble() / duration.toDouble()) * 10000).toInt() else 0
             widgetIds.forEach { widgetId ->
                 val options = appWidgetManager.getAppWidgetOptions(widgetId)
-                val views = createRemoteViewsForSize(
-                    options,
-                    title,
-                    artist,
-                    albumArt,
-                    isPlaying,
-                    isLiked,
-                    duration,
-                    currentPosition
-                )
-                appWidgetManager.updateAppWidget(widgetId, views)
+                val full = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) >= 100
+                // a tick only moves the fill, and only on a widget still showing the full layout it was drawn with; a resized one is drawn again
+                if (progressOnly && classicDrawn[widgetId] == full) {
+                    if (full) {
+                        val partial = RemoteViews(context.packageName, R.layout.widget_music_player)
+                        partial.setInt(R.id.widget_progress_fill, "setImageLevel", level)
+                        appWidgetManager.partiallyUpdateAppWidget(widgetId, partial)
+                    }
+                } else {
+                    val views = createRemoteViewsForSize(
+                        options,
+                        title,
+                        artist,
+                        roundedAlbumArt,
+                        isPlaying,
+                        isLiked,
+                        duration,
+                        currentPosition,
+                    )
+                    appWidgetManager.updateAppWidget(widgetId, views)
+                    classicDrawn[widgetId] = full
+                }
             }
         }
 
@@ -387,6 +431,7 @@ class MochyWidgetManager @Inject constructor(
         val width = small.width
         val height = small.height
         var from = IntArray(width * height).also { small.getPixels(it, 0, width, 0, 0, width, height) }
+        if (small !== source) small.recycle()
         var into = IntArray(width * height)
         repeat(2) {
             blurPass(from, into, width, height, horizontal = true)
@@ -421,7 +466,9 @@ class MochyWidgetManager @Inject constructor(
     // the cover as a rounded square, scaled down so the widget isn't sent more pixels than it shows
     private fun thumbnailOf(source: Bitmap): Bitmap {
         val rounded = getRoundedCornerBitmap(source, minOf(source.width, source.height) * 0.14f)
-        return Bitmap.createScaledBitmap(rounded, ThumbPx, ThumbPx, true)
+        val scaled = Bitmap.createScaledBitmap(rounded, ThumbPx, ThumbPx, true)
+        if (scaled !== rounded) rounded.recycle()
+        return scaled
     }
 
     // a light, lively colour from the cover for the header line, white when the cover has none
@@ -481,8 +528,7 @@ class MochyWidgetManager @Inject constructor(
         views.setTextViewText(R.id.widget_artist_name, artist)
 
         if (albumArt != null) {
-            val roundedAlbumArt = getRoundedCornerBitmap(albumArt, 48f)
-            views.setImageViewBitmap(R.id.widget_album_art, roundedAlbumArt)
+            views.setImageViewBitmap(R.id.widget_album_art, albumArt)
         } else {
             views.setImageViewBitmap(R.id.widget_album_art, getRoundedDefaultIcon(48f))
         }
@@ -579,8 +625,7 @@ class MochyWidgetManager @Inject constructor(
         val views = RemoteViews(context.packageName, R.layout.widget_compact_square)
 
         if (albumArt != null) {
-            val roundedAlbumArt = getRoundedCornerBitmap(albumArt, 48f)
-            views.setImageViewBitmap(R.id.widget_compact_album_art, roundedAlbumArt)
+            views.setImageViewBitmap(R.id.widget_compact_album_art, albumArt)
         } else {
             views.setImageViewBitmap(R.id.widget_compact_album_art, getRoundedDefaultIcon(48f))
         }
@@ -607,8 +652,7 @@ class MochyWidgetManager @Inject constructor(
         views.setTextViewText(R.id.widget_wide_artist_name, artist)
 
         if (albumArt != null) {
-            val roundedAlbumArt = getRoundedCornerBitmap(albumArt, 48f)
-            views.setImageViewBitmap(R.id.widget_wide_album_art, roundedAlbumArt)
+            views.setImageViewBitmap(R.id.widget_wide_album_art, albumArt)
         } else {
 
             views.setImageViewBitmap(R.id.widget_wide_album_art, getRoundedDefaultIcon(48f))
@@ -653,25 +697,27 @@ class MochyWidgetManager @Inject constructor(
     }
 
     private fun getCircularDefaultIcon(): Bitmap {
-
         val drawable = context.packageManager.getApplicationIcon(context.packageName)
         val size = 300
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, size, size)
         drawable.draw(canvas)
-        return getCircularBitmap(bitmap)
+        val circular = getCircularBitmap(bitmap)
+        bitmap.recycle()
+        return circular
     }
 
     private fun getRoundedDefaultIcon(cornerRadius: Float): Bitmap {
-
         val drawable = context.packageManager.getApplicationIcon(context.packageName)
         val size = 300
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, size, size)
         drawable.draw(canvas)
-        return getRoundedCornerBitmap(bitmap, cornerRadius)
+        val rounded = getRoundedCornerBitmap(bitmap, cornerRadius)
+        bitmap.recycle()
+        return rounded
     }
 
     private fun getOpenAppIntent(): PendingIntent {

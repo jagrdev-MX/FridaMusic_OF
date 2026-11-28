@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -66,6 +67,12 @@ class DiscordPresence @Inject constructor(
 
     private val _connection = MutableStateFlow(PresenceConnection.Off)
     val connection: StateFlow<PresenceConnection> = _connection.asStateFlow()
+
+    // the sign-in as the status loop last saw it, so the service can skip presence work while discord is off
+    @Volatile private var signedInNow = false
+
+    val isActive: Boolean
+        get() = auth.isConfigured && signedInNow && settings.value.enabled
 
     /** goes up when something outside the flows wants the status looked at again */
     private val nudges = MutableStateFlow(0)
@@ -116,11 +123,12 @@ class DiscordPresence @Inject constructor(
 
     /** Look again now, after the network came back or a spinning picture got made. */
     fun nudge() {
+        if (nextConnectAt == Long.MAX_VALUE) nextConnectAt = 0L
         nudges.update { it + 1 }
     }
 
     private suspend fun follow() {
-        combine(auth.signedIn, settings.debounce(SettingsSettleMs), _nowPlaying, nudges) { signedIn, settings, track, _ ->
+        combine(auth.signedIn.onEach { signedInNow = it }, settings.debounce(SettingsSettleMs), _nowPlaying, nudges) { signedIn, settings, track, _ ->
             Triple(signedIn, settings, track)
         }.collectLatest { (signedIn, settings, track) ->
             when {
@@ -143,14 +151,23 @@ class DiscordPresence @Inject constructor(
      * stays up for a while, frozen, then comes down so the profile doesn't claim it forever.
      */
     private suspend fun show(track: NowPlaying, settings: PresenceSettings) {
-        val pausedAt = if (track.isPlaying) null else track.readAtMs
-        while (true) {
+        if (!track.isPlaying) {
             val now = System.currentTimeMillis()
-            if (pausedAt != null && now - pausedAt > KeepPausedMs) {
+            val remaining = KeepPausedMs - (now - track.readAtMs)
+            if (remaining <= 0L) {
                 hide()
                 _connection.value = PresenceConnection.Idle
                 return
             }
+            send(PresenceActivity.build(track, settings, now), settings.refreshSeconds)
+            // sleep once until the paused timeout instead of waking every refresh interval
+            delay(remaining)
+            hide()
+            _connection.value = PresenceConnection.Idle
+            return
+        }
+        while (true) {
+            val now = System.currentTimeMillis()
             send(PresenceActivity.build(track, settings, now), settings.refreshSeconds)
             delay(settings.refreshSeconds * 1000L)
         }
@@ -239,14 +256,28 @@ class DiscordPresence @Inject constructor(
             fresh
         } else {
             connectFailures++
-            nextConnectAt = System.currentTimeMillis() + backoffMs()
+            // stop hammering offline radios once backoff hits the cap; musicservice calls nudge on reconnect
+            if (!isNetworkAvailable()) {
+                nextConnectAt = Long.MAX_VALUE
+                _connection.value = PresenceConnection.Retrying
+                return@withLock null
+            }
+            val wait = backoffMs()
+            nextConnectAt = System.currentTimeMillis() + wait
             _connection.value = PresenceConnection.Retrying
             scope.launch {
-                delay(backoffMs())
+                delay(wait)
                 nudge()
             }
             null
         }
+    }
+
+    private fun isNetworkAvailable(): Boolean {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return true
+        val net = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(net) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     /** Discord or the network closed the connection: open another next time, sooner if it was a token. */

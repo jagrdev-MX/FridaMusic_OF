@@ -13,6 +13,7 @@ import com.mochyy.mochymusic.constants.DiscordRefreshTokenKey
 import com.mochyy.mochymusic.constants.InnerTubeCookieKey
 import com.mochyy.mochymusic.constants.LastFMSessionKey
 import com.mochyy.mochymusic.constants.LibreFmSessionKey
+import com.mochyy.mochymusic.constants.ListenBrainzTokenKey
 import com.mochyy.mochymusic.constants.MonochromePlaybackApiTokenKey
 import com.mochyy.mochymusic.constants.MonochromeTurnstileJwtKey
 import com.mochyy.mochymusic.constants.OpenRouterApiKey
@@ -25,18 +26,30 @@ import kotlinx.coroutines.flow.map
 
 // the settings store with its secrets sealed on disk and plain in memory, so every reader and writer in the app sees them as before
 class SecretPreferences(private val raw: DataStore<Preferences>) : DataStore<Preferences> {
-    override val data: Flow<Preferences> = raw.data.map(::unseal)
+    // memoize the last unsealed snapshot so dozens of collectors don't re-run aes-gcm on every write
+    @Volatile
+    private var cachedUnsealed: Pair<Preferences, Preferences>? = null
+
+    private fun unsealMemoized(stored: Preferences): Preferences {
+        val hit = cachedUnsealed
+        if (hit != null && hit.first === stored) return hit.second
+        val plain = unseal(stored)
+        cachedUnsealed = stored to plain
+        return plain
+    }
+
+    override val data: Flow<Preferences> = raw.data.map(::unsealMemoized)
 
     override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
-        val stored = raw.updateData { stored -> seal(transform(unseal(stored)), stored) }
-        return unseal(stored)
+        val stored = raw.updateData { stored -> seal(transform(unsealMemoized(stored)), stored) }
+        return unsealMemoized(stored)
     }
 
     // upgrade plain or old enc1 secrets to the new random-key vault on boot
     suspend fun sealLeftovers() {
         val stored = raw.data.first()
         if (SecretKeys.none { key -> stored[key]?.let { SecretVault.needsUpgrade(it) } == true }) return
-        raw.updateData { seal(unseal(it), it) }
+        raw.updateData { seal(unsealMemoized(it), it) }
     }
 
     companion object {
@@ -51,6 +64,7 @@ class SecretPreferences(private val raw: DataStore<Preferences>) : DataStore<Pre
             DiscordLoginVerifierKey,
             LastFMSessionKey,
             LibreFmSessionKey,
+            ListenBrainzTokenKey,
             OpenRouterApiKey,
             DeeplApiKey,
             MonochromePlaybackApiTokenKey,
@@ -74,7 +88,7 @@ class SecretPreferences(private val raw: DataStore<Preferences>) : DataStore<Pre
                 }
             }
             com.mochyy.mochymusic.modules.security.SecretGuard.register("settings", *active.toTypedArray())
-            return out
+            return out.toPreferences()
         }
 
         fun seal(plain: Preferences, stored: Preferences): Preferences {

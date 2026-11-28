@@ -43,6 +43,7 @@ object SecretVault {
     @Volatile private var dek: ByteArray? = null
     @Volatile private var legacyKey: SecretKey? = null
     @Volatile private var testDek: ByteArray? = null
+    private val domainKeys = java.util.concurrent.ConcurrentHashMap<String, Pair<ByteArray, SecretKey>>()
 
     fun init(context: Context) {
         keyDir = context.applicationContext.noBackupFilesDir
@@ -52,6 +53,7 @@ object SecretVault {
     internal fun useTestKey(raw: ByteArray?) {
         testDek = raw?.copyOf()
         dek = null
+        domainKeys.clear()
     }
 
     fun isSealed(text: String): Boolean = text.startsWith(PrefixV2) || text.startsWith(PrefixV1)
@@ -108,10 +110,14 @@ object SecretVault {
 
     // per-domain subkey so ciphertext stolen from one store won't even open in another
     private fun domainKey(master: ByteArray, domain: String): SecretKey {
+        val cached = domainKeys[domain]
+        if (cached != null && cached.first === master) return cached.second
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(master, "HmacSHA256"))
         val derived = mac.doFinal("mochy-vault-v2:$domain".toByteArray(Charsets.UTF_8))
-        return SecretKeySpec(derived, "AES")
+        val key = SecretKeySpec(derived, "AES")
+        domainKeys[domain] = master to key
+        return key
     }
 
     private fun sealLegacyFallback(plain: String): String {
