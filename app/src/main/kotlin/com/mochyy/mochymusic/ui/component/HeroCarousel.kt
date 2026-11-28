@@ -105,7 +105,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.canvas.CanvasArtwork
+import com.mochyy.mochymusic.module.catalog.CanvasArtwork
 import com.mochyy.mochymusic.constants.CanvasThumbnailAnimationKey
 import com.mochyy.mochymusic.constants.CanvasWifiOnlyKey
 import com.mochyy.mochymusic.constants.DisableBlurKey
@@ -125,12 +125,12 @@ import com.mochyy.mochymusic.ui.utils.isTvLayout
 import com.mochyy.mochymusic.ui.utils.isWideLayout
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.viewmodels.DailyDiscoverItem
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -312,7 +312,7 @@ data class DiscoverItem(
         playOrOpen(item.recommendation, playerConnection, navController)
 }
 
-private fun playOrOpen(rec: YTItem, playerConnection: PlayerConnection, navController: NavController) {
+private fun playOrOpen(rec: CatalogItem, playerConnection: PlayerConnection, navController: NavController) {
     when (rec) {
         is SongItem -> playerConnection.playQueue(
             YouTubeQueue(
@@ -332,7 +332,7 @@ private fun playOrOpen(rec: YTItem, playerConnection: PlayerConnection, navContr
  * "Similar to" a song, "Because you played" an album. built from rows Home already loaded, so no fetch
  */
 data class RelatedPickItem(
-    val recommendation: YTItem,
+    val recommendation: CatalogItem,
     val reason: HeroLabel,
 ) : HeroCarouselItem {
     override fun label(isPlaying: Boolean): HeroLabel = if (isPlaying) HeroLabel("Now playing", textRes = R.string.pc_hero_now_playing) else reason

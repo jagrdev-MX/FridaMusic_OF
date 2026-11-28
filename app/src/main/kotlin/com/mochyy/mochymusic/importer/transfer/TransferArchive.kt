@@ -73,6 +73,7 @@ internal object TransferArchive {
         "not_recommended" to com.mochyy.mochymusic.utils.NotRecommended.PREFS_NAME,
         "source_modules" to "source_modules",
         "display" to "mochy_settings",
+        "module_looks" to "module_looks",
     )
 
     // creds and api keys never ride along in a backup zip
@@ -86,12 +87,11 @@ internal object TransferArchive {
         OpenRouterApiKey, DeeplApiKey, ProxyUsernameKey, ProxyPasswordKey,
     ).map { it.name }.toSet()
 
-    // top-level things in the files folder that stay behind: the streaming cache, settings (sent as json),
-    // caches, crash notes, executable/untrusted module bundles, the saved queue and folder picks android won't hand over
+    // what stays behind in the files folder: the streaming cache, settings (sent as json), caches, crash notes, the saved queue, folder picks android won't hand over, and code modules, which only run signed with this app's own key; module files, module data and packs travel
     private val FilesLeftBehind = setOf(
         "exoplayer", "datastore", "cipher_cache", "local_music_folders.txt", "last_crash.txt",
         "persistent_queue.data", "persistent_automix.data", "persistent_player_state.data",
-        "code_modules", "module_files", "module_data",
+        "code_modules",
     )
 
     // top-level folders in the files folder that hold songs: downloads and songs shared into mochy; a backup leaves them out to stay small

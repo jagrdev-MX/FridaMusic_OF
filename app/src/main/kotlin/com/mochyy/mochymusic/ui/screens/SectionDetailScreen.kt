@@ -62,10 +62,10 @@ import com.mochyy.mochymusic.ui.screens.playlist.generatedStats
 import com.mochyy.mochymusic.ui.utils.backToMain
 import com.mochyy.mochymusic.utils.makeTimeString
 import com.mochyy.mochymusic.viewmodels.HomeViewModel
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

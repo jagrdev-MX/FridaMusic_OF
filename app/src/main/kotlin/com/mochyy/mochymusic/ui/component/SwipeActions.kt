@@ -91,8 +91,8 @@ import com.mochyy.mochymusic.models.toMediaMetadata
 import com.mochyy.mochymusic.playback.ExoDownloadService
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.utils.ShowMediaInfo
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -645,7 +645,7 @@ fun librarySwipeAction(song: SongEntity): SwipeAction {
         // the same as the song menu's library item: the feedback token, then the local flag
         // (which also tells YouTube)
         val token = if (inLibrary) song.libraryRemoveToken else song.libraryAddToken
-        token?.let { SwipeScope.launch { YouTube.feedback(listOf(it)) } }
+        token?.let { SwipeScope.launch { CatalogBackend.feedback(listOf(it)) } }
         database.query { update(song.toggleLibrary()) }
         TopToaster.show(
             text = context.getString(if (inLibrary) R.string.removed_from_library else R.string.added_to_library),
@@ -669,7 +669,7 @@ fun removeImportSwipeAction(song: SongEntity, source: ImportSource): SwipeAction
         label = stringResource(R.string.remove_from_import_and_library),
     ) {
         // the library part is the same as the library swipe's: the feedback token, then the local flag
-        if (song.inLibrary != null) song.libraryRemoveToken?.let { SwipeScope.launch { YouTube.feedback(listOf(it)) } }
+        if (song.inLibrary != null) song.libraryRemoveToken?.let { SwipeScope.launch { CatalogBackend.feedback(listOf(it)) } }
         database.transaction {
             deleteImportedSong(song.id, source.key)
             deleteImportSessionSong(song.id, source.key)
@@ -698,7 +698,7 @@ fun librarySwipeAction(song: SongItem): SwipeAction {
     ) {
         // mirrors the YouTube song menu
         val adding = !inLibrary
-        SwipeScope.launch { YouTube.toggleSongLibrary(song.id, adding) }
+        SwipeScope.launch { CatalogBackend.toggleSongLibrary(song.id, adding) }
         if (adding) {
             database.transaction {
                 insert(song.toMediaMetadata())

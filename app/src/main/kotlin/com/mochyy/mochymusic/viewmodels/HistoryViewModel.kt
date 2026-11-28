@@ -5,8 +5,8 @@ package com.mochyy.mochymusic.viewmodels
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.pages.HistoryPage
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.HistoryPage
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.constants.HistorySource
 import com.mochyy.mochymusic.db.MusicDatabase
@@ -66,7 +66,7 @@ constructor(
 
     fun fetchRemoteHistory() {
         viewModelScope.launch(Dispatchers.IO) {
-            YouTube.musicHistory().onSuccess {
+            CatalogBackend.musicHistory().onSuccess {
                 historyPage.value = it
             }.onFailure {
                 reportException(it)

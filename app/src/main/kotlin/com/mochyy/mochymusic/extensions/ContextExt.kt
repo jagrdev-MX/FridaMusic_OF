@@ -5,7 +5,7 @@ package com.mochyy.mochymusic.extensions
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import com.music.innertube.utils.parseCookieString
+import com.mochyy.mochymusic.module.catalog.parseCookieString
 import com.mochyy.mochymusic.constants.InnerTubeCookieKey
 import com.mochyy.mochymusic.constants.YtmSyncKey
 import com.mochyy.mochymusic.utils.dataStore

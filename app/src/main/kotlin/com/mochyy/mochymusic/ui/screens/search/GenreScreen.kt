@@ -72,11 +72,11 @@ import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import com.mochyy.mochymusic.viewmodels.CommunityPlaylistItem
 import com.mochyy.mochymusic.viewmodels.GenreViewModel
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 
 private val HeaderHeight = 300.dp
 
@@ -131,7 +131,7 @@ fun GenreScreen(
                 ?.items
                 ?.asSequence()
                 ?.flatMap { it.items.asSequence() }
-                ?.mapNotNull(YTItem::thumbnail)
+                ?.mapNotNull(CatalogItem::thumbnail)
                 ?.firstOrNull()
         }
 
@@ -515,7 +515,7 @@ private fun GenreTopBar(
 
 @Composable
 private fun GenreItemCard(
-    item: YTItem,
+    item: CatalogItem,
     onClick: () -> Unit,
 ) {
     val subtitle =

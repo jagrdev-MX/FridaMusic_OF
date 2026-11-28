@@ -2,10 +2,10 @@
 
 package com.mochyy.mochymusic.importer
 
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
-import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_UGC
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint.Companion.MUSIC_VIDEO_TYPE_ATV
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint.Companion.MUSIC_VIDEO_TYPE_UGC
 import kotlinx.coroutines.CancellationException
 import java.text.Normalizer
 import kotlin.math.abs
@@ -28,7 +28,7 @@ class TrackMatcher(
             return SongItem(
                 id = id,
                 title = track.title,
-                artists = splitArtists(track.artist).map { com.music.innertube.models.Artist(name = it, id = null) },
+                artists = splitArtists(track.artist).map { com.mochyy.mochymusic.module.catalog.CatalogArtistRef(name = it, id = null) },
                 album = null,
                 duration = track.durationMs?.let { (it / 1000).toInt() }?.takeIf { it > 0 },
                 thumbnail = track.thumbnailUrl ?: "https://i.ytimg.com/vi/$id/hqdefault.jpg",
@@ -51,7 +51,7 @@ class TrackMatcher(
     /** everything a search turns up for track, songs and videos, best fit first, what choose different version lists */
     suspend fun candidates(track: ImportedTrack): List<Candidate> {
         val query = searchQuery(track)
-        val found = search(query, YouTube.SearchFilter.FILTER_SONG) + search(query, YouTube.SearchFilter.FILTER_VIDEO)
+        val found = search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG) + search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_VIDEO)
         return found.distinctBy { it.id }
             .map { Candidate(it, score(track, it)) }
             .sortedByDescending { it.score }
@@ -60,11 +60,11 @@ class TrackMatcher(
     private suspend fun findBest(track: ImportedTrack): SongItem? {
         val query = searchQuery(track)
 
-        val songs = search(query, YouTube.SearchFilter.FILTER_SONG).map { it to score(track, it) }
+        val songs = search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG).map { it to score(track, it) }
         pick(track, songs, SONG_ACCEPT)?.let { return it }
 
         // some tracks only exist as uploads/videos on youtube
-        val videos = search(query, YouTube.SearchFilter.FILTER_VIDEO).map { it to score(track, it) }
+        val videos = search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_VIDEO).map { it to score(track, it) }
         pick(track, videos, VIDEO_ACCEPT)?.let { return it }
 
         return pick(track, songs, SONG_FALLBACK_ACCEPT)
@@ -87,10 +87,10 @@ class TrackMatcher(
         return "${cleanTitleForSearch(track.title)} $firstArtist".trim()
     }
 
-    private suspend fun search(query: String, filter: YouTube.SearchFilter): List<SongItem> {
+    private suspend fun search(query: String, filter: com.mochyy.mochymusic.module.catalog.SearchFilter): List<SongItem> {
         repeat(2) { attempt ->
             try {
-                val result = YouTube.search(query, filter).getOrThrow()
+                val result = CatalogBackend.search(query, filter).getOrThrow()
                 return result.items.filterIsInstance<SongItem>().take(10)
             } catch (e: CancellationException) {
                 throw e

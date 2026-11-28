@@ -33,8 +33,8 @@ import androidx.core.net.toUri
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.LocalDownloadUtil
 import com.mochyy.mochymusic.LocalPlayerConnection
@@ -285,7 +285,7 @@ fun YouTubeSelectionSongMenu(
                                 coroutineScope.launch {
 
                                     songSelection.forEach { song ->
-                                        YouTube.toggleSongLibrary(song.id, false)
+                                        CatalogBackend.toggleSongLibrary(song.id, false)
                                     }
                                 }
                             } else {
@@ -300,7 +300,7 @@ fun YouTubeSelectionSongMenu(
                                     songSelection.filter { song ->
                                         song.toMediaMetadata().inLibrary == null
                                     }.forEach { song ->
-                                        YouTube.toggleSongLibrary(song.id, true)
+                                        CatalogBackend.toggleSongLibrary(song.id, true)
                                     }
                                 }
                             }

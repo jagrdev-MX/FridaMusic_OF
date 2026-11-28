@@ -83,9 +83,9 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.mochyy.mochymusic.utils.followAppProxy
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 import com.mochyy.mochymusic.MainActivity
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.car.CarLyrics
@@ -168,7 +168,7 @@ import com.mochyy.mochymusic.constants.SkipSilenceInstantKey
 import com.mochyy.mochymusic.constants.SkipSilenceKey
 import com.mochyy.mochymusic.constants.StopPlaybackOnTaskRemovedKey
 import com.mochyy.mochymusic.constants.IpVersionKey
-import com.music.innertube.models.IpVersion
+import com.mochyy.mochymusic.module.catalog.IpVersion
 import okhttp3.Dns
 import java.net.InetAddress
 import java.net.Inet4Address
@@ -241,7 +241,7 @@ import com.mochyy.mochymusic.utils.NetworkConnectivityObserver
 import com.mochyy.mochymusic.scrobble.ScrobbleTimer
 import com.mochyy.mochymusic.scrobble.Scrobbler
 import com.mochyy.mochymusic.utils.SyncUtils
-import com.mochyy.mochymusic.utils.YTPlayerUtils
+import com.mochyy.mochymusic.module.catalog.BackendAudioStream
 import com.mochyy.mochymusic.constants.ShowStreamSourceToastKey
 import com.mochyy.mochymusic.constants.YtReportPlaysKey
 import com.mochyy.mochymusic.constants.ForcePlaybackKey
@@ -2184,7 +2184,7 @@ class MusicService :
 
     private suspend fun recoverSong(
         mediaId: String,
-        playbackData: YTPlayerUtils.PlaybackData? = null
+        playbackData: BackendAudioStream? = null
     ) {
         if (!recoveredSongs.add(mediaId)) return
         val song = database.song(mediaId).first()
@@ -2193,8 +2193,7 @@ class MusicService :
         } ?: return
         val duration = song?.song?.duration?.takeIf { it != -1 }
             ?: mediaMetadata.duration.takeIf { it != -1 }
-            ?: (playbackData?.videoDetails ?: YTPlayerUtils.playerResponseForMetadata(mediaId)
-                .getOrNull()?.videoDetails)?.lengthSeconds?.toInt()
+            ?: playbackData?.durationSec
             ?: -1
         database.query {
             if (song == null) insert(mediaMetadata.copy(duration = duration))
@@ -2214,9 +2213,9 @@ class MusicService :
         }
         if (!database.hasRelatedSongs(mediaId)) {
             val relatedEndpoint =
-                YouTube.next(WatchEndpoint(videoId = mediaId)).getOrNull()?.relatedEndpoint
+                CatalogBackend.next(WatchEndpoint(videoId = mediaId)).getOrNull()?.relatedEndpoint
                     ?: return
-            val relatedPage = YouTube.related(relatedEndpoint).getOrNull() ?: return
+            val relatedPage = CatalogBackend.related(relatedEndpoint).getOrNull() ?: return
             database.query {
                 relatedPage.songs
                     .map(SongItem::toMediaMetadata)
@@ -2700,9 +2699,9 @@ class MusicService :
 
         val relatedItems = runCatching {
             withContext(Dispatchers.IO) {
-                val relatedEndpoint = YouTube.next(WatchEndpoint(videoId = seed)).getOrNull()?.relatedEndpoint
+                val relatedEndpoint = CatalogBackend.next(WatchEndpoint(videoId = seed)).getOrNull()?.relatedEndpoint
                     ?: return@withContext emptyList()
-                YouTube.related(relatedEndpoint).getOrNull()?.songs.orEmpty().map { it.toMediaItem() }
+                CatalogBackend.related(relatedEndpoint).getOrNull()?.songs.orEmpty().map { it.toMediaItem() }
             }
         }.getOrDefault(emptyList()).fresh()
         if (relatedItems.isNotEmpty()) return relatedItems
@@ -2713,7 +2712,7 @@ class MusicService :
             withContext(Dispatchers.IO) {
                 val artistId = seedItem.metadata?.artists?.firstNotNullOfOrNull { it.id }
                     ?: return@withContext emptyList()
-                YouTube.artist(artistId).getOrNull()?.sections.orEmpty()
+                CatalogBackend.artist(artistId).getOrNull()?.sections.orEmpty()
                     .flatMap { it.items }
                     .filterIsInstance<SongItem>()
                     .map { it.toMediaItem() }
@@ -2811,7 +2810,7 @@ class MusicService :
             moreFrom = EmptyQueue
             radioItems = runCatching {
                 withContext(Dispatchers.IO) {
-                    YouTube.artist(currentArtistId).getOrNull()?.sections.orEmpty()
+                    CatalogBackend.artist(currentArtistId).getOrNull()?.sections.orEmpty()
                         .flatMap { it.items }
                         .filterIsInstance<SongItem>()
                         .map { it.toMediaItem() }
@@ -2844,9 +2843,9 @@ class MusicService :
     // the songs youtube lists as related to [songId], for when its station won't load
     private suspend fun relatedSongs(songId: String, hideExplicit: Boolean, hideVideoSongs: Boolean): List<MediaItem> =
         withContext(Dispatchers.IO) {
-            val related = YouTube.next(WatchEndpoint(videoId = songId)).getOrNull()?.relatedEndpoint
+            val related = CatalogBackend.next(WatchEndpoint(videoId = songId)).getOrNull()?.relatedEndpoint
                 ?: return@withContext emptyList()
-            val raw = YouTube.related(related).getOrNull()?.songs.orEmpty()
+            val raw = CatalogBackend.related(related).getOrNull()?.songs.orEmpty()
                 .map { it.toMediaItem() }
                 .filterExplicit(hideExplicit)
             raw.filterVideoSongs(hideVideoSongs).ifEmpty { raw }
@@ -2854,7 +2853,7 @@ class MusicService :
 
     fun getAutomixAlbum(albumId: String) {
         scope.launch(SilentHandler) {
-            YouTube
+            CatalogBackend
                 .album(albumId)
                 .onSuccess {
                     getAutomix(it.album.playlistId)
@@ -2868,9 +2867,9 @@ class MusicService :
             scope.launch(SilentHandler) {
                 try {
 
-                    YouTube.next(WatchEndpoint(playlistId = playlistId))
+                    CatalogBackend.next(WatchEndpoint(playlistId = playlistId))
                         .onSuccess { firstResult ->
-                            YouTube.next(WatchEndpoint(playlistId = firstResult.endpoint.playlistId))
+                            CatalogBackend.next(WatchEndpoint(playlistId = firstResult.endpoint.playlistId))
                                 .onSuccess { secondResult ->
                                     automixItems.value = secondResult.items.map { song ->
                                         song.toMediaItem()
@@ -2890,7 +2889,7 @@ class MusicService :
                             val currentSong = player.currentMetadata
                             if (currentSong != null) {
 
-                                YouTube.next(WatchEndpoint(
+                                CatalogBackend.next(WatchEndpoint(
                                     videoId = currentSong.id
                                 )).onSuccess { radioResult ->
                                     val filteredItems = radioResult.items
@@ -2901,8 +2900,8 @@ class MusicService :
                                     }
                                 }.onFailure {
 
-                                    YouTube.next(WatchEndpoint(videoId = currentSong.id)).getOrNull()?.relatedEndpoint?.let { relatedEndpoint ->
-                                        YouTube.related(relatedEndpoint).onSuccess { relatedPage ->
+                                    CatalogBackend.next(WatchEndpoint(videoId = currentSong.id)).getOrNull()?.relatedEndpoint?.let { relatedEndpoint ->
+                                        CatalogBackend.related(relatedEndpoint).onSuccess { relatedPage ->
                                             val relatedItems = relatedPage.songs
                                                 .filter { it.id != currentSong.id }
                                                 .map { it.toMediaItem() }
@@ -3053,7 +3052,7 @@ class MusicService :
                 val token = if (isInLibrary) it.song.libraryRemoveToken else it.song.libraryAddToken
 
                 token?.let { feedbackToken ->
-                    YouTube.feedback(listOf(feedbackToken))
+                    CatalogBackend.feedback(listOf(feedbackToken))
                 }
 
                 database.query {
@@ -3655,7 +3654,7 @@ class MusicService :
         // to retry or recover - and the recovery below clears the song's cache, which is what
         // offline playback plays from - so straight on to the next song that is on the device.
         if (com.mochyy.mochymusic.utils.OfflineMode.isOn &&
-            generateSequence<Throwable>(error) { it.cause }.any { it is com.music.innertube.OfflineModeException }
+            generateSequence<Throwable>(error) { it.cause }.any { it is com.mochyy.mochymusic.backend.OfflineModeException }
         ) {
             val next = nextOfflineIndex()
             if (next != C.INDEX_UNSET) {
@@ -3784,10 +3783,10 @@ class MusicService :
 
         if (!mediaId.startsWith("LOCAL_")) {
             try {
-                YTPlayerUtils.forceRefreshForVideo(mediaId)
-                Timber.tag(TAG).d("Cleared decryption caches for $mediaId")
+                CatalogBackend.forceRefreshStream(mediaId)
+                Timber.tag(TAG).d("Cleared stream caches for $mediaId")
             } catch (e: Exception) {
-                Timber.tag(TAG).e(e, "Failed to clear decryption caches for $mediaId")
+                Timber.tag(TAG).e(e, "Failed to clear stream caches for $mediaId")
             }
         }
     }
@@ -3959,9 +3958,9 @@ class MusicService :
         Timber.tag(TAG).d("Cleared cached URL for $mediaId")
 
         try {
-            YTPlayerUtils.forceRefreshForVideo(mediaId)
+            CatalogBackend.forceRefreshStream(mediaId)
         } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to clear decryption caches")
+            Timber.tag(TAG).e(e, "Failed to clear stream caches")
         }
 
         retryJob?.cancel()
@@ -4109,7 +4108,7 @@ class MusicService :
         artistPhotos[artist.id]?.let { return it }
         if (artistPhotoAsked.add(artist.id)) {
             scope.launch {
-                val url = withContext(Dispatchers.IO) { YouTube.artist(artist.id).getOrNull()?.artist?.thumbnail } ?: return@launch
+                val url = withContext(Dispatchers.IO) { CatalogBackend.artist(artist.id).getOrNull()?.artist?.thumbnail } ?: return@launch
                 artistPhotos[artist.id] = url
                 publishPresence()
             }
@@ -4211,13 +4210,16 @@ class MusicService :
      * Post a visible, named playback error. The media notification channel is IMPORTANCE_LOW and
      * silent by design, so failures posted there go unnoticed - errors get their own channel.
      */
-    // what the error says to the listener: plain words for the failures we understand, the resolver's own line for the rest
-    private fun friendlyReason(throwable: Throwable): String = when (throwable) {
-        is com.mochyy.mochymusic.utils.YouTubeBotCheckException -> getString(R.string.error_bot_check)
-        is com.mochyy.mochymusic.utils.YouTubePremiumOnlyException ->
-            getString(if (YouTube.cookie == null) R.string.error_premium_only_login else R.string.error_premium_only)
-        is com.mochyy.mochymusic.utils.YouTubeRateLimitedException -> getString(R.string.error_rate_limited)
-        else -> throwable.message ?: getString(R.string.error_unknown)
+    // what the error says to the listener: plain words for known backend errors, the pack's own line for the rest
+    private fun friendlyReason(throwable: Throwable): String {
+        val msg = throwable.message.orEmpty()
+        return when {
+            msg.contains("bot", ignoreCase = true) && msg.contains("sign in", ignoreCase = true) -> getString(R.string.error_bot_check)
+            msg.contains("premium", ignoreCase = true) ->
+                getString(if (CatalogBackend.cookie == null) R.string.error_premium_only_login else R.string.error_premium_only)
+            msg.contains("429") || msg.contains("rate limit", ignoreCase = true) -> getString(R.string.error_rate_limited)
+            else -> throwable.message ?: getString(R.string.error_unknown)
+        }
     }
 
     private fun notifyPlaybackError(title: String, message: String) {
@@ -4265,7 +4267,7 @@ class MusicService :
             // keeping its per-segment key for the cache. Taking it for a song id sent the segment
             // URL to YouTube as a video id, and the song failed as "unavailable".
             if (isResolvedUrlCacheKey(mediaId)) {
-                if (com.mochyy.mochymusic.utils.OfflineMode.isOn) throw com.music.innertube.OfflineModeException()
+                if (com.mochyy.mochymusic.utils.OfflineMode.isOn) throw com.mochyy.mochymusic.backend.OfflineModeException()
                 return@Factory dataSpec
             }
 
@@ -4276,7 +4278,7 @@ class MusicService :
             // decoder said otherwise.
             if (mediaId.startsWith(ModuleCacheKeyPrefix)) {
                 // offline mode switched on mid-song: the rest of it isn't fetched either
-                if (com.mochyy.mochymusic.utils.OfflineMode.isOn) throw com.music.innertube.OfflineModeException()
+                if (com.mochyy.mochymusic.utils.OfflineMode.isOn) throw com.mochyy.mochymusic.backend.OfflineModeException()
                 return@Factory dataSpec.withRequestHeaders(
                     dataSpec.httpRequestHeaders + moduleStreamHeaders[mediaId].orEmpty()
                 )
@@ -4300,7 +4302,7 @@ class MusicService :
 
                 // Offline mode: what isn't on the device isn't fetched, not even from a url
                 // already in hand. onPlayerError moves on to the next song that is.
-                if (com.mochyy.mochymusic.utils.OfflineMode.isOn) throw com.music.innertube.OfflineModeException()
+                if (com.mochyy.mochymusic.utils.OfflineMode.isOn) throw com.mochyy.mochymusic.backend.OfflineModeException()
 
                 songUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }?.let { cached ->
                     scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
@@ -4314,14 +4316,14 @@ class MusicService :
                 Timber.tag("MusicService").i("BYPASSING CACHE for $mediaId due to quality change")
             }
 
-            if (com.mochyy.mochymusic.utils.OfflineMode.isOn) throw com.music.innertube.OfflineModeException()
+            if (com.mochyy.mochymusic.utils.OfflineMode.isOn) throw java.io.IOException("Offline mode is enabled")
 
             Timber.tag("MusicService").i("FETCHING STREAM: $mediaId | quality=$audioQuality")
             val playbackData = runBlocking(Dispatchers.IO) {
-                YTPlayerUtils.playerResponseForPlayback(
-                    mediaId,
-                    audioQuality = audioQuality,
-                    connectivityManager = connectivityManager,
+                CatalogBackend.resolveAudioStream(
+                    videoId = mediaId,
+                    quality = audioQuality.name,
+                    networkMetered = connectivityManager.isActiveNetworkMetered,
                     preferStudio = studioForVideos,
                 )
             }.getOrElse { throwable ->
@@ -4345,8 +4347,6 @@ class MusicService :
                     }
 
                     else -> {
-                        // Surface the reason rather than a silent stall; the media notification
-                        // channel is silent by design so errors get their own.
                         val reason = friendlyReason(throwable)
                         if (mediaId !in listeningOnlyStreams) {
                             notifyPlaybackError(getString(R.string.error_stream_unavailable_title), reason)
@@ -4364,34 +4364,27 @@ class MusicService :
                 getString(R.string.error_unknown)
             }
             run {
-                val format = nonNullPlayback.format
-                val loudnessDb = nonNullPlayback.audioConfig?.loudnessDb
-                val perceptualLoudnessDb = nonNullPlayback.audioConfig?.perceptualLoudnessDb
+                val loudnessDb = nonNullPlayback.loudnessDb
+                val perceptualLoudnessDb = nonNullPlayback.perceptualLoudnessDb
 
-                Timber.tag(TAG).d("Storing format for $mediaId with loudnessDb: $loudnessDb, perceptualLoudnessDb: $perceptualLoudnessDb")
-                if (loudnessDb == null && perceptualLoudnessDb == null) {
-                    Timber.tag(TAG).w("No loudness data available from YouTube for video: $mediaId")
-                }
-
-                // before the row below forgets which file the cached bytes came from
-                dropStaleCachedBytes(mediaId, format.itag, format.contentLength)
+                dropStaleCachedBytes(mediaId, nonNullPlayback.itag, nonNullPlayback.contentLength)
                 database.query {
                     upsert(
                         FormatEntity(
                             id = mediaId,
-                            itag = format.itag,
-                            mimeType = format.mimeType.split(";")[0],
-                            codecs = format.mimeType.substringAfter("codecs=", "").removeSurrounding("\""),
-                            bitrate = format.bitrate,
-                            sampleRate = format.audioSampleRate,
-                            contentLength = format.contentLength ?: 0L,
+                            itag = nonNullPlayback.itag,
+                            mimeType = nonNullPlayback.mimeType.split(";")[0],
+                            codecs = nonNullPlayback.mimeType.substringAfter("codecs=", "").removeSurrounding("\""),
+                            bitrate = nonNullPlayback.bitrate,
+                            sampleRate = nonNullPlayback.sampleRate,
+                            contentLength = nonNullPlayback.contentLength ?: 0L,
                             loudnessDb = loudnessDb,
                             perceptualLoudnessDb = perceptualLoudnessDb,
-                            playbackUrl = nonNullPlayback.playbackTracking?.videostatsPlaybackUrl?.baseUrl
+                            playbackUrl = nonNullPlayback.tracking?.playbackUrl
                         )
                     )
                 }
-                playReporter.offerTracking(mediaId, nonNullPlayback.playbackTracking)
+                playReporter.offerTracking(mediaId, nonNullPlayback.tracking)
                 scope.launch(Dispatchers.IO) { recoverSong(mediaId, nonNullPlayback) }
 
                 if (bypassCacheForQualityChange.remove(mediaId)) {
@@ -4401,8 +4394,8 @@ class MusicService :
                 val streamUrl = nonNullPlayback.streamUrl
 
                 songUrlCache[mediaId] =
-                    streamUrl to System.currentTimeMillis() + (nonNullPlayback.streamExpiresInSeconds * 1000L)
-                songStreamHeaders[mediaId] = nonNullPlayback.streamHeaders
+                    streamUrl to System.currentTimeMillis() + (nonNullPlayback.expiresInSeconds * 1000L)
+                songStreamHeaders[mediaId] = nonNullPlayback.headers
                 if (nonNullPlayback.fromStudio) {
                     Handler(Looper.getMainLooper()).post {
                         if (player.currentMediaItem?.mediaId == mediaId) showBanner(getString(R.string.playing_studio_version))
@@ -4410,7 +4403,6 @@ class MusicService :
                 }
                 if (nonNullPlayback.fromMusicVideo) {
                     musicVideoAudioSongs += mediaId
-                    // this runs ahead for the next song too, which hears about it when it starts
                     scope.launch { if (player.currentMediaItem?.mediaId == mediaId) announceMusicVideoAudio(mediaId) }
                 } else {
                     musicVideoAudioSongs -= mediaId
@@ -4419,7 +4411,7 @@ class MusicService :
                 return@Factory dataSpec
                     .withUri(streamUrl.toUri())
                     .subrange(dataSpec.uriPositionOffset, CHUNK_LENGTH)
-                    .withRequestHeaders(dataSpec.httpRequestHeaders + nonNullPlayback.streamHeaders)
+                    .withRequestHeaders(dataSpec.httpRequestHeaders + nonNullPlayback.headers)
             }
         }
     }
@@ -5072,12 +5064,11 @@ class MusicService :
     suspend fun getStreamUrl(mediaId: String): String? {
         return withContext(Dispatchers.IO) {
             try {
-                val playbackData = YTPlayerUtils.playerResponseForPlayback(
+                CatalogBackend.resolveAudioStream(
                     videoId = mediaId,
-                    audioQuality = audioQuality,
-                    connectivityManager = connectivityManager,
-                ).getOrNull()
-                playbackData?.streamUrl
+                    quality = audioQuality.name,
+                    networkMetered = connectivityManager.isActiveNetworkMetered,
+                ).getOrNull()?.streamUrl
             } catch (e: Exception) {
                 timber.log.Timber.e(e, "Failed to get stream URL for Cast")
                 null
@@ -5085,7 +5076,6 @@ class MusicService :
         }
     }
 
-    /** a song's stream for a cast receiver: the link it fetches (or the proxy relays), its mime type, and any upstream headers it needs */
     data class CastStream(
         val url: String,
         val mimeType: String,
@@ -5094,21 +5084,20 @@ class MusicService :
         val client: String = "",
     )
 
-    // receivers (especially samsung and other dlna tvs) reject opus/webm, so cast asks for stereo aac in mp4 first
     suspend fun getCastStream(mediaId: String, preferMp4: Boolean = true): CastStream? = withContext(Dispatchers.IO) {
         try {
-            YTPlayerUtils.playerResponseForPlayback(
+            CatalogBackend.resolveAudioStream(
                 videoId = mediaId,
-                audioQuality = audioQuality,
-                connectivityManager = connectivityManager,
+                quality = audioQuality.name,
+                networkMetered = connectivityManager.isActiveNetworkMetered,
                 preferMp4 = preferMp4,
             ).getOrNull()?.let { data ->
                 CastStream(
                     url = data.streamUrl,
-                    mimeType = data.format.mimeType.substringBefore(';').trim().ifBlank { "audio/mp4" },
-                    headers = data.streamHeaders,
-                    contentLength = data.format.contentLength ?: -1L,
-                    client = data.streamClient,
+                    mimeType = data.mimeType.substringBefore(';').trim().ifBlank { "audio/mp4" },
+                    headers = data.headers,
+                    contentLength = data.contentLength ?: -1L,
+                    client = data.clientName,
                 )
             }
         } catch (e: Exception) {
@@ -5586,7 +5575,7 @@ class MusicService :
 
     /**
      * Where [mediaId] plays from: the first provider in the order (Settings → Audio Quality) that
-     * is switched on, hasn't already failed on this song, and has it. Null hands it to YouTube.
+     * is switched on, hasn't already failed on this song, and has it. Null hands it to CatalogBackend.
      * With every provider spent, it throws, so the song is skipped rather than retried forever.
      */
     /**
@@ -5773,8 +5762,11 @@ class MusicService :
 
         override suspend fun resolve(providerId: String, mediaId: String): ForcedRoute? = withContext(Dispatchers.IO) {
             if (providerId == com.mochyy.mochymusic.modules.SourceModules.YouTubeId) {
-                YTPlayerUtils.playerResponseForPlayback(mediaId, null, audioQuality, connectivityManager).getOrNull()
-                    ?: return@withContext null
+                CatalogBackend.resolveAudioStream(
+                    videoId = mediaId,
+                    quality = audioQuality.name,
+                    networkMetered = connectivityManager.isActiveNetworkMetered,
+                ).getOrNull() ?: return@withContext null
                 return@withContext ForcedRoute(providerId, null)
             }
             val module = sourceModules.module(providerId) ?: return@withContext null

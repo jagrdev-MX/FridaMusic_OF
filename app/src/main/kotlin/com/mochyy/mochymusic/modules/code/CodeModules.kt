@@ -48,6 +48,13 @@ internal object CodeModules {
     fun signedLikeMochy(context: Context, apk: File): Boolean =
         signedLikeMochy(context, context.packageManager.getPackageArchiveInfo(apk.path, SignatureFlags))
 
+    /** sha-256 certificate fingerprints of an apk on disk, empty when unsigned or unreadable */
+    fun signerFingerprints(context: Context, apk: File): Set<String> =
+        signers(context.packageManager.getPackageArchiveInfo(apk.path, SignatureFlags))
+
+    /** unpacks matching abi native libraries from a pack apk next to it, marking them read-only */
+    fun unpackNativeLibs(apk: File, dir: File): File? = nativeLibs(apk, dir)
+
     fun install(context: Context, key: String, apk: File, expectedId: String? = null): Loaded? {
         val stamp = System.currentTimeMillis().toString()
         val segment = safe(key)

@@ -55,7 +55,7 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.importer.ImportedVersions
 import com.mochyy.mochymusic.importer.TrackMatch
@@ -550,7 +550,7 @@ fun SongMenu(
 
                                 token?.let {
                                     coroutineScope.launch {
-                                        YouTube.feedback(listOf(it))
+                                        CatalogBackend.feedback(listOf(it))
                                     }
                                 }
 
@@ -680,7 +680,7 @@ fun SongMenu(
                                     refetchImported(context, database, match)
                                 } else {
                                     scope.launch(Dispatchers.IO) {
-                                        YouTube.queue(listOf(song.id)).onSuccess {
+                                        CatalogBackend.queue(listOf(song.id)).onSuccess {
                                             val newSong = it.firstOrNull()
                                             if (newSong != null) {
                                                 database.transaction {

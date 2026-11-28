@@ -4,13 +4,13 @@ package com.mochyy.mochymusic.utils
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
-import com.music.innertube.YouTube
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.utils.completed
-import com.music.innertube.utils.parseCookieString
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.backend.completed
+import com.mochyy.mochymusic.module.catalog.parseCookieString
 import com.mochyy.mochymusic.constants.InnerTubeCookieKey
 import com.mochyy.mochymusic.constants.LastFullSyncKey
 import com.mochyy.mochymusic.constants.SYNC_COOLDOWN
@@ -438,7 +438,7 @@ class SyncUtils @Inject constructor(
         }
     }
 
-    /** Songs imported from another service, when the user keeps those off YouTube. */
+    /** Songs imported from another service, when the user keeps those off CatalogBackend. */
     private fun excludedFromYouTube(): Set<String> {
         if (!context.dataStore.get(YtExcludeImportsKey, false)) return emptySet()
         return database.importedSongIdsExcept(ImportSource.YOUTUBE_MUSIC.key).toSet()
@@ -473,7 +473,7 @@ class SyncUtils @Inject constructor(
         }
 
         withRetryResult {
-            YouTube.likeVideo(s.id, s.liked)
+            CatalogBackend.likeVideo(s.id, s.liked)
         }.onSuccess {
             PendingYouTubeLikes.remove(context, listOf(s.id))
             if (s.liked) {
@@ -499,7 +499,7 @@ class SyncUtils @Inject constructor(
 
     private suspend fun pullLikedSongs() {
         withRetryResult {
-            YouTube.playlist("LM").completed()
+            CatalogBackend.playlist("LM").completed()
         }.onSuccess { page ->
             try {
                 val rawRemoteSongs = page.songs
@@ -527,7 +527,7 @@ class SyncUtils @Inject constructor(
                                     donePending += id
                                 }
                                 else -> {
-                                    if (YouTube.likeVideo(id, true).isSuccess) {
+                                    if (CatalogBackend.likeVideo(id, true).isSuccess) {
                                         pushedLikes += id
                                         donePending += id
                                     } else {
@@ -544,7 +544,7 @@ class SyncUtils @Inject constructor(
                                     donePending += id
                                 }
                                 else -> {
-                                    if (YouTube.likeVideo(id, false).isSuccess) {
+                                    if (CatalogBackend.likeVideo(id, false).isSuccess) {
                                         pushedUnlikes += id
                                         donePending += id
                                     } else {
@@ -671,7 +671,7 @@ class SyncUtils @Inject constructor(
         updateState { copy(librarySongs = SyncStatus.Syncing, currentOperation = "Syncing library songs") }
 
         withRetryResult {
-            YouTube.library("FEmusic_liked_videos").completed()
+            CatalogBackend.library("FEmusic_liked_videos").completed()
         }.onSuccess { page ->
             try {
                 val remoteSongs = page.items.filterIsInstance<SongItem>().reversed()
@@ -758,7 +758,7 @@ class SyncUtils @Inject constructor(
         updateState { copy(uploadedSongs = SyncStatus.Syncing, currentOperation = "Syncing uploaded songs") }
 
         withRetryResult {
-            YouTube.library("FEmusic_library_privately_owned_tracks", tabIndex = 1).completed()
+            CatalogBackend.library("FEmusic_library_privately_owned_tracks", tabIndex = 1).completed()
         }.onSuccess { page ->
             try {
                 val remoteSongs = page.items.filterIsInstance<SongItem>().reversed()
@@ -828,7 +828,7 @@ class SyncUtils @Inject constructor(
         updateState { copy(likedAlbums = SyncStatus.Syncing, currentOperation = "Syncing liked albums") }
 
         withRetryResult {
-            YouTube.library("FEmusic_liked_albums").completed()
+            CatalogBackend.library("FEmusic_liked_albums").completed()
         }.onSuccess { page ->
             try {
                 val remoteAlbums = page.items.filterIsInstance<AlbumItem>().reversed()
@@ -857,7 +857,7 @@ class SyncUtils @Inject constructor(
                                 database.update(dbAlbum.album.localToggleLike())
                             }
                         } else {
-                            YouTube.album(album.browseId).onSuccess { albumPage ->
+                            CatalogBackend.album(album.browseId).onSuccess { albumPage ->
                                 database.insert(albumPage)
                                 database.album(album.id).firstOrNull()?.let { newDbAlbum ->
                                     database.update(newDbAlbum.album.localToggleLike())
@@ -891,7 +891,7 @@ class SyncUtils @Inject constructor(
         updateState { copy(uploadedAlbums = SyncStatus.Syncing, currentOperation = "Syncing uploaded albums") }
 
         withRetryResult {
-            YouTube.library("FEmusic_library_privately_owned_releases").completed()
+            CatalogBackend.library("FEmusic_library_privately_owned_releases").completed()
         }.onSuccess { page ->
             try {
                 val remoteAlbums = page.items.filterIsInstance<AlbumItem>().reversed()
@@ -920,7 +920,7 @@ class SyncUtils @Inject constructor(
                                 database.update(dbAlbum.album.toggleUploaded())
                             }
                         } else {
-                            YouTube.album(album.browseId).onSuccess { albumPage ->
+                            CatalogBackend.album(album.browseId).onSuccess { albumPage ->
                                 database.insert(albumPage)
                                 database.album(album.id).firstOrNull()?.let { newDbAlbum ->
                                     database.update(newDbAlbum.album.toggleUploaded())
@@ -954,7 +954,7 @@ class SyncUtils @Inject constructor(
         updateState { copy(artists = SyncStatus.Syncing, currentOperation = "Syncing artist subscriptions") }
 
         withRetryResult {
-            YouTube.library("FEmusic_library_corpus_artists").completed()
+            CatalogBackend.library("FEmusic_library_corpus_artists").completed()
         }.onSuccess { page ->
             try {
                 val remoteArtists = page.items.filterIsInstance<ArtistItem>()
@@ -980,7 +980,7 @@ class SyncUtils @Inject constructor(
                         val needsChannelFetch = (existing == null || existing.channelId == null) && artist.channelId == null && artist.id.startsWith("UC")
                         val channelId = artist.channelId ?: existing?.channelId ?: if (needsChannelFetch) {
                             try {
-                                YouTube.getChannelId(artist.id).takeIf { it.isNotEmpty() }
+                                CatalogBackend.getChannelId(artist.id).takeIf { it.isNotEmpty() }
                             } catch (e: Exception) {
                                 null
                             }
@@ -1047,7 +1047,7 @@ class SyncUtils @Inject constructor(
         val syncedBrowseIds = HashSet<String>()
 
         withRetryResult {
-            YouTube.library("FEmusic_liked_playlists").completed()
+            CatalogBackend.library("FEmusic_liked_playlists").completed()
         }.onSuccess { page ->
             try {
                 val allRemotePlaylists = page.items.filterIsInstance<PlaylistItem>()
@@ -1169,7 +1169,7 @@ class SyncUtils @Inject constructor(
         Timber.d("syncPlaylist: Starting sync for browseId=$browseId, playlistId=$playlistId")
 
         withRetryResult {
-            YouTube.playlist(browseId).completed()
+            CatalogBackend.playlist(browseId).completed()
         }.onSuccess { page ->
             try {
                 val remoteSongs = page.songs.map(SongItem::toMediaMetadata)
@@ -1204,7 +1204,7 @@ class SyncUtils @Inject constructor(
                     for (song in remoteSongs) {
                         if (song.id !in pendingRemovals) continue
                         val svid = song.setVideoId
-                        if (svid != null && YouTube.removeFromPlaylist(browseId, song.id, svid).isSuccess) {
+                        if (svid != null && CatalogBackend.removeFromPlaylist(browseId, song.id, svid).isSuccess) {
                             pushedRemovals += song.id
                         } else {
                             failedRemovals += song.id
@@ -1220,7 +1220,7 @@ class SyncUtils @Inject constructor(
                 val pushedAddSetVideoIds = HashMap<String, ArrayDeque<String>>()
                 val pushedAdds = mutableSetOf<String>()
                 if (loggedIn && isEditable && toPushAdds.isNotEmpty()) {
-                    val pushResult = YouTube.addVideosToPlaylistWithSetVideoIds(browseId, toPushAdds)
+                    val pushResult = CatalogBackend.addVideosToPlaylistWithSetVideoIds(browseId, toPushAdds)
                     if (pushResult.isSuccess) {
                         pushedAdds += toPushAdds
                         pushResult.getOrNull().orEmpty().forEach { (vid, svid) ->
@@ -1316,7 +1316,7 @@ class SyncUtils @Inject constructor(
         if (!isLoggedIn()) return@withContext 0
         // English section titles regardless of app language so date buckets can always be parsed
         val page = withRetryResult {
-            YouTube.musicHistory(hlOverride = "en", maxRequests = maxRequests)
+            CatalogBackend.musicHistory(hlOverride = "en", maxRequests = maxRequests)
         }.getOrThrow()
         val today = LocalDate.now()
         val now = LocalDateTime.now()

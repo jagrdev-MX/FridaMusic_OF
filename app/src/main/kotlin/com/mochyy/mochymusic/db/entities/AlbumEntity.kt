@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,7 +48,7 @@ data class AlbumEntity(
     fun toggleLike() = localToggleLike().also {
         CoroutineScope(Dispatchers.IO).launch {
             if (playlistId != null)
-                YouTube.likePlaylist(playlistId, bookmarkedAt == null)
+                CatalogBackend.likePlaylist(playlistId, bookmarkedAt == null)
         }
     }
 }

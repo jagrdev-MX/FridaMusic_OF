@@ -65,8 +65,8 @@ import com.mochyy.mochymusic.LocalAppContentObscured
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.canvas.AppleMusicArtistBackgroundProvider
-import com.mochyy.mochymusic.canvas.appleArtworkUrl
+import com.mochyy.mochymusic.backend.CanvasBackend
+import com.mochyy.mochymusic.ui.player.appleArtworkUrl
 import com.mochyy.mochymusic.constants.AlbumSortType
 import com.mochyy.mochymusic.constants.ArtistSortType
 import com.mochyy.mochymusic.constants.DisableBlurKey
@@ -117,12 +117,12 @@ import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.utils.ArtistHeader
 import com.mochyy.mochymusic.utils.makeTimeString
 import com.mochyy.mochymusic.utils.rememberPreference
-import com.music.innertube.YouTube
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -150,11 +150,11 @@ internal fun PageArtistBannerBlock(block: PageBlock.ArtistBanner, page: PageCont
             return@produceState
         }
         value = withContext(Dispatchers.IO) {
-            val yt = YouTube.artist(explicitId).getOrNull() ?: return@withContext null
+            val yt = CatalogBackend.artist(explicitId).getOrNull() ?: return@withContext null
             val name = yt.artist.title
             val editorial = runCatching {
-                AppleMusicArtistBackgroundProvider.cached(name)
-                    ?: AppleMusicArtistBackgroundProvider.getArtistEditorial(name)
+                CanvasBackend.cachedEditorial(name)
+                    ?: CanvasBackend.artistEditorial(name)
             }.getOrNull()
             val header = ArtistHeader(
                 id = explicitId,
@@ -604,8 +604,8 @@ internal fun openSongMenuSheet(
                 val ytItem = SongItem(
                     id = song.id,
                     title = song.title,
-                    artists = song.artists.map { com.music.innertube.models.Artist(name = it.name, id = it.id) },
-                    album = song.album?.let { com.music.innertube.models.Album(name = it.title, id = it.id) },
+                    artists = song.artists.map { com.mochyy.mochymusic.module.catalog.CatalogArtistRef(name = it.name, id = it.id) },
+                    album = song.album?.let { com.mochyy.mochymusic.module.catalog.CatalogAlbumRef(name = it.title, id = it.id) },
                     duration = song.duration.takeIf { it > 0 },
                     thumbnail = song.thumbnailUrl.orEmpty(),
                     explicit = song.explicit,

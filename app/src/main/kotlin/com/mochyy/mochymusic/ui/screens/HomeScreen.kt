@@ -107,12 +107,12 @@ import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import androidx.compose.animation.core.tween
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.constants.HomeStyle
 import com.mochyy.mochymusic.constants.HomeStyleKey
 import com.mochyy.mochymusic.constants.ProfilePicUriKey
@@ -448,7 +448,7 @@ fun CommunityPlaylistCard(
 
 @Composable
 fun AllTimeHitsCard(
-    item: YTItem,
+    item: CatalogItem,
     modifier: Modifier = Modifier,
 ) {
     val artistName = when (item) {
@@ -704,6 +704,7 @@ fun HomeScreen(
 
     val isLoading: Boolean by viewModel.isLoading.collectAsState()
     val isLoadingMore by viewModel.isLoadingMore.collectAsState()
+    val catalogAvailable by com.mochyy.mochymusic.backend.CatalogBackend.isAvailable.collectAsState()
     // keepListening stays null until the first local load lands, which also covers the moment
     // before load() has flipped isLoading on
     // right after a launch Home shows its bones through the intro and reveals its content after
@@ -950,7 +951,7 @@ fun HomeScreen(
 
     // the same card for anything that came from YouTube
     // shown over whatever sheet is up, so a speed dial tile's menu goes back to the speed dial
-    val showYtItemMenu: (YTItem) -> Unit = { item ->
+    val showYtItemMenu: (CatalogItem) -> Unit = { item ->
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         menuState.show {
             when (item) {
@@ -1002,7 +1003,7 @@ fun HomeScreen(
         }
     }
 
-    val ytItemCard: @Composable (YTItem) -> Unit = { item ->
+    val ytItemCard: @Composable (CatalogItem) -> Unit = { item ->
         HomeCoverCard(
             title = item.title,
             subtitle = when (item) {
@@ -1111,7 +1112,7 @@ fun HomeScreen(
         )
     }
 
-    val hitsCard: @Composable (YTItem) -> Unit = { item ->
+    val hitsCard: @Composable (CatalogItem) -> Unit = { item ->
         AllTimeHitsCard(
             item = item,
             modifier = Modifier
@@ -1440,6 +1441,17 @@ fun HomeScreen(
                                 Spacer(Modifier.height(34.dp))
                             }
                         }
+                    }
+                }
+
+                if (!launchHold && !catalogAvailable) {
+                    item(key = "byos_offline_banner", contentType = "byos_banner") {
+                        ByosOfflineBanner(
+                            onOpenModules = {
+                                navController.navigate(com.mochyy.mochymusic.ui.screens.settings.modules.ModulesRoute)
+                            },
+                            modifier = Modifier.padding(horizontal = HomeContentInset, vertical = 14.dp),
+                        )
                     }
                 }
 

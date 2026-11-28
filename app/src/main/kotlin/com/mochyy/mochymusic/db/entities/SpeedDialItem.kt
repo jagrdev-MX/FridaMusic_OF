@@ -2,12 +2,12 @@ package com.mochyy.mochymusic.db.entities
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.Artist
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.CatalogArtistRef as Artist
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 
 @Entity(tableName = "speed_dial_item")
 data class SpeedDialItem(
@@ -20,7 +20,7 @@ data class SpeedDialItem(
     val explicit: Boolean = false,
     val createDate: Long = System.currentTimeMillis()
 ) {
-    fun toYTItem(): YTItem {
+    fun toYTItem(): CatalogItem {
         return when (type) {
             "SONG" -> SongItem(
                 id = id,
@@ -59,7 +59,7 @@ data class SpeedDialItem(
     }
 
     companion object {
-        fun fromYTItem(item: YTItem): SpeedDialItem {
+        fun fromYTItem(item: CatalogItem): SpeedDialItem {
             return when (item) {
                 is SongItem -> SpeedDialItem(
                     id = item.id,

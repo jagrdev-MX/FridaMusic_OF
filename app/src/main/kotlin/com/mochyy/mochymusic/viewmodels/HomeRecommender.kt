@@ -10,16 +10,16 @@ import com.mochyy.mochymusic.db.entities.Song
 import com.mochyy.mochymusic.models.MediaMetadata
 import com.mochyy.mochymusic.utils.ListeningGenres
 import com.mochyy.mochymusic.utils.NotRecommended
-import com.music.innertube.YouTube
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.BrowseEndpoint
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.YTItem
-import com.music.innertube.models.filterExplicit
-import com.music.innertube.pages.ArtistPage
-import com.music.innertube.pages.MoodAndGenres
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.BrowseEndpoint
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.CatalogItem
+import com.mochyy.mochymusic.module.catalog.filterExplicit
+import com.mochyy.mochymusic.module.catalog.ArtistPage
+import com.mochyy.mochymusic.module.catalog.MoodAndGenres
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -42,7 +42,7 @@ data class HomeCategory(
     val id: String,
     val kind: Kind,
     val title: String,
-    val items: List<YTItem>,
+    val items: List<CatalogItem>,
     val thumbnailUrl: String? = null,
     // where the title's chevron goes: the artist, or the genre's page
     val endpoint: BrowseEndpoint? = null,
@@ -163,9 +163,9 @@ class HomeRecommender(
             seeds.map { seed ->
                 async(Dispatchers.IO) {
                     gate.withPermit {
-                        val endpoint = YouTube.next(WatchEndpoint(videoId = seed.id)).getOrNull()?.relatedEndpoint
+                        val endpoint = CatalogBackend.next(WatchEndpoint(videoId = seed.id)).getOrNull()?.relatedEndpoint
                             ?: return@withPermit null
-                        val page = YouTube.related(endpoint).getOrNull() ?: return@withPermit null
+                        val page = CatalogBackend.related(endpoint).getOrNull() ?: return@withPermit null
                         val songs = pick(page.songs.filter { it.id != seed.id }, profile, hideExplicit, limit = 10, perArtist = 2)
                         val playlists = page.playlists.filterExplicit(hideExplicit).take(3)
                         HomeCategory(
@@ -187,7 +187,7 @@ class HomeRecommender(
                 async(Dispatchers.IO) {
                     val page = artistPage(seed.id) ?: return@async null
                     val radio = page.artist.radioEndpoint ?: return@async null
-                    val queue = gate.withPermit { YouTube.next(radio).getOrNull()?.items }.orEmpty()
+                    val queue = gate.withPermit { CatalogBackend.next(radio).getOrNull()?.items }.orEmpty()
                     val name = seed.artist.name
                     val others = queue.filter { song ->
                         song.artists.none { it.id == seed.id || it.name.equals(name, ignoreCase = true) }
@@ -216,7 +216,7 @@ class HomeRecommender(
      * YouTube doesn't), weighted by listening time, and the rest ones you don't play yet
      */
     suspend fun genres(profile: TasteProfile, hideExplicit: Boolean): List<HomeCategory> {
-        val genres = YouTube.moodAndGenres().getOrNull()
+        val genres = CatalogBackend.moodAndGenres().getOrNull()
             // the grid whose titles read as genres; the other one is moods
             ?.maxByOrNull { section -> ListeningGenres.genreScore(section.items.map { it.title }) }
             ?.items
@@ -243,7 +243,7 @@ class HomeRecommender(
                 .map { (genre, kind) ->
                     async(Dispatchers.IO) {
                         val page = gate.withPermit {
-                            YouTube.browse(genre.endpoint.browseId, genre.endpoint.params).getOrNull()
+                            CatalogBackend.browse(genre.endpoint.browseId, genre.endpoint.params).getOrNull()
                         } ?: return@async null
                         val shelves = page.items.map { it.items }
                         val songs = pick(
@@ -355,7 +355,7 @@ class HomeRecommender(
         }
 
         /** a playlist after every three songs, the rest of the playlists at the end */
-        private fun mix(songs: List<SongItem>, playlists: List<YTItem>): List<YTItem> = buildList {
+        private fun mix(songs: List<SongItem>, playlists: List<CatalogItem>): List<CatalogItem> = buildList {
             var next = 0
             songs.forEachIndexed { index, song ->
                 add(song)

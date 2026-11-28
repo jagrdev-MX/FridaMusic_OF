@@ -12,10 +12,10 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.pages.AlbumPage
-import com.music.innertube.pages.ArtistPage
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.AlbumPage
+import com.mochyy.mochymusic.module.catalog.ArtistPage
 import com.mochyy.mochymusic.constants.AlbumSortType
 import com.mochyy.mochymusic.constants.ArtistSongSortType
 import com.mochyy.mochymusic.constants.ArtistSortType
@@ -1438,6 +1438,17 @@ interface DatabaseDao {
 
     @Query("SELECT MIN(timestamp) FROM event")
     suspend fun firstEventTimestamp(): Long?
+
+    /** Earliest recorded play timestamp for any song by an artist matching [normalizedArtistName]. */
+    @Query(
+        """
+        SELECT MIN(e.timestamp) FROM event e
+        INNER JOIN song_artist_map sam ON sam.songId = e.songId
+        INNER JOIN artist a ON a.id = sam.artistId
+        WHERE LOWER(TRIM(a.name)) = :normalizedArtistName
+        """,
+    )
+    suspend fun firstEventTimestampForArtist(normalizedArtistName: String): Long?
 
     @Transaction
     @Query("DELETE FROM event")

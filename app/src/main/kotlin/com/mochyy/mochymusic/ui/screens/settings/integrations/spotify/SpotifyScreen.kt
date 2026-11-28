@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.canvas.SpotifyCanvasProvider
+import com.mochyy.mochymusic.backend.CanvasBackend
 import com.mochyy.mochymusic.constants.SpotifyCanvasKey
 import com.mochyy.mochymusic.importer.account.AccountService
 import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
@@ -57,7 +57,7 @@ fun SpotifyScreen(navController: NavController) {
     var signedIn by remember { mutableStateOf(false) }
     // the cookie store can wake the whole web view engine, so it's asked off the main thread
     LaunchedEffect(signingIn) {
-        if (!signingIn) signedIn = withContext(Dispatchers.IO) { SpotifyCanvasProvider.signedInCookie() != null }
+        if (!signingIn) signedIn = withContext(Dispatchers.IO) { CanvasBackend.hasSpotifySession() }
     }
 
     if (signingIn) {
@@ -72,9 +72,9 @@ fun SpotifyScreen(navController: NavController) {
             onHeader = { _, _, _ -> },
             onTick = {
                 // spotify sets its sign-in cookie once the login is through, that's all we wait for
-                if (SpotifyCanvasProvider.signedInCookie() != null) {
+                if (CanvasBackend.hasSpotifySession()) {
                     signingIn = false
-                    SpotifyCanvasProvider.warmUp(context)
+                    CanvasBackend.warmUp()
                 }
             },
             onExit = { signingIn = false },
@@ -106,7 +106,7 @@ fun SpotifyScreen(navController: NavController) {
             checked = enabled,
             onCheckedChange = { on ->
                 setEnabled(on)
-                if (on) SpotifyCanvasProvider.warmUp(context)
+                if (on) CanvasBackend.warmUp()
             },
         )
 
@@ -120,7 +120,7 @@ fun SpotifyScreen(navController: NavController) {
             onSignIn = { signingIn = true },
             onSignOut = {
                 clearWebSession(AccountService.SPOTIFY.webOrigins)
-                SpotifyCanvasProvider.forget()
+                CanvasBackend.forgetSession()
                 signedIn = false
             },
         )

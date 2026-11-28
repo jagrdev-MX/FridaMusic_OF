@@ -36,11 +36,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.db.entities.Album
 import com.mochyy.mochymusic.db.entities.Artist
@@ -86,7 +86,7 @@ internal fun TvItemCard(
 }
 
 // the line under a youtube card: who made it, or how many songs
-internal fun YTItem.tvSubtitle(): String? = when (this) {
+internal fun CatalogItem.tvSubtitle(): String? = when (this) {
     is SongItem -> artists.joinToString { it.name }
     is AlbumItem -> artists?.joinToString { it.name } ?: year?.toString()
     is PlaylistItem -> author?.name ?: songCountText
@@ -98,12 +98,12 @@ internal fun YTItem.tvSubtitle(): String? = when (this) {
 @Composable
 internal fun TvShelf(
     title: String,
-    items: List<YTItem>,
+    items: List<CatalogItem>,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(start = TvSpace.Start, end = TvSpace.End, top = 10.dp, bottom = 10.dp),
     // how far in the title starts, the page's margin unless the shelf sits inside a padded column
     titleInset: Dp = TvSpace.Start,
-    onFocused: ((YTItem) -> Unit)? = null,
+    onFocused: ((CatalogItem) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
     val actions = LocalTvActions.current
@@ -148,7 +148,7 @@ internal fun tvTransformKey(item: LocalItem): String? = when (item) {
     else -> null
 }
 
-internal fun tvTransformKey(item: YTItem): String? = when (item) {
+internal fun tvTransformKey(item: CatalogItem): String? = when (item) {
     is AlbumItem -> "album-${item.browseId}"
     is PlaylistItem -> "playlist-${item.id}"
     else -> null

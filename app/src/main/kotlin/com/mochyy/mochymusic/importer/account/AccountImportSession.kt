@@ -12,7 +12,7 @@ import com.mochyy.mochymusic.importer.PlaylistOrigin
 import com.mochyy.mochymusic.importer.ResyncRead
 import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.get
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -183,7 +183,7 @@ class AccountImportSession(
                 return@launch
             }
             if (library == null) {
-                val info = YouTube.accountInfo().getOrNull()
+                val info = CatalogBackend.accountInfo().getOrNull()
                 library = YouTubeMusicLibrary(
                     accountName = info?.name ?: context.dataStore.get(AccountNameKey, "").ifBlank { null },
                     accountPhotoUrl = info?.thumbnailUrl,

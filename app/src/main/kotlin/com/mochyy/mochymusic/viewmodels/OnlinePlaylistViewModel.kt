@@ -6,11 +6,11 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
-import com.music.innertube.models.filterVideoSongs
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
+import com.mochyy.mochymusic.module.catalog.filterVideoSongs
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.utils.dataStore
@@ -38,7 +38,7 @@ class OnlinePlaylistViewModel @Inject constructor(
 
     val playlist = MutableStateFlow<PlaylistItem?>(null)
     val playlistSongs = MutableStateFlow<List<SongItem>>(emptyList())
-    val relatedItems = MutableStateFlow<List<YTItem>>(emptyList())
+    val relatedItems = MutableStateFlow<List<CatalogItem>>(emptyList())
 
     private val _isLoading = MutableStateFlow(true)
     val isLoading = _isLoading.asStateFlow()
@@ -68,7 +68,7 @@ class OnlinePlaylistViewModel @Inject constructor(
             continuation = null
             proactiveLoadJob?.cancel()
 
-            YouTube.playlist(playlistId)
+            CatalogBackend.playlist(playlistId)
                 .onSuccess { playlistPage ->
                     playlist.value = playlistPage.playlist
                     playlistSongs.value = applySongFilters(playlistPage.songs)
@@ -97,7 +97,7 @@ class OnlinePlaylistViewModel @Inject constructor(
                     break
                 }
 
-                YouTube.playlistContinuation(currentProactiveToken)
+                CatalogBackend.playlistContinuation(currentProactiveToken)
                     .onSuccess { playlistContinuationPage ->
                         val currentSongs = playlistSongs.value.toMutableList()
                         currentSongs.addAll(playlistContinuationPage.songs)
@@ -123,7 +123,7 @@ class OnlinePlaylistViewModel @Inject constructor(
         _isLoadingMore.value = true
 
         viewModelScope.launch(Dispatchers.IO) {
-            YouTube.playlistContinuation(tokenForManualLoad)
+            CatalogBackend.playlistContinuation(tokenForManualLoad)
                 .onSuccess { playlistContinuationPage ->
                     val currentSongs = playlistSongs.value.toMutableList()
                     currentSongs.addAll(playlistContinuationPage.songs)

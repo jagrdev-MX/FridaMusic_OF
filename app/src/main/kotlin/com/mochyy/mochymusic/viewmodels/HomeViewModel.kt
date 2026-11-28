@@ -6,27 +6,27 @@ import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.Artist
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.CatalogArtistRef as Artist
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
 import kotlinx.coroutines.flow.combine
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.BrowseEndpoint
-import com.music.innertube.models.YTItem
-import com.music.innertube.models.filterExplicit
-import com.music.innertube.models.filterVideoSongs
-import com.music.innertube.models.filterYoutubeShorts
-import com.music.innertube.models.filterAiGenerated
-import com.music.innertube.models.isAiGeneratedText
-import com.music.innertube.models.looksAiGenerated
-import com.music.innertube.pages.ChartsPage
-import com.music.innertube.pages.ExplorePage
-import com.music.innertube.pages.HomePage
-import com.music.innertube.pages.ArtistPage
-import com.music.innertube.utils.completed
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.BrowseEndpoint
+import com.mochyy.mochymusic.module.catalog.CatalogItem
+import com.mochyy.mochymusic.module.catalog.filterExplicit
+import com.mochyy.mochymusic.module.catalog.filterVideoSongs
+import com.mochyy.mochymusic.module.catalog.filterYoutubeShorts
+import com.mochyy.mochymusic.module.catalog.filterAiGenerated
+import com.mochyy.mochymusic.module.catalog.isAiGeneratedText
+import com.mochyy.mochymusic.module.catalog.looksAiGenerated
+import com.mochyy.mochymusic.module.catalog.ChartsPage
+import com.mochyy.mochymusic.module.catalog.ExplorePage
+import com.mochyy.mochymusic.module.catalog.HomePage
+import com.mochyy.mochymusic.module.catalog.ArtistPage
+import com.mochyy.mochymusic.backend.completed
 import com.mochyy.mochymusic.constants.DisableAiFilterKey
 import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
@@ -87,7 +87,7 @@ import javax.inject.Inject
 
 data class DailyDiscoverItem(
     val seed: Song,
-    val recommendation: YTItem,
+    val recommendation: CatalogItem,
     val relatedEndpoint: BrowseEndpoint?
 )
 
@@ -147,7 +147,7 @@ class HomeViewModel @Inject constructor(
 
     val artistListItems = MutableStateFlow<List<ArtistGroup>?>(null)
 
-    val allTimeHits = MutableStateFlow<List<YTItem>?>(null)
+    val allTimeHits = MutableStateFlow<List<CatalogItem>?>(null)
 
     val liveShows = MutableStateFlow<List<HomeVideo>?>(null)
     val musicVideos = MutableStateFlow<List<HomeVideo>?>(null)
@@ -201,7 +201,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun artistPage(id: String): ArtistPage? {
         val page = artistPages.computeIfAbsent(id) {
-            viewModelScope.async(Dispatchers.IO) { YouTube.artist(id).getOrNull() }
+            viewModelScope.async(Dispatchers.IO) { CatalogBackend.artist(id).getOrNull() }
         }.await()
         // a failed fetch shouldn't stick for the rest of the load
         if (page == null) artistPages.remove(id)
@@ -212,7 +212,7 @@ class HomeViewModel @Inject constructor(
     private val signals = ListeningSignals(context)
 
     val allLocalItems = MutableStateFlow<List<LocalItem>>(emptyList())
-    val allYtItems = MutableStateFlow<List<YTItem>>(emptyList())
+    val allYtItems = MutableStateFlow<List<CatalogItem>>(emptyList())
 
     val lastPlayedSong = database.recentEvents(1)
         .map { it.firstOrNull()?.song?.toMediaMetadata() }
@@ -220,7 +220,7 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), null)
 
     // what you pinned, the same pins Library shows; Home lists them in their own row
-    val pinnedItems: StateFlow<List<YTItem>> = database.speedDialDao.getAll()
+    val pinnedItems: StateFlow<List<CatalogItem>> = database.speedDialDao.getAll()
         .map { pinned -> pinned.map { it.toYTItem() } }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
@@ -231,7 +231,7 @@ class HomeViewModel @Inject constructor(
         .distinctUntilChanged()
 
     // your pins first, then youtube's speed dial; only a short one gets topped up from what you play
-    val speedDialItems: StateFlow<List<YTItem>> =
+    val speedDialItems: StateFlow<List<CatalogItem>> =
         combine(
             pinnedItems,
             youTubeSpeedDial,
@@ -264,7 +264,7 @@ class HomeViewModel @Inject constructor(
                                 year = item.album.year,
                                 thumbnail = item.thumbnailUrl ?: ""
                             )
-                            is com.mochyy.mochymusic.db.entities.Playlist -> com.music.innertube.models.PlaylistItem(
+                            is com.mochyy.mochymusic.db.entities.Playlist -> com.mochyy.mochymusic.module.catalog.PlaylistItem(
                                 id = item.id,
                                 title = item.title,
                                 author = Artist(name = "Local Playlist", id = null),
@@ -296,7 +296,7 @@ class HomeViewModel @Inject constructor(
                                 thumbnail = item.thumbnailUrl ?: "",
                                 explicit = false
                             )
-                            is com.mochyy.mochymusic.db.entities.Playlist -> com.music.innertube.models.PlaylistItem(
+                            is com.mochyy.mochymusic.db.entities.Playlist -> com.mochyy.mochymusic.module.catalog.PlaylistItem(
                                 id = item.id,
                                 title = item.title,
                                 author = Artist(name = "Local Playlist", id = null),
@@ -319,7 +319,7 @@ class HomeViewModel @Inject constructor(
     val accountName = MutableStateFlow("Guest")
     val accountImageUrl = MutableStateFlow<String?>(null)
 
-    fun togglePin(item: YTItem) {
+    fun togglePin(item: CatalogItem) {
         viewModelScope.launch(Dispatchers.IO) {
             val speedDialItem = SpeedDialItem.fromYTItem(item)
             val isPinned = database.speedDialDao.isPinned(speedDialItem.id).first()
@@ -369,9 +369,9 @@ class HomeViewModel @Inject constructor(
         kotlinx.coroutines.coroutineScope {
             seeds.map { seed ->
                 launch(Dispatchers.IO) {
-                    val endpoint = YouTube.next(WatchEndpoint(videoId = seed.id)).getOrNull()?.relatedEndpoint
+                    val endpoint = CatalogBackend.next(WatchEndpoint(videoId = seed.id)).getOrNull()?.relatedEndpoint
                     if (endpoint != null) {
-                        YouTube.related(endpoint).onSuccess { page ->
+                        CatalogBackend.related(endpoint).onSuccess { page ->
                             val candidates = page.songs.filter { item ->
                                 item.id != seed.id && item.id !in hidden &&
                                     !(hideVideoSongs && item.isVideoSong) &&
@@ -460,9 +460,9 @@ class HomeViewModel @Inject constructor(
 
             songSeeds.map { seed ->
                 launch(Dispatchers.IO) {
-                    val endpoint = YouTube.next(WatchEndpoint(videoId = seed.id)).getOrNull()?.relatedEndpoint
+                    val endpoint = CatalogBackend.next(WatchEndpoint(videoId = seed.id)).getOrNull()?.relatedEndpoint
                     if (endpoint != null) {
-                        YouTube.related(endpoint).onSuccess { page ->
+                        CatalogBackend.related(endpoint).onSuccess { page ->
                             page.playlists.forEach { playlist ->
                                 if (playlist.author?.name != "YouTube Music" &&
                                     playlist.author?.name != "YouTube" &&
@@ -486,7 +486,7 @@ class HomeViewModel @Inject constructor(
         kotlinx.coroutines.coroutineScope {
             uniqueCandidates.map { playlist ->
                 launch(Dispatchers.IO) {
-                    YouTube.playlist(playlist.id).onSuccess { page ->
+                    CatalogBackend.playlist(playlist.id).onSuccess { page ->
                         val songs = page.songs.take(10)
                         if (songs.isNotEmpty()) {
 
@@ -557,12 +557,12 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun loadAllTimeHits() {
 
-        var page = YouTube.getChartsPage().onFailure { reportException(it) }.getOrNull()
+        var page = CatalogBackend.getChartsPage().onFailure { reportException(it) }.getOrNull()
         var section = page?.sections?.firstOrNull { it.chartType == ChartsPage.ChartType.TOP }
             ?: page?.sections?.firstOrNull { it.items.isNotEmpty() }
         if (section == null) {
             delay(1500)
-            page = YouTube.getChartsPage().onFailure { reportException(it) }.getOrNull()
+            page = CatalogBackend.getChartsPage().onFailure { reportException(it) }.getOrNull()
             section = page?.sections?.firstOrNull { it.chartType == ChartsPage.ChartType.TOP }
                 ?: page?.sections?.firstOrNull { it.items.isNotEmpty() }
         }
@@ -730,7 +730,7 @@ class HomeViewModel @Inject constructor(
                 .shuffled().take(4)
                 .map { artist ->
                     async(Dispatchers.IO) {
-                        val items = mutableListOf<YTItem>()
+                        val items = mutableListOf<CatalogItem>()
                         artistPage(artist.id)?.let { page ->
                             page.sections.takeLast(3).forEach { section -> items += section.items }
                         }
@@ -753,9 +753,9 @@ class HomeViewModel @Inject constructor(
                 .shuffled().take(3)
                 .map { song ->
                     async(Dispatchers.IO) {
-                        val endpoint = YouTube.next(WatchEndpoint(videoId = song.id)).getOrNull()?.relatedEndpoint
+                        val endpoint = CatalogBackend.next(WatchEndpoint(videoId = song.id)).getOrNull()?.relatedEndpoint
                             ?: return@async null
-                        val page = YouTube.related(endpoint).getOrNull() ?: return@async null
+                        val page = CatalogBackend.related(endpoint).getOrNull() ?: return@async null
                         SimilarRecommendation(
                             title = song,
                             items = (page.songs.shuffled().take(10) +
@@ -777,8 +777,8 @@ class HomeViewModel @Inject constructor(
                 .shuffled().take(2)
                 .map { album ->
                     async(Dispatchers.IO) {
-                        val items = mutableListOf<YTItem>()
-                        YouTube.album(album.id).onSuccess { page ->
+                        val items = mutableListOf<CatalogItem>()
+                        CatalogBackend.album(album.id).onSuccess { page ->
                             page.otherVersions.let { items += it }
                         }
                         album.artists.firstOrNull()?.id?.let { artistId ->
@@ -814,11 +814,11 @@ class HomeViewModel @Inject constructor(
                 var artistId: String?,
                 var artistName: String,
                 var artistThumbnailUrl: String?,
-                val items: MutableList<YTItem> = mutableListOf(),
+                val items: MutableList<CatalogItem> = mutableListOf(),
             )
 
             val groups = linkedMapOf<String, GroupAccumulator>()
-            fun addToGroup(key: String, name: String, thumbnailUrl: String?, id: String?, item: YTItem?) {
+            fun addToGroup(key: String, name: String, thumbnailUrl: String?, id: String?, item: CatalogItem?) {
                 val group = groups.getOrPut(key) { GroupAccumulator(id, name, thumbnailUrl) }
                 if (thumbnailUrl != null && group.artistThumbnailUrl == null) group.artistThumbnailUrl = thumbnailUrl
                 if (item != null && group.items.none { it.id == item.id }) group.items.add(item)
@@ -918,7 +918,7 @@ class HomeViewModel @Inject constructor(
             launchSafely { getCommunityPlaylists() }
             launchSafely { loadSimilarRecommendations() }
             launchSafely {
-                YouTube.home().onSuccess { page ->
+                CatalogBackend.home().onSuccess { page ->
                     val filteredSections = page.sections.mapNotNull { section ->
                         if (isCommunityOrTrendingSection(section.title)) return@mapNotNull null
                         val filteredItems = section.items
@@ -934,7 +934,7 @@ class HomeViewModel @Inject constructor(
                 }.onFailure { reportException(it) }
             }
             launchSafely {
-                YouTube.explore().onSuccess { page ->
+                CatalogBackend.explore().onSuccess { page ->
                     explorePage.value = page.copy(
                         newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit)
                     )
@@ -944,7 +944,7 @@ class HomeViewModel @Inject constructor(
             launchSafely { loadAllTimeHits() }
             launchSafely { loadArtistVideos() }
             launchSafely { loadCategories() }
-            if (YouTube.cookie != null) {
+            if (CatalogBackend.cookie != null) {
                 launchSafely { loadAccountPlaylists() }
             }
         }
@@ -999,11 +999,12 @@ class HomeViewModel @Inject constructor(
         isLoading.value = false
 
         val offlineMode = context.dataStore.get(OfflineModeKey, false)
+        val hasCatalog = CatalogBackend.isAvailable.value
         try {
-            if (!offlineMode) {
+            if (!offlineMode && hasCatalog) {
                 // set the cookie here rather than trusting the account collector to have run first;
                 // when it lost that race the account playlists were silently skipped
-                context.dataStore.get(InnerTubeCookieKey, "").takeIf { it.isNotEmpty() }?.let { YouTube.cookie = it }
+                context.dataStore.get(InnerTubeCookieKey, "").takeIf { it.isNotEmpty() }?.let { CatalogBackend.cookie = it }
                 loadNetworkDataPhase()
             } else if (starterSongs.value == null) {
                 starterSongs.value = emptyList()
@@ -1027,7 +1028,7 @@ class HomeViewModel @Inject constructor(
 
         viewModelScope.launch(Dispatchers.IO) {
             _isLoadingMore.value = true
-            val nextSections = YouTube.home(continuation).getOrNull() ?: run {
+            val nextSections = CatalogBackend.home(continuation).getOrNull() ?: run {
                 _isLoadingMore.value = false
                 return@launch
             }
@@ -1063,7 +1064,7 @@ class HomeViewModel @Inject constructor(
             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
             val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, true)
             val hideAi = hidesAi()
-            val nextSections = YouTube.home(params = chip.endpoint?.params).getOrNull() ?: return@launch
+            val nextSections = CatalogBackend.home(params = chip.endpoint?.params).getOrNull() ?: return@launch
 
             homePage.value = nextSections.copy(
                 chips = homePage.value?.chips,
@@ -1181,7 +1182,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun loadAccountPlaylists() {
         val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, true)
-        YouTube.library("FEmusic_liked_playlists").completed().onSuccess {
+        CatalogBackend.library("FEmusic_liked_playlists").completed().onSuccess {
             accountPlaylists.value = it.items.filterIsInstance<PlaylistItem>().distinctBy { it.id }
                 .filterNot { it.id == "SE" }
                 .filterYoutubeShorts(hideYoutubeShorts).distinctBy { it.id }
@@ -1259,9 +1260,9 @@ class HomeViewModel @Inject constructor(
                     isFirstCookie = false
 
                     if (!cookie.isNullOrEmpty()) {
-                        YouTube.cookie = cookie
+                        CatalogBackend.cookie = cookie
 
-                        YouTube.accountInfo().onSuccess { info ->
+                        CatalogBackend.accountInfo().onSuccess { info ->
                             accountName.value = info.name
                             accountImageUrl.value = info.thumbnailUrl
                         }.onFailure {
@@ -1278,11 +1279,28 @@ class HomeViewModel @Inject constructor(
         }
 
         viewModelScope.launch(Dispatchers.IO) {
+            // automatically load catalog shelves as soon as a user installs a .mochypck catalog backend
+            var seenInitial = false
+            CatalogBackend.isAvailable.collect { available ->
+                if (!seenInitial) {
+                    seenInitial = true
+                    return@collect
+                }
+                if (available) {
+                    load()
+                } else {
+                    homePage.value = null
+                    explorePage.value = null
+                }
+            }
+        }
+
+        viewModelScope.launch(Dispatchers.IO) {
             context.dataStore.data
                 .map { it[HideYoutubeShortsKey] ?: true }
                 .distinctUntilChanged()
                 .collect {
-                    if (YouTube.cookie != null && accountPlaylists.value != null) {
+                    if (CatalogBackend.cookie != null && accountPlaylists.value != null) {
                         loadAccountPlaylists()
                     }
                 }

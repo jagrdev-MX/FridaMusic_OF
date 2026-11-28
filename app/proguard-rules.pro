@@ -149,9 +149,12 @@
     native <methods>;
 }
 
-## Modules from a zip
-# a zip module's own code reaches mochy only through these, by their original names
+## Modules from a zip and compiled .mochypck packs
+# a pack's code reaches mochy through the bridge and serializable catalog/pack wire types
 -keep class com.mochyy.mochymusic.module.bridge.shared.** { *; }
+-keep class com.mochyy.mochymusic.module.catalog.** { *; }
+-keep class com.mochyy.mochymusic.module.CatalogSessionConfig { *; }
+-keep class com.mochyy.mochymusic.pack.** { *; }
 
 ## Ktor client engine (let r8 strip unused ktor openapi, network, and server packages)
 -keep class io.ktor.client.engine.okhttp.** { *; }

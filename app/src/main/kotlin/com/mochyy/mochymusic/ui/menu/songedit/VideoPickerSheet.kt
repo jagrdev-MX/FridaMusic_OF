@@ -48,8 +48,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.songedit.SongEditSaver
@@ -212,7 +212,7 @@ private fun VideoPickerContent(state: VideoPickState) {
         delay(SearchSettleMs)
         state.searching = true
         val found = withContext(Dispatchers.IO) {
-            YouTube.search(text, YouTube.SearchFilter.FILTER_VIDEO).getOrNull()?.items.orEmpty().filterIsInstance<SongItem>()
+            CatalogBackend.search(text, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_VIDEO).getOrNull()?.items.orEmpty().filterIsInstance<SongItem>()
         }
         state.results.clear()
         state.results.addAll(found)

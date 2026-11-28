@@ -6,16 +6,24 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.mochyy.mochymusic.modules.pack.InstalledPackInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -46,6 +54,7 @@ import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.modules.ModuleEntry
 import com.mochyy.mochymusic.ui.component.ActionPromptDialog
+import com.mochyy.mochymusic.ui.component.AppSwitch
 import com.mochyy.mochymusic.ui.component.BetaBadge
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
@@ -67,9 +76,11 @@ private val CardShape = RoundedCornerShape(26.dp)
 @Composable
 fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hiltViewModel()) {
     val entries by viewModel.entries.collectAsState()
+    val installedPacks by viewModel.installedPacks.collectAsState()
     val overlay = LocalZoomOutOverlayState.current
     val context = LocalContext.current
     var removing by remember { mutableStateOf<ModuleEntry?>(null) }
+    var removingPack by remember { mutableStateOf<InstalledPackInfo?>(null) }
     // each list sorts on its own: holding one of its cards brings out its lines and the done pill by its title
     var sortingLooks by remember { mutableStateOf(false) }
     var sortingSources by remember { mutableStateOf(false) }
@@ -96,6 +107,20 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
         Spacer(Modifier.height(22.dp))
         Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp).height(1.dp).background(Color.White.copy(alpha = 0.28f)))
         Spacer(Modifier.height(28.dp))
+
+        ModuleSectionTitle(stringResource(R.string.modules_packs_section))
+        if (installedPacks.isEmpty()) {
+            DashedSlot(stringResource(R.string.modules_packs_empty), onClick = findMore)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                installedPacks.forEach { pack ->
+                    InstalledPackCard(pack = pack, onRemove = { removingPack = pack })
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            DashedSlot(stringResource(R.string.byos_import_pack), onClick = findMore, compact = true)
+        }
+        Spacer(Modifier.height(34.dp))
 
         ModuleSectionTitle(stringResource(R.string.modules_looks), showDone = sortingLooks && looks.isNotEmpty(), onDone = { sortingLooks = false })
         if (looks.isEmpty()) {
@@ -144,6 +169,105 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
             },
         ) {
             Text(stringResource(R.string.module_remove_body), fontFamily = InterFontFamily, fontSize = 14.sp, lineHeight = 20.sp)
+        }
+    }
+
+    removingPack?.let { pack ->
+        val added = remember(pack.packId) { viewModel.packModuleCount(pack.packId) }
+        var withModules by remember(pack.packId) { mutableStateOf(false) }
+        ActionPromptDialog(
+            title = stringResource(R.string.module_remove_title, pack.name),
+            onDismiss = { removingPack = null },
+            onCancel = { removingPack = null },
+            onConfirm = {
+                viewModel.removePack(pack.packId, withModules)
+                removingPack = null
+            },
+        ) {
+            Text(stringResource(R.string.module_remove_body), fontFamily = InterFontFamily, fontSize = 14.sp, lineHeight = 20.sp)
+            // the modules it brought are theirs to keep unless they say otherwise
+            if (added > 0) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
+                    Text(
+                        pluralStringResource(R.plurals.modules_pack_remove_modules, added, added),
+                        fontFamily = InterFontFamily,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    AppSwitch(checked = withModules, onCheckedChange = { withModules = it })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InstalledPackCard(pack: InstalledPackInfo, onRemove: () -> Unit) {
+    val badgeBg = if (pack.official) Color(0xFF1F3B2C) else Color(0xFF3E2D15)
+    val badgeFg = if (pack.official) Color(0xFF69F0AE) else Color(0xFFFFB340)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(ModuleRowColor)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        ModuleLogo(pack.packId, pack.name, size = 50, art = pack.iconPath, corner = 0.24f)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    pack.name,
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(badgeBg)
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        stringResource(if (pack.official) R.string.modules_pack_verified else R.string.modules_pack_community),
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.sp,
+                        color = badgeFg,
+                    )
+                }
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                "${stringResource(R.string.modules_pack_providers_count, pack.providerIds.size)} · v${pack.version}",
+                fontFamily = InterFontFamily,
+                fontSize = 12.sp,
+                color = Color.White.copy(alpha = 0.8f),
+            )
+            Text(
+                stringResource(R.string.modules_pack_fingerprint, pack.packSha256.take(16) + "…"),
+                fontFamily = InterFontFamily,
+                fontSize = 11.sp,
+                color = LabColors.Secondary,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0x33FF453A))
+                .clickable(onClick = onRemove),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.delete), null, tint = Color(0xFFFF8A80), modifier = Modifier.size(18.dp))
         }
     }
 }

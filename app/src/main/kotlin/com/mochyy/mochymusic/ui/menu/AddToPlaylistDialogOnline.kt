@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.AddToPlaylistSortDescendingKey
@@ -245,11 +245,11 @@ fun AddToPlaylistDialogOnline(
 
                                 coroutineScope.launch {
                                     try {
-                                        YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
+                                        CatalogBackend.search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG)
                                             .onSuccess { result ->
                                                 val items = result.items.distinctBy { it.id }
                                                 if (items.isNotEmpty()) {
-                                                    viewStateMap[YouTube.SearchFilter.FILTER_SONG.value] =
+                                                    viewStateMap[com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG.value] =
                                                         ItemsPage(items, result.continuation)
                                                     val itemsPage = viewStateMap.entries.firstOrNull()?.value
                                                     val firstSong = itemsPage?.items?.firstOrNull() as? SongItem
@@ -312,11 +312,11 @@ fun AddToPlaylistDialogOnline(
 
                                 coroutineScope.launch {
                                     try {
-                                        YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
+                                        CatalogBackend.search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG)
                                             .onSuccess { result ->
                                                 val items = result.items.distinctBy { it.id }
                                                 if (items.isNotEmpty()) {
-                                                    viewStateMap[YouTube.SearchFilter.FILTER_SONG.value] =
+                                                    viewStateMap[com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG.value] =
                                                         ItemsPage(items, result.continuation)
                                                     val itemsPage = viewStateMap.entries.firstOrNull()?.value
                                                     val firstSong = itemsPage?.items?.firstOrNull() as? SongItem

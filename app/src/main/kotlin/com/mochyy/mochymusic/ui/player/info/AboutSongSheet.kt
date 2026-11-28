@@ -264,7 +264,7 @@ private fun AboutCard(about: SongAbout, source: AboutSource, onSwitch: (AboutSou
 }
 
 internal fun textFor(about: SongAbout, source: AboutSource): String? = when (source) {
-    AboutSource.Musixmatch -> about.musixmatch?.meaning
+    AboutSource.Musixmatch -> about.musixmatch?.about
     AboutSource.Genius -> about.genius?.about
     AboutSource.Wikipedia -> about.wiki?.about
     AboutSource.YouTube -> about.youtubeDescription
@@ -281,9 +281,9 @@ internal fun doneFor(about: SongAbout, source: AboutSource): Boolean = when (sou
 
 // where "provided by" leads: the page the text came from (wikipedia's text is shared on the condition it's credited this way)
 private fun pageFor(about: SongAbout, source: AboutSource): String? = when (source) {
-    AboutSource.Musixmatch -> about.musixmatch?.pageUrl
-    AboutSource.Genius -> about.genius?.pageUrl?.takeIf { it.isNotEmpty() }
-    AboutSource.Wikipedia -> about.wiki?.articleUrl
+    AboutSource.Musixmatch -> about.musixmatch?.sourceUrl
+    AboutSource.Genius -> about.genius?.sourceUrl?.takeIf { it.isNotEmpty() }
+    AboutSource.Wikipedia -> about.wiki?.sourceUrl
     AboutSource.YouTube -> null
     AboutSource.Modules -> null
 }

@@ -55,8 +55,8 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.LocalDownloadUtil
 import com.mochyy.mochymusic.LocalPlayerConnection
@@ -396,7 +396,7 @@ fun YouTubeSongMenu(
                                 },
                                 onClick = {
                                     coroutineScope.launch {
-                                        YouTube.feedback(listOf(song.historyRemoveToken!!))
+                                        CatalogBackend.feedback(listOf(song.historyRemoveToken!!))
                                         delay(500)
                                         onHistoryRemoved()
                                         onDismiss()
@@ -446,7 +446,7 @@ fun YouTubeSongMenu(
                                 val isInLibrary = librarySong?.song?.inLibrary != null
 
                                 coroutineScope.launch {
-                                    YouTube.toggleSongLibrary(song.id, !isInLibrary)
+                                    CatalogBackend.toggleSongLibrary(song.id, !isInLibrary)
                                 }
 
                                 if (isInLibrary) {

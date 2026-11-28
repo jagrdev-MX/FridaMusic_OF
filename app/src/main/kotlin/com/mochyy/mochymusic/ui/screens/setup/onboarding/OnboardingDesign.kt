@@ -75,6 +75,9 @@ internal object Onb {
     val TopClearance = 52.dp
 }
 
+/** what went wrong, soft enough to sit on the dark pages */
+internal val OnbError = Color(0xFFFF8A80)
+
 /** title tracking as tight as home's headings, the old looser values made them read wider than the text around them */
 internal val OnbTitleTracking = (-0.04).em
 internal val OnbSubtitleTracking = (-0.035).em
@@ -184,7 +187,8 @@ internal fun OnbButton(
                 val s = if (pressed && enabled) 0.97f else 1f
                 scaleX = s
                 scaleY = s
-                alpha = if (enabled) 1f else 0.45f
+                // a button that can't be pressed yet sinks well back into the page, so it never reads as ready
+                alpha = if (enabled) 1f else 0.25f
             }
             .clip(CircleShape)
             .background(if (style == OnbButtonStyle.Primary) Onb.ButtonPrimary else Onb.ButtonSecondary)

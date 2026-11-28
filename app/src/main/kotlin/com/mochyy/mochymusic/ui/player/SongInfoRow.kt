@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -248,6 +250,60 @@ fun SongInfoRow(
                     }
                     .then(chevronModifier),
             )
+        }
+    }
+}
+
+// the row as it sits in the player, drawn from the same parts with a made-up song, for setup's tutorial where nothing is playing
+@Composable
+internal fun SongInfoStill(
+    title: String,
+    artist: String,
+    modifier: Modifier = Modifier,
+    chevronHidden: Boolean = false,
+    onChevronClick: (() -> Unit)? = null,
+    onChevronPlaced: ((LayoutCoordinates) -> Unit)? = null,
+    chevronOverlay: (@Composable BoxScope.() -> Unit)? = null,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = PlayerHorizontalPadding),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            FadingOverflowText(
+                text = title,
+                style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+            )
+            Text(
+                text = artist,
+                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = Color.White.copy(alpha = 0.7f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            PressScaleActionButton(
+                icon = R.drawable.ic_untitled_heart_unfill,
+                tint = Color.White.copy(alpha = 0.85f),
+                containerColor = Color.White.copy(alpha = 0.15f),
+                onClick = {},
+            )
+            Box(contentAlignment = Alignment.Center) {
+                PressScaleActionButton(
+                    icon = R.drawable.expand_less,
+                    tint = Color.White.copy(alpha = 0.90f),
+                    containerColor = Color.White.copy(alpha = 0.15f),
+                    onClick = { onChevronClick?.invoke() },
+                    modifier = Modifier
+                        .onGloballyPositioned { onChevronPlaced?.invoke(it) }
+                        .graphicsLayer { alpha = if (chevronHidden) 0f else 1f },
+                )
+                chevronOverlay?.invoke(this)
+            }
         }
     }
 }

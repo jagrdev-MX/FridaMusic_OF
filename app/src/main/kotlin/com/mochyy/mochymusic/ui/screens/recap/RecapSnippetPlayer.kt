@@ -1,8 +1,4 @@
-// RecapSnippetPlayer.kt
-//
-// The recap plays a bit of your top artist's song and your top song. It does that on its own small
-// player, so the real queue is never touched: the recap pauses the main player when it opens and
-// hands back to it when it closes.
+// short preview player for recap cards using the active catalog stream pack when available
 
 package com.mochyy.mochymusic.ui.screens.recap
 
@@ -15,8 +11,7 @@ import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import com.mochyy.mochymusic.constants.AudioQuality
-import com.mochyy.mochymusic.utils.YTPlayerUtils
+import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,10 +25,16 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
     private var playingId: String? = null
     private var job: Job? = null
     private var released = false
+    private var paused = false
 
-    /** Starts [songId] from its beginning, fading in. Anything already playing fades out first. */
+    fun setPaused(pause: Boolean) {
+        paused = pause
+        val current = player ?: return
+        current.playWhenReady = !pause
+    }
+
     fun play(songId: String, fadeInMs: Long = 1400L) {
-        if (released || songId == playingId) return
+        if (released || songId == playingId || !CatalogBackend.isAvailable.value) return
         playingId = songId
         val previous = player
         player = null
@@ -42,13 +43,17 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
         job = scope.launch {
             val data = withContext(Dispatchers.IO) {
                 val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-                YTPlayerUtils.playerResponseForPlayback(songId, audioQuality = AudioQuality.AUTO, connectivityManager = cm).getOrNull()
+                CatalogBackend.resolveAudioStream(
+                    videoId = songId,
+                    quality = "AUTO",
+                    networkMetered = cm.isActiveNetworkMetered,
+                ).getOrNull()
             } ?: return@launch
             if (released || playingId != songId) return@launch
             val http = DefaultHttpDataSource.Factory()
-                .setDefaultRequestProperties(data.streamHeaders)
+                .setDefaultRequestProperties(data.headers)
                 .setAllowCrossProtocolRedirects(true)
-            data.streamHeaders["User-Agent"]?.let { http.setUserAgent(it) }
+            data.headers["User-Agent"]?.let { http.setUserAgent(it) }
             val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
                 .setBufferDurationsMs(4_000, 10_000, 500, 1_000)
                 .setTargetBufferBytes(2 * 1024 * 1024)
@@ -58,8 +63,6 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
                 .setMediaSourceFactory(DefaultMediaSourceFactory(http))
                 .build()
                 .apply {
-                    // no focus request: the main player is already paused, and taking focus
-                    // from it would stop it from resuming when the recap hands back
                     setAudioAttributes(
                         AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
                         false,
@@ -68,17 +71,16 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
                     repeatMode = Player.REPEAT_MODE_OFF
                     setMediaItem(MediaItem.fromUri(data.streamUrl))
                     prepare()
-                    playWhenReady = true
+                    playWhenReady = !paused
                 }
             player = exo
             withTimeoutOrNull(8_000L) {
-                while (!exo.isPlaying) delay(40L)
+                while (!exo.isPlaying && !paused) delay(40L)
             } ?: return@launch
             fade(exo, to = 1f, durationMs = fadeInMs)
         }
     }
 
-    /** Fades whatever is playing out and lets it go. */
     fun stop(fadeOutMs: Long = 900L) {
         playingId = null
         job?.cancel()
@@ -87,7 +89,6 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
         retire(current, fadeOutMs)
     }
 
-    // its own coroutine, so a play() right after can't cancel the fade and leak the player
     private fun retire(p: ExoPlayer, fadeOutMs: Long) {
         scope.launch {
             try {
@@ -110,7 +111,6 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
         val steps = (durationMs / 16L).coerceAtLeast(1L)
         for (i in 1..steps) {
             val t = i.toFloat() / steps
-            // ears hear loudness logarithmically: a squared ramp sounds even
             val eased = if (to > from) t * t else 1f - (1f - t) * (1f - t)
             p.volume = from + (to - from) * eased
             delay(16L)

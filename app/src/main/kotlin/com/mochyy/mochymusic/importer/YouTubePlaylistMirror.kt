@@ -3,8 +3,8 @@
 package com.mochyy.mochymusic.importer
 
 import com.mochyy.mochymusic.db.MusicDatabase
-import com.music.innertube.YouTube
-import com.music.innertube.utils.completed
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.backend.completed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -13,7 +13,7 @@ object YouTubePlaylistMirror {
 
     /** true when the playlist exists on youtube with all its (youtube) songs added */
     suspend fun mirror(database: MusicDatabase, playlistId: String, name: String): Boolean {
-        val newBrowseId = runCatching { YouTube.createPlaylist(name) }.getOrNull() ?: return false
+        val newBrowseId = runCatching { CatalogBackend.createPlaylist(name) }.getOrNull() ?: return false
         val current = database.playlist(playlistId).first()?.playlist ?: return false
         database.update(current.copy(browseId = newBrowseId))
 
@@ -23,7 +23,7 @@ object YouTubePlaylistMirror {
             .filterNot { it.song.song.isLocal }
             .map { it.map.songId }
         if (ids.isEmpty()) return true
-        val addedPairs = YouTube.addVideosToPlaylistWithSetVideoIds(newBrowseId, ids).getOrNull() ?: return false
+        val addedPairs = CatalogBackend.addVideosToPlaylistWithSetVideoIds(newBrowseId, ids).getOrNull() ?: return false
         if (addedPairs.isNotEmpty()) {
             val queues = addedPairs.groupBy({ it.first }, { it.second }).mapValues { ArrayDeque(it.value) }
             val maps = database.playlistSongs(playlistId).first().map { it.map }.sortedBy { it.position }
@@ -43,7 +43,7 @@ object YouTubePlaylistMirror {
     /** removing a song from a youtube playlist needs its per-entry setVideoId, which only exists once youtube has the songs, fill them in without dropping any local entry */
     private suspend fun attachSetVideoIds(database: MusicDatabase, playlistId: String, browseId: String) {
         delay(1500)
-        val remote = YouTube.playlist(browseId).completed().getOrNull()?.songs ?: return
+        val remote = CatalogBackend.playlist(browseId).completed().getOrNull()?.songs ?: return
         val queues = remote.filter { it.setVideoId != null }
             .groupBy({ it.id }, { it.setVideoId!! })
             .mapValues { ArrayDeque(it.value) }

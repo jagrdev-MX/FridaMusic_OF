@@ -5,12 +5,12 @@ package com.mochyy.mochymusic.viewmodels
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.YTItem
-import com.music.innertube.models.filterExplicit
-import com.music.innertube.models.filterVideoSongs
-import com.music.innertube.utils.YouTubeUrlParser
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.CatalogItem
+import com.mochyy.mochymusic.module.catalog.filterExplicit
+import com.mochyy.mochymusic.module.catalog.filterVideoSongs
+import com.mochyy.mochymusic.module.catalog.MediaUrlParser
 import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.db.MusicDatabase
@@ -50,9 +50,8 @@ constructor(
                                 history = history,
                             )
                         }
-                    } else if (com.mochyy.mochymusic.utils.OfflineMode.isOn) {
-                        // offline: the library is all there is to search, shown where YouTube's
-                        // top results would be
+                    } else if (com.mochyy.mochymusic.utils.OfflineMode.isOn || !CatalogBackend.isAvailable.value) {
+                        // local-only mode: search only the device library with zero network requests
                         combine(
                             database.searchHistory(query).map { it.take(3) },
                             database.searchSongs(query, OfflinePreviewSize),
@@ -68,10 +67,10 @@ constructor(
                             )
                         }
                     } else {
-                        val parsedUrl = YouTubeUrlParser.parse(query)
+                        val parsedUrl = MediaUrlParser.parse(query)
                         val parsedItem = if (parsedUrl != null) fetchParsedUrlItem(parsedUrl) else null
 
-                        val result = if (parsedUrl != null) null else YouTube.searchSuggestions(query).getOrNull()
+                        val result = if (parsedUrl != null) null else CatalogBackend.searchSuggestions(query).getOrNull()
                         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                         val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
 
@@ -108,23 +107,15 @@ constructor(
         }
     }
 
-    private suspend fun fetchParsedUrlItem(parsedUrl: YouTubeUrlParser.ParsedUrl): YTItem? {
-        println("[LINK_PARSE_DEBUG] Fetching metadata for: $parsedUrl")
+    private suspend fun fetchParsedUrlItem(parsedUrl: MediaUrlParser.ParsedUrl): CatalogItem? {
         return try {
-            val item = when (parsedUrl) {
-                is YouTubeUrlParser.ParsedUrl.Video -> {
-                    YouTube.queue(listOf(parsedUrl.id)).getOrNull()?.firstOrNull()
-                }
-
-                is YouTubeUrlParser.ParsedUrl.Artist -> {
-                    YouTube.artist(parsedUrl.id).getOrNull()?.artist
-                }
+            when (parsedUrl) {
+                is MediaUrlParser.ParsedUrl.Track -> CatalogBackend.queue(listOf(parsedUrl.id)).getOrNull()?.firstOrNull()
+                is MediaUrlParser.ParsedUrl.Artist -> CatalogBackend.artist(parsedUrl.id).getOrNull()?.artist
+                is MediaUrlParser.ParsedUrl.Album -> CatalogBackend.album(parsedUrl.id, withSongs = false).getOrNull()?.album
+                is MediaUrlParser.ParsedUrl.Playlist -> CatalogBackend.playlist(parsedUrl.id).getOrNull()?.playlist
             }
-            println("[LINK_PARSE_DEBUG] Fetch successful: ${item?.id} (${item?.javaClass?.simpleName})")
-            item
-        } catch (e: Exception) {
-            println("[LINK_PARSE_DEBUG] Fetch failed: ${e.message}")
-            e.printStackTrace()
+        } catch (_: Exception) {
             null
         }
     }
@@ -133,7 +124,7 @@ constructor(
 data class SearchSuggestionViewState(
     val history: List<SearchHistory> = emptyList(),
     val suggestions: List<String> = emptyList(),
-    val items: List<YTItem> = emptyList(),
+    val items: List<CatalogItem> = emptyList(),
     val isFromLink: Boolean = false,
 )
 

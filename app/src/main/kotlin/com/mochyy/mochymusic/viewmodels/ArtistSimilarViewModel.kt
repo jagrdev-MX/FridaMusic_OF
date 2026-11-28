@@ -8,12 +8,12 @@ import androidx.lifecycle.viewModelScope
 import com.mochyy.mochymusic.utils.ArtistPageCache
 import com.mochyy.mochymusic.utils.ArtistVideos
 import com.mochyy.mochymusic.utils.reportException
-import com.music.innertube.YouTube
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.pages.ArtistPage
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.ArtistPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -67,7 +67,7 @@ class ArtistSimilarViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val page = _page.value ?: YouTube.artist(artistId)
+            val page = _page.value ?: CatalogBackend.artist(artistId)
                 .onFailure(::reportException)
                 .getOrNull()
                 ?.also {
@@ -96,7 +96,7 @@ class ArtistSimilarViewModel @Inject constructor(
                 artists.take(5).map { artist ->
                     async {
                         ArtistPageCache.page(artist.id)
-                            ?: withTimeoutOrNull(8_000) { YouTube.artist(artist.id).getOrNull() }
+                            ?: withTimeoutOrNull(8_000) { CatalogBackend.artist(artist.id).getOrNull() }
                                 ?.also { ArtistPageCache.putPage(artist.id, it) }
                     }
                 }.awaitAll()

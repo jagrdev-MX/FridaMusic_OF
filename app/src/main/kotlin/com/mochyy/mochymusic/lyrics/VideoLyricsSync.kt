@@ -127,10 +127,9 @@ object VideoLyricsSync {
     private val LineTag = Regex("""^\[(\d{1,2}):(\d{2})\.(\d{2,3})\]""")
     private val InlineTag = Regex("""<(\d{1,2}):(\d{2})\.(\d{2,3})>""")
 
-    // lyrics that came from this very video, or that someone typed in by hand
     private val VideoTimedProviders = setOf(
-        YouTubeCaptionsLyricsProvider.name,
-        YouTubeSubtitleLyricsProvider.name,
+        "YouTubeCaptions",
+        "YouTubeSubtitle",
         com.mochyy.mochymusic.viewmodels.LyricsMenuViewModel.USER_EDITED,
     )
 

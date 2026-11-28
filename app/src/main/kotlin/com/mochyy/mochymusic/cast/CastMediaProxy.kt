@@ -4,7 +4,7 @@ package com.mochyy.mochymusic.cast
 
 import com.mochyy.mochymusic.utils.AppProxy
 import com.mochyy.mochymusic.utils.LanHttpClient
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -260,7 +260,7 @@ class CastMediaProxy(
         if (rangeHeader != null) builder.header("Range", rangeHeader)
         // Never send the user's Google/YouTube cookies to non-YouTube third-party stream servers
         if (shouldAttachYouTubeCookie(url)) {
-            YouTube.cookie?.let { cookie ->
+            CatalogBackend.cookie?.let { cookie ->
                 if (headers.keys.none { it.equals("Cookie", ignoreCase = true) }) {
                     builder.header("Cookie", cookie)
                 }

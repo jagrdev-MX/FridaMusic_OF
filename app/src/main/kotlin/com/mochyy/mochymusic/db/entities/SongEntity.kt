@@ -5,7 +5,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -84,7 +84,7 @@ data class SongEntity(
             CoroutineScope(Dispatchers.IO).launch {
 
                 val addToLibrary = inLibrary == null
-                YouTube.toggleSongLibrary(id, addToLibrary)
+                CatalogBackend.toggleSongLibrary(id, addToLibrary)
             }
         }
     }

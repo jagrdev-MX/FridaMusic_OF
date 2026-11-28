@@ -18,7 +18,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
 import com.mochyy.mochymusic.utils.followAppProxy
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.constants.AudioQuality
 import com.mochyy.mochymusic.constants.DownloadQuality
 import com.mochyy.mochymusic.constants.DownloadQualityKey
@@ -27,7 +27,7 @@ import com.mochyy.mochymusic.constants.OfflineModeKey
 import com.mochyy.mochymusic.module.TrackQuery
 import com.mochyy.mochymusic.modules.SourceModules
 import com.mochyy.mochymusic.utils.dataStore
-import com.music.innertube.models.IpVersion
+import com.mochyy.mochymusic.module.catalog.IpVersion
 import okhttp3.Dns
 import java.net.InetAddress
 import java.net.Inet4Address
@@ -46,7 +46,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.mochyy.mochymusic.di.DownloadCache
 import com.mochyy.mochymusic.ui.utils.resize
-import com.mochyy.mochymusic.utils.YTPlayerUtils
 import com.mochyy.mochymusic.utils.enumPreference
 import com.mochyy.mochymusic.utils.youtubeIdOrNull
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -166,19 +165,15 @@ constructor(
             }
 
             val playbackData = runBlocking(Dispatchers.IO) {
-                YTPlayerUtils.playerResponseForPlayback(
-                    mediaId,
-                    audioQuality = downloadQuality.youTubeQuality,
-                    connectivityManager = connectivityManager,
+                CatalogBackend.resolveAudioStream(
+                    videoId = mediaId,
+                    quality = downloadQuality.youTubeQuality.name,
+                    networkMetered = connectivityManager.isActiveNetworkMetered,
                 )
             }.getOrThrow()
-            val format = playbackData.format
 
-            // Picking up part way with a fresh url that gives another format would glue two files
-            // together. Fail instead: the failed download is wiped (see forgetStream), so trying
-            // again starts the whole song over in one format.
-            val startedItag = downloadItags.put(mediaId, format.itag)
-            if (dataSpec.position > 0 && startedItag != null && startedItag != format.itag) {
+            val startedItag = downloadItags.put(mediaId, playbackData.itag)
+            if (dataSpec.position > 0 && startedItag != null && startedItag != playbackData.itag) {
                 throw java.io.IOException("Stream format changed part way through the download of $mediaId")
             }
 
@@ -186,17 +181,15 @@ constructor(
                 upsert(
                     FormatEntity(
                         id = mediaId,
-                        itag = format.itag,
-                        mimeType = format.mimeType.split(";")[0],
-                        codecs = format.mimeType.substringAfter("codecs=", "").removeSurrounding("\""),
-                        bitrate = format.bitrate,
-                        sampleRate = format.audioSampleRate,
-                        // some formats don't say; the real size is saved when the download finishes.
-                        // Asserting it here failed those songs' downloads every time they were tried
-                        contentLength = format.contentLength ?: 0L,
-                        loudnessDb = playbackData.audioConfig?.loudnessDb,
-                        perceptualLoudnessDb = playbackData.audioConfig?.perceptualLoudnessDb,
-                        playbackUrl = playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl
+                        itag = playbackData.itag,
+                        mimeType = playbackData.mimeType.split(";")[0],
+                        codecs = playbackData.mimeType.substringAfter("codecs=", "").removeSurrounding("\""),
+                        bitrate = playbackData.bitrate,
+                        sampleRate = playbackData.sampleRate,
+                        contentLength = playbackData.contentLength ?: 0L,
+                        loudnessDb = playbackData.loudnessDb,
+                        perceptualLoudnessDb = playbackData.perceptualLoudnessDb,
+                        playbackUrl = playbackData.tracking?.playbackUrl
                     ),
                 )
 
@@ -212,9 +205,9 @@ constructor(
                 } else {
                     SongEntity(
                         id = mediaId,
-                        title = playbackData.videoDetails?.title ?: "Unknown",
-                        duration = playbackData.videoDetails?.lengthSeconds?.toIntOrNull() ?: 0,
-                        thumbnailUrl = playbackData.videoDetails?.thumbnail?.thumbnails?.lastOrNull()?.url?.resize(1200, 1200),
+                        title = playbackData.title ?: "Unknown",
+                        duration = playbackData.durationSec ?: 0,
+                        thumbnailUrl = playbackData.thumbnailUrl?.resize(1200, 1200),
                         dateDownload = now,
                         isDownloaded = false
                     )
@@ -233,14 +226,14 @@ constructor(
             }
 
             val streamUrl = playbackData.streamUrl.let {
-                "${it}&range=0-${format.contentLength ?: 10000000}"
+                "${it}&range=0-${playbackData.contentLength ?: 10000000}"
             }
 
-            songUrlCache[mediaId] = streamUrl to System.currentTimeMillis() + playbackData.streamExpiresInSeconds * 1000L
-            songStreamHeaders[mediaId] = playbackData.streamHeaders
+            songUrlCache[mediaId] = streamUrl to System.currentTimeMillis() + playbackData.expiresInSeconds * 1000L
+            songStreamHeaders[mediaId] = playbackData.headers
             dataSpec
                 .withUri(streamUrl.toUri())
-                .withRequestHeaders(dataSpec.httpRequestHeaders + playbackData.streamHeaders)
+                .withRequestHeaders(dataSpec.httpRequestHeaders + playbackData.headers)
         }
 
     val downloadNotificationHelper =

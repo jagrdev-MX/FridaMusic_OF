@@ -1,91 +1,46 @@
-// ListeningGenres.kt
+// genre family mapping stays local; artist genre lookups delegate only to installed metadata packs
 
 package com.mochyy.mochymusic.utils
 
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONObject
-import java.net.URLEncoder
+import com.mochyy.mochymusic.backend.ExtendedMetadataBackend
+import kotlinx.coroutines.runBlocking
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 
-/**
- * works out which YouTube Music genres someone actually listens to. YouTube never says what genre
- * a song is, but iTunes does say it for an artist, so each of your most played artists is looked
- * up there (once per session) and its genre is matched onto YouTube's own genre tiles.
- */
 object ListeningGenres {
-
-    private val client by lazy {
-        OkHttpClient.Builder()
-            .dispatcher(AppProxy.dispatcher)
-            .connectionPool(AppProxy.connectionPool)
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(8, TimeUnit.SECONDS)
-            .build()
-    }
-
-    // artist name -> iTunes genre; an empty string remembers a miss, so it isn't asked about again
     private val artistGenres = ConcurrentHashMap<String, String>()
 
-    /** iTunes' main genre for [artistName], like "Hip-Hop/Rap", "K-Pop" or "Alternative". blocking. */
-    fun itunesGenre(artistName: String): String? {
+    /** asks installed metadata packs for an artist's primary genre; returns null with zero network traffic when none is installed */
+    suspend fun artistGenre(artistName: String): String? {
         val name = artistName.trim()
         val key = name.lowercase(Locale.ROOT)
         if (key.isEmpty()) return null
         artistGenres[key]?.let { return it.ifEmpty { null } }
-
-        val genre = runCatching {
-            val encoded = URLEncoder.encode(name, Charsets.UTF_8.name())
-            val request = Request.Builder()
-                .url("https://itunes.apple.com/search?term=$encoded&media=music&entity=musicArtist&limit=5")
-                .header("User-Agent", "Mozilla/5.0")
-                .build()
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@use null
-                val body = response.body?.string() ?: return@use null
-                val results = JSONObject(body).optJSONArray("results") ?: return@use null
-                val artists = (0 until results.length()).mapNotNull { results.optJSONObject(it) }
-                // the same name if there is one, otherwise trust the top hit
-                val match = artists.firstOrNull { it.optString("artistName").trim().equals(name, ignoreCase = true) }
-                    ?: artists.firstOrNull()
-                match?.optString("primaryGenreName")?.takeIf { it.isNotBlank() }
-            }
-        }.getOrNull()
-
-        artistGenres[key] = genre.orEmpty()
+        val genre = ExtendedMetadataBackend.artistGenre(name)
+        if (!genre.isNullOrBlank()) artistGenres[key] = genre
         return genre
     }
 
-    /**
-     * the YouTube genre tile an iTunes genre belongs to. YouTube's tiles come in the user's language,
-     * so they're matched on stems that read the same in most languages ("pop", "hip", "r&b",
-     * "electr"/"elektr"...), an exact title first so "Pop" never lands on "K-Pop".
-     */
-    fun <T> match(itunesGenre: String, youtubeGenres: List<T>, title: (T) -> String): T? {
-        val family = familyOf(itunesGenre) ?: return null
-        return youtubeGenres.firstOrNull { family.matchesExactly(title(it)) }
-            ?: youtubeGenres.firstOrNull { family.matches(title(it)) }
+    /** blocking bridge for callers on io dispatchers */
+    fun itunesGenre(artistName: String): String? = runBlocking { artistGenre(artistName) }
+
+    fun <T> match(genre: String, catalogGenres: List<T>, title: (T) -> String): T? {
+        val family = familyOf(genre) ?: return null
+        return catalogGenres.firstOrNull { family.matchesExactly(title(it)) }
+            ?: catalogGenres.firstOrNull { family.matches(title(it)) }
     }
 
-    /** how many of [titles] read as genres, to tell YouTube's genre grid from its moods grid */
     fun genreScore(titles: List<String>): Int = titles.count(::isGenre)
 
-    /** false for the grid's odd ones out, like "Decades" or "Family" */
     fun isGenre(title: String): Boolean = GenreFamily.entries.any { it.matches(title) }
 
-    private fun familyOf(itunesGenre: String): GenreFamily? {
-        val genre = itunesGenre.lowercase(Locale.ROOT)
-        return GenreFamily.entries.firstOrNull { family -> family.itunes.any { genre.contains(it) } }
+    private fun familyOf(genre: String): GenreFamily? {
+        val lower = genre.lowercase(Locale.ROOT)
+        return GenreFamily.entries.firstOrNull { family -> family.source.any { lower.contains(it) } }
     }
 }
 
-/**
- * genre families, most specific first: K-Pop is checked before Pop, Latin before Pop ("Pop Latino"),
- * Alternative before Rock and Pop ("Indie Pop", "Indie Rock"), Metal before Rock.
- */
-private enum class GenreFamily(val itunes: List<String>, val youtube: List<String>) {
+private enum class GenreFamily(val source: List<String>, val catalog: List<String>) {
     KPop(listOf("k-pop"), listOf("k-pop", "kpop")),
     JPop(listOf("j-pop", "anime"), listOf("j-pop", "jpop")),
     Mandopop(listOf("mandopop", "cantopop", "c-pop", "chinese"), listOf("mandopop", "cantopop")),
@@ -116,11 +71,11 @@ private enum class GenreFamily(val itunes: List<String>, val youtube: List<Strin
 
     fun matches(title: String): Boolean {
         val t = title.lowercase(Locale.ROOT)
-        return youtube.any { t.contains(it) }
+        return catalog.any { t.contains(it) }
     }
 
     fun matchesExactly(title: String): Boolean {
         val t = title.trim().lowercase(Locale.ROOT)
-        return youtube.any { t == it }
+        return catalog.any { t == it }
     }
 }

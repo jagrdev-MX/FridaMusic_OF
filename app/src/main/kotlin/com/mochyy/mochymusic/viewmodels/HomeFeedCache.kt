@@ -5,9 +5,9 @@ package com.mochyy.mochymusic.viewmodels
 import android.content.Context
 import androidx.core.content.edit
 import com.mochyy.mochymusic.utils.HomeVideo
-import com.music.innertube.models.YTItem
-import com.music.innertube.pages.ExplorePage
-import com.music.innertube.pages.HomePage
+import com.mochyy.mochymusic.module.catalog.CatalogItem
+import com.mochyy.mochymusic.module.catalog.ExplorePage
+import com.mochyy.mochymusic.module.catalog.HomePage
 import kotlinx.serialization.json.Json
 
 class HomeFeedCache(context: Context) {
@@ -20,8 +20,8 @@ class HomeFeedCache(context: Context) {
     fun loadCommunityPlaylists(): List<CommunityPlaylistItem>? = load(KEY_COMMUNITY_PLAYLISTS)
     fun saveCommunityPlaylists(value: List<CommunityPlaylistItem>) = save(KEY_COMMUNITY_PLAYLISTS, value)
 
-    fun loadAllTimeHits(): List<YTItem>? = load(KEY_ALL_TIME_HITS)
-    fun saveAllTimeHits(value: List<YTItem>) = save(KEY_ALL_TIME_HITS, value)
+    fun loadAllTimeHits(): List<CatalogItem>? = load(KEY_ALL_TIME_HITS)
+    fun saveAllTimeHits(value: List<CatalogItem>) = save(KEY_ALL_TIME_HITS, value)
 
     fun loadExplorePage(): ExplorePage? = load(KEY_EXPLORE_PAGE)
     fun saveExplorePage(value: ExplorePage) = save(KEY_EXPLORE_PAGE, value)

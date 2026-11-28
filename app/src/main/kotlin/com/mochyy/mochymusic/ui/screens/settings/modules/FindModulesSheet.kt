@@ -3,6 +3,7 @@
 package com.mochyy.mochymusic.ui.screens.settings.modules
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -48,6 +49,9 @@ import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.modules.CatalogModule
 import com.mochyy.mochymusic.modules.ModuleRegistry.LinkCheck
+import com.mochyy.mochymusic.modules.pack.PreparedPack
+import com.mochyy.mochymusic.pack.PackCapability
+import com.mochyy.mochymusic.pack.PackModuleEntry
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.component.PopupSheetHandle
 import com.mochyy.mochymusic.ui.component.PopupSheetState
@@ -62,8 +66,8 @@ import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 
 internal val ProblemColor = Color(0xFFFF8A80)
 
-// file managers name a zip in a few ways, and some only know it as bytes
-internal val ZipTypes = arrayOf("application/zip", "application/x-zip-compressed", "application/x-zip", "application/octet-stream")
+// android file pickers have no mime type for custom .mochypck files, so accept all files and check magic bytes on open
+internal val ZipTypes = arrayOf("*/*")
 
 /** opens the sheet; [onAdded] gets the new module's id once it's in, to open its page */
 fun PopupSheetState.showFindModulesSheet(viewModel: ModulesViewModel, onAdded: (String) -> Unit) {
@@ -142,12 +146,17 @@ private fun FindModulesContent(viewModel: ModulesViewModel, onAdded: (String) ->
     // a problem shows under whichever of the two, the link or the file, it came from
     var problemFromFile by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf<LinkCheck.Ready?>(null) }
+    var readyPack by remember { mutableStateOf<PreparedPack?>(null) }
     var catalog by remember { mutableStateOf<Result<List<CatalogModule>>?>(null) }
 
     LaunchedEffect(Unit) { catalog = viewModel.catalog() }
 
     fun show(result: LinkCheck) {
-        if (result is LinkCheck.Ready) ready = result else problem = linkProblem(context, result)
+        when (result) {
+            is LinkCheck.Ready -> ready = result
+            is LinkCheck.ReadyPack -> readyPack = result.prepared
+            else -> problem = linkProblem(context, result)
+        }
     }
 
     fun check(target: String) {
@@ -187,6 +196,42 @@ private fun FindModulesContent(viewModel: ModulesViewModel, onAdded: (String) ->
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.modules_find_more_body), color = SearchColors.Secondary, fontSize = 14.sp, lineHeight = 20.sp)
         Spacer(Modifier.height(22.dp))
+
+        val confirmingPack = readyPack
+        if (confirmingPack != null) {
+            ConfirmAddPack(
+                prepared = confirmingPack,
+                adding = checking,
+                storeReady = viewModel.storeReady,
+                isTaken = { viewModel.isTaken(confirmingPack.index.packId, it) },
+                onInstall = { chosen ->
+                    checking = true
+                    scope.launch {
+                        val added = viewModel.installPack(confirmingPack, chosen)
+                        val firstId = added?.providerIds?.firstOrNull()
+                        if (firstId != null) {
+                            // the pack is in either way, so modules that didn't make it are only a note, not a failure
+                            if (added.skipped.isNotEmpty()) {
+                                val lines = added.skipped.joinToString("\n") {
+                                    context.getString(R.string.modules_pack_skipped, it.name, it.reason.replaceFirstChar(Char::lowercase))
+                                }
+                                Toast.makeText(context, lines, Toast.LENGTH_LONG).show()
+                            }
+                            return@launch onAdded(firstId)
+                        }
+                        checking = false
+                        readyPack = null
+                        problemFromFile = true
+                        problem = context.getString(R.string.modules_code_broken)
+                    }
+                },
+                onCancel = {
+                    confirmingPack.stagedFile.delete()
+                    readyPack = null
+                },
+            )
+            return@Column
+        }
 
         val confirming = ready
         if (confirming != null) {
@@ -245,7 +290,7 @@ private fun FindModulesContent(viewModel: ModulesViewModel, onAdded: (String) ->
         Text(stringResource(R.string.modules_add_from_file_body), color = SearchColors.Secondary, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(horizontal = 4.dp))
         Spacer(Modifier.height(12.dp))
         SheetPillButton(
-            text = stringResource(R.string.modules_choose_zip),
+            text = stringResource(R.string.modules_choose_pack_or_zip),
             onClick = { zipPicker.launch(ZipTypes) },
             enabled = !checking,
         )
@@ -261,6 +306,8 @@ private fun FindModulesContent(viewModel: ModulesViewModel, onAdded: (String) ->
 /** why a link or a zip didn't turn into a module, in words people can act on; null when it did */
 internal fun linkProblem(context: android.content.Context, result: LinkCheck): String? = when (result) {
     is LinkCheck.Ready -> null
+    is LinkCheck.ReadyPack -> null
+    is LinkCheck.InvalidPack -> context.getString(R.string.modules_pack_invalid, result.reason)
     LinkCheck.NotALink -> context.getString(R.string.modules_link_not_a_link)
     LinkCheck.Unreachable -> context.getString(R.string.modules_link_unreachable)
     LinkCheck.NotAModule -> context.getString(R.string.modules_link_not_a_module)
@@ -362,6 +409,132 @@ private fun ConfirmAdd(ready: LinkCheck.Ready, adding: Boolean, onAdd: () -> Uni
     }
     Spacer(Modifier.height(16.dp))
     SheetPillButton(text = stringResource(if (adding) R.string.modules_adding else R.string.modules_add, ready.name), onClick = onAdd, enabled = !adding)
+    Text(
+        stringResource(R.string.modules_cancel),
+        color = SearchColors.Secondary,
+        fontSize = 14.sp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onCancel)
+            .padding(vertical = 10.dp),
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** confirmation and trust consent card shown before installing any verified .mochypck pack */
+@Composable
+private fun ConfirmAddPack(
+    prepared: PreparedPack,
+    adding: Boolean,
+    storeReady: Boolean,
+    isTaken: (String?) -> Boolean,
+    onInstall: (List<PackModuleEntry>) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val index = prepared.index
+    val context = LocalContext.current
+    val problems = remember(prepared) { prepared.bundled.associate { it.entry to bundledProblem(context, it, storeReady, isTaken) } }
+    // the pack's author picks which start on; the person can switch any of them off before adding
+    var chosen by remember(prepared) {
+        mutableStateOf(prepared.bundled.map { it.entry }.filter { it.selectedByDefault && problems[it] == null }.toSet())
+    }
+    val caps = index.capabilitySet.map { it.label }.sorted()
+    val badgeBg = if (prepared.official) Color(0xFF1F3B2C) else Color(0xFF3E2D15)
+    val badgeFg = if (prepared.official) Color(0xFF69F0AE) else Color(0xFFFFB340)
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(LabColors.Card)
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ModuleLogo(index.packId, index.name, size = 46)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(index.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "${prepared.fileName} · v${index.version}" + index.author.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                    color = SearchColors.Secondary,
+                    fontSize = 12.sp,
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(badgeBg)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(if (prepared.official) R.string.modules_pack_verified else R.string.modules_pack_community),
+                color = badgeFg,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        if (index.description.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Text(index.description, color = SearchColors.Secondary, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        if (caps.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                caps.joinToString(" · "),
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            stringResource(R.string.modules_pack_providers_count, index.providers.size),
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(4.dp))
+        index.providers.forEach { provider ->
+            Text(
+                "• ${provider.name}",
+                color = SearchColors.Secondary,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+        }
+        PackBundledList(
+            bundled = prepared.bundled,
+            problems = problems,
+            chosen = chosen,
+            onToggle = { entry, on -> chosen = if (on) chosen + entry else chosen - entry },
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            stringResource(R.string.modules_pack_fingerprint, prepared.packSha256.take(32) + "…"),
+            color = SearchColors.Secondary,
+            fontSize = 11.sp,
+        )
+        if (!prepared.official) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                stringResource(R.string.modules_pack_trust_body),
+                color = Color(0xFFFFB340),
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp,
+            )
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    SheetPillButton(
+        text = stringResource(if (adding) R.string.modules_adding else R.string.modules_add, index.name),
+        onClick = { onInstall(prepared.bundled.map { it.entry }.filter { it in chosen && problems[it] == null }) },
+        enabled = !adding,
+    )
     Text(
         stringResource(R.string.modules_cancel),
         color = SearchColors.Secondary,

@@ -16,7 +16,7 @@ import com.mochyy.mochymusic.models.toMediaMetadata
 import com.mochyy.mochymusic.utils.SyncUtils
 import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.get
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -112,7 +112,7 @@ class YouTubeSyncManager @Inject constructor(
                 it.playlist.id != PlaylistEntity.LIKED_PLAYLIST_ID && it.playlist.id != PlaylistEntity.DOWNLOADED_PLAYLIST_ID &&
                 !(keepOffYouTube && database.getImportedPlaylist(it.playlist.id)?.source?.let { s -> s != ImportSource.YOUTUBE_MUSIC.key } == true)
         }
-        if (locals.isEmpty()) return@launchTask "Every playlist is already on YouTube."
+        if (locals.isEmpty()) return@launchTask "Every playlist is already on CatalogBackend."
         var created = 0
         val failed = mutableListOf<String>()
         locals.forEachIndexed { index, playlist ->
@@ -122,7 +122,7 @@ class YouTubeSyncManager @Inject constructor(
             delay(400)
         }
         buildString {
-            append("Created $created ${if (created == 1) "playlist" else "playlists"} on YouTube.")
+            append("Created $created ${if (created == 1) "playlist" else "playlists"} on CatalogBackend.")
             if (failed.isNotEmpty()) append(" Failed: ${failed.joinToString(", ")}.")
         }
     }

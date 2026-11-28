@@ -239,7 +239,7 @@ internal fun rememberAlbumArtwork(mediaId: String, fallback: String?): String? {
                 song?.album?.thumbnailUrl
                     ?: song?.song?.albumId?.let { albumId ->
                         database.album(albumId).first()?.album?.thumbnailUrl
-                            ?: com.music.innertube.YouTube.album(albumId, withSongs = false).getOrNull()?.album?.thumbnail
+                            ?: com.mochyy.mochymusic.backend.CatalogBackend.album(albumId, withSongs = false).getOrNull()?.album?.thumbnail
                     }
             }.getOrNull()
         }

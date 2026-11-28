@@ -139,9 +139,9 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.toBitmap
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.AppBarHeight
 import com.mochyy.mochymusic.constants.DarkModeKey
@@ -282,6 +282,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var syncUtils: SyncUtils
+
+    @Inject
+    lateinit var essentialPacks: com.mochyy.mochymusic.modules.EssentialPacks
 
     // made only when first used, so a phone with nothing paired never builds it on the way in
     @Inject
@@ -908,11 +911,33 @@ class MainActivity : ComponentActivity() {
                 val swipeToSong by rememberPreference(SwipeToSongKey, false)
 
                 val setupCompleted by rememberPreference(com.mochyy.mochymusic.constants.SetupCompletedKey, false)
+                val modulePackPrompted by rememberPreference(com.mochyy.mochymusic.constants.ModulePackPromptedKey, false)
                 var forceShowSetup by remember { mutableStateOf(false) }
                 // Seeded once per process: a restored backup can say setup is done on an
                 // install that has never actually shown the wizard. Kept as state because
                 // finishing the wizard writes the marker and must dismiss it right away.
                 var onboardedHere by remember { mutableStateOf(hasOnboardedOnThisInstall(context)) }
+                var showModulePackPrompt by remember { mutableStateOf(false) }
+
+                // Existing users updating to BYOS without any modulepack installed are sent once to the modulepack picker
+                LaunchedEffect(setupCompleted, onboardedHere, modulePackPrompted) {
+                    if (!setupCompleted || !onboardedHere || modulePackPrompted) {
+                        showModulePackPrompt = false
+                        return@LaunchedEffect
+                    }
+                    if (essentialPacks.hasAnyPack()) {
+                        dataStore.updateData { prefs ->
+                            prefs.toMutablePreferences().apply {
+                                set(com.mochyy.mochymusic.constants.ModulePackPromptedKey, true)
+                            }
+                        }
+                        showModulePackPrompt = false
+                    } else {
+                        com.mochyy.mochymusic.ui.launch.LaunchGate.awaitIntro()
+                        delay(120)
+                        showModulePackPrompt = true
+                    }
+                }
 
 
                 CompositionLocalProvider(
@@ -953,20 +978,35 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                     com.mochyy.mochymusic.ui.screens.donate.DonatePromptScheduler(
-                        enabled = setupCompleted && onboardedHere && !forceShowSetup,
+                        enabled = setupCompleted && onboardedHere && !forceShowSetup && !showModulePackPrompt,
                     )
                         SetupWizardContainer(
-                            isVisible = !setupCompleted || !onboardedHere || forceShowSetup,
+                            isVisible = !setupCompleted || !onboardedHere || forceShowSetup || showModulePackPrompt,
+                            modulePackOnly = showModulePackPrompt && setupCompleted && onboardedHere && !forceShowSetup,
+                            onModulePackDone = {
+                                showModulePackPrompt = false
+                                coroutineScope.launch(Dispatchers.IO) {
+                                    dataStore.updateData { prefs ->
+                                        prefs.toMutablePreferences().apply {
+                                            set(com.mochyy.mochymusic.constants.ModulePackPromptedKey, true)
+                                        }
+                                    }
+                                }
+                            },
                             onSetupCompleted = { username, uri ->
                                 markOnboardedOnThisInstall(context)
                                 onboardedHere = true
+                                showModulePackPrompt = false
                                 coroutineScope.launch(Dispatchers.IO) {
                                     val savedUriStr = uri?.let { com.mochyy.mochymusic.ui.screens.profile.ProfileStore.copyPhoto(context, it) }.orEmpty()
 
                                     dataStore.updateData { prefs ->
                                         prefs.toMutablePreferences().apply {
                                             set(com.mochyy.mochymusic.constants.SetupCompletedKey, true)
-                                            set(com.mochyy.mochymusic.constants.UsernameKey, username)
+                                            set(com.mochyy.mochymusic.constants.ModulePackPromptedKey, true)
+                                            if (username.isNotBlank()) {
+                                                set(com.mochyy.mochymusic.constants.UsernameKey, username)
+                                            }
                                             if (savedUriStr.isNotEmpty()) {
                                                 set(com.mochyy.mochymusic.constants.ProfilePicUriKey, savedUriStr)
                                             }
@@ -1573,7 +1613,7 @@ class MainActivity : ComponentActivity() {
             "playlist" -> safeRouteId(uri.getQueryParameter("list"))?.let { playlistId ->
                 if (playlistId.startsWith("OLAK5uy_")) {
                     coroutineScope.launch(Dispatchers.IO) {
-                        YouTube.albumSongs(playlistId).onSuccess { songs ->
+                        CatalogBackend.albumSongs(playlistId).onSuccess { songs ->
                             safeRouteId(songs.firstOrNull()?.album?.id)?.let { browseId ->
                                 withContext(Dispatchers.Main) {
                                     navController.navigate("album/${android.net.Uri.encode(browseId)}")
@@ -1611,7 +1651,7 @@ class MainActivity : ComponentActivity() {
 
                 if (videoId != null) {
                     coroutineScope.launch(Dispatchers.IO) {
-                        YouTube.queue(listOf(videoId), playlistId).onSuccess { queue ->
+                        CatalogBackend.queue(listOf(videoId), playlistId).onSuccess { queue ->
                             withContext(Dispatchers.Main) {
                                 playerConnection?.playQueue(
                                     YouTubeQueue(
@@ -1626,7 +1666,7 @@ class MainActivity : ComponentActivity() {
                     }
                 } else if (playlistId != null) {
                     coroutineScope.launch(Dispatchers.IO) {
-                        YouTube.queue(null, playlistId).onSuccess { queue ->
+                        CatalogBackend.queue(null, playlistId).onSuccess { queue ->
                             val firstItem = queue.firstOrNull()
                             withContext(Dispatchers.Main) {
                                 playerConnection?.playQueue(

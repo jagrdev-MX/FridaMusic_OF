@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 
 internal val SpeedDialTileShape = RoundedCornerShape(12.dp)
 
@@ -53,7 +53,7 @@ private val TileTitleStyle: TextStyle get() = TileTitleStyleCache.current()
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SpeedDialGridItem(
-    item: YTItem,
+    item: CatalogItem,
     isPinned: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,

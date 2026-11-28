@@ -58,8 +58,8 @@ import com.mochyy.mochymusic.viewmodels.HistoryViewModel
 import com.mochyy.mochymusic.viewmodels.LibraryHomeViewModel
 import com.mochyy.mochymusic.viewmodels.LocalGenresViewModel
 import com.mochyy.mochymusic.viewmodels.LibraryImportViewModel
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import kotlin.math.ceil
 
 // the biggest a pinned cover gets before another one fits in its row
@@ -299,7 +299,7 @@ private fun LazyListScope.libraryProgressCards(
 }
 
 private fun LazyListScope.libraryAllTab(
-    pinnedItems: List<YTItem>,
+    pinnedItems: List<CatalogItem>,
     songs: List<Song>,
     artists: Int,
     artistCovers: List<String?>,
@@ -309,7 +309,7 @@ private fun LazyListScope.libraryAllTab(
     playlistCovers: List<String?>,
     likedSongs: List<Song>,
     importBanner: (@Composable () -> Unit)?,
-    onOpen: (YTItem) -> Unit,
+    onOpen: (CatalogItem) -> Unit,
     onUnpin: (String) -> Unit,
     navController: NavController,
 ) {
@@ -414,7 +414,7 @@ private fun LazyListScope.libraryAllTab(
  * rather than as a radio that needs a connection.
  */
 private fun openShelfResult(
-    item: YTItem,
+    item: CatalogItem,
     shelf: ShelfTabData,
     navController: NavController,
     playerConnection: com.mochyy.mochymusic.playback.PlayerConnection?,

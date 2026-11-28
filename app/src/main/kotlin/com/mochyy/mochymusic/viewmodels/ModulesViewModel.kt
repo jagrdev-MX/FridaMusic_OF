@@ -28,8 +28,11 @@ import com.mochyy.mochymusic.modules.CatalogModule
 import com.mochyy.mochymusic.modules.ModuleCatalog
 import com.mochyy.mochymusic.modules.ModuleRegistry
 import com.mochyy.mochymusic.modules.SourceModules
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
+import com.mochyy.mochymusic.modules.pack.PackModules
+import com.mochyy.mochymusic.modules.pack.PreparedPack
+import com.mochyy.mochymusic.pack.PackModuleEntry
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
 import org.json.JSONObject
 import com.mochyy.mochymusic.playback.custom.WidevineDrm
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -49,9 +52,13 @@ class ModulesViewModel @Inject constructor(
     private val modules: SourceModules,
     private val registry: ModuleRegistry,
     private val moduleCatalog: ModuleCatalog,
+    private val packModules: PackModules,
 ) : ViewModel() {
 
     val entries = modules.entries
+
+    /** installed .mochypck binary packs */
+    val installedPacks = registry.installedPacks
 
     /** the provider order: module ids and "youtube" */
     val order = modules.order
@@ -171,7 +178,7 @@ class ModulesViewModel @Inject constructor(
             _searching.value = true
             kotlinx.coroutines.delay(350)
             val items = withContext(Dispatchers.IO) {
-                YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty().filterIsInstance<SongItem>().take(8)
+                CatalogBackend.search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty().filterIsInstance<SongItem>().take(8)
             }
             _found.value = items
             _searching.value = false
@@ -351,6 +358,30 @@ class ModulesViewModel @Inject constructor(
         val id = withContext(Dispatchers.IO) { registry.install(ready) }
         modules.refresh()
         return id
+    }
+
+    /** installs a verified and user-approved .mochypck pack, then the modules picked from the ones it brings; null when the pack itself failed */
+    suspend fun installPack(prepared: PreparedPack, chosen: List<PackModuleEntry>): PackAdded? {
+        val ids = withContext(Dispatchers.IO) { registry.installPack(prepared) } ?: return null
+        val skipped = packModules.add(prepared.index.packId, chosen)
+        modules.refresh()
+        return PackAdded(ids, skipped)
+    }
+
+    /** store modules a pack lists can only be fetched while signed in to the store */
+    val storeReady: Boolean get() = packModules.storeReady
+
+    /** a bundled module that would replace one someone added themselves, so the sheet won't offer it */
+    fun isTaken(packId: String, moduleId: String?): Boolean = packModules.isTaken(packId, moduleId)
+
+    /** how many modules a pack added that are still here */
+    fun packModuleCount(packId: String): Int = packModules.addedBy(packId).size
+
+    /** removes an installed .mochypck pack and every provider bundled inside it, and the modules it added when asked */
+    fun removePack(packId: String, withModules: Boolean = false) {
+        if (withModules) packModules.removeAdded(packId) else packModules.forget(packId)
+        registry.removePack(packId)
+        modules.refresh()
     }
 
     /** a module's skin (its player, font and pages), when it brings one */
@@ -552,3 +583,6 @@ class ModulesViewModel @Inject constructor(
         const val MaxItemsZipBytes = 25 * 1024 * 1024
     }
 }
+
+/** what adding a pack did: its providers, and the modules it brought that didn't go in */
+data class PackAdded(val providerIds: List<String>, val skipped: List<PackModules.Skipped>)

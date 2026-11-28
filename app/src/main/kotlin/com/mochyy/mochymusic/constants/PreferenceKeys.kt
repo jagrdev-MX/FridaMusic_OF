@@ -12,7 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
-import com.music.innertube.models.IpVersion
+import com.mochyy.mochymusic.module.catalog.IpVersion
 
 val IsFirstRunKey = booleanPreferencesKey("isFirstRun")
 val EnableHighRefreshRateKey = booleanPreferencesKey("enableHighRefreshRate")
@@ -24,6 +24,10 @@ val PureBlackMiniPlayerKey = booleanPreferencesKey("pureBlackMiniPlayer")
 val Enable26RecapKey = booleanPreferencesKey("enable26Recap")
 /** Opens the monthly recap even before the 3rd or with fewer than 10 songs played (Experimental). */
 val ForceMonthlyRecapKey = booleanPreferencesKey("forceMonthlyRecap")
+/** Switches the monthly recap to the redesigned fluid morphing story with hold-to-share export (Experimental). */
+val UseNewMonthlyRecapKey = booleanPreferencesKey("useNewMonthlyRecap")
+/** Remembers whether the first-time gesture guide overlay on the new monthly recap has been dismissed. */
+val NewRecapHintSeenKey = booleanPreferencesKey("newRecapHintSeen")
 /** Shows Crossmix's live status and a "Test on this song" button (Experimental). */
 val CrossmixTestToolsKey = booleanPreferencesKey("crossmixTestTools")
 val MiniPlayerOutlineKey = booleanPreferencesKey("miniPlayerOutline")
@@ -254,6 +258,12 @@ val DisableLoadMoreWhenRepeatAllKey = booleanPreferencesKey("disableLoadMoreWhen
 val InfiniteQueueKey = booleanPreferencesKey("infiniteQueue")
 
 val SetupCompletedKey = booleanPreferencesKey("setupCompleted")
+/** the terms of use version agreed to on the first page after the welcome */
+val AppTermsAcceptedKey = intPreferencesKey("appTermsAccepted")
+/** the essential pack picked while setting up (a pack id, or a module id from a plain zip); it rides along in backups so a restore knows it has one */
+val EssentialPackKey = stringPreferencesKey("essentialPack")
+/** true once the user has seen the essential modulepack prompt (either in onboarding or after updating from pre-byos) */
+val ModulePackPromptedKey = booleanPreferencesKey("modulePackPrompted")
 val UsernameKey = stringPreferencesKey("username")
 val ProfilePicUriKey = stringPreferencesKey("profilePicUri")
 val AutoDownloadOnLikeKey = booleanPreferencesKey("autoDownloadOnLike")

@@ -324,6 +324,8 @@ extensions.configure<ApplicationExtension> {
     buildFeatures {
         compose = true
         buildConfig = true
+        // the pack sandbox talks to mochy over aidl
+        aidl = true
     }
 
     dependenciesInfo {
@@ -512,23 +514,10 @@ dependencies {
     implementation(libs.jsoup)
     ksp(libs.hilt.compiler)
 
-    implementation(project(":providers:innertube"))
-    implementation(project(":providers:kugou"))
-    implementation(project(":providers:lrclib"))
     implementation(project(":providers:lastfm"))
-    implementation(project(":providers:betterlyrics"))
-    implementation(project(":providers:simpmusic"))
-    implementation(project(":providers:youlyplus"))
-    implementation(project(":providers:canvas"))
     implementation(project(":providers:shazamkit"))
-    implementation(project(":providers:artistvideo"))
-    implementation(project(":providers:applecanvas"))
-    implementation(project(":providers:paxsenixlyrics"))
-    implementation(project(":providers:directlyrics"))
-    implementation(project(":providers:musixmatch"))
-    implementation(project(":providers:genius"))
-    implementation(project(":providers:wikipedia"))
     implementation(project(":modules:api"))
+    implementation(project(":modules:pack"))
     implementation(project(":modules:applemusic"))
     implementation(project(":modules:monochrome"))
     implementation(project(":modules:jiosaavn"))
@@ -539,8 +528,6 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.json)
-    // finds song streams first, with mochy's own client walk as the backup (YTPlayerUtils)
-    implementation(libs.innertubex)
 
     // Protobuf for message serialization (lite version for Android)
     implementation(libs.protobuf.javalite)

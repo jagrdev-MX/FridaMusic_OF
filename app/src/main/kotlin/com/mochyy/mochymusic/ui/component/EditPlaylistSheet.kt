@@ -6,7 +6,7 @@ import android.content.Context
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import com.mochyy.mochymusic.R
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.db.entities.PlaylistEntity
 import com.mochyy.mochymusic.playlistcover.CoverChoice
@@ -99,7 +99,7 @@ fun PopupSheetState.showEditPlaylistSheet(
                                 PlaylistCoverStore.deleteStale(appContext, playlist.id, thumbnail)
                             }
                             if (titleChanged) {
-                                current.browseId?.let { runCatching { YouTube.renamePlaylist(it, name) } }
+                                current.browseId?.let { runCatching { CatalogBackend.renamePlaylist(it, name) } }
                             }
 
                             withContext(Dispatchers.Main) { sheet?.dismiss() }

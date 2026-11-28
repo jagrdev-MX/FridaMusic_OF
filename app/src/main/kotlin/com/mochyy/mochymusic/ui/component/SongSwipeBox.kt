@@ -21,7 +21,7 @@ import com.mochyy.mochymusic.constants.SwipeRightActionKey
 import com.mochyy.mochymusic.extensions.metadata
 import com.mochyy.mochymusic.ui.menu.AddToPlaylistDialog
 import com.mochyy.mochymusic.utils.rememberEnumPreference
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 

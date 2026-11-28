@@ -10,7 +10,7 @@ import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.db.entities.PlaylistSongMap
 import com.mochyy.mochymusic.db.entities.SongEntity
 import com.mochyy.mochymusic.utils.dataStore
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
@@ -75,7 +75,7 @@ object SyncUndo {
         var failed = 0
         if (withYouTube) {
             journal.pushedLikes.forEach { id ->
-                if (YouTube.likeVideo(id, false).isFailure) failed++
+                if (CatalogBackend.likeVideo(id, false).isFailure) failed++
                 delay(LIKE_DELAY_MS)
             }
         }

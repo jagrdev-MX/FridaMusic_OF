@@ -19,11 +19,11 @@ import com.mochyy.mochymusic.ui.component.isImportedFile
 import com.mochyy.mochymusic.ui.menu.addToPlaylistKeepingSync
 import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.get
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.filterExplicit
-import com.music.innertube.models.filterVideoSongs
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.filterExplicit
+import com.mochyy.mochymusic.module.catalog.filterVideoSongs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -81,7 +81,7 @@ internal fun rememberSongSearch(needle: String, library: List<Song>?): SongSearc
         results = SongSearchResults(query = needle, library = hits, online = null, onlineFailed = false)
 
         val found = withContext(Dispatchers.IO) {
-            YouTube.search(needle, YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items
+            CatalogBackend.search(needle, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG).getOrNull()?.items
                 ?.filterIsInstance<SongItem>()
                 ?.filterExplicit(context.dataStore.get(HideExplicitKey, false))
                 ?.filterVideoSongs(context.dataStore.get(HideVideoSongsKey, false))
@@ -140,18 +140,18 @@ internal suspend fun loadPlaylistSuggestions(
 private suspend fun songsLike(seed: Song): List<SongItem> {
     val videoId = if (isImportedFile(seed.id)) findOnYouTube(seed) ?: return emptyList() else seed.id
 
-    YouTube.next(WatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId")).getOrNull()?.items
+    CatalogBackend.next(WatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId")).getOrNull()?.items
         ?.filter { it.id != videoId }
         ?.takeIf { it.isNotEmpty() }
         ?.let { return it }
 
-    YouTube.next(WatchEndpoint(videoId = videoId)).getOrNull()?.relatedEndpoint
-        ?.let { YouTube.related(it).getOrNull()?.songs }
+    CatalogBackend.next(WatchEndpoint(videoId = videoId)).getOrNull()?.relatedEndpoint
+        ?.let { CatalogBackend.related(it).getOrNull()?.songs }
         ?.takeIf { it.isNotEmpty() }
         ?.let { return it }
 
     val artistId = seed.artists.firstOrNull { it.isYouTubeArtist }?.id ?: return emptyList()
-    return YouTube.artist(artistId).getOrNull()?.sections.orEmpty()
+    return CatalogBackend.artist(artistId).getOrNull()?.sections.orEmpty()
         .flatMap { it.items }
         .filterIsInstance<SongItem>()
 }
@@ -159,7 +159,7 @@ private suspend fun songsLike(seed: Song): List<SongItem> {
 /** A song imported from the phone has no YouTube id: find its YouTube copy by title and artist. */
 private suspend fun findOnYouTube(song: Song): String? {
     val query = listOfNotNull(song.song.title, song.artists.firstOrNull()?.name).joinToString(" ")
-    return YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items
+    return CatalogBackend.search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG).getOrNull()?.items
         ?.filterIsInstance<SongItem>()
         ?.firstOrNull()
         ?.id

@@ -31,10 +31,10 @@ import com.mochyy.mochymusic.ui.component.SettingsGroup
 import com.mochyy.mochymusic.ui.component.SettingsGroupStyle
 import com.mochyy.mochymusic.ui.component.SettingsItem
 import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
+import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.utils.PlaybackLogEntry
 import com.mochyy.mochymusic.utils.PlaybackLogLevel
 import com.mochyy.mochymusic.utils.PlaybackLogManager
-import com.mochyy.mochymusic.utils.YTPlayerUtils
 
 /** newest entries first, capped so the scrolling column stays responsive */
 private const val VISIBLE_ENTRIES = 200
@@ -47,7 +47,7 @@ fun PlaybackDiagnosticsScreen(navController: NavController) {
     val recent = remember(logs) { logs.asReversed().take(VISIBLE_ENTRIES) }
 
     val lastValidated = remember(logs) { logs.lastOrNull { it.message == "Stream validated" } }
-    val hasPoToken = YTPlayerUtils.hasPoToken
+    val hasPoToken = CatalogBackend.hasSessionToken
 
     SubSettingsScaffold(
         title = stringResource(R.string.playback_diagnostics_title),

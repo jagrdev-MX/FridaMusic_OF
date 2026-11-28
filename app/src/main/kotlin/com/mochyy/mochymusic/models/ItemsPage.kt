@@ -2,9 +2,9 @@
 
 package com.mochyy.mochymusic.models
 
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 
 data class ItemsPage(
-    val items: List<YTItem>,
+    val items: List<CatalogItem>,
     val continuation: String?,
 )

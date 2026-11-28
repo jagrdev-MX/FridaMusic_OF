@@ -83,12 +83,12 @@ import com.mochyy.mochymusic.ui.utils.backToMain
 import com.mochyy.mochymusic.utils.ArtistVideos
 import com.mochyy.mochymusic.utils.makeTimeString
 import com.mochyy.mochymusic.viewmodels.ArtistItemsViewModel
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 
 /** what a shelf's page holds, read off its items: YouTube's titles are in the account's language */
 private enum class ItemsKind(val labelRes: Int, val countRes: Int) {
@@ -99,7 +99,7 @@ private enum class ItemsKind(val labelRes: Int, val countRes: Int) {
     Artists(R.string.supplemental_kind_artists, R.string.supplemental_count_artists),
 }
 
-private fun kindOf(items: List<YTItem>): ItemsKind? {
+private fun kindOf(items: List<CatalogItem>): ItemsKind? {
     val first = items.firstOrNull() ?: return null
     return when (first) {
         is SongItem -> {
@@ -178,7 +178,7 @@ fun ArtistItemsScreen(
         )
     }
 
-    fun showMenu(item: YTItem) {
+    fun showMenu(item: CatalogItem) {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         menuState.show {
             when (item) {
@@ -195,7 +195,7 @@ fun ArtistItemsScreen(
         }
     }
 
-    fun open(item: YTItem) {
+    fun open(item: CatalogItem) {
         when (item) {
             is SongItem -> if (item.id == mediaMetadata?.id) {
                 playerConnection.togglePlayPause()
@@ -418,7 +418,7 @@ fun ArtistItemsScreen(
     }
 }
 
-private fun cellSubtitle(item: YTItem): String? = when (item) {
+private fun cellSubtitle(item: CatalogItem): String? = when (item) {
     is AlbumItem -> item.year?.toString()
     is PlaylistItem -> listOfNotNull(item.author?.name, item.songCountText).joinToString(" · ").ifBlank { null }
     is SongItem -> item.artists.joinToString { it.name }.ifBlank { null }
