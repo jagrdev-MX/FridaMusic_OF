@@ -84,6 +84,7 @@ fun SlotCard(
 ) {
     // only this slot's own changes recompose it, not a knob turned on the card above
     val slot by remember(uid) { derivedStateOf { state.value.slot(uid) } }
+    androidx.compose.runtime.LaunchedEffect(store) { store.ensureLoaded() }
     val builtins by store.builtins.collectAsState()
     val current = slot ?: return
     val kind = remember(current.kind, current.script, builtins) { store.kindFor(current) }

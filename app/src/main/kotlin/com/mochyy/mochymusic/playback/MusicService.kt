@@ -595,7 +595,11 @@ class MusicService :
         crossmixAnalysisInit = true
         CrossmixAnalysisRepository(applicationContext) { createDataSourceFactory() }
     }
-    private val crossmixDirector by lazy { CrossmixDirector(scope, CrossmixHost(), crossmixAnalysisRepository) }
+    private var crossmixDirectorInit = false
+    private val crossmixDirector by lazy {
+        crossmixDirectorInit = true
+        CrossmixDirector(scope, CrossmixHost(), crossmixAnalysisRepository)
+    }
     private var mixItPreviewInit = false
     private val mixItPreview by lazy {
         mixItPreviewInit = true
@@ -1001,25 +1005,19 @@ class MusicService :
         player.addListener(sleepTimer)
 
         scope.launch {
-            dataStore.data.map { it[MusicHapticsEnabledKey] ?: false }
+            dataStore.data
+                .map { prefs ->
+                    Triple(
+                        prefs[MusicHapticsEnabledKey] ?: false,
+                        prefs[MusicHapticsSensitivityKey]?.toEnum(HapticSensitivity.MEDIUM) ?: HapticSensitivity.MEDIUM,
+                        prefs[com.mochyy.mochymusic.constants.HapticFocusKey]?.toEnum(com.mochyy.mochymusic.constants.HapticFocus.VIBE)
+                            ?: com.mochyy.mochymusic.constants.HapticFocus.VIBE,
+                    )
+                }
                 .distinctUntilChanged()
-                .collect { enabled ->
+                .collect { (enabled, sensitivity, focus) ->
                     hapticAudioProcessor.enabled = enabled
-                }
-        }
-
-        scope.launch {
-            dataStore.data.map { it[MusicHapticsSensitivityKey]?.toEnum(HapticSensitivity.MEDIUM) ?: HapticSensitivity.MEDIUM }
-                .distinctUntilChanged()
-                .collect { sensitivity ->
                     hapticAudioProcessor.sensitivity = sensitivity
-                }
-        }
-
-        scope.launch {
-            dataStore.data.map { it[com.mochyy.mochymusic.constants.HapticFocusKey]?.toEnum(com.mochyy.mochymusic.constants.HapticFocus.VIBE) ?: com.mochyy.mochymusic.constants.HapticFocus.VIBE }
-                .distinctUntilChanged()
-                .collect { focus ->
                     hapticAudioProcessor.focus = focus
                 }
         }
@@ -1541,15 +1539,11 @@ class MusicService :
         val replayGain = com.mochyy.mochymusic.eq.audio.ReplayGainTags()
         // the mixer comes first of the effects, so it still sees a surround song's own channels before the room folds them
         val mixerProcessor = com.mochyy.mochymusic.eq.mixer.MixerAudioProcessor(audioLab.mixer)
-        val fxProcessors = arrayOf<androidx.media3.common.audio.AudioProcessor>(
-            mixerProcessor,
-            // before the rest, so a surround song reaches the room with its own channels
-            com.mochyy.mochymusic.eq.audio.StageAudioProcessor(audioFx),
-            SpatialAudioProcessor(audioFx),
-            ReverbAudioProcessor(audioFx),
-            LoudnessAudioProcessor(audioFx),
-            EightDAudioProcessor(audioFx),
-        )
+        val stageProcessor = com.mochyy.mochymusic.eq.audio.StageAudioProcessor(audioFx)
+        val spatialProcessor = SpatialAudioProcessor(audioFx)
+        val reverbProcessor = ReverbAudioProcessor(audioFx)
+        val loudnessProcessor = LoudnessAudioProcessor(audioFx)
+        val eightDProcessor = EightDAudioProcessor(audioFx)
 
         val silenceProcessor = SilenceDetectorAudioProcessor { handleLongSilenceDetected() }
         val crossmixProcessor = CrossmixTransitionAudioProcessor()
@@ -1618,10 +1612,23 @@ class MusicService :
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
+        val chainProcessor = com.mochyy.mochymusic.playback.audio.AudioFxChainProcessor(
+            eq = eqProcessor,
+            mixer = mixerProcessor,
+            stage = stageProcessor,
+            spatial = spatialProcessor,
+            reverb = reverbProcessor,
+            loudness = loudnessProcessor,
+            eightD = eightDProcessor,
+            silence = silenceProcessor,
+            haptic = hapticAudioProcessor,
+            crossmix = crossmixProcessor,
+        )
+
         val player = ExoPlayer.Builder(this)
             .setLoadControl(loadControl)
             .setMediaSourceFactory(createMediaSourceFactory())
-            .setRenderersFactory(createRenderersFactory(eqProcessor, fxProcessors, silenceProcessor, hapticAudioProcessor, crossmixProcessor, replayGain, spectrum, inspector, mixerProcessor))
+            .setRenderersFactory(createRenderersFactory(chainProcessor, crossmixProcessor, replayGain, spectrum, inspector, mixerProcessor))
             .setHandleAudioBecomingNoisy(true)
             // local wake lock keeps background audio smooth without locking the wifi radio out of power-save mode
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -3427,6 +3434,16 @@ class MusicService :
             }
         }
 
+        if (crossmixDirectorInit && events.containsAny(
+                Player.EVENT_IS_PLAYING_CHANGED,
+                Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
+                Player.EVENT_POSITION_DISCONTINUITY,
+            )
+        ) {
+            crossmixDirector.nudge()
+            updateFinePositionWake()
+        }
+
         if (events.containsAny(
                 Player.EVENT_MEDIA_ITEM_TRANSITION,
                 Player.EVENT_PLAY_WHEN_READY_CHANGED,
@@ -4537,10 +4554,7 @@ class MusicService :
     }
 
     private fun createRenderersFactory(
-        eqProcessor: CustomEqualizerAudioProcessor,
-        fxProcessors: Array<androidx.media3.common.audio.AudioProcessor>,
-        silenceProcessor: SilenceDetectorAudioProcessor,
-        hapticProcessor: HapticAudioProcessor,
+        chainProcessor: com.mochyy.mochymusic.playback.audio.AudioFxChainProcessor,
         crossmixProcessor: CrossmixTransitionAudioProcessor,
         replayGain: com.mochyy.mochymusic.eq.audio.ReplayGainTags,
         spectrum: com.mochyy.mochymusic.playback.audio.AudioSpectrum,
@@ -4567,16 +4581,7 @@ class MusicService :
                         .setEnableAudioTrackPlaybackParams(true)
                         .setAudioProcessorChain(
                             DefaultAudioSink.DefaultAudioProcessorChain(
-
-                                // Audio Lab first (equalizer, then 3d sims, spatial, reverb, loudness), so Crossmix
-                                // blends the two songs as they're heard
-                                arrayOf(
-                                    eqProcessor,
-                                    *fxProcessors,
-                                    silenceProcessor,
-                                    hapticProcessor,
-                                    crossmixProcessor,
-                                ),
+                                arrayOf(chainProcessor),
                                 SilenceSkippingAudioProcessor(2_000_000, 20_000, 256),
                                 SonicAudioProcessor(),
                             ),
@@ -4906,7 +4911,7 @@ class MusicService :
         releaseEightDReverb()
         if (mixItPreviewInit) mixItPreview.stop()
         mixItObserverJob?.cancel()
-        crossmixDirector.release()
+        if (crossmixDirectorInit) crossmixDirector.release()
         fadingLoudnessEnhancer?.runCatching { release() }
         fadingLoudnessEnhancer = null
         carLyrics?.stop()

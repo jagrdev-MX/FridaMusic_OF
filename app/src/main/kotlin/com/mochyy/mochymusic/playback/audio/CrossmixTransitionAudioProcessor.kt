@@ -116,6 +116,7 @@ class CrossmixTransitionAudioProcessor : AudioProcessor {
     private val params = FxParams()
     // the other side of the same transition, worked out from the same beat, so both can share the headroom without talking
     private val otherParams = FxParams()
+    private val dspLock = Any()
     private val dsp = Dsp()
 
     /**
@@ -125,7 +126,9 @@ class CrossmixTransitionAudioProcessor : AudioProcessor {
      * T2's Outgoing) so the switch is click-free with zero time jump.
      */
     fun arm(script: Script, preserveDelayAndHistory: Boolean = false) {
-        if (sampleRate > 0) dsp.ensure(sampleRate)
+        synchronized(dspLock) {
+            if (sampleRate > 0) dsp.ensure(sampleRate)
+        }
         finishing = false
         fadingOut = false
         silenced = false
@@ -167,6 +170,15 @@ class CrossmixTransitionAudioProcessor : AudioProcessor {
         silenced = false
         targetDelayMs = 0.0
         currentBeat = Float.NaN
+        releaseIdleBuffers()
+    }
+
+    // drops multi-megabyte ring and echo buffers once no transition is armed
+    fun releaseIdleBuffers() {
+        if (armedScript != null) return
+        synchronized(dspLock) {
+            if (armedScript == null) dsp.release()
+        }
     }
 
     /** from the sink: the timestamp of the buffer about to be processed */
@@ -210,6 +222,21 @@ class CrossmixTransitionAudioProcessor : AudioProcessor {
 
     override fun isActive(): Boolean = pendingSupported
 
+    fun canBypass(): Boolean = armedScript == null || sampleRate <= 0
+
+    // keeps the track clock in step without copying audio buffers while no transition is armed
+    fun advanceIdleClock(bytes: Int) {
+        if (bytes <= 0 || channels <= 0) return
+        val timestamp = pendingTimestampUs
+        if (timestamp != Long.MIN_VALUE) {
+            pendingTimestampUs = Long.MIN_VALUE
+            mediaFrame = (timestamp - streamOffsetUs) * sampleRate / 1_000_000.0
+            clockValid = mediaFrame > -sampleRate
+        }
+        mediaFrame += bytes / (channels * 2)
+        if (armedScript == null) idle = true
+    }
+
     override fun queueInput(inputBuffer: ByteBuffer) {
         val size = inputBuffer.remaining()
         if (size == 0) return
@@ -224,7 +251,7 @@ class CrossmixTransitionAudioProcessor : AudioProcessor {
         }
 
         val armed = armedScript
-        if (armed == null || sampleRate <= 0 || !dsp.ready(sampleRate)) {
+        if (armed == null || sampleRate <= 0) {
             output.put(inputBuffer)
             output.flip()
             mediaFrame += frames
@@ -232,27 +259,36 @@ class CrossmixTransitionAudioProcessor : AudioProcessor {
             return
         }
 
-        if (armed.generation != renderedGeneration) {
-            renderedGeneration = armed.generation
-            dsp.resetForNewScript(keepDelayAndHistory = armed.preserveDelayAndHistory)
-        }
-        val active = armed.script
+        synchronized(dspLock) {
+            if (!dsp.ready(sampleRate)) {
+                output.put(inputBuffer)
+                output.flip()
+                mediaFrame += frames
+                return
+            }
 
-        if (silenced) {
-            JointLevel.release(active.role)
-            for (i in 0 until frames * channels) output.putShort(0)
-            inputBuffer.position(inputBuffer.limit())
+            if (armed.generation != renderedGeneration) {
+                renderedGeneration = armed.generation
+                dsp.resetForNewScript(keepDelayAndHistory = armed.preserveDelayAndHistory)
+            }
+            val active = armed.script
+
+            if (silenced) {
+                JointLevel.release(active.role)
+                for (i in 0 until frames * channels) output.putShort(0)
+                inputBuffer.position(inputBuffer.limit())
+                output.flip()
+                mediaFrame += frames
+                return
+            }
+            inputBuffer.order(ByteOrder.nativeOrder())
+            dsp.render(inputBuffer, output, frames, channels, active, armed.generation)
             output.flip()
-            mediaFrame += frames
-            return
-        }
-        inputBuffer.order(ByteOrder.nativeOrder())
-        dsp.render(inputBuffer, output, frames, channels, active, armed.generation)
-        output.flip()
-        if (active.role == CrossmixRole.Outgoing && !currentBeat.isNaN() && currentBeat > active.endBeat &&
-            armedScript?.generation == armed.generation
-        ) {
-            silenced = true
+            if (active.role == CrossmixRole.Outgoing && !currentBeat.isNaN() && currentBeat > active.endBeat &&
+                armedScript?.generation == armed.generation
+            ) {
+                silenced = true
+            }
         }
     }
 
@@ -265,11 +301,13 @@ class CrossmixTransitionAudioProcessor : AudioProcessor {
         supported = pendingSupported
         sampleRate = pendingRate
         channels = pendingChannels
-        if (script != null && sampleRate > 0) dsp.ensure(sampleRate)
+        synchronized(dspLock) {
+            if (script != null && sampleRate > 0) dsp.ensure(sampleRate)
+            dsp.clearState()
+        }
         outputBuffer = EmptyBuffer
         inputEnded = false
         clockValid = false
-        dsp.clearState()
         // a discontinuity (a seek) after the transition has been heard ends it for this side: the
         // track carries on untouched rather than replaying the transition from wherever it landed
         if (scriptHeard) {
@@ -286,7 +324,7 @@ class CrossmixTransitionAudioProcessor : AudioProcessor {
         clear()
         sampleRate = 0
         channels = 0
-        dsp.release()
+        synchronized(dspLock) { dsp.release() }
         idle = true
     }
 
@@ -510,6 +548,7 @@ class CrossmixTransitionAudioProcessor : AudioProcessor {
                 if (this@CrossmixTransitionAudioProcessor.armedScript?.generation == generation) {
                     this@CrossmixTransitionAudioProcessor.armedScript = null
                     idle = true
+                    release()
                 }
             }
         }

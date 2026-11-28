@@ -28,6 +28,10 @@ class EightDAudioProcessor(private val audioFx: AudioFxService) : BaseAudioProce
     private var phase = 0.0
     private var smoothedEnabled = 0f
     private var smoothedDepth = 0f
+    private var pcm = ShortArray(0)
+
+    // skips the buffer copy while 8d panning is turned off and settled
+    fun canBypass(): Boolean = sampleRate <= 0 || (!audioFx.eightD.enabled && smoothedEnabled == 0f)
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT || inputAudioFormat.channelCount != 2) {
@@ -64,29 +68,36 @@ class EightDAudioProcessor(private val audioFx: AudioFxService) : BaseAudioProce
         val smoothingStep = 1f / (sampleRate * SmoothingSeconds).coerceAtLeast(1f)
         val output = replaceOutputBuffer(byteCount).order(ByteOrder.nativeOrder())
         val frameCount = byteCount / StereoFrameBytes
+        val sampleCount = frameCount * 2
+        if (pcm.size < sampleCount) pcm = ShortArray(sampleCount)
+        input.asShortBuffer().get(pcm, 0, sampleCount)
+        input.position(input.position() + sampleCount * 2)
         val phaseStep = TwoPi * speed / sampleRate
 
-        repeat(frameCount) {
-            val left = input.short.toInt()
-            val right = input.short.toInt()
-            smoothedEnabled = approach(smoothedEnabled, targetEnabled, smoothingStep)
-            smoothedDepth = approach(smoothedDepth, targetDepth, smoothingStep)
-
+        var idx = 0
+        var frame = 0
+        while (frame < frameCount) {
+            val block = min(TrigBlockFrames, frameCount - frame)
             val pan = sin(phase) * smoothedDepth
             val theta = (pan + 1.0) * PI / 4.0
             val gainLeft = cos(theta)
             val gainRight = sin(theta)
-            val processedLeft = left + (left * gainLeft - left) * smoothedEnabled
-            val processedRight = right + (right * gainRight - right) * smoothedEnabled
-
-            output.putShort(
-                processedLeft.roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort(),
-            )
-            output.putShort(
-                processedRight.roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort(),
-            )
-            phase = (phase + phaseStep) % TwoPi
+            for (b in 0 until block) {
+                smoothedEnabled = approach(smoothedEnabled, targetEnabled, smoothingStep)
+                smoothedDepth = approach(smoothedDepth, targetDepth, smoothingStep)
+                val left = pcm[idx].toInt()
+                val right = pcm[idx + 1].toInt()
+                val processedLeft = left + (left * gainLeft - left) * smoothedEnabled
+                val processedRight = right + (right * gainRight - right) * smoothedEnabled
+                pcm[idx] = processedLeft.roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+                pcm[idx + 1] = processedRight.roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+                idx += 2
+            }
+            phase = (phase + phaseStep * block) % TwoPi
+            frame += block
         }
+        output.asShortBuffer().put(pcm, 0, sampleCount)
+        output.position(sampleCount * 2)
         output.put(input)
         output.flip()
     }
@@ -112,6 +123,7 @@ class EightDAudioProcessor(private val audioFx: AudioFxService) : BaseAudioProce
 
     private companion object {
         const val StereoFrameBytes = 4
+        const val TrigBlockFrames = 16
         const val SmoothingSeconds = 0.01f
         const val TwoPi = 2.0 * PI
     }

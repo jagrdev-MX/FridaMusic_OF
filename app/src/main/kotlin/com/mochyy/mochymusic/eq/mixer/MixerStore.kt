@@ -62,15 +62,32 @@ class MixerStore @Inject constructor(
     private val pushedBypass = HashMap<Long, Boolean>()
     private val pushedSends = HashMap<Pair<Int, Int>, Float>()
     private val pushedBuses = HashMap<Int, List<Any>>()
+    @Volatile
+    private var nativeReady = false
+    private var bootJob: Job? = null
 
     init {
+        // defer loading libmochyfx and its worker thread until the mixer is enabled or its screen opens
+        if (_state.value.enabled) ensureLoaded()
+        // a module turned on or off changes what its slots run
         scope.launch {
+            modules.kinds.collect {
+                if (nativeReady || _state.value.enabled) push()
+            }
+        }
+    }
+
+    // loads the native mixer library and builtin list once, on demand
+    fun ensureLoaded() {
+        if (nativeReady || bootJob != null) return
+        bootJob = scope.launch {
             val loaded = withContext(Dispatchers.Default) { MixerNative.loaded }
-            if (loaded) _builtins.value = withContext(Dispatchers.Default) { FxKind.parseAll(MixerNative.builtins(), KindOrigin.BuiltIn, null) }
+            if (loaded) {
+                _builtins.value = withContext(Dispatchers.Default) { FxKind.parseAll(MixerNative.builtins(), KindOrigin.BuiltIn, null) }
+                nativeReady = true
+            }
             push()
         }
-        // a module turned on or off changes what its slots run
-        scope.launch { modules.kinds.collect { push() } }
     }
 
     // a script is read once per version of its text, not on every fader move
@@ -90,7 +107,10 @@ class MixerStore @Inject constructor(
     /** every kind the add sheet offers, built-ins first, then each module's */
     fun addable(): List<FxKind> = _builtins.value + modules.all()
 
-    fun setEnabled(on: Boolean) = edit { it.copy(enabled = on) }
+    fun setEnabled(on: Boolean) {
+        if (on) ensureLoaded()
+        edit { it.copy(enabled = on) }
+    }
 
     fun addBus() = edit { s ->
         val id = (0 until MixerNative.MaxBuses).firstOrNull { id -> s.buses.none { it.id == id } } ?: return@edit s
@@ -217,7 +237,7 @@ class MixerStore @Inject constructor(
     fun resetMix() = edit { s -> MixerState(enabled = s.enabled, nextUid = s.nextUid) }
 
     fun resume(uid: Long) {
-        if (MixerNative.loaded) MixerNative.resume(uid)
+        if (nativeReady && MixerNative.loaded) MixerNative.resume(uid)
     }
 
     private fun edit(transform: (MixerState) -> MixerState) = edit(transform, keepPreset = false)
@@ -227,6 +247,7 @@ class MixerStore @Inject constructor(
         val after = transform(before)
         if (after == before) return
         _state.value = if (keepPreset || after.presetId == null) after else after.copy(presetId = null)
+        if (after.enabled) ensureLoaded()
         push()
         scheduleSave()
     }
@@ -234,6 +255,12 @@ class MixerStore @Inject constructor(
     /** tells the engine what changed: controls always, the whole structure only when its shape did */
     private fun push() {
         val s = _state.value
+        // never turned on: don't even ask whether the native library loaded, since asking is what loads it
+        if (!nativeReady) {
+            active = false
+            wantsBitstream = false
+            return
+        }
         active = s.enabled && MixerNative.loaded
         if (!MixerNative.loaded) return
         val all = s.buses + s.master

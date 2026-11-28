@@ -36,6 +36,7 @@ class ReverbAudioProcessor(private val service: AudioFxService) : AudioProcessor
 
     private var buffer: ByteBuffer = EMPTY_BUFFER
     private var outputBuffer: ByteBuffer = EMPTY_BUFFER
+    private var pcm = ShortArray(0)
     private var inputEnded = false
 
     private var combsL: Array<Comb> = emptyArray()
@@ -66,6 +67,13 @@ class ReverbAudioProcessor(private val service: AudioFxService) : AudioProcessor
 
     override fun isActive(): Boolean = pendingFormat != AudioProcessor.AudioFormat.NOT_SET
 
+    // skips copying through reverb once the room has faded completely dry
+    fun canBypass(): Boolean {
+        if (channels == 0 || service.reverb.enabled || amount != 0f) return false
+        if (!roomEmpty) clearRoom()
+        return true
+    }
+
     override fun queueInput(inputBuffer: ByteBuffer) {
         val bytes = inputBuffer.remaining()
         if (bytes == 0) return
@@ -84,6 +92,11 @@ class ReverbAudioProcessor(private val service: AudioFxService) : AudioProcessor
         }
         roomEmpty = false
         val frames = bytes / (2 * channels)
+        val count = frames * channels
+        if (pcm.size < count) pcm = ShortArray(count)
+        inputBuffer.order(ByteOrder.nativeOrder())
+        inputBuffer.asShortBuffer().get(pcm, 0, count)
+        inputBuffer.position(inputBuffer.position() + count * 2)
 
         // room size and damping set the combs once per buffer; they don't zip
         val feedback = params.roomSize.coerceIn(0f, 1f) * ScaleRoom + OffsetRoom
@@ -109,9 +122,10 @@ class ReverbAudioProcessor(private val service: AudioFxService) : AudioProcessor
         val dMix = (targetMix - mix) * step
 
         val scale = 1f / 32768f
+        var idx = 0
         for (f in 0 until frames) {
-            val inL = inputBuffer.getShort() * scale
-            val inR = if (channels == 2) inputBuffer.getShort() * scale else inL
+            val inL = pcm[idx] * scale
+            val inR = if (channels == 2) pcm[idx + 1] * scale else inL
 
             amount = if (target > amount) minOf(target, amount + toggleStep) else maxOf(target, amount - toggleStep)
             wet1 += dWet1
@@ -143,17 +157,21 @@ class ReverbAudioProcessor(private val service: AudioFxService) : AudioProcessor
             if (channels == 2) {
                 val roomL = accL * wet1 + accR * wet2 + inL * dryGain
                 val roomR = accR * wet1 + accL * wet2 + inR * dryGain
-                out.putShort(toPcm(inL + (roomL - inL) * g))
-                out.putShort(toPcm(inR + (roomR - inR) * g))
+                pcm[idx] = toPcm(inL + (roomL - inL) * g)
+                pcm[idx + 1] = toPcm(inR + (roomR - inR) * g)
+                idx += 2
             } else {
                 val room = accL * (wet1 + wet2) + inL * dryGain
-                out.putShort(toPcm(inL + (room - inL) * g))
+                pcm[idx] = toPcm(inL + (room - inL) * g)
+                idx++
             }
         }
         wet1 = targetWet1
         wet2 = targetWet2
         dryGain = targetDry
         mix = targetMix
+        out.asShortBuffer().put(pcm, 0, count)
+        out.position(count * 2)
         out.flip()
     }
 

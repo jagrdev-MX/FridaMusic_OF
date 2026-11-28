@@ -39,9 +39,12 @@ class CrossmixAnalysisRepository(
     private val failures = ConcurrentHashMap<String, String>()
     private val cacheDir = File(context.cacheDir, "crossmix-analysis-v2").also { it.mkdirs() }
 
-    // two quiet low-priority threads so Song 1 & Song 2 decode in parallel for Mix It without competing with playback
-    private val dispatcher = Executors.newFixedThreadPool(2) { runnable ->
-        Thread(runnable, "crossmix-analysis").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }
+    // single linux background-priority worker so song starts stay on efficiency cores instead of starving ui
+    private val dispatcher = Executors.newSingleThreadExecutor { runnable ->
+        Thread({
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+            runnable.run()
+        }, "crossmix-analysis").apply { isDaemon = true }
     }.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
@@ -287,6 +290,7 @@ class CrossmixAnalysisRepository(
 /** downmixes pcm 16 to mono and resamples it to the analyser's rate, carrying phase between calls */
 private class MonoResampler {
     private val out = FloatArray(8_192)
+    private var samples = ShortArray(0)
     private var count = 0
     private var position = 0.0
     private var previous = 0f
@@ -294,10 +298,16 @@ private class MonoResampler {
     fun push(pcm: java.nio.ShortBuffer, channels: Int, inputRate: Int, analyzer: StreamingTrackAnalyzer) {
         val step = inputRate.toDouble() / StreamingTrackAnalyzer.SampleRate
         val frames = pcm.remaining() / channels
+        val total = frames * channels
+        if (total <= 0) return
+        if (samples.size < total) samples = ShortArray(total)
+        pcm.get(samples, 0, total)
+        val invScale = 1f / (32_768f * channels)
+        var idx = 0
         for (frame in 0 until frames) {
-            var sum = 0f
-            for (c in 0 until channels) sum += pcm.get() / 32_768f
-            val current = sum / channels
+            var sum = 0
+            for (c in 0 until channels) sum += samples[idx++]
+            val current = sum * invScale
             // emit every output sample that falls between the previous input sample and this one
             while (position <= 1.0) {
                 out[count++] = previous + (current - previous) * position.toFloat()

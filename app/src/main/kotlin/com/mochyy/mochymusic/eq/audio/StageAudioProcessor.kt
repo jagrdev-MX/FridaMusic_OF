@@ -30,13 +30,14 @@ class StageAudioProcessor(private val service: AudioFxService) : AudioProcessor 
     private var idle = true
 
     override fun configure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
-        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT || !StageNative.loaded) return notSet()
+        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return notSet()
         return when (inputAudioFormat.channelCount) {
+            // defer loading libmochystage until stage is actually turned on
             2 -> {
                 pendingFormat = inputAudioFormat
                 inputAudioFormat
             }
-            in 3..8 -> if (service.stage.enabled) {
+            in 3..8 -> if (service.stage.enabled && StageNative.loaded) {
                 pendingFormat = inputAudioFormat
                 AudioProcessor.AudioFormat(inputAudioFormat.sampleRate, 2, C.ENCODING_PCM_16BIT)
             } else notSet()
@@ -50,6 +51,17 @@ class StageAudioProcessor(private val service: AudioFxService) : AudioProcessor 
     }
 
     override fun isActive(): Boolean = pendingFormat != AudioProcessor.AudioFormat.NOT_SET
+
+    // skips both the buffer copy and native library load while stereo stage is switched off
+    fun canBypass(): Boolean {
+        if (channels != 2) return false
+        val enabled = service.stage.enabled
+        if (idle && !enabled) {
+            if (handle != 0L) release()
+            return true
+        }
+        return enabled && !StageNative.loaded
+    }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
         val bytes = inputBuffer.remaining()
@@ -68,6 +80,12 @@ class StageAudioProcessor(private val service: AudioFxService) : AudioProcessor 
             return
         }
         if (handle == 0L) {
+            if (!StageNative.loaded) {
+                val out = replaceOutputBuffer(bytes)
+                out.put(inputBuffer)
+                out.flip()
+                return
+            }
             handle = StageNative.create(sampleRate, channels)
             pushed = null
             if (handle == 0L) {
@@ -133,7 +151,7 @@ class StageAudioProcessor(private val service: AudioFxService) : AudioProcessor 
             channels = format.channelCount
         }
         // only spin up the native room engine when stage is enabled or decoding surround
-        if (service.stage.enabled || channels > 2) {
+        if ((service.stage.enabled || channels > 2) && StageNative.loaded) {
             if (handle == 0L) handle = StageNative.create(sampleRate, channels)
             else StageNative.clear(handle)
         } else if (handle != 0L) {

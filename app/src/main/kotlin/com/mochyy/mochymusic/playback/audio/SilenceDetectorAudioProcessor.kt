@@ -26,6 +26,7 @@ class SilenceDetectorAudioProcessor(
     private var outputBuffer: ByteBuffer = EMPTY_BUFFER
     // kept and reused: getOutput hands outputBuffer back as empty, so sizing against it made a new direct buffer every time
     private var buffer: ByteBuffer = EMPTY_BUFFER
+    private var pcm = ShortArray(0)
     private var inputEnded = false
 
     @Volatile
@@ -49,6 +50,23 @@ class SilenceDetectorAudioProcessor(
 
     override fun isActive(): Boolean = true
 
+    fun canBypass(): Boolean {
+        if (!instantModeEnabled) {
+            if (consecutiveSilentFrames != 0L || inSilence) clearSilenceState()
+            return true
+        }
+        return sampleRate <= 0 || channelCount <= 0
+    }
+
+    // inspects samples in place so skip-silence never forces an extra direct buffer copy
+    fun inspect(inputBuffer: ByteBuffer) {
+        if (instantModeEnabled && sampleRate > 0 && channelCount > 0 && inputBuffer.hasRemaining()) {
+            detectSilence(inputBuffer)
+        } else if (consecutiveSilentFrames != 0L || inSilence) {
+            clearSilenceState()
+        }
+    }
+
     override fun queueInput(inputBuffer: ByteBuffer) {
         if (!inputBuffer.hasRemaining()) {
             outputBuffer = EMPTY_BUFFER
@@ -67,20 +85,19 @@ class SilenceDetectorAudioProcessor(
     }
 
     private fun detectSilence(inputBuffer: ByteBuffer) {
-
-        inputBuffer.order(ByteOrder.LITTLE_ENDIAN)
-
         val frameCount = inputBuffer.remaining() / 2 / channelCount
-        val basePosition = inputBuffer.position()
+        val totalSamples = frameCount * channelCount
+        if (totalSamples <= 0) return
+        if (pcm.size < totalSamples) pcm = ShortArray(totalSamples)
+        inputBuffer.order(ByteOrder.nativeOrder())
+        inputBuffer.asShortBuffer().get(pcm, 0, totalSamples)
 
-        repeat(frameCount) { frameIndex ->
+        var idx = 0
+        for (f in 0 until frameCount) {
             var framePeak = 0
-            repeat(channelCount) { channelIndex ->
-                val sampleIndex = basePosition + (frameIndex * channelCount + channelIndex) * 2
-                val sampleValue = abs(inputBuffer.getShort(sampleIndex).toInt())
-                if (sampleValue > framePeak) {
-                    framePeak = sampleValue
-                }
+            for (c in 0 until channelCount) {
+                val sampleValue = abs(pcm[idx++].toInt())
+                if (sampleValue > framePeak) framePeak = sampleValue
             }
 
             if (framePeak < silenceThreshold) {
@@ -93,7 +110,7 @@ class SilenceDetectorAudioProcessor(
                         onLongSilence()
                     }
                 }
-            } else {
+            } else if (consecutiveSilentFrames != 0L || inSilence) {
                 clearSilenceState()
             }
         }

@@ -167,7 +167,12 @@ void Model::workerLoop() {
     for (;;) {
         {
             std::unique_lock<std::mutex> guard(lock_);
-            wake_.wait_for(guard, std::chrono::milliseconds(250), [this] { return !requested_.empty(); });
+            // stay parked with zero wakeups while no audio engine is attached
+            if (engines_.empty()) {
+                wake_.wait(guard, [this] { return !requested_.empty() || !engines_.empty(); });
+            } else {
+                wake_.wait_for(guard, std::chrono::milliseconds(250), [this] { return !requested_.empty(); });
+            }
         }
         // held across the whole pass, so an engine can't be torn down while it's being built for
         std::lock_guard<std::mutex> building(buildLock_);

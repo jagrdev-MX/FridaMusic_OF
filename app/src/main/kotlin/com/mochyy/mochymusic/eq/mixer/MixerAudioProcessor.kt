@@ -36,6 +36,13 @@ class MixerAudioProcessor(private val store: MixerStore) : AudioProcessor {
 
     override fun isActive(): Boolean = pendingFormat != AudioProcessor.AudioFormat.NOT_SET
 
+    // lets the shared audio chain skip a direct buffer copy while the mixer is switched off
+    fun canBypass(): Boolean {
+        if (store.active) return false
+        if (handle != 0L) release()
+        return true
+    }
+
     override fun queueInput(inputBuffer: ByteBuffer) {
         val bytes = inputBuffer.remaining()
         if (bytes == 0) return

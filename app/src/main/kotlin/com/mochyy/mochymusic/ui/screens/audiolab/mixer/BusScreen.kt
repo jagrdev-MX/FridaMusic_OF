@@ -179,6 +179,7 @@ private fun ChannelEffectsChain(
         }
     }
     val slotIds by remember(busId) { derivedStateOf { state.value.bus(busId)?.slots?.map { it.uid }.orEmpty() } }
+    androidx.compose.runtime.LaunchedEffect(store) { store.ensureLoaded() }
     val openAddSheet: () -> Unit = {
         sheets.showAddEffectSheet(
             store.addable(),

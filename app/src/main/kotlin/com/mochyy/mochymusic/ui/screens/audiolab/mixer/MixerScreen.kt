@@ -58,6 +58,7 @@ fun MixerScreen(
     viewModel: MixerViewModel = hiltViewModel(),
 ) {
     val store = viewModel.store
+    androidx.compose.runtime.LaunchedEffect(store) { store.ensureLoaded() }
     val stateHolder = viewModel.state.collectAsState()
     val state = stateHolder.value
     val presets by viewModel.presets.collectAsState()
