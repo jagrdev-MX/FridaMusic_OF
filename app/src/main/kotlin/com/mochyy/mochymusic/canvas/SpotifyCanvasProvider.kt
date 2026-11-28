@@ -12,6 +12,8 @@ import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.mochyy.mochymusic.modules.security.SecretGuard
 import com.mochyy.mochymusic.ui.screens.settings.importsync.hideAppIdentity
 import com.mochyy.mochymusic.utils.followAppProxy
@@ -50,7 +52,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 object SpotifyCanvasProvider {
     const val PlayerOrigin = "https://open.spotify.com"
     private const val SignedInCookie = "sp_dc"
-    private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+    private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
     private const val APP_UA = "Spotify/9.0.34.593 iOS/18.4 (iPhone15,3)"
     private const val BRIDGE = "MochySpotifyBridge"
     // last hash that worked, used when we cant find a newer one
@@ -99,11 +101,15 @@ object SpotifyCanvasProvider {
 
     // the sign-in cookie spotify set in this app's web views, null while nobody is signed in
     fun signedInCookie(): String? = runCatching {
-        CookieManager.getInstance().getCookie(PlayerOrigin).orEmpty().split(';')
-            .map { it.trim() }
-            .firstOrNull { it.substringBefore('=') == SignedInCookie }
-            ?.substringAfter('=')
-            ?.takeIf { it.isNotBlank() }
+        val manager = CookieManager.getInstance()
+        listOf(PlayerOrigin, "https://accounts.spotify.com", "https://spotify.com").firstNotNullOfOrNull { origin ->
+            manager.getCookie(origin).orEmpty().split(';')
+                .map { it.trim() }
+                .firstOrNull { it.substringBefore('=').trim() == SignedInCookie }
+                ?.substringAfter('=', "")
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+        }
     }.getOrNull()
 
     // right after signing in, so the first song already finds a token waiting
@@ -201,6 +207,9 @@ object SpotifyCanvasProvider {
                 hideAppIdentity()
                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 addJavascriptInterface(Bridge(done, currentUrl), BRIDGE)
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                    runCatching { WebViewCompat.addDocumentStartJavaScript(this, HOOK, setOf(PlayerOrigin)) }
+                }
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                         return request.url?.scheme?.lowercase() != "https"

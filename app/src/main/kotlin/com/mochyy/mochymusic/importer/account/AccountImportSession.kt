@@ -113,25 +113,35 @@ class AccountImportSession(
         _state.value = AccountImportState.SigningIn
         connectJob?.cancel()
         connectJob = scope.launch(Dispatchers.IO) {
-            for (signal in connectSignal) {
-                if (library != null) break
-                try {
-                    val connected = connector?.connect(credentials) ?: continue
-                    library = connected
-                    afterConnect()
-                    break
-                } catch (e: CancellationException) {
-                    // only a real cancellation ends sign-in; a stray one from a request mustn't
-                    // leave the page waiting with nothing listening
-                    ensureActive()
-                    Timber.w(e, "${service.label} connect attempt was cut short")
-                } catch (e: AccountRetryLater) {
-                    delay(e.seconds * 1000)
-                    connectSignal.trySend(Unit)
-                } catch (e: Exception) {
-                    // offline for a moment, or the service hiccuped: the next captured request retries
-                    Timber.w(e, "${service.label} connect attempt failed")
+            var retryJob: Job? = null
+            try {
+                for (signal in connectSignal) {
+                    retryJob?.cancel()
+                    retryJob = null
+                    if (library != null) break
+                    try {
+                        val connected = connector?.connect(credentials) ?: continue
+                        library = connected
+                        afterConnect()
+                        break
+                    } catch (e: CancellationException) {
+                        // only a real cancellation ends sign-in; a stray one from a request mustn't leave the page stuck
+                        ensureActive()
+                        Timber.w(e, "${service.label} connect attempt was cut short")
+                    } catch (e: AccountRetryLater) {
+                        // schedule retry without blocking connectSignal so new tokens or queries wake connect right away
+                        val waitMs = e.seconds.coerceAtLeast(1) * 1000L
+                        retryJob = launch {
+                            delay(waitMs)
+                            connectSignal.trySend(Unit)
+                        }
+                    } catch (e: Exception) {
+                        // offline for a moment, or the service hiccuped: the next captured request retries
+                        Timber.w(e, "${service.label} connect attempt failed")
+                    }
                 }
+            } finally {
+                retryJob?.cancel()
             }
         }
     }
