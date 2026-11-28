@@ -220,8 +220,7 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), null)
 
     // what you pinned, the same pins Library shows; Home lists them in their own row
-    val pinnedItems: StateFlow<List<YTItem>> = database.speedDialDao.getAll()
-        .map { pinned -> pinned.map { it.toYTItem() } }
+    val pinnedItems: StateFlow<List<YTItem>> = database.pinnedItems()
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 

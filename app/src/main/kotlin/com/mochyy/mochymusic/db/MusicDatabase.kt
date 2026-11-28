@@ -46,6 +46,9 @@ import com.mochyy.mochymusic.db.entities.SpeedDialItem
 import com.mochyy.mochymusic.db.entities.SortedSongAlbumMap
 import com.mochyy.mochymusic.db.entities.SortedSongArtistMap
 import com.mochyy.mochymusic.extensions.toSQLiteQuery
+import com.music.innertube.models.YTItem
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import timber.log.Timber
 import java.time.Instant
 import java.time.LocalDateTime
@@ -73,6 +76,16 @@ class MusicDatabase(
         }
         speedDialDao.insert(item)
     }
+
+    // pins with each library playlist's cover as it is now: a redrawn cover deletes the file the pin saved, and the pin went blank on Home
+    fun pinnedItems(): Flow<List<YTItem>> =
+        combine(speedDialDao.getAll(), playlistsByCreateDateAsc()) { pinned, playlists ->
+            val covers = playlists.associate { it.id to it.thumbnailUrl }
+            pinned.map { item ->
+                val cover = if (item.type == "PLAYLIST") covers[item.id] ?: item.thumbnailUrl else item.thumbnailUrl
+                item.copy(thumbnailUrl = cover).toYTItem()
+            }
+        }
 
     val openHelper: SupportSQLiteOpenHelper
         get() = delegate.openHelper

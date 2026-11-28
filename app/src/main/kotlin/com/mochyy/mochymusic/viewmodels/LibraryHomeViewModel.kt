@@ -67,8 +67,7 @@ constructor(
     private val cachedSongs: CachedSongs,
 ) : ViewModel() {
 
-    val pinnedItems = database.speedDialDao.getAll()
-        .map { pinned -> pinned.map { it.toYTItem() } }
+    val pinnedItems = database.pinnedItems()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val songs = database.songs(SongSortType.CREATE_DATE, true)
