@@ -56,6 +56,10 @@ fun ExperimentalSettingsScreen(navController: NavController) {
         com.mochyy.mochymusic.constants.ForceMonthlyRecapKey,
         defaultValue = false,
     )
+    val (useNewRecap, onUseNewRecapChange) = rememberPreference(
+        com.mochyy.mochymusic.constants.UseNewMonthlyRecapKey,
+        defaultValue = false,
+    )
     val (forceYtBackdropBlur1500, onForceYtBackdropBlur1500Change) = rememberPreference(
         ForceYtBackdropBlur1500Key,
         defaultValue = false,
@@ -230,6 +234,23 @@ fun ExperimentalSettingsScreen(navController: NavController) {
                                 AppSwitch(
                                     checked = forceRecap,
                                     onCheckedChange = onForceRecapChange,
+                                )
+                            }
+                        )
+                    )
+                    add(
+                        SettingsItem(
+                            title = { Text(stringResource(R.string.experimental_new_recap_title)) },
+                            highlightKey = "New monthly recap",
+                            descriptionText = stringResource(R.string.experimental_new_recap_desc),
+                            detail = stringResource(R.string.experimental_new_recap_detail),
+                            icon = painterResource(R.drawable.auto_play),
+                            iconShape = androidx.compose.foundation.shape.CircleShape,
+                            onClick = { onUseNewRecapChange(!useNewRecap) },
+                            trailingContent = {
+                                AppSwitch(
+                                    checked = useNewRecap,
+                                    onCheckedChange = onUseNewRecapChange,
                                 )
                             }
                         )

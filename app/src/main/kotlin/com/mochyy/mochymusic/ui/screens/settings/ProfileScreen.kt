@@ -156,6 +156,7 @@ import com.mochyy.mochymusic.ui.screens.recap.RecapAnchors
 import com.mochyy.mochymusic.ui.screens.recap.RecapAvailability
 import com.mochyy.mochymusic.ui.screens.recap.RecapRepository
 import com.mochyy.mochymusic.ui.screens.recap.RecapStoryData
+import com.mochyy.mochymusic.ui.screens.recap.NewRecapStoryHost
 import com.mochyy.mochymusic.ui.screens.recap.RecapStoryHost
 import com.mochyy.mochymusic.ui.screens.recap.ScanVerdict
 import com.mochyy.mochymusic.ui.screens.recap.ScratchState
@@ -253,6 +254,7 @@ fun ProfileScreen(navController: NavController) {
     val (cardNumberPref, setCardNumber) = rememberPreference(ProfileCardNumberKey, "")
     val (joinedEpochDay, setJoinedEpochDay) = rememberPreference(ProfileJoinedEpochDayKey, -1L)
     val (forceRecap) = rememberPreference(com.mochyy.mochymusic.constants.ForceMonthlyRecapKey, false)
+    val (useNewRecap) = rememberPreference(com.mochyy.mochymusic.constants.UseNewMonthlyRecapKey, false)
 
     // the profile page that opens out of the card (ui/screens/profile)
     val profile = rememberProfileMorphState()
@@ -904,36 +906,53 @@ fun ProfileScreen(navController: NavController) {
 
     story?.let { (data, anchors) ->
         val payload = recapBarcodePayload(data.stats.range)
-        RecapStoryHost(
-            data = data,
-            anchors = anchors,
-            payload = payload,
-            caption = recapBarcodeCaption(payload, cardNumber),
-            onCovered = {
-                // hidden under the story: reset to the collapsed header, card and content tucked away
-                storyCovering = true
-                expandJob?.cancel()
-                expand = 0f
-                cardHidden = true
-                scope.launch {
-                    flip.snapTo(0f)
-                    scan.snapTo(0f)
-                    contentIn.snapTo(0f)
-                    scrollState.scrollTo(0)
-                }
-                scratchKey++
-                verdict = null
-            },
-            onReturned = {
-                cardHidden = false
-                storyCovering = false
-                stage = HeaderStage.Collapsed
-            },
-            onClosed = {
-                story = null
-                scope.launch { contentIn.go(1f, 900, Emphasized) }
-            },
-        )
+        val caption = recapBarcodeCaption(payload, cardNumber)
+        val handleCovered: () -> Unit = {
+            // hidden under the story: reset to the collapsed header, card and content tucked away
+            storyCovering = true
+            expandJob?.cancel()
+            expand = 0f
+            cardHidden = true
+            scope.launch {
+                flip.snapTo(0f)
+                scan.snapTo(0f)
+                contentIn.snapTo(0f)
+                scrollState.scrollTo(0)
+            }
+            scratchKey++
+            verdict = null
+        }
+        val handleReturned: () -> Unit = {
+            cardHidden = false
+            storyCovering = false
+            stage = HeaderStage.Collapsed
+        }
+        val handleClosed: () -> Unit = {
+            story = null
+            scope.launch { contentIn.go(1f, 900, Emphasized) }
+        }
+        // the redesigned recap is still experimental, so it only opens with its switch on
+        if (useNewRecap) {
+            NewRecapStoryHost(
+                data = data,
+                anchors = anchors,
+                payload = payload,
+                caption = caption,
+                onCovered = handleCovered,
+                onReturned = handleReturned,
+                onClosed = handleClosed,
+            )
+        } else {
+            RecapStoryHost(
+                data = data,
+                anchors = anchors,
+                payload = payload,
+                caption = caption,
+                onCovered = handleCovered,
+                onReturned = handleReturned,
+                onClosed = handleClosed,
+            )
+        }
     }
 }
 

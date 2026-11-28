@@ -172,4 +172,42 @@
     <string name="recap_not_yet_missing">when you\'ve played %1$d more %2$s this month</string>
     <string name="recap_song_singular">song</string>
     <string name="recap_song_plural">songs</string>
+
+    <!-- New Monthly Recap (Experimental) -->
+    <string name="rc_new_this">This</string>
+    <string name="rc_new_minutes_unit">minutes</string>
+    <string name="rc_new_min_short">min</string>
+    <string name="rc_new_you_listened_for">you listened for</string>
+    <string name="rc_new_minutes_value">%1$s minutes</string>
+    <string name="rc_new_again_line1">Again</string>
+    <string name="rc_new_again_line2">And again.</string>
+    <string name="rc_new_your">Your</string>
+    <string name="rc_new_artist_label">artist</string>
+    <string name="rc_new_first_play">First play</string>
+    <string name="rc_new_your_fav_from">Your fav from %1$s</string>
+    <string name="rc_new_plays_count">%1$s Plays</string>
+    <string name="rc_new_top">Top</string>
+    <string name="rc_new_which_one">Which one…</string>
+    <string name="rc_new_your_top_song">your top song</string>
+    <string name="rc_new_your_top_genre_line1">Your top</string>
+    <string name="rc_new_your_top_genre_line2">genre</string>
+    <string name="rc_new_genre_label">Genre</string>
+    <string name="rc_new_receipt_title">Your receipt</string>
+    <string name="rc_new_receipt_subtitle">scroll to inspect · hold to share</string>
+    <string name="rc_new_receipt_top_genres">Top Genres</string>
+    <string name="rc_new_hint_double_tap">2xTap to pause</string>
+    <string name="rc_new_hint_tap_next">Tap to force next</string>
+    <string name="rc_new_hint_hold_share">hold to share</string>
+    <string name="rc_new_paused">Paused</string>
+    <string name="rc_new_share_title">Share</string>
+    <string name="rc_new_share_photo">Photo</string>
+    <string name="rc_new_share_photo_sub">Crisp still image</string>
+    <string name="rc_new_share_video">Video</string>
+    <string name="rc_new_share_video_sub">Animated 9:16 clip</string>
+    <string name="rc_new_exporting_photo">Saving photo…</string>
+    <string name="rc_new_exporting_video">Rendering video… %1$d%%</string>
+    <string name="rc_new_export_saved">Saved to gallery</string>
+    <string name="rc_new_export_failed">Couldn\'t export right now</string>
+    <string name="rc_new_export_cancel">Cancel</string>
+    <string name="rc_new_share_chooser">Share your Mochy Recap</string>
 </resources>

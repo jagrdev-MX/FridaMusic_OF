@@ -210,6 +210,13 @@ internal object RecapRepository {
         db.firstEventTimestamp()?.let { storedMillisToDateTime(it).toLocalDate() }
     }
 
+    /** First day a specific artist was ever played in Mochy (matched by trimmed lowercase name). */
+    suspend fun firstPlayDateForArtist(db: MusicDatabase, artistName: String): LocalDate? = withContext(Dispatchers.IO) {
+        val key = artistName.trim().lowercase()
+        if (key.isEmpty()) return@withContext null
+        db.firstEventTimestampForArtist(key)?.let { storedMillisToDateTime(it).toLocalDate() }
+    }
+
     private fun aggregate(
         range: StatsRange,
         events: List<RecapEventRow>,

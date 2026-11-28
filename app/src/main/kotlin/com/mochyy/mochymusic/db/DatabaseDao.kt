@@ -1439,6 +1439,17 @@ interface DatabaseDao {
     @Query("SELECT MIN(timestamp) FROM event")
     suspend fun firstEventTimestamp(): Long?
 
+    // the first time any song by this artist was played, for the new recap's "first play"; the name comes in trimmed and lowercase
+    @Query(
+        """
+        SELECT MIN(e.timestamp) FROM event e
+        INNER JOIN song_artist_map sam ON sam.songId = e.songId
+        INNER JOIN artist a ON a.id = sam.artistId
+        WHERE LOWER(TRIM(a.name)) = :normalizedArtistName
+        """,
+    )
+    suspend fun firstEventTimestampForArtist(normalizedArtistName: String): Long?
+
     @Transaction
     @Query("DELETE FROM event")
     fun clearListenHistory()

@@ -30,6 +30,14 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
     private var playingId: String? = null
     private var job: Job? = null
     private var released = false
+    // the new recap's double tap holds the song where it is, and a song that starts while held waits too
+    private var paused = false
+
+    fun setPaused(pause: Boolean) {
+        paused = pause
+        val current = player ?: return
+        current.playWhenReady = !pause
+    }
 
     /** Starts [songId] from its beginning, fading in. Anything already playing fades out first. */
     fun play(songId: String, fadeInMs: Long = 1400L) {
@@ -68,11 +76,11 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
                     repeatMode = Player.REPEAT_MODE_OFF
                     setMediaItem(MediaItem.fromUri(data.streamUrl))
                     prepare()
-                    playWhenReady = true
+                    playWhenReady = !paused
                 }
             player = exo
             withTimeoutOrNull(8_000L) {
-                while (!exo.isPlaying) delay(40L)
+                while (!exo.isPlaying && !paused) delay(40L)
             } ?: return@launch
             fade(exo, to = 1f, durationMs = fadeInMs)
         }
