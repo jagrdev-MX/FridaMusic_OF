@@ -12,10 +12,15 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import com.mochyy.mochymusic.constants.AudioQuality
+import com.mochyy.mochymusic.db.MusicDatabase
+import com.mochyy.mochymusic.extensions.toMediaItem
 import com.mochyy.mochymusic.utils.YTPlayerUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,14 +28,19 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
-internal class RecapSnippetPlayer(private val context: Context, private val scope: CoroutineScope) {
+internal class RecapSnippetPlayer(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val database: MusicDatabase,
+    // the app's own song source (local files, source modules, the cache, then youtube); null while the player service isn't up
+    private val songSource: DataSource.Factory?,
+) {
     private var player: ExoPlayer? = null
     private var playingId: String? = null
     private var job: Job? = null
     private var released = false
-    // the new recap's double tap holds the song where it is, and a song that starts while held waits too
+    // a double tap holds the song where it is, and a song that starts while held waits too
     private var paused = false
 
     fun setPaused(pause: Boolean) {
@@ -48,22 +58,15 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
         job?.cancel()
         previous?.let { retire(it, 450L) }
         job = scope.launch {
-            val data = withContext(Dispatchers.IO) {
-                val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-                YTPlayerUtils.playerResponseForPlayback(songId, audioQuality = AudioQuality.AUTO, connectivityManager = cm).getOrNull()
-            } ?: return@launch
+            val (item, sources) = sourceFor(songId) ?: return@launch
             if (released || playingId != songId) return@launch
-            val http = DefaultHttpDataSource.Factory()
-                .setDefaultRequestProperties(data.streamHeaders)
-                .setAllowCrossProtocolRedirects(true)
-            data.streamHeaders["User-Agent"]?.let { http.setUserAgent(it) }
-            val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
+            val loadControl = DefaultLoadControl.Builder()
                 .setBufferDurationsMs(4_000, 10_000, 500, 1_000)
                 .setTargetBufferBytes(2 * 1024 * 1024)
                 .build()
             val exo = ExoPlayer.Builder(context)
                 .setLoadControl(loadControl)
-                .setMediaSourceFactory(DefaultMediaSourceFactory(http))
+                .setMediaSourceFactory(sources)
                 .build()
                 .apply {
                     // no focus request: the main player is already paused, and taking focus
@@ -74,14 +77,16 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
                     )
                     volume = 0f
                     repeatMode = Player.REPEAT_MODE_OFF
-                    setMediaItem(MediaItem.fromUri(data.streamUrl))
+                    setMediaItem(item)
                     prepare()
                     playWhenReady = !paused
                 }
             player = exo
-            withTimeoutOrNull(8_000L) {
-                while (!exo.isPlaying && !paused) delay(40L)
-            } ?: return@launch
+            // however long the stream takes, a pause in between included; giving up early left it silent at volume 0
+            while (!exo.isPlaying) {
+                if (exo.playerError != null) return@launch
+                delay(40L)
+            }
             fade(exo, to = 1f, durationMs = fadeInMs)
         }
     }
@@ -95,6 +100,31 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
         retire(current, fadeOutMs)
     }
 
+    fun release() {
+        released = true
+        job?.cancel()
+        player?.release()
+        player = null
+    }
+
+    // the song the way the main player would play it, so local files and module songs work too; youtube straight when the service is down
+    private suspend fun sourceFor(songId: String): Pair<MediaItem, MediaSource.Factory>? {
+        songSource?.let { source ->
+            val song = withContext(Dispatchers.IO) { runCatching { database.getSongById(songId) }.getOrNull() }
+            val item = song?.toMediaItem() ?: MediaItem.Builder().setMediaId(songId).setUri(songId).setCustomCacheKey(songId).build()
+            return item to DefaultMediaSourceFactory(source)
+        }
+        val data = withContext(Dispatchers.IO) {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            YTPlayerUtils.playerResponseForPlayback(songId, audioQuality = AudioQuality.AUTO, connectivityManager = cm).getOrNull()
+        } ?: return null
+        val http = DefaultHttpDataSource.Factory()
+            .setDefaultRequestProperties(data.streamHeaders)
+            .setAllowCrossProtocolRedirects(true)
+        data.streamHeaders["User-Agent"]?.let { http.setUserAgent(it) }
+        return MediaItem.fromUri(data.streamUrl) to DefaultMediaSourceFactory(http)
+    }
+
     // its own coroutine, so a play() right after can't cancel the fade and leak the player
     private fun retire(p: ExoPlayer, fadeOutMs: Long) {
         scope.launch {
@@ -104,13 +134,6 @@ internal class RecapSnippetPlayer(private val context: Context, private val scop
                 p.release()
             }
         }
-    }
-
-    fun release() {
-        released = true
-        job?.cancel()
-        player?.release()
-        player = null
     }
 
     private suspend fun fade(p: ExoPlayer, to: Float, durationMs: Long) {
