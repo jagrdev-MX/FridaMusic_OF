@@ -1,4 +1,4 @@
-// NewRecapBackdrop.kt
+// RecapBackdrop.kt
 //
 // Random-per-month fluid color harmonies and an upgraded double-domain-warped liquid silk AGSL
 // shader (with a matching multi-layer Canvas fallback for API < 33 and software export canvases).
@@ -9,13 +9,26 @@ package com.mochyy.mochymusic.ui.screens.recap
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
@@ -23,7 +36,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
+import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.component.asAgslPaintShader
 import com.mochyy.mochymusic.ui.component.createAgslShader
 import com.mochyy.mochymusic.ui.component.setAgslUniform
@@ -124,7 +142,7 @@ internal object MonthlyPaletteEngine {
 
     /** Elevates a 4-tone [RecapPalette] extracted from artwork into a rich 5-tone fluid silk palette. */
     fun fromArtwork(source: RecapPalette, fallback: MonthlyFluidPalette): MonthlyFluidPalette {
-        if (source === RecapPalette.Fallback || source === RecapPalette.Story) {
+        if (source === RecapPalette.Fallback) {
             return shifted(fallback, hueShiftDeg = 46f)
         }
         val h0 = hslOf(source.c0)
@@ -445,3 +463,238 @@ half4 main(float2 fragCoord) {
     return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
 }
 """
+
+// ---------------------------------------------------------------------------------------------
+// the story's backdrop: the grey page, the colour over it, the giant words and the dots
+
+/** what the backdrop shows on this frame; read only in draw */
+internal interface BackdropSource {
+    /** 0 = the grey page, 1 = all colour */
+    fun colour(): Float
+    fun dots(): Float
+    /** 0 = the story's dark grey, 1 = the mochy page header's grey */
+    fun toHeader(): Float
+    fun palette(): MonthlyFluidPalette
+    fun fluidSeconds(): Float
+    fun driftX(): Float
+
+    /** fills the giant words; returns how strongly [second] shows over [first], for two chapters crossfading */
+    fun giant(first: GiantLook, second: GiantLook): Float
+}
+
+@Composable
+internal fun RecapBackdropLayer(source: BackdropSource, giantSeconds: () -> Double, measurer: TextMeasurer, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Spacer(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    val toHeader = source.toHeader()
+                    drawRect(greyBackground(toHeader))
+                    // the grey page darkens toward the bottom, like the mochy page under its header
+                    val vignette = (1f - source.colour()) * (1f - toHeader)
+                    if (vignette > 0.01f) {
+                        drawRect(
+                            Brush.verticalGradient(GreyVignette, startY = size.height * 0.7f, endY = size.height),
+                            topLeft = Offset(0f, size.height * 0.7f),
+                            size = Size(size.width, size.height * 0.3f),
+                            alpha = vignette,
+                        )
+                    }
+                },
+        )
+        FluidLiquidBackdrop(
+            palette = source::palette,
+            seconds = source::fluidSeconds,
+            driftX = source::driftX,
+            alpha = source::colour,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Spacer(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val painter = GiantPainter(measurer, this)
+                    val first = GiantLook(4)
+                    val second = GiantLook(4)
+                    onDrawBehind {
+                        val weight = source.giant(first, second)
+                        val color = giantColor(source.toHeader(), source.colour())
+                        val seconds = giantSeconds()
+                        if (weight > 0.003f) painter.draw(this, second, seconds, color, size.height / 2f, weight)
+                        painter.draw(this, first, seconds, color, size.height / 2f, 1f - weight)
+                    }
+                }
+                .recapDots(color = { greyDots(source.toHeader()) }, alpha = source::dots),
+        )
+    }
+}
+
+/** the little mochy mark in the bottom-left corner of every page, and of what gets shared */
+@Composable
+internal fun RecapWatermark(modifier: Modifier, bottom: Dp) {
+    Icon(
+        painter = painterResource(R.drawable.ic_mochy_mark),
+        contentDescription = null,
+        tint = Color.White.copy(alpha = 0.42f),
+        modifier = modifier
+            .padding(start = 24.dp, bottom = bottom)
+            .size(width = 19.dp, height = 21.dp),
+    )
+}
+
+internal enum class StoryPhase { Intro, Running, Exiting }
+
+/** the backdrop of the story on screen: the mochy page's column on the way in, the chapters, and back into the page header */
+@Stable
+internal class LiveBackdrop(
+    private val timeline: RecapTimeline,
+    private val bundle: () -> RecapBundle,
+    private val month: String,
+    private val day: String,
+    private val liftPx: Float,
+) : BackdropSource {
+    var phase by mutableStateOf(StoryPhase.Intro)
+
+    /** set behind the closed band on the way in: the one column becomes three */
+    var introSplit by mutableStateOf(false)
+
+    /** 0..1 through the way back into the page, on a linear clock; each part eases on its own */
+    val exit = Animatable(0f)
+
+    // how the backdrop looked when the way back started
+    private var fromColour = 0f
+    private var fromDots = 1f
+    private val fromLook = GiantLook(4)
+
+    private val home: Float get() = FastOutSlowInEasing.transform(seg(exit.value, 0f, 0.83f))
+
+    private fun seconds(): Float = timeline.progress * timeline.currentChapter.durationSec
+
+    // how far the chapter coming in has taken over; 1 when nothing is changing
+    private fun blend(): Float = if (timeline.isTransitioning) AppleEaseInOut.transform(timeline.transitionT) else 1f
+
+    private inline fun mixed(f: (RecapChapter, Float) -> Float): Float {
+        val now = f(timeline.currentChapter, seconds())
+        val out = timeline.outgoingChapter
+        if (out == null || !timeline.isTransitioning) return now
+        return lerpF(f(out, timeline.outgoingProgress * out.durationSec), now, blend())
+    }
+
+    override fun colour(): Float = when (phase) {
+        StoryPhase.Intro -> 0f
+        StoryPhase.Running -> mixed(GreyScript::colour)
+        StoryPhase.Exiting -> fromColour * (1f - home)
+    }
+
+    override fun dots(): Float = when (phase) {
+        StoryPhase.Intro -> 1f
+        StoryPhase.Running -> mixed(GreyScript::dots)
+        StoryPhase.Exiting -> lerpF(fromDots, 1f, home)
+    }
+
+    override fun toHeader(): Float = if (phase == StoryPhase.Exiting) home else 0f
+
+    override fun palette(): MonthlyFluidPalette {
+        val b = bundle()
+        val now = b.livePaletteAt(timeline.currentChapter, timeline.progress)
+        val out = timeline.outgoingChapter
+        if (out == null || !timeline.isTransitioning) return now
+        return lerp(b.livePaletteAt(out, timeline.outgoingProgress), now, blend())
+    }
+
+    override fun fluidSeconds(): Float = timeline.fluidSeconds
+
+    // the liquid drifts on with the story, without a jump where one chapter flows into the next
+    override fun driftX(): Float {
+        val now = (timeline.currentIndex + timeline.progress) * 0.55f
+        val out = timeline.outgoingChapter
+        if (out == null || !timeline.isTransitioning) return now
+        val outIndex = timeline.chapters.indexOf(out).coerceAtLeast(0)
+        return lerpF((outIndex + timeline.outgoingProgress) * 0.55f, now, blend())
+    }
+
+    override fun giant(first: GiantLook, second: GiantLook): Float {
+        when (phase) {
+            StoryPhase.Intro -> {
+                if (introSplit) GreyScript.giant(RecapChapter.HELLO, 0f, month, day, liftPx, first) else GreyScript.headerColumn(first)
+                return 0f
+            }
+            StoryPhase.Exiting -> {
+                exitLook(first)
+                return 0f
+            }
+            StoryPhase.Running -> {
+                GreyScript.giant(timeline.currentChapter, seconds(), month, day, liftPx, first)
+                val out = timeline.outgoingChapter
+                if (out == null || !timeline.isTransitioning) return 0f
+                GreyScript.giant(out, timeline.outgoingProgress * out.durationSec, month, day, liftPx, second)
+                return 1f - blend()
+            }
+        }
+    }
+
+    /** the chapters fade while the backdrop goes home */
+    fun sceneAlpha(): Float = if (phase == StoryPhase.Exiting) 1f - FastOutSlowInEasing.transform(seg(exit.value, 0f, 0.45f)) else 1f
+
+    /** 0 = the whole screen, 1 = clipped to the page header */
+    fun headerClip(): Float = if (phase == StoryPhase.Exiting) Emphasized.transform(seg(exit.value, 0.14f, 1f)) else 0f
+
+    /** remembers how the backdrop looks right now and starts the way home from it */
+    fun beginExit() {
+        fromColour = colour()
+        fromDots = dots()
+        GreyScript.giant(timeline.currentChapter, seconds(), month, day, liftPx, fromLook)
+        phase = StoryPhase.Exiting
+    }
+
+    // the rows slide away, the plane turns back into the page's single column, and mochy fills it
+    private fun exitLook(into: GiantLook) {
+        val e = exit.value
+        val from = fromLook
+        val move = Emphasized.transform(seg(e, 0.13f, 1f))
+        into.plane(
+            rotation = lerpF(from.rotation, 90f, move),
+            centerX = lerpF(from.centerX, GiantTextState.PageColumnCenterX, move),
+            offsetY = lerpF(from.offsetY, 0f, move),
+            scale = lerpF(from.scale, 1f, move),
+            alpha = lerpF(from.alpha, 1f, FastOutSlowInEasing.transform(seg(e, 0f, 0.55f))),
+        )
+        val leave = FastOutSlowInEasing.transform(seg(e, 0f, 0.5f))
+        for (i in -from.half..from.half) {
+            val word = from.words[i + from.half]
+            val fill = from.fills[i + from.half]
+            when {
+                i != 0 -> into.row(i, word, fill * (1f - leave), -1f)
+                word == GiantWord && fill > 0.5f -> into.row(0, GiantWord, lerpF(fill, 1f, e), 1f)
+                e < 0.4f && fill > 0f -> into.row(0, word, fill * (1f - seg(e, 0f, 0.4f)), -1f)
+                else -> into.row(0, GiantWord, FastOutSlowInEasing.transform(seg(e, 0.4f, 1f)), 1f)
+            }
+        }
+    }
+}
+
+/** the backdrop for one chapter on its own, as the video export draws it */
+internal class ChapterBackdrop(
+    private val bundle: RecapBundle,
+    private val chapter: RecapChapter,
+    private val progress: () -> Float,
+    private val seconds: () -> Float,
+    private val month: String,
+    private val day: String,
+    private val liftPx: Float,
+) : BackdropSource {
+    private fun at(): Float = progress() * chapter.durationSec
+
+    override fun colour(): Float = GreyScript.colour(chapter, at())
+    override fun dots(): Float = GreyScript.dots(chapter, at())
+    override fun toHeader(): Float = 0f
+    override fun palette(): MonthlyFluidPalette = bundle.livePaletteAt(chapter, progress())
+    override fun fluidSeconds(): Float = seconds()
+    override fun driftX(): Float = progress() * 0.55f
+
+    override fun giant(first: GiantLook, second: GiantLook): Float {
+        GreyScript.giant(chapter, at(), month, day, liftPx, first)
+        return 0f
+    }
+}

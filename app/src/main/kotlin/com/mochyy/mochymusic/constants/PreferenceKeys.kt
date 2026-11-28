@@ -24,10 +24,8 @@ val PureBlackMiniPlayerKey = booleanPreferencesKey("pureBlackMiniPlayer")
 val Enable26RecapKey = booleanPreferencesKey("enable26Recap")
 /** Opens the monthly recap even before the 3rd or with fewer than 10 songs played (Experimental). */
 val ForceMonthlyRecapKey = booleanPreferencesKey("forceMonthlyRecap")
-/** the redesigned monthly recap, morphing scenes with hold to share (Experimental) */
-val UseNewMonthlyRecapKey = booleanPreferencesKey("useNewMonthlyRecap")
-/** set once the new recap's gesture guide has been closed, so it only shows the first time */
-val NewRecapHintSeenKey = booleanPreferencesKey("newRecapHintSeen")
+/** set once the recap's gesture guide has been closed, so it only shows the first time */
+val RecapHintSeenKey = booleanPreferencesKey("newRecapHintSeen")
 /** Shows Crossmix's live status and a "Test on this song" button (Experimental). */
 val CrossmixTestToolsKey = booleanPreferencesKey("crossmixTestTools")
 val MiniPlayerOutlineKey = booleanPreferencesKey("miniPlayerOutline")

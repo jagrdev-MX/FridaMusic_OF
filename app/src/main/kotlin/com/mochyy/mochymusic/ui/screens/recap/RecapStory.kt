@@ -1,121 +1,104 @@
 // RecapStory.kt
-//
-// The monthly recap: everything after the barcode is scratched. It runs in a full-screen dialog
-// window so it can cover the nav bar and mini player, and it starts and ends on exactly what the
-// Mochy page is showing - the same card, the same giant column, the same dots - so the window
-// never shows as a seam: it fades in over an identical picture, and on the way out it shrinks back
-// into the page header before it goes.
-//
-// One script (StoryDirector.run) drives every beat. Anything that lives across pages - the backdrop,
-// the giant words, the avatar, the logo, the card - is a set of Animatables in StoryState; each page
-// gets an enter and exit 0..1 and lays itself out from those. All of it is read in draw/layer
-// lambdas, so a running story redraws without recomposing.
 
 package com.mochyy.mochymusic.ui.screens.recap
 
-import androidx.compose.ui.unit.IntSize
-import android.os.SystemClock
-import com.mochyy.mochymusic.ui.component.rememberDeviceTilt
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
+import android.util.Log
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.FrameLayout
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
-import coil3.compose.AsyncImage
-import coil3.imageLoader
-import coil3.request.ImageRequest
+import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.ui.component.BlurEffectCache
+import com.mochyy.mochymusic.ui.component.PopupSheetHost
+import com.mochyy.mochymusic.ui.component.PopupSheetState
+import com.mochyy.mochymusic.ui.component.rememberDeviceTilt
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.IdCardAspect
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProfileIdCard
-import com.mochyy.mochymusic.ui.theme.InterFontFamily
-import com.mochyy.mochymusic.ui.utils.resize
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
+import com.mochyy.mochymusic.utils.ArtistGenres
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlin.math.abs
 import kotlin.math.max
 
 // ---------------------------------------------------------------------------------------------
@@ -133,6 +116,7 @@ internal class RecapStoryData(
     val allTimeMs: Long,
 ) {
     val name: String get() = username.trim().ifEmpty { "you" }
+
     /** "October" - or "2026" when a forced recap had to fall back to the whole year. */
     val monthName: String get() = stats.range.label
     val artists: List<RecapArtist> = stats.topArtists.take(10)
@@ -157,19 +141,6 @@ internal class RecapAnchors(
     val topInset: Float,
 )
 
-internal const val StoryPageCount = 11
-internal const val P_HEY = 0
-internal const val P_JOURNEY = 1
-internal const val P_MONTH = 2
-internal const val P_WEEKDAY = 3
-internal const val P_ARTISTS = 4
-internal const val P_ARTIST = 5
-internal const val P_SONGS = 6
-internal const val P_MELODY = 7
-internal const val P_SONG = 8
-internal const val P_RECEIPT = 9
-internal const val P_END = 10
-
 internal val StoryDark = Color(0xFF0C0C0C)
 internal val HeaderGrey = Color(0xFF1C1C1C)
 internal val StoryTextDark = Color(0xFF111111)
@@ -184,121 +155,9 @@ internal suspend fun Animatable<Float, AnimationVector1D>.go(target: Float, ms: 
     animateTo(target, tween(ms, delayMs, easing))
 }
 
-private suspend fun together(vararg blocks: suspend CoroutineScope.() -> Unit) = coroutineScope {
-    blocks.forEach { launch(block = it) }
-}
+internal val DateLong: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
-@Stable
-internal class PageAnim {
-    val enter = Animatable(0f)
-    val exit = Animatable(0f)
-}
-
-/** Sizes on the actual screen, plus a mapping from the 852dp-tall mock. */
-@Immutable
-internal class StoryGeometry(val width: Float, val height: Float, val top: Float, val density: Float) {
-    fun dp(v: Float): Float = v * density
-
-    /** A y from the mock (an 852dp-tall phone), proportionally on this one. */
-    fun fy(mockDp: Float): Float = mockDp / 852f * height
-
-    val inset: Float get() = dp(36f)
-
-    /** Avatar centre x, centre y and diameter for a page. */
-    fun avatar(page: Int): FloatArray = when (page) {
-        P_HEY -> floatArrayOf(width / 2f, height * 0.43f, dp(127f))
-        P_JOURNEY -> slot(dp(33f), top + dp(95f), dp(91f))
-        P_MONTH -> slot(dp(33f), top + dp(106f), dp(143f))
-        P_WEEKDAY -> slot(dp(33f), top + dp(91f), dp(85f))
-        else -> slot(inset, top + dp(31f), dp(36f))
-    }
-
-    private fun slot(left: Float, top: Float, d: Float) = floatArrayOf(left + d / 2f, top + d / 2f, d)
-}
-
-/** Every animated value that outlives a single page. */
-@Stable
-internal class StoryState(val geo: StoryGeometry, startCard: Rect) {
-    val reveal = Animatable(0f)
-    val backdrop = Animatable(1f)
-
-    /** 1 = the whole screen; 0 = closed down to a horizontal band. */
-    val band = Animatable(1f)
-
-    /** 0 = the whole screen; 1 = clipped to the page header (the way back). */
-    val headerClip = Animatable(0f)
-
-    /** Colours: 0 = story dark, 1 = page header grey. */
-    val toHeader = Animatable(0f)
-    val mesh = Animatable(0f)
-    val dots = Animatable(1f)
-    var paletteFrom by mutableStateOf(RecapPalette.Fallback)
-    var paletteTo by mutableStateOf(RecapPalette.Fallback)
-    val paletteMix = Animatable(1f)
-
-    val text = GiantTextState("MOCHY", half = 4, filledRows = 0..0).also { it.color = { textColor() } }
-    val logoSide = Animatable(0f)
-
-    val cardX = Animatable(startCard.left)
-    val cardY = Animatable(startCard.top)
-    val cardRot = Animatable(0f)
-    val cardAlpha = Animatable(1f)
-    var cardBack by mutableStateOf(true)
-    val scan = Animatable(0f)
-
-    val avX = Animatable(geo.avatar(P_HEY)[0])
-    val avY = Animatable(geo.avatar(P_HEY)[1])
-    val avD = Animatable(geo.avatar(P_HEY)[2])
-    val avRing = Animatable(0f)
-    val avRingAlpha = Animatable(1f)
-    val avAlpha = Animatable(0f)
-    val avPop = Animatable(0f)
-
-    val pages = List(StoryPageCount) { PageAnim() }
-    var page by mutableIntStateOf(-1)
-    var swipeOpen by mutableStateOf(false)
-    var dragX by mutableFloatStateOf(0f)
-
-    // artists
-    val spin = Animatable(-2.6f)
-    val spinGlow = Animatable(0f)
-    val heroArtist = Animatable(0f)
-
-    // songs
-    val gridDrift = Animatable(0f)
-    val gridPick = Animatable(0f)
-    val heroCover = Animatable(0f)
-    val heroCoverUp = Animatable(0f)
-
-    fun palette(): RecapPalette = lerp(paletteFrom, paletteTo, paletteMix.value)
-
-    fun backgroundColor(): Color = lerp(StoryDark, HeaderGrey, toHeader.value)
-
-    fun textColor(): Color {
-        val dark = lerp(StoryTextDark, HeaderText, toHeader.value)
-        return lerp(dark, Color.White.copy(alpha = 0.06f), mesh.value)
-    }
-
-    fun dotColor(): Color = lerp(StoryDots, HeaderDots, toHeader.value)
-
-    suspend fun crossfadePalette(to: RecapPalette, ms: Int) {
-        paletteFrom = palette()
-        paletteTo = to
-        paletteMix.snapTo(0f)
-        paletteMix.go(1f, ms, FastOutSlowInEasing)
-    }
-
-    suspend fun avatarTo(page: Int, ms: Int = 900, delayMs: Int = 0) = together(
-        { avX.go(geo.avatar(page)[0], ms, delayMs = delayMs) },
-        { avY.go(geo.avatar(page)[1], ms, delayMs = delayMs) },
-        { avD.go(geo.avatar(page)[2], ms, delayMs = delayMs) },
-    )
-}
-
-internal enum class StoryGesture { SwipeLeft, SwipeDown, Tap }
-
-// a page has been up at least this long before a tap moves the story on
-private const val MinPageMillis = 350L
+private const val RecapTag = "Recap"
 
 // ---------------------------------------------------------------------------------------------
 // The window
@@ -325,6 +184,7 @@ internal fun RecapStoryHost(
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false,
             dismissOnClickOutside = false,
+            dismissOnBackPress = false,
         ),
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -375,12 +235,15 @@ internal fun RecapStoryHost(
             val player = playerConnection?.player
             val wasPlaying = player?.isPlaying == true
             player?.pause()
-            onDispose { if (wasPlaying) player?.play() }
+            onDispose { if (wasPlaying) player.play() }
         }
 
         RecapStory(data, anchors, payload, caption, exitRequests, onCovered, onReturned, onClosed)
     }
 }
+
+// the song a moment of the story plays, and whether it may play right now
+private data class SnippetCue(val songId: String?, val paused: Boolean, val live: Boolean)
 
 @Composable
 private fun RecapStory(
@@ -394,17 +257,17 @@ private fun RecapStory(
     onClosed: () -> Unit,
 ) {
     val context = LocalContext.current
+    val database = LocalDatabase.current
+    val playerConnection = LocalPlayerConnection.current
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val time = rememberRecapTime()
     val measurer = rememberTextMeasurer()
+    val colorScheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
     val currentOnCovered by rememberUpdatedState(onCovered)
     val currentOnReturned by rememberUpdatedState(onReturned)
     val currentOnClosed by rememberUpdatedState(onClosed)
-    val gestures = remember { Channel<StoryGesture>(Channel.CONFLATED) }
-    val snippet = remember { RecapSnippetPlayer(context, scope) }
-    DisposableEffect(snippet) { onDispose { snippet.release() } }
 
     var origin by remember { mutableStateOf<Offset?>(null) }
     var windowSize by remember { mutableStateOf(IntSize.Zero) }
@@ -426,6 +289,9 @@ private fun RecapStory(
         settled = true
     }
 
+    // an invisible view in this window that the video export draws its frames in
+    var offscreenHost by remember { mutableStateOf<ViewGroup?>(null) }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -437,636 +303,708 @@ private fun RecapStory(
             },
     ) {
         val o = origin?.takeIf { settled } ?: return@BoxWithConstraints
-        val geo = remember(constraints.maxWidth, constraints.maxHeight) {
-            StoryGeometry(
-                width = constraints.maxWidth.toFloat(),
-                height = constraints.maxHeight.toFloat(),
-                top = anchors.topInset - o.y,
-                density = density.density,
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        val topInsetPx = (anchors.topInset - o.y).coerceAtLeast(0f)
+        val topInsetDp = with(density) { topInsetPx.toDp() }
+        val startCard = remember(o) { anchors.expandedCard.translate(-o.x, -o.y) }
+        val headerCard = remember(o) { anchors.headerCard.translate(-o.x, -o.y) }
+        val headerBottom = anchors.headerHeight - o.y
+        val geo = remember(w, h, o) { StoryGeometry(w, h, top = anchors.topInset - o.y, density = density.density) }
+        val frame = remember(geo, headerCard, startCard) {
+            SceneFrame(geo, topSafe = topInsetDp + 16.dp, bottomSafe = 28.dp, cardLeft = headerCard.left, cardWidth = startCard.width)
+        }
+
+        // the month's own colours first; the artwork's colours, the first play and the genres arrive a moment later
+        val monthlyBase = remember(data.stats.range) { MonthlyPaletteEngine.forRange(data.stats.range) }
+        var bundle by remember(data, monthlyBase) {
+            mutableStateOf(
+                RecapBundle(
+                    story = data,
+                    heroArtistFirstPlay = null,
+                    genres = emptyList(),
+                    topGenreCovers = data.songs.map { it.thumbnailUrl }.take(6),
+                    monthlyPalette = monthlyBase,
+                    artistPalette = MonthlyPaletteEngine.shifted(monthlyBase, hueShiftDeg = -48f),
+                    songPalette = MonthlyPaletteEngine.shifted(monthlyBase, hueShiftDeg = 38f),
+                    genrePalette = MonthlyPaletteEngine.shifted(monthlyBase, hueShiftDeg = -72f),
+                    receiptPalette = MonthlyPaletteEngine.shifted(monthlyBase, hueShiftDeg = 12f, darken = 0.28f),
+                ),
             )
         }
-        // the page's screen positions, in this window's coordinates
-        val local = remember(o) { { r: Rect -> r.translate(-o.x, -o.y) } }
-        val startCard = remember(o) { local(anchors.expandedCard) }
-        val headerCard = remember(o) { local(anchors.headerCard) }
-        val headerBottom = anchors.headerHeight - o.y
-        val s = remember(geo) { StoryState(geo, startCard) }
-        val director = remember(s) {
-            StoryDirector(s, data, gestures, snippet, haptics::performHapticFeedback, startCard, headerCard)
-        }
-
-        // palettes and pictures, fetched before they're needed
-        LaunchedEffect(data) {
-            val urls = data.artists.map { it.thumbnailUrl } + data.songs.map { it.thumbnailUrl } + data.heroSong?.artistThumbnailUrl
-            urls.filterNotNull().distinct().forEach { url ->
-                context.imageLoader.enqueue(ImageRequest.Builder(context).data(url.resize(544, 544)).build())
+        LaunchedEffect(data, monthlyBase) {
+            // every picture loaded at the size its scene draws it, long before that scene comes up
+            launch {
+                val first = bundle
+                warmPictures(
+                    context,
+                    listOf(RecapChapter.MONTH_MINUTES, RecapChapter.TOP_ARTISTS_LIST, RecapChapter.TOP_SONG, RecapChapter.RECEIPT)
+                        .flatMap { first.picturesFor(it) }
+                        .distinct(),
+                )
             }
-            director.artistPalette = RecapPalettes.extract(context, data.heroArtist?.thumbnailUrl ?: data.heroSong?.thumbnailUrl)
-            director.songPalette = RecapPalettes.extract(context, data.heroSong?.thumbnailUrl)
-        }
-
-        LaunchedEffect(director) {
-            val script = launch { director.run(onCovered = { currentOnCovered() }) }
-            val exit = launch {
-                // back only counts once the page underneath has been put away
-                while (true) {
-                    exitRequests.receive()
-                    if (director.covered) break
+            launch {
+                val heroName = data.heroArtist?.name ?: return@launch
+                val firstDate = runCatching { RecapRepository.firstPlayDateForArtist(database, heroName) }.getOrNull()
+                if (firstDate != null) bundle = bundle.copy(heroArtistFirstPlay = firstDate)
+            }
+            launch {
+                val artist = RecapPalettes.extract(context, data.heroArtist?.thumbnailUrl ?: data.heroSong?.thumbnailUrl)
+                val song = RecapPalettes.extract(context, data.heroSong?.thumbnailUrl)
+                bundle = bundle.copy(
+                    artistPalette = MonthlyPaletteEngine.fromArtwork(artist, monthlyBase),
+                    songPalette = MonthlyPaletteEngine.fromArtwork(song, monthlyBase),
+                )
+            }
+            launch {
+                // the genres we already know first, then whatever a lookup adds
+                val cached = runCatching { ArtistGenres.load(context) }.getOrDefault(emptyMap())
+                val fast = genreShares(data.stats.topArtists, cached)
+                if (fast.isNotEmpty()) bundle = bundle.copy(genres = fast, topGenreCovers = coversForTopGenre(data, fast.first().name, cached))
+                val live = runCatching { RecapGenres.shares(context, data.stats.topArtists) }.getOrNull().orEmpty()
+                if (live.isNotEmpty()) {
+                    val fresh = runCatching { ArtistGenres.load(context) }.getOrDefault(cached)
+                    bundle = bundle.copy(genres = live, topGenreCovers = coversForTopGenre(data, live.first().name, fresh))
                 }
-                script.cancel()
+                warmPictures(context, bundle.picturesFor(RecapChapter.TOP_GENRE) + bundle.picturesFor(RecapChapter.TOP_GENRES_LIST))
             }
-            script.join()
-            exit.cancel()
-            if (script.isCancelled) director.abortToPage() else director.returnToPage()
-            currentOnReturned()
-            // the page draws its card on its next frame; leave ours over it until then
-            withFrameNanos { }
-            withFrameNanos { }
-            s.backdrop.go(0f, 260, LinearEasing)
-            currentOnClosed()
         }
 
-        val swipeThreshold = with(density) { 56.dp.toPx() }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = s.reveal.value }
-                .drawBehind { drawRect(Color.Black, alpha = s.backdrop.value) }
-                .pointerInput(s) {
-                    var total = Offset.Zero
-                    detectDragGestures(
-                        onDragStart = { total = Offset.Zero },
-                        onDragEnd = {
-                            val horizontal = abs(total.x) > abs(total.y)
-                            when {
-                                horizontal && total.x < -swipeThreshold -> gestures.trySend(StoryGesture.SwipeLeft)
-                                !horizontal && total.y > swipeThreshold -> gestures.trySend(StoryGesture.SwipeDown)
+        val timeline = remember { RecapTimeline(bundle.chapters) }
+        LaunchedEffect(bundle.chapters) { timeline.syncChapters(bundle.chapters) }
+
+        val songSource = remember(playerConnection) { playerConnection?.service?.shareDataSourceFactory() }
+        val snippet = remember { RecapSnippetPlayer(context, scope, database, songSource) }
+        DisposableEffect(snippet) { onDispose { snippet.release() } }
+
+        val exportState = remember { RecapExportState() }
+        val captureLayer = rememberGraphicsLayer()
+        val receiptScroll = rememberScrollState()
+        // the giant words' clock, the same one the mochy page runs, so its column carries on unbroken
+        val giantClock = rememberRecapTime()
+        val shareSheet = remember { PopupSheetState() }
+        val backdrop = remember(timeline, geo) {
+            LiveBackdrop(
+                timeline = timeline,
+                bundle = { bundle },
+                month = data.monthName.uppercase(),
+                day = DayOfWeek.of(data.favouriteDay + 1).displayName().uppercase(),
+                liftPx = geo.dp(46f),
+            )
+        }
+
+        val reveal = remember { Animatable(0f) }
+        val backdropAlpha = remember { Animatable(1f) }
+        // 1 = the whole screen; 0 = closed down to a horizontal band
+        val band = remember { Animatable(1f) }
+        val scan = remember { Animatable(0f) }
+        val cardX = remember { Animatable(startCard.left) }
+        val cardY = remember { Animatable(startCard.top) }
+        val cardRot = remember { Animatable(0f) }
+        val cardAlpha = remember { Animatable(1f) }
+        var cardBack by remember { mutableStateOf(true) }
+        var introDone by remember { mutableStateOf(false) }
+        var exiting by remember { mutableStateOf(false) }
+        // the progress bar and the other bits over the story that never get shared
+        val chrome = remember { Animatable(0f) }
+        // the story gives a little under a finger held down, before it opens the share sheet
+        val holdSqueeze = remember { Animatable(0f) }
+        val hintAlpha = remember { Animatable(0f) }
+        val pausedAlpha = remember { Animatable(0f) }
+
+        fun shareZoom(): Float = shareSheet.presence
+
+        fun openShare() {
+            if (!introDone || exiting || timeline.isShareOpen) return
+            timeline.isShareOpen = true
+            exportState.statusRes = null
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            scope.launch { holdSqueeze.animateTo(0f, tween(180, easing = AppleSmooth)) }
+            val onReceipt: (() -> Unit)? = if (timeline.currentChapter == RecapChapter.RECEIPT) {
+                {
+                    val host = offscreenHost
+                    if (!exportState.isBusy && host != null) {
+                        exportState.activeMode = RecapExportMode.Receipt
+                        exportState.statusRes = null
+                        shareSheet.setLocked(true)
+                        val request = RecapReceiptExportRequest(
+                            bundle = bundle,
+                            colors = colorScheme,
+                            typography = typography,
+                            screenWidthDp = w / density.density,
+                            fluidSeconds = timeline.fluidSeconds,
+                            driftX = backdrop.driftX(),
+                        )
+                        exportState.job = scope.launch {
+                            try {
+                                val saved = exportRecapReceipt(context, host, request)
+                                exportState.statusRes = if (saved) R.string.rc_new_export_saved else null
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Throwable) {
+                                Log.e(RecapTag, "Receipt export failed", e)
+                                exportState.statusRes = R.string.rc_new_export_failed
+                            } finally {
+                                exportState.activeMode = null
+                                shareSheet.setLocked(false)
                             }
-                            scope.launch { animateDragBack(s) }
-                        },
-                        onDragCancel = { scope.launch { animateDragBack(s) } },
-                    ) { change, amount ->
-                        change.consume()
-                        total += amount
-                        if (s.swipeOpen && abs(total.x) > abs(total.y)) {
-                            // the page leans after the finger, with resistance, only towards "next"
-                            s.dragX = (total.x * 0.28f).coerceIn(-geo.dp(70f), geo.dp(14f))
                         }
                     }
                 }
-                .pointerInput(s) { detectTapGestures(onTap = { gestures.trySend(StoryGesture.Tap) }) },
-        ) {
-            // the scene, clipped to the band on the way in and to the header on the way out
+            } else {
+                null
+            }
+            shareSheet.showRecapShare(
+                state = exportState,
+                onPhoto = {
+                    if (!exportState.isBusy) {
+                        exportState.activeMode = RecapExportMode.Photo
+                        exportState.statusRes = null
+                        shareSheet.setLocked(true)
+                        exportState.job = scope.launch {
+                            try {
+                                val saved = exportRecapPhoto(context, captureLayer, data.monthName)
+                                exportState.statusRes = if (saved) R.string.rc_new_export_saved else null
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Throwable) {
+                                Log.e(RecapTag, "Photo export failed", e)
+                                exportState.statusRes = R.string.rc_new_export_failed
+                            } finally {
+                                exportState.activeMode = null
+                                shareSheet.setLocked(false)
+                            }
+                        }
+                    }
+                },
+                onVideo = {
+                    val host = offscreenHost
+                    if (!exportState.isBusy && host != null) {
+                        exportState.activeMode = RecapExportMode.Video
+                        exportState.progress = 0f
+                        exportState.statusRes = null
+                        shareSheet.setLocked(true)
+                        val request = RecapVideoRequest(
+                            bundle = bundle,
+                            chapter = timeline.currentChapter,
+                            colors = colorScheme,
+                            typography = typography,
+                            screenWidthDp = w / density.density,
+                            cardLeftFraction = headerCard.left / w,
+                            cardWidthFraction = startCard.width / w,
+                            songSource = songSource,
+                            database = database,
+                        )
+                        exportState.job = scope.launch {
+                            try {
+                                val saved = exportRecapVideo(context, host, request, exportState)
+                                exportState.statusRes = if (saved) R.string.rc_new_export_saved else null
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Throwable) {
+                                Log.e(RecapTag, "Video export failed", e)
+                                exportState.statusRes = R.string.rc_new_export_failed
+                            } finally {
+                                exportState.activeMode = null
+                                shareSheet.setLocked(false)
+                            }
+                        }
+                    }
+                },
+                onReceipt = onReceipt,
+                onClosed = {
+                    exportState.cancel()
+                    exportState.statusRes = null
+                    timeline.isShareOpen = false
+                },
+            )
+        }
+
+        fun dismissHint() {
+            if (!timeline.isHintOpen) return
+            scope.launch {
+                hintAlpha.animateTo(0f, tween(340, easing = AppleSmooth))
+                timeline.isHintOpen = false
+            }
+        }
+
+        // the share sheet handles back itself while it's up
+        BackHandler(enabled = true) {
+            when {
+                timeline.isHintOpen -> dismissHint()
+                introDone && !exiting -> exitRequests.trySend(Unit)
+            }
+        }
+
+        // the song follows the story: the artist's as their circles come in, then your top song, quiet again by the receipt
+        LaunchedEffect(timeline) {
+            snapshotFlow {
+                val chapter = timeline.currentChapter
+                val early = chapter == RecapChapter.MONTH_MINUTES && timeline.progress >= 0.7f && bundle.story.heroArtist != null
+                val song = bundle.snippetFor(if (early) RecapChapter.TOP_ARTIST else chapter)
+                SnippetCue(song, timeline.effectivelyPaused, introDone && !exiting)
+            }.collect { cue ->
+                if (!cue.live) {
+                    snippet.stop(350L)
+                    return@collect
+                }
+                snippet.setPaused(cue.paused)
+                if (cue.songId != null) snippet.play(cue.songId, fadeInMs = 1400L) else snippet.stop(1100L)
+            }
+        }
+
+        LaunchedEffect(timeline.isPaused) {
+            pausedAlpha.animateTo(if (timeline.isPaused) 1f else 0f, tween(if (timeline.isPaused) 240 else 220, easing = AppleSmooth))
+        }
+
+        // the story's clock, one step a frame
+        LaunchedEffect(introDone) {
+            if (!introDone) return@LaunchedEffect
+            var lastNanos = -1L
+            while (!exiting) {
+                withFrameNanos { nanos ->
+                    if (lastNanos >= 0L) timeline.step((nanos - lastNanos) / 1_000_000_000f)
+                    lastNanos = nanos
+                }
+            }
+        }
+
+        LaunchedEffect(timeline.finished) {
+            if (timeline.finished && !exiting) exitRequests.trySend(Unit)
+        }
+
+        LaunchedEffect(Unit) {
+            // the card is read, the screen folds into a band and opens on three columns
+            reveal.go(1f, 180, LinearEasing)
+            currentOnCovered()
+            coroutineScope {
+                launch {
+                    delay(1500)
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                }
+                scan.go(1f, 1950, LinearEasing)
+            }
+            delay(420)
+            coroutineScope {
+                launch { band.go(0f, 560, EmphasizedAccelerate) }
+                launch { cardX.go(w * 1.15f, 1500, EmphasizedAccelerate, delayMs = 300) }
+                launch { cardRot.go(16f, 1500, EmphasizedAccelerate, delayMs = 300) }
+                launch {
+                    delay(600)
+                    // behind the band: the single column becomes three
+                    backdrop.introSplit = true
+                    band.go(1f, 760)
+                }
+            }
+            cardAlpha.snapTo(0f)
+            backdrop.phase = StoryPhase.Running
+            introDone = true
+            launch { chrome.go(1f, 500, FastOutSlowInEasing) }
+            // always show the gesture guide when entering the recap reels
+            timeline.isHintOpen = true
+            launch { hintAlpha.animateTo(1f, tween(420, easing = AppleSmooth)) }
+
+            exitRequests.receive()
+            exiting = true
+            exportState.cancel()
+            shareSheet.dismissAll()
+            snippet.stop(400L)
+
+            // home: the colour drains, the words go back to the page's column, the card slots into the header
+            val onEnd = timeline.currentChapter == RecapChapter.END && !timeline.isTransitioning
+            backdrop.beginExit()
+            cardBack = false
+            cardX.snapTo(headerCard.left)
+            if (onEnd) {
+                // the closing page's card is already on screen; this one takes over in its exact spot
+                val pose = FloatArray(2)
+                endCardPose(timeline.progress * RecapChapter.END.durationSec, geo, pose)
+                cardY.snapTo(pose[0])
+                cardRot.snapTo(pose[1])
+                cardAlpha.snapTo(1f)
+            } else {
+                cardY.snapTo(headerCard.top + geo.dp(60f))
+                cardRot.snapTo(0f)
+                cardAlpha.snapTo(0f)
+            }
+            coroutineScope {
+                launch { backdrop.exit.animateTo(1f, tween(1150, easing = LinearEasing)) }
+                launch { chrome.go(0f, 300, FastOutSlowInEasing) }
+                launch { hintAlpha.animateTo(0f, tween(220, easing = AppleSmooth)) }
+                launch { pausedAlpha.animateTo(0f, tween(220, easing = AppleSmooth)) }
+                if (!onEnd) launch { cardAlpha.go(1f, 300, delayMs = 120) }
+                launch { cardY.go(headerCard.top, 1000, delayMs = 120) }
+                launch { cardRot.go(0f, 800) }
+            }
+            currentOnReturned()
+            // the page draws its card on its next frame; ours stays over it until then
+            withFrameNanos { }
+            withFrameNanos { }
+            backdropAlpha.go(0f, 260, LinearEasing)
+            currentOnClosed()
+        }
+
+        // where the story sits while it's zoomed out to share: as big as fits between the status bar and the sheet
+        val zoomTarget = remember { FloatArray(2) }
+        fun shareTarget() {
+            val sheetHeight = shareSheet.frames.lastOrNull()?.heightPx ?: 0f
+            val sheetTop = if (sheetHeight > 0f) h - sheetHeight else h * 0.7f
+            val gap = geo.dp(18f)
+            val top = topInsetPx + gap
+            val room = (sheetTop - gap - top).coerceAtLeast(h * 0.3f)
+            zoomTarget[0] = (room / h).coerceIn(0.36f, 0.7f)
+            zoomTarget[1] = top + room / 2f
+        }
+
+        val cardShowing by remember { derivedStateOf { cardAlpha.value > 0.005f } }
+        val hintShowing by remember { derivedStateOf { timeline.isHintOpen || hintAlpha.value > 0.005f } }
+
+        // the sheet comes up over the story; the story does its own zooming, so the host leaves it alone
+        PopupSheetHost(states = listOf(shareSheet), recedeContent = false) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .drawWithCache {
-                        val path = Path()
-                        val corner = 26.dp.toPx()
-                        onDrawWithContent {
-                            val hc = s.headerClip.value
-                            val b = s.band.value
-                            when {
-                                hc > 0f -> {
-                                    val bottom = lerpF(size.height, headerBottom, hc)
-                                    val r = corner * hc
-                                    path.reset()
-                                    path.addRoundRect(
-                                        RoundRect(
-                                            rect = Rect(0f, 0f, size.width, bottom),
-                                            bottomLeft = CornerRadius(r),
-                                            bottomRight = CornerRadius(r),
-                                        ),
-                                    )
-                                    clipPath(path) { this@onDrawWithContent.drawContent() }
+                    .graphicsLayer { alpha = reveal.value }
+                    .drawWithContent {
+                        drawRect(Color.Black, alpha = backdropAlpha.value)
+                        drawContent()
+                    },
+            ) {
+                AndroidView(
+                    factory = { ctx -> FrameLayout(ctx).apply { visibility = View.INVISIBLE }.also { offscreenHost = it } },
+                    modifier = Modifier.size(1.dp),
+                )
+
+                // the scene, clipped to the band on the way in and to the page header on the way out
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .drawWithCache {
+                            val path = Path()
+                            val corner = 26.dp.toPx()
+                            onDrawWithContent {
+                                val hc = backdrop.headerClip()
+                                val b = band.value
+                                when {
+                                    hc > 0f -> {
+                                        val r = corner * hc
+                                        path.reset()
+                                        path.addRoundRect(
+                                            RoundRect(
+                                                rect = Rect(0f, 0f, size.width, lerpF(size.height, headerBottom, hc)),
+                                                bottomLeft = CornerRadius(r),
+                                                bottomRight = CornerRadius(r),
+                                            ),
+                                        )
+                                        clipPath(path) { this@onDrawWithContent.drawContent() }
+                                    }
+                                    b < 1f -> {
+                                        val cy = size.height * 0.6f
+                                        val half = lerpF(geo.dp(54f), max(cy, size.height - cy), b)
+                                        clipRect(0f, cy - half, size.width, cy + half) { this@onDrawWithContent.drawContent() }
+                                    }
+                                    else -> drawContent()
                                 }
-                                b < 1f -> {
-                                    val cy = size.height * 0.6f
-                                    val half = lerpF(geo.dp(54f), max(cy, size.height - cy), b)
-                                    clipRect(0f, cy - half, size.width, cy + half) { this@onDrawWithContent.drawContent() }
-                                }
-                                else -> drawContent()
                             }
+                        },
+                ) {
+                    // black around the story while it's zoomed out to share
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = shareZoom() }
+                            .background(Color.Black),
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val z = shareZoom().coerceIn(0f, 1f)
+                                val squeeze = holdSqueeze.value * (1f - z)
+                                shareTarget()
+                                val scale = lerpF(1f, zoomTarget[0], z) * (1f - 0.035f * squeeze)
+                                scaleX = scale
+                                scaleY = scale
+                                translationY = lerpF(0f, zoomTarget[1] - h / 2f, z)
+                                val cornerPx = lerpF(0f, 34.dp.toPx(), z) + squeeze * 18.dp.toPx()
+                                if (cornerPx > 0.5f) {
+                                    shape = cachedRecapCornerShape(cornerPx / scale.coerceAtLeast(0.1f))
+                                    clip = true
+                                }
+                            }
+                            .storyGestures(
+                                enabled = introDone && !exiting,
+                                timeline = timeline,
+                                width = w,
+                                holdSqueeze = holdSqueeze,
+                                onHint = ::dismissHint,
+                                onHold = ::openShare,
+                                onDismiss = { exitRequests.trySend(Unit) },
+                                onHaptic = { haptics.performHapticFeedback(it) },
+                            ),
+                    ) {
+                        // everything a photo shares: the progress bar, the paused pill and the guide stay out of it
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .drawWithContent {
+                                    captureLayer.record { this@drawWithContent.drawContent() }
+                                    drawLayer(captureLayer)
+                                },
+                        ) {
+                            RecapBackdropLayer(backdrop, giantSeconds = { giantClock.seconds }, measurer = measurer)
+                            Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = backdrop.sceneAlpha() }) {
+                                // mounted behind the closed band, so the first page's first frame isn't also its heaviest
+                                if (backdrop.introSplit) {
+                                    StoryChapters(
+                                        timeline = timeline,
+                                        bundle = bundle,
+                                        frame = frame,
+                                        width = w,
+                                        receiptScroll = receiptScroll,
+                                    )
+                                }
+                            }
+                            RecapWatermark(Modifier.align(Alignment.BottomStart), bottom = 28.dp)
+                        }
+
+                        RecapProgressBar(
+                            segmentCount = timeline.chapters.size,
+                            activeIndex = { timeline.currentIndex },
+                            activeProgress = { timeline.progress },
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .padding(top = topInsetDp + 10.dp, start = 16.dp, end = 16.dp)
+                                .graphicsLayer { alpha = chrome.value },
+                        )
+                        RecapPausedPill(
+                            alpha = { pausedAlpha.value * (1f - shareZoom()) },
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = topInsetDp + 24.dp, end = 18.dp),
+                        )
+                        if (hintShowing) RecapHintOverlay(alpha = { hintAlpha.value }, modifier = Modifier.fillMaxSize())
+                    }
+
+                    // the card: read on the way in, then slotted back into the page header on the way out
+                    if (cardShowing) {
+                        val cardWidthDp = with(density) { startCard.width.toDp() }
+                        val tilt = rememberDeviceTilt()
+                        Box(
+                            modifier = Modifier
+                                .requiredSize(cardWidthDp, cardWidthDp / IdCardAspect)
+                                .layoutAtOrigin()
+                                .graphicsLayer {
+                                    translationX = cardX.value
+                                    translationY = cardY.value
+                                    rotationZ = cardRot.value
+                                    rotationX = tilt.rotationX * 0.6f
+                                    rotationY = tilt.rotationY * 0.6f
+                                    alpha = cardAlpha.value
+                                    cameraDistance = 16f * this.density
+                                },
+                        ) {
+                            if (cardBack) {
+                                IdCardBack(
+                                    username = data.username,
+                                    payload = payload,
+                                    caption = caption,
+                                    scratch = null,
+                                    time = giantClock,
+                                    scan = { scan.value },
+                                    verdict = { ScanVerdict.Valid },
+                                )
+                            } else {
+                                ProfileIdCard(
+                                    username = data.username,
+                                    photo = data.photo,
+                                    cardNumber = data.cardNumber,
+                                    joinedText = data.joinedText,
+                                    showIdCardOf = true,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// the chapter on screen and the one leaving; each keeps its composition from coming in to leaving, so nothing rebuilds mid-transition
+@Composable
+private fun StoryChapters(
+    timeline: RecapTimeline,
+    bundle: RecapBundle,
+    frame: SceneFrame,
+    width: Float,
+    receiptScroll: ScrollState,
+) {
+    val current = timeline.currentChapter
+    val interactive = !timeline.isShareOpen && !timeline.isHintOpen
+    val outgoing = timeline.outgoingChapter
+    if (outgoing != null) {
+        // restarting a chapter shows it twice for a moment; the leaving copy gets a key of its own
+        key(if (outgoing == current) "again" else outgoing.name) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val m = AppleEaseInOut.transform(timeline.transitionT)
+                        if (slides(outgoing, current)) {
+                            translationX = -timeline.transitionDirection * m * width * 0.44f
+                            val sc = lerpF(1f, 0.92f, m)
+                            scaleX = sc
+                            scaleY = sc
+                            alpha = 1f - smootherStep(m)
+                            renderEffect = if (m * 16f > 0.5f) BlurEffectCache.element(m * 16f) else null
+                        } else {
+                            alpha = 1f - m
                         }
                     },
             ) {
-                // backdrop colour, the moving palette, the words, the dots
-                Spacer(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .drawBehind {
-                            drawRect(s.backgroundColor())
-                            val vignette = (1f - s.mesh.value) * (1f - s.toHeader.value)
-                            if (vignette > 0.01f) {
-                                drawRect(
-                                    Brush.verticalGradient(
-                                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)),
-                                        startY = size.height * 0.7f,
-                                        endY = size.height,
-                                    ),
-                                    topLeft = Offset(0f, size.height * 0.7f),
-                                    size = Size(size.width, size.height * 0.3f),
-                                    alpha = vignette,
-                                )
-                            }
-                        },
+                RecapChapterContent(
+                    chapter = outgoing,
+                    bundle = bundle,
+                    progress = { timeline.outgoingProgress },
+                    fluidSeconds = { timeline.fluidSeconds },
+                    frame = frame,
+                    receiptScrollState = receiptScroll,
+                    interactive = false,
                 )
-                MeshGradient(palette = { s.palette() }, time = time, alpha = { s.mesh.value }, modifier = Modifier.fillMaxSize())
-                Spacer(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .giantText(s.text, time, measurer)
-                        .recapDots(color = { s.dotColor() }, alpha = { s.dots.value }),
-                )
-
-                StoryPages(s, data, time)
-
-                StoryLogo(s)
-                StoryAvatar(s, data)
-                StoryCard(s, data, payload, caption, time, cardWidth = startCard.width)
             }
         }
     }
-}
-
-private suspend fun animateDragBack(s: StoryState) {
-    val a = Animatable(s.dragX)
-    a.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)) { s.dragX = value }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Persistent elements
-
-@Composable
-private fun StoryLogo(s: StoryState) {
-    val geo = s.geo
-    Icon(
-        painter = painterResource(R.drawable.ic_mochy_mark),
-        contentDescription = null,
-        tint = Color.White,
-        modifier = Modifier
-            .requiredSize(31.dp, 34.dp)
-            .graphicsLayer {
-                transformOrigin = TransformOrigin(0f, 0f)
-                val left = geo.inset
-                val right = geo.width - geo.inset - 31.dp.toPx()
-                translationX = lerpF(left, right, s.logoSide.value)
-                translationY = geo.top + 32.dp.toPx()
-            }
-            .layoutAtOrigin(),
-    )
-}
-
-/** Puts a fixed-size child at the parent's top-left so graphicsLayer translations are absolute. */
-private fun Modifier.layoutAtOrigin(): Modifier = this.then(
-    Modifier.layout { measurable, constraints ->
-        val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-        layout(p.width, p.height) { p.place(0, 0) }
-    },
-)
-
-private const val AvatarBaseDp = 160
-
-@Composable
-private fun StoryAvatar(s: StoryState, data: RecapStoryData) {
-    Box(
-        modifier = Modifier
-            .requiredSize(AvatarBaseDp.dp)
-            .layoutAtOrigin()
-            .graphicsLayer {
-                val base = AvatarBaseDp.dp.toPx()
-                translationX = s.avX.value - base / 2f
-                translationY = s.avY.value - base / 2f
-                val k = s.avD.value / base * s.avPop.value
-                scaleX = k
-                scaleY = k
-                alpha = s.avAlpha.value
-            }
-            .drawBehind {
-                val ring = lerp(Color.White, Color(0xFF626262), s.avRing.value)
-                drawCircle(ring, alpha = s.avRingAlpha.value)
-            }
-            .padding((AvatarBaseDp * 0.075f).dp)
-            .clip(CircleShape)
-            .background(Color(0xFFE8E8E8)),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (data.photo != null) {
-            AsyncImage(
-                model = data.photo,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Text(
-                text = data.name.first().uppercase(),
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 64.sp,
-                color = Color(0xFF2C2C2E),
+    key(current.name) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val out = timeline.outgoingChapter
+                    if (out == null || !timeline.isTransitioning) return@graphicsLayer
+                    val m = AppleEaseInOut.transform(timeline.transitionT)
+                    if (slides(out, current)) {
+                        translationX = timeline.transitionDirection * (1f - m) * width * 0.36f
+                        val sc = lerpF(0.95f, 1f, m)
+                        scaleX = sc
+                        scaleY = sc
+                        alpha = smootherStep(seg(m, 0.05f, 0.85f))
+                        renderEffect = if ((1f - m) * 10f > 0.5f) BlurEffectCache.element((1f - m) * 10f) else null
+                    } else {
+                        alpha = m
+                    }
+                },
+        ) {
+            RecapChapterContent(
+                chapter = current,
+                bundle = bundle,
+                progress = { timeline.progress },
+                fluidSeconds = { timeline.fluidSeconds },
+                frame = frame,
+                receiptScrollState = receiptScroll,
+                onReceiptInteracting = { timeline.isReceiptInteracting = it },
+                interactive = interactive,
             )
         }
     }
 }
 
-@Composable
-private fun StoryCard(s: StoryState, data: RecapStoryData, payload: String, caption: String, time: RecapTime, cardWidth: Float) {
-    val density = LocalDensity.current
-    val widthDp = with(density) { cardWidth.toDp() }
-    val deviceTilt = rememberDeviceTilt()
-    Box(
-        modifier = Modifier
-            .requiredSize(widthDp, widthDp / IdCardAspect)
-            .layoutAtOrigin()
-            .graphicsLayer {
-                translationX = s.cardX.value
-                translationY = s.cardY.value
-                rotationZ = s.cardRot.value
-                rotationX = deviceTilt.rotationX
-                rotationY = deviceTilt.rotationY
-                alpha = s.cardAlpha.value
-                cameraDistance = 16f * this.density
-            },
-    ) {
-        if (s.cardBack) {
-            IdCardBack(
-                username = data.username,
-                payload = payload,
-                caption = caption,
-                scratch = null,
-                time = time,
-                scan = { s.scan.value },
-                verdict = { ScanVerdict.Valid },
-            )
-        } else {
-            ProfileIdCard(
-                username = data.username,
-                photo = data.photo,
-                cardNumber = data.cardNumber,
-                joinedText = data.joinedText,
-                showIdCardOf = true,
-            )
-        }
-    }
-}
+// colour pages slide past each other; on the grey page, which stays put behind them, they just crossfade
+private fun slides(from: RecapChapter, to: RecapChapter): Boolean = !from.grey && !to.grey
 
-// ---------------------------------------------------------------------------------------------
-// The script
-
-internal class StoryDirector(
-    private val s: StoryState,
-    private val data: RecapStoryData,
-    private val gestures: Channel<StoryGesture>,
-    private val snippet: RecapSnippetPlayer,
-    private val haptic: (HapticFeedbackType) -> Unit,
-    private val startCard: Rect,
-    private val headerCard: Rect,
-) {
-    var artistPalette: RecapPalette = RecapPalette.Fallback
-    var songPalette: RecapPalette = RecapPalette.Fallback
-    var returning = false
-        private set
-    var covered = false
-        private set
-
-    private val geo get() = s.geo
-
-    /** The card's spot on the last page: where the header card is, a little lower. */
-    private val endCardTop get() = geo.top + geo.dp(175f)
-
-    suspend fun run(onCovered: () -> Unit) {
-        intro(onCovered)
-        hey()
-        journey()
-        awaitNext()
-        month()
-        // the percentage reads on its own: a second after it has settled, the story moves on
-        awaitNextOrAfter(1000)
-        weekday()
-        awaitNext()
-        if (data.heroArtist != null) {
-            artists()
-            awaitNext()
-            songsFromArtist()
-        } else {
-            songsFromWeekday()
-        }
-        melody()
-        awaitNext()
-        receipt()
-        awaitNext()
-        end()
-        awaitGesture(StoryGesture.Tap, StoryGesture.SwipeDown)
-    }
-
-    private suspend fun awaitNext() = awaitGesture(StoryGesture.Tap, StoryGesture.SwipeLeft)
-
-    /** A tap or swipe moves on at once; with none, the story moves on by itself after [ms]. */
-    private suspend fun awaitNextOrAfter(ms: Long) {
-        withTimeoutOrNull(ms) { awaitNext() }
-    }
-
-    private suspend fun awaitGesture(vararg kinds: StoryGesture) {
-        // taps made while the page was still coming in don't count
-        while (gestures.tryReceive().isSuccess) Unit
-        s.swipeOpen = StoryGesture.SwipeLeft in kinds
-        val openedAt = SystemClock.uptimeMillis()
-        try {
-            while (true) {
-                val gesture = gestures.receive()
-                // nor does the second half of a double tap landing just as the page settled
-                if (gesture in kinds && SystemClock.uptimeMillis() - openedAt >= MinPageMillis) break
-            }
-        } finally {
-            s.swipeOpen = false
-        }
-        haptic(HapticFeedbackType.SegmentTick)
-    }
-
-    private suspend fun showPage(page: Int) {
-        s.page = page
-    }
-
-    // -- the card is read, the screen folds into a band and opens on three columns ---------------
-    private suspend fun intro(onCovered: () -> Unit) {
-        s.reveal.go(1f, 180, LinearEasing)
-        covered = true
-        onCovered()
+// tap to move on (the left edge goes back), double tap to pause, hold to share, swipe down to leave; the receipt keeps vertical drags for scrolling
+private fun Modifier.storyGestures(
+    enabled: Boolean,
+    timeline: RecapTimeline,
+    width: Float,
+    holdSqueeze: Animatable<Float, AnimationVector1D>,
+    onHint: () -> Unit,
+    onHold: () -> Unit,
+    onDismiss: () -> Unit,
+    onHaptic: (HapticFeedbackType) -> Unit,
+): Modifier = this
+    .pointerInput(enabled) {
+        if (!enabled) return@pointerInput
+        val slop = viewConfiguration.touchSlop
         coroutineScope {
-            launch {
-                delay(1500)
-                haptic(HapticFeedbackType.Confirm)
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                if (timeline.isShareOpen || timeline.isHintOpen) return@awaitEachGesture
+                val holdJob = launch {
+                    delay(140L)
+                    holdSqueeze.animateTo(1f, tween(260, easing = AppleSmooth))
+                    val extra = (viewConfiguration.longPressTimeoutMillis - 400L).coerceAtLeast(0L)
+                    if (extra > 0L) delay(extra)
+                    if (!timeline.isShareOpen && !timeline.isHintOpen) onHold()
+                }
+                while (true) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed || (change.position - down.position).getDistance() > slop) break
+                }
+                holdJob.cancel()
+                if (holdSqueeze.value > 0.001f) launch { holdSqueeze.animateTo(0f, tween(200, easing = AppleSmooth)) }
             }
-            s.scan.go(1f, 1950, LinearEasing)
         }
-        delay(420)
-        together(
-            { s.band.go(0f, 560, EmphasizedAccelerate) },
-            { s.cardX.go(geo.width * 1.15f, 1500, EmphasizedAccelerate, delayMs = 300) },
-            { s.cardRot.go(16f, 1500, EmphasizedAccelerate, delayMs = 300) },
-            {
-                delay(600)
-                // behind the band: the single column becomes three
-                s.text.centerX.snapTo(0.5f)
-                s.text.row(-1).fill.snapTo(1f)
-                s.text.row(1).fill.snapTo(1f)
-                s.band.go(1f, 760, Emphasized)
-            },
-        )
-        s.cardAlpha.snapTo(0f)
     }
-
-    // -- columns warp into rows, the avatar pops -------------------------------------------------
-    private suspend fun hey() {
-        showPage(P_HEY)
-        together(
-            { s.text.rotation.go(0f, 1200, androidx.compose.animation.core.FastOutSlowInEasing) },
-            { s.text.scale.go(0.74f, 1200, androidx.compose.animation.core.FastOutSlowInEasing) },
-            {
-                for (i in listOf(-2, 2, -3, 3, -4, 4)) {
-                    launch { s.text.row(i).slideIn("MOCHY", 1000) }
-                    delay(70)
+    .pointerInput(enabled) {
+        if (!enabled) return@pointerInput
+        detectTapGestures(
+            onTap = { offset ->
+                when {
+                    timeline.isHintOpen -> onHint()
+                    timeline.isShareOpen -> Unit
+                    offset.x < width * 0.22f -> if (timeline.tapPrevious()) onHaptic(HapticFeedbackType.TextHandleMove)
+                    else -> if (timeline.tapNext()) onHaptic(HapticFeedbackType.TextHandleMove)
                 }
             },
-            {
-                delay(520)
-                s.avAlpha.snapTo(1f)
-                haptic(HapticFeedbackType.ContextClick)
-                s.avPop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessLow))
-            },
-            { s.pages[P_HEY].enter.go(1f, 800, delayMs = 760) },
-        )
-        delay(1300)
-    }
-
-    // -- the words climb, leaving room for the first story ---------------------------------------
-    private suspend fun journey() {
-        showPage(P_JOURNEY)
-        together(
-            { s.pages[P_HEY].exit.go(1f, 420) },
-            { s.avatarTo(P_JOURNEY, 950) },
-            { s.avRing.go(1f, 950) },
-            { s.text.offsetY.go(-geo.dp(46f), 1100) },
-            {
-                for (i in -1..4) {
-                    launch { s.text.row(i).slideOut(620) }
-                    delay(60)
+            onDoubleTap = {
+                if (!timeline.isShareOpen && !timeline.isHintOpen) {
+                    timeline.togglePause()
+                    onHaptic(HapticFeedbackType.ContextClick)
                 }
             },
-            { s.pages[P_JOURNEY].enter.go(1f, 2200, LinearEasing, delayMs = 380) },
         )
     }
-
-    private suspend fun month() {
-        showPage(P_MONTH)
-        together(
-            { s.pages[P_JOURNEY].exit.go(1f, 700, FastOutSlowInEasing) },
-            { s.avatarTo(P_MONTH, 950, delayMs = 120) },
-            {
-                delay(260)
-                for (i in -1..3) {
-                    launch { s.text.row(i).slideIn(data.monthName.uppercase(), 1000) }
-                    delay(80)
-                }
+    .pointerInput(enabled) {
+        if (!enabled) return@pointerInput
+        val threshold = 96.dp.toPx()
+        var total = 0f
+        detectVerticalDragGestures(
+            onDragStart = { total = 0f },
+            onDragEnd = {
+                val free = !timeline.isShareOpen && !timeline.isHintOpen && timeline.currentChapter != RecapChapter.RECEIPT
+                if (free && total > threshold) onDismiss()
+                total = 0f
             },
-            { s.pages[P_MONTH].enter.go(1f, 2000, LinearEasing, delayMs = 420) },
-        )
+            onDragCancel = { total = 0f },
+        ) { _, dragAmount -> total += dragAmount }
     }
 
-    private suspend fun weekday() {
-        showPage(P_WEEKDAY)
-        val dayWord = java.time.DayOfWeek.of(data.favouriteDay + 1).displayName().uppercase()
-        together(
-            { s.pages[P_MONTH].exit.go(1f, 650, FastOutSlowInEasing) },
-            { s.avatarTo(P_WEEKDAY, 950, delayMs = 100) },
-            { s.text.offsetY.go(0f, 1200, delayMs = 300) },
-            {
-                // the month leaves first, then every row becomes the day
-                for (i in 3 downTo -1) {
-                    launch { s.text.row(i).slideOut(520) }
-                    delay(50)
-                }
-                delay(380)
-                for (i in -4..4) {
-                    launch { s.text.row(i).slideIn(dayWord, 950) }
-                    delay(60)
-                }
-            },
-            { s.pages[P_WEEKDAY].enter.go(1f, 2000, LinearEasing, delayMs = 560) },
-        )
-    }
+// ---------------------------------------------------------------------------------------------
+// genres
 
-    // -- the colour arrives; the top ten spin past and stop on #1 --------------------------------
-    private suspend fun artists() {
-        showPage(P_ARTISTS)
-        val n = data.artists.size.coerceAtLeast(1)
-        together(
-            { s.pages[P_WEEKDAY].exit.go(1f, 600, FastOutSlowInEasing) },
-            { s.text.alpha.go(0f, 900, FastOutSlowInEasing) },
-            { s.dots.go(0f, 900) },
-            {
-                s.crossfadePalette(artistPalette, 10)
-                s.mesh.go(1f, 1400, FastOutSlowInEasing)
-            },
-            { s.logoSide.go(1f, 1000) },
-            { s.avatarTo(P_ARTISTS, 1000) },
-            { s.avRingAlpha.go(0f, 700) },
-            { s.pages[P_ARTISTS].enter.go(1f, 1000, delayMs = 250) },
-            {
-                // three laps, decelerating onto the hero (lap * n is always artist #1)
-                s.spin.animateTo(3f * n, tween(3600, 250, CubicBezierEasing(0.35f, 0.1f, 0.15f, 1f)))
-            },
-        )
-        haptic(HapticFeedbackType.Confirm)
-        s.spinGlow.go(1f, 1100, LinearEasing)
-        showPage(P_ARTIST)
-        data.heroArtist?.topSong?.let { snippet.play(it.id) }
-        together(
-            { s.heroArtist.go(1f, 1000) },
-            { s.pages[P_ARTISTS].exit.go(1f, 650, FastOutSlowInEasing) },
-            { s.pages[P_ARTIST].enter.go(1f, 2400, LinearEasing, delayMs = 300) },
-        )
+private fun genreShares(artists: List<RecapArtist>, known: Map<String, String>): List<GenreShare> {
+    if (known.isEmpty()) return emptyList()
+    val totals = LinkedHashMap<String, Long>()
+    for (artist in artists) {
+        val genre = known[ArtistGenres.keyOf(artist.name)] ?: continue
+        totals[genre] = (totals[genre] ?: 0L) + artist.playTimeMs
     }
-
-    private suspend fun songsFromArtist() {
-        snippet.stop(900)
-        showPage(P_SONGS)
-        together(
-            { s.pages[P_ARTIST].exit.go(1f, 650, FastOutSlowInEasing) },
-            { s.crossfadePalette(songPalette, 1400) },
-            { s.pages[P_SONGS].enter.go(1f, 1400, delayMs = 150) },
-            { s.gridDrift.go(1f, 3800, LinearEasing) },
-        )
-        pickTopSong()
-    }
-
-    private suspend fun songsFromWeekday() {
-        showPage(P_SONGS)
-        together(
-            { s.pages[P_WEEKDAY].exit.go(1f, 600, FastOutSlowInEasing) },
-            { s.text.alpha.go(0f, 900) },
-            { s.dots.go(0f, 900) },
-            {
-                s.crossfadePalette(songPalette, 10)
-                s.mesh.go(1f, 1400, FastOutSlowInEasing)
-            },
-            { s.logoSide.go(1f, 1000) },
-            { s.avatarTo(P_ARTISTS, 1000) },
-            { s.avRingAlpha.go(0f, 700) },
-            { s.pages[P_SONGS].enter.go(1f, 1400, delayMs = 150) },
-            { s.gridDrift.go(1f, 3800, LinearEasing) },
-        )
-        pickTopSong()
-    }
-
-    private suspend fun pickTopSong() {
-        haptic(HapticFeedbackType.Confirm)
-        s.gridPick.go(1f, 800)
-        showPage(P_MELODY)
-        data.heroSong?.let { snippet.play(it.id, fadeInMs = 2200) }
-        together(
-            { s.heroCover.go(1f, 1000) },
-            { s.pages[P_SONGS].exit.go(1f, 600, FastOutSlowInEasing) },
-            { s.pages[P_MELODY].enter.go(1f, 1000, delayMs = 300) },
-        )
-    }
-
-    // -- "Hear the melody.." holds, then becomes the top song's page -----------------------------
-    private suspend fun melody() {
-        delay(3200)
-        showPage(P_SONG)
-        together(
-            { s.heroCoverUp.go(1f, 1000) },
-            { s.pages[P_MELODY].exit.go(1f, 500, FastOutSlowInEasing) },
-            { s.pages[P_SONG].enter.go(1f, 2000, LinearEasing, delayMs = 250) },
-        )
-    }
-
-    private suspend fun receipt() {
-        snippet.stop(1400)
-        showPage(P_RECEIPT)
-        together(
-            { s.pages[P_SONG].exit.go(1f, 650, FastOutSlowInEasing) },
-            { s.pages[P_RECEIPT].enter.go(1f, 1300, delayMs = 250) },
-        )
-    }
-
-    // -- the receipt drops away, the card is back ------------------------------------------------
-    private suspend fun end() {
-        showPage(P_END)
-        s.cardBack = false
-        s.cardRot.snapTo(-8f)
-        s.cardX.snapTo(headerCard.left)
-        s.cardY.snapTo(geo.height + geo.dp(40f))
-        s.text.offsetY.snapTo(0f)
-        together(
-            { s.pages[P_RECEIPT].exit.go(1f, 700, EmphasizedAccelerate) },
-            { s.logoSide.go(0f, 900) },
-            { s.avAlpha.go(0f, 500) },
-            { s.text.alpha.go(0.9f, 1200, delayMs = 300) },
-            {
-                for (i in -4..4) {
-                    launch { s.text.row(i).slideIn("MOCHY", 1000) }
-                    delay(50)
-                }
-            },
-            { s.cardAlpha.snapTo(1f) },
-            { s.cardY.go(endCardTop, 1100, delayMs = 350) },
-            { s.cardRot.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessVeryLow)) },
-            { s.pages[P_END].enter.go(1f, 1600, LinearEasing, delayMs = 250) },
-        )
-    }
-
-    // -- back into the page: the colour drains, the column returns, the card slots home ----------
-    suspend fun returnToPage() {
-        returning = true
-        snippet.stop(500)
-        val row0 = s.text.row(0)
-        together(
-            { s.pages[P_END].exit.go(1f, 520, FastOutSlowInEasing) },
-            { s.mesh.go(0f, 950, FastOutSlowInEasing) },
-            { s.toHeader.go(1f, 950, FastOutSlowInEasing) },
-            { s.dots.go(1f, 950) },
-            { s.text.alpha.go(1f, 600) },
-            {
-                for (i in -4..4) if (i != 0) launch { s.text.row(i).slideOut(560) }
-                if (row0.word != "MOCHY" || row0.fill.value < 1f) row0.slideIn("MOCHY", 700)
-            },
-            { s.text.rotation.go(90f, 1050, delayMs = 150) },
-            { s.text.scale.go(1f, 1050, delayMs = 150) },
-            { s.text.centerX.go(GiantTextState.PageColumnCenterX, 1050, delayMs = 150) },
-            { s.text.offsetY.go(0f, 1050, delayMs = 150) },
-            { s.logoSide.go(0f, 700) },
-            { s.avAlpha.go(0f, 300) },
-            { s.cardAlpha.go(1f, 300) },
-            { s.cardX.go(headerCard.left, 1000, delayMs = 120) },
-            { s.cardY.go(headerCard.top, 1000, delayMs = 120) },
-            { s.cardRot.go(0f, 800) },
-            { s.headerClip.go(1f, 1000, delayMs = 160) },
-        )
-    }
-
-    /** Back pressed mid-story: let everything go and fold home. */
-    suspend fun abortToPage() {
-        snippet.stop(400)
-        together(
-            {
-                s.pages.forEach { p -> launch { p.exit.go(1f, 380, FastOutSlowInEasing) } }
-            },
-            {
-                if (s.cardBack || s.cardAlpha.value < 0.5f) {
-                    s.cardAlpha.snapTo(0f)
-                    s.cardBack = false
-                    s.cardRot.snapTo(0f)
-                    s.cardX.snapTo(headerCard.left)
-                    s.cardY.snapTo(headerCard.top + geo.dp(60f))
-                }
-            },
-            { s.band.go(1f, 300) },
-        )
-        returnToPage()
-    }
+    val sum = totals.values.sum().takeIf { it > 0L } ?: return emptyList()
+    return totals.entries
+        .sortedByDescending { it.value }
+        .take(10)
+        .map { GenreShare(it.key, it.value.toFloat() / sum, it.value) }
 }
 
-internal val DateLong: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+// covers by the top genre's artists first, then the top songs so the collage is never short
+private fun coversForTopGenre(story: RecapStoryData, topGenreName: String, known: Map<String, String>): List<String?> {
+    val keys = story.stats.topArtists
+        .filter { known[ArtistGenres.keyOf(it.name)].equals(topGenreName, ignoreCase = true) }
+        .mapTo(HashSet()) { ArtistGenres.keyOf(it.name) }
+    val fromSongs = story.songs.filter { song -> keys.any { song.artistName.lowercase().contains(it) } }.mapNotNull { it.thumbnailUrl }
+    val fromArtists = story.stats.topArtists.filter { ArtistGenres.keyOf(it.name) in keys }.mapNotNull { it.topSong?.thumbnailUrl ?: it.thumbnailUrl }
+    return (fromSongs + fromArtists + story.songs.mapNotNull { it.thumbnailUrl }).distinct().take(8)
+}
