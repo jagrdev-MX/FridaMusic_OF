@@ -282,9 +282,10 @@ private class MarkFrame {
  * the splash's spot into Home's logo. [essentialsReady] is what the mark waits for before it moves.
  */
 @Composable
-fun LaunchIntroOverlay(state: LaunchIntroState, essentialsReady: Boolean) {
+fun LaunchIntroOverlay(state: LaunchIntroState, essentialsReady: Boolean, hold: Boolean = false) {
     if (state.done) return
     val ready by rememberUpdatedState(essentialsReady)
+    val currentHold by rememberUpdatedState(hold)
     val art = remember { LaunchMarkArt() }
     val frame = remember { MarkFrame() }
     val context = LocalContext.current
@@ -292,6 +293,8 @@ fun LaunchIntroOverlay(state: LaunchIntroState, essentialsReady: Boolean) {
     val iconArt = remember { state.icon?.let { LaunchIconArt(context, it) } }
 
     LaunchedEffect(state) {
+        // while Who's Listening is on screen, hold the mark still instead of letting the essentials timeout fly underneath it
+        if (currentHold) snapshotFlow { !currentHold }.first { it }
         val shownAt = SystemClock.uptimeMillis()
         val inTime = withTimeoutOrNull(EssentialsTimeoutMillis) {
             snapshotFlow { ready && state.homeComposed && state.markBounds != null }.first { it }

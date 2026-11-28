@@ -1396,6 +1396,7 @@ class MainActivity : ComponentActivity() {
                     LaunchIntroOverlay(
                         state = launchIntro,
                         essentialsReady = playerConnection != null && themeSettled && !choosingProfile,
+                        hold = choosingProfile,
                     )
 
                     // over the intro's mark, which holds still until someone's picked and then flies as usual

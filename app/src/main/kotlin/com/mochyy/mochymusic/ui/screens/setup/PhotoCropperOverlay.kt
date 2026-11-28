@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.*
@@ -119,7 +120,15 @@ fun PhotoCropperContainer(
 
     val effectiveProgress = overlayProgress.value
 
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawBehind {
+                if (effectiveProgress > 0.001f) {
+                    drawRect(Color.Black.copy(alpha = effectiveProgress.coerceIn(0f, 1f)))
+                }
+            }
+    ) {
 
         Box(
             modifier = Modifier
@@ -129,7 +138,7 @@ fun PhotoCropperContainer(
                     scaleX = scale
                     scaleY = scale
 
-                    clip = true
+                    clip = effectiveProgress > 0.001f
                     val radius = (32f * effectiveProgress).coerceAtLeast(0f)
                     shape = RoundedCornerShape(radius.dp.toPx())
                 }

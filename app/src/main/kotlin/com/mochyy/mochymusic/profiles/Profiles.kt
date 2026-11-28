@@ -57,8 +57,8 @@ object Profiles {
 
     @Volatile private var loaded = false
 
-    /** the shared folder: the list, the pictures, and every profile that isn't open */
-    fun root(context: Context): File = File(context.applicationContext.dataDir, FolderName)
+    /** the shared folder (the list, the pictures, every profile that isn't open); in attachBaseContext the app's context is still null, so the one given is used */
+    fun root(context: Context): File = File((context.applicationContext ?: context).dataDir, FolderName)
 
     /** where a closed profile's data waits */
     fun parkedDir(context: Context, id: String): File = File(root(context), id)

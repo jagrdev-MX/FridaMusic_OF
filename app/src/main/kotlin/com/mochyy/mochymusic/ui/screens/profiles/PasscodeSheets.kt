@@ -9,10 +9,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,7 +83,13 @@ private fun PasscodeContent(profileId: String, change: PasscodeChange, onDone: (
     val savedText = stringResource(R.string.profiles_passcode_saved)
     val removedText = stringResource(R.string.profiles_passcode_removed_plain)
 
-    Column(Modifier.fillMaxWidth().padding(top = sheetHandleRoom() + 6.dp, bottom = 22.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime))
+            .padding(top = sheetHandleRoom() + 8.dp, bottom = 22.dp),
+    ) {
         AnimatedContent(step, transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(140)) }, label = "passcodeStep") { current ->
             when (current) {
                 PasscodeStep.Current -> PasscodeEntry(
@@ -157,7 +170,13 @@ private fun BackupQuestionContent(profileId: String, onDone: () -> Unit) {
     var saving by remember { mutableStateOf(false) }
     val savedText = stringResource(R.string.profiles_backup_saved)
 
-    Column(Modifier.fillMaxWidth().padding(top = sheetHandleRoom() + 6.dp, bottom = 22.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime))
+            .padding(top = sheetHandleRoom() + 8.dp, bottom = 22.dp),
+    ) {
         if (!unlocked) {
             PasscodeEntry(profile, title = stringResource(R.string.profiles_passcode_current), onUnlocked = { unlocked = true })
             return@Column

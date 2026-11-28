@@ -2,31 +2,40 @@
 
 package com.mochyy.mochymusic.ui.screens.profiles
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,11 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,11 +70,13 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.profiles.MochyProfile
 import com.mochyy.mochymusic.profiles.ProfileActions
 import com.mochyy.mochymusic.profiles.Profiles
-import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
+import com.mochyy.mochymusic.ui.component.PopupSheetHandle
+import com.mochyy.mochymusic.ui.component.PopupSheetState
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.component.TopToaster
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 import com.mochyy.mochymusic.ui.screens.profile.showEditProfileSheet
+import com.mochyy.mochymusic.ui.screens.recap.Emphasized
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.Onb
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.OnbError
 import com.mochyy.mochymusic.viewmodels.TransferStep
@@ -77,159 +84,231 @@ import com.mochyy.mochymusic.viewmodels.TransferViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-private sealed interface SheetPage {
-    data object List : SheetPage
-    data class Unlock(val id: String, val then: AfterUnlock) : SheetPage
-    data class Forgot(val id: String, val then: AfterUnlock) : SheetPage
-    data class Delete(val id: String) : SheetPage
-    data object Create : SheetPage
-}
-
 private enum class AfterUnlock { Switch, Edit }
 
-/** the profile sheet: everyone on this phone, edit, delete and export under each, and making someone new */
+/**
+ * The profile sheet: everyone on this phone, edit/delete/export pills under each, and "Create new
+ * profile". Every secondary action (Edit, Create, Delete, Passcode unlock) pushes a new frame onto
+ * the same [popup] stack so the profile sheet smoothly recedes behind it instead of being replaced
+ * or killed, and comes right back forward when dismissed.
+ */
 @Composable
-internal fun ProfilesSheetContent(controller: ProfileSheetController) {
+internal fun ProfilesSheetContent(
+    controller: ProfileSheetController,
+    popup: PopupSheetState,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val player = LocalPlayerConnection.current?.service
-    val popup = LocalZoomOutOverlayState.current
     val profiles by Profiles.profiles.collectAsState()
     val activeId by Profiles.activeId.collectAsState()
-    var page by remember { mutableStateOf<SheetPage>(SheetPage.List) }
     var busy by remember { mutableStateOf<String?>(null) }
-    var creating by remember { mutableStateOf(false) }
-    // the pages that fill a screen get most of the sheet's height, never more than a small phone has
-    val tall = (LocalConfiguration.current.screenHeightDp * 0.78f).dp
 
     fun switchTo(profile: MochyProfile) {
         busy = profile.id
+        controller.handle?.setLocked(true)
         scope.launch { ProfileActions.switchTo(context, profile.id, player) }
     }
-    fun edit(profile: MochyProfile) {
+
+    fun openEdit(profile: MochyProfile) {
         val open = profile.id == activeId
         val photo = if (open) controller.look?.photo else profile.avatarPath?.let { "file://$it" }
-        popup.showEditProfileSheet(currentName = profile.name, currentPhoto = photo, profileId = profile.id.takeIf { !open })
-        page = SheetPage.List
+        popup.showEditProfileSheet(
+            currentName = profile.name,
+            currentPhoto = photo,
+            profileId = profile.id.takeIf { !open },
+        )
     }
+
     fun after(profile: MochyProfile, then: AfterUnlock) = when (then) {
         AfterUnlock.Switch -> switchTo(profile)
-        AfterUnlock.Edit -> edit(profile)
+        AfterUnlock.Edit -> openEdit(profile)
     }
+
+    fun openUnlock(profile: MochyProfile, then: AfterUnlock) {
+        var sheet: PopupSheetHandle? = null
+        sheet = popup.showWithHandle(fullBleed = true, surface = Onb.Page) {
+            UnlockSheetContent(
+                profileId = profile.id,
+                onUnlocked = { unlocked ->
+                    sheet?.dismiss()
+                    after(unlocked, then)
+                },
+                onCancel = { sheet?.dismiss() },
+            )
+        }
+    }
+
     // the open profile was already unlocked to get here, anyone else asks for their passcode first
     fun guarded(profile: MochyProfile, then: AfterUnlock) {
-        if (profile.id != activeId && profile.hasPasscode) page = SheetPage.Unlock(profile.id, then) else after(profile, then)
+        if (profile.id != activeId && profile.hasPasscode) openUnlock(profile, then) else after(profile, then)
     }
+
+    fun openDelete(profile: MochyProfile) {
+        var sheet: PopupSheetHandle? = null
+        sheet = popup.showWithHandle(fullBleed = true, surface = Onb.Page) {
+            val currentProfiles by Profiles.profiles.collectAsState()
+            val live = currentProfiles.firstOrNull { it.id == profile.id } ?: return@showWithHandle
+            var deleting by remember { mutableStateOf(false) }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime))
+                    .padding(top = sheetHandleRoom() + 8.dp, bottom = 22.dp)
+                    .padding(horizontal = 22.dp),
+            ) {
+                DeletePage(
+                    profile = live,
+                    isLast = currentProfiles.size == 1,
+                    onCancel = { if (!deleting) sheet?.dismiss() },
+                    onConfirmed = {
+                        deleting = true
+                        sheet?.setLocked(true)
+                        val next = currentProfiles.firstOrNull { it.id != live.id }?.id
+                        scope.launch {
+                            ProfileActions.delete(context, live.id, next, player)
+                            sheet?.setLocked(false)
+                            sheet?.dismiss()
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    fun openCreate() {
+        var sheet: PopupSheetHandle? = null
+        sheet = popup.showWithHandle(fullBleed = true, surface = Onb.Page) {
+            var creating by remember { mutableStateOf(false) }
+            Box(Modifier.fillMaxSize()) {
+                CreateProfilePage(
+                    top = sheetHandleRoom() + 10.dp,
+                    horizontalPadding = 22.dp,
+                    busy = creating,
+                    applyImePadding = false,
+                    onCropActive = { active -> sheet?.setLocked(active || creating) },
+                    onCreate = { made ->
+                        creating = true
+                        sheet?.setLocked(true)
+                        scope.launch {
+                            ProfileActions.createAndOpen(context, made.name, made.photo, made.passcode, player)
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    val ordered = remember(profiles, activeId) { profiles.sortedByDescending { it.id == activeId } }
 
     Column(
         Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            // the sheet grows over the keyboard, so the passcode boxes stay in sight
-            .imePadding()
-            .padding(top = sheetHandleRoom())
-            .padding(horizontal = 22.dp)
-            .padding(top = 6.dp, bottom = 22.dp)
-            .animateContentSize(),
+            .windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime))
+            .padding(top = sheetHandleRoom() + 8.dp, bottom = 22.dp)
+            .padding(horizontal = 22.dp),
     ) {
-        AnimatedContent(
-            targetState = page,
-            transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(160)) },
-            label = "profileSheet",
-        ) { current ->
-            val profile = when (current) {
-                is SheetPage.Unlock -> Profiles.byId(current.id)
-                is SheetPage.Forgot -> Profiles.byId(current.id)
-                is SheetPage.Delete -> Profiles.byId(current.id)
-                else -> null
-            }
-            when {
-                current == SheetPage.List -> ListPage(
-                    controller = controller,
-                    profiles = profiles.sortedByDescending { it.id == activeId },
-                    activeId = activeId,
-                    busy = busy,
-                    onOpen = { guarded(it, AfterUnlock.Switch) },
-                    onEdit = { guarded(it, AfterUnlock.Edit) },
-                    onDelete = { page = SheetPage.Delete(it.id) },
-                    onCreate = { page = SheetPage.Create },
-                )
-                current is SheetPage.Unlock && profile != null -> Column(Modifier.padding(top = 8.dp, bottom = 8.dp)) {
-                    PasscodeEntry(profile, onUnlocked = { after(profile, current.then) }, onForgot = { page = SheetPage.Forgot(profile.id, current.then) })
-                    Spacer(Modifier.height(16.dp))
-                    ProfilePill(stringResource(R.string.profiles_cancel), onClick = { page = SheetPage.List })
-                }
-                current is SheetPage.Forgot && profile != null -> Box(Modifier.height(tall * 0.8f)) {
-                    ForgotPasscodePage(profile, top = 8.dp, onAnswered = { Profiles.byId(profile.id)?.let { after(it, current.then) } })
-                }
-                current is SheetPage.Delete && profile != null -> DeletePage(
-                    profile = profile,
-                    isLast = profiles.size == 1,
-                    onCancel = { page = SheetPage.List },
-                    onConfirmed = {
-                        busy = profile.id
-                        val next = profiles.firstOrNull { it.id != profile.id }?.id
-                        scope.launch {
-                            ProfileActions.delete(context, profile.id, next, player)
-                            busy = null
-                            page = SheetPage.List
-                        }
-                    },
-                )
-                current == SheetPage.Create -> Box(Modifier.height(tall)) {
-                    CreateProfilePage(top = 8.dp, busy = creating, onCreate = { made ->
-                        creating = true
-                        scope.launch { ProfileActions.createAndOpen(context, made.name, made.photo, made.passcode, player) }
-                    })
-                }
-                else -> Unit
-            }
-        }
-    }
-}
-
-@Composable
-private fun ListPage(
-    controller: ProfileSheetController,
-    profiles: List<MochyProfile>,
-    activeId: String,
-    busy: String?,
-    onOpen: (MochyProfile) -> Unit,
-    onEdit: (MochyProfile) -> Unit,
-    onDelete: (MochyProfile) -> Unit,
-    onCreate: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.profiles_sheet_title), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 2.dp, bottom = 14.dp))
+        Text(
+            stringResource(R.string.profiles_sheet_title),
+            color = Color.White,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 2.dp, bottom = 14.dp),
+        )
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            profiles.forEach { profile ->
+            ordered.forEach { profile ->
                 val open = profile.id == activeId
+                val livePhoto = if (open) controller.look?.photo else null
                 Column {
                     ProfileRow(
                         profile = profile,
+                        photo = livePhoto,
                         busy = busy == profile.id,
-                        onClick = if (open || busy != null) null else ({ onOpen(profile) }),
+                        onClick = if (open || busy != null) null else ({ guarded(profile, AfterUnlock.Switch) }),
                         modifier = if (open) {
                             Modifier
-                                // the card from the Mochy page lands here, so the real row waits for it
-                                .onGloballyPositioned { controller.target = Rect(it.positionInRoot(), it.size.toSize()) }
-                                .graphicsLayer { alpha = if (controller.landed) 1f else 0f }
+                                .onPlaced { controller.rowCoords = it }
+                                .graphicsLayer { alpha = if (controller.showRealRow) 1f else 0f }
                         } else Modifier,
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        IconPill(R.drawable.edit, stringResource(R.string.profiles_edit_cd), enabled = busy == null) { onEdit(profile) }
-                        IconPill(R.drawable.delete, stringResource(R.string.profiles_delete_cd), tint = OnbError, enabled = busy == null) { onDelete(profile) }
+                        IconPill(R.drawable.edit, stringResource(R.string.profiles_edit_cd), enabled = busy == null) {
+                            guarded(profile, AfterUnlock.Edit)
+                        }
+                        IconPill(R.drawable.delete, stringResource(R.string.profiles_delete_cd), tint = OnbError, enabled = busy == null) {
+                            openDelete(profile)
+                        }
                         if (open) ExportPill(profile, enabled = busy == null)
                     }
                 }
             }
         }
-        Spacer(Modifier.height(36.dp))
-        OrPill(text = stringResource(R.string.profiles_create_new), onClick = onCreate, enabled = busy == null)
+        Spacer(Modifier.height(32.dp))
+        OrPill(
+            text = stringResource(R.string.profiles_create_new),
+            onClick = ::openCreate,
+            enabled = busy == null,
+        )
+    }
+}
+
+@Composable
+private fun UnlockSheetContent(
+    profileId: String,
+    onUnlocked: (MochyProfile) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val profiles by Profiles.profiles.collectAsState()
+    val profile = profiles.firstOrNull { it.id == profileId } ?: return
+    var forgot by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = forgot) { forgot = false }
+
+    AnimatedContent(
+        targetState = forgot,
+        transitionSpec = {
+            val forward = targetState
+            (slideInHorizontally(tween(360, easing = Emphasized)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(260))) togetherWith
+                (slideOutHorizontally(tween(360, easing = Emphasized)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(180)))
+        },
+        label = "unlockSheetPage",
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime)),
+    ) { isForgot ->
+        if (!isForgot) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = sheetHandleRoom() + 12.dp, bottom = 22.dp)
+                    .padding(horizontal = 22.dp),
+            ) {
+                PasscodeEntry(
+                    profile = profile,
+                    onUnlocked = { onUnlocked(profile) },
+                    onForgot = { forgot = true },
+                )
+                Spacer(Modifier.height(16.dp))
+                ProfilePill(stringResource(R.string.profiles_cancel), onClick = onCancel)
+            }
+        } else {
+            ForgotPasscodePage(
+                profile = profile,
+                top = sheetHandleRoom() + 12.dp,
+                horizontalPadding = 22.dp,
+                applyImePadding = false,
+                onAnswered = { Profiles.byId(profile.id)?.let(onUnlocked) },
+            )
+        }
     }
 }
 
@@ -259,10 +338,22 @@ internal fun ProfileRowFace(profile: MochyProfile, modifier: Modifier = Modifier
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(profile.cardNumber.ifBlank { profile.id }.uppercase(), color = Onb.Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp, maxLines = 1)
+            Text(
+                profile.cardNumber.ifBlank { profile.id }.uppercase(),
+                color = Onb.Muted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.6.sp,
+                maxLines = 1,
+            )
         }
         if (profile.hasPasscode) {
-            Icon(painterResource(R.drawable.lock), contentDescription = stringResource(R.string.profiles_locked_cd), tint = Onb.Muted, modifier = Modifier.size(16.dp))
+            Icon(
+                painterResource(R.drawable.lock),
+                contentDescription = stringResource(R.string.profiles_locked_cd),
+                tint = Onb.Muted,
+                modifier = Modifier.size(16.dp),
+            )
             Spacer(Modifier.width(12.dp))
         }
         Box(Modifier.width(22.dp).fillMaxHeight().background(Color(0xFF4F4F4F)))
@@ -270,14 +361,32 @@ internal fun ProfileRowFace(profile: MochyProfile, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun ProfileRow(profile: MochyProfile, busy: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+private fun ProfileRow(
+    profile: MochyProfile,
+    photo: Any? = null,
+    busy: Boolean,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && onClick != null) 0.98f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f),
+        label = "profileRowPress",
+    )
     ProfileRowFace(
         profile = profile,
+        photo = photo,
         busy = busy,
         modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(RoundedCornerShape(22.dp))
             .then(
-                if (onClick != null) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = RemoteFocus, onClick = onClick)
+                if (onClick != null) Modifier.clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
                 else Modifier
             ),
     )
@@ -286,14 +395,25 @@ private fun ProfileRow(profile: MochyProfile, busy: Boolean, onClick: (() -> Uni
 // the small pills under a row, the design's "ed" and "dl"
 @Composable
 private fun IconPill(@DrawableRes icon: Int, label: String, tint: Color = Color.White, enabled: Boolean = true, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 520f),
+        label = "iconPillPress",
+    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(width = 42.dp, height = 30.dp)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.35f }
+            .graphicsLayer {
+                alpha = if (enabled) 1f else 0.35f
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(CircleShape)
             .background(ProfileLook.Pill)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = RemoteFocus, enabled = enabled, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = RemoteFocus, enabled = enabled, onClick = onClick),
     ) {
         Icon(painterResource(icon), contentDescription = label, tint = tint, modifier = Modifier.size(16.dp))
     }

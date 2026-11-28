@@ -3,10 +3,13 @@
 package com.mochyy.mochymusic.ui.screens.profiles
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +40,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +72,13 @@ internal object ProfileLook {
 
 /** a profile's picture in a circle, or the first letter of their name when they have none */
 @Composable
-internal fun ProfileCircle(profile: MochyProfile?, size: Dp, modifier: Modifier = Modifier, photo: Any? = null) {
+internal fun ProfileCircle(
+    profile: MochyProfile?,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    photo: Any? = null,
+    showAddHint: Boolean = false,
+) {
     val picture = photo ?: profile?.avatarPath?.let { "file://$it" }
     Box(
         contentAlignment = Alignment.Center,
@@ -80,7 +91,16 @@ internal fun ProfileCircle(profile: MochyProfile?, size: Dp, modifier: Modifier 
             AsyncImage(model = picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
             val letter = profile?.name?.trim()?.take(1)?.uppercase().orEmpty()
-            if (letter.isNotEmpty()) Text(letter, color = ProfileLook.CircleInk, fontSize = (size.value * 0.38f).sp, fontWeight = FontWeight.Bold)
+            if (letter.isNotEmpty()) {
+                Text(letter, color = ProfileLook.CircleInk, fontSize = (size.value * 0.38f).sp, fontWeight = FontWeight.Bold)
+            } else if (showAddHint) {
+                Icon(
+                    painter = painterResource(R.drawable.add),
+                    contentDescription = stringResource(R.string.profile_picture_add_cd),
+                    tint = ProfileLook.CircleInk.copy(alpha = 0.45f),
+                    modifier = Modifier.size(size * 0.32f),
+                )
+            }
         }
     }
 }
@@ -91,8 +111,8 @@ internal fun ProfileTitle(text: String, modifier: Modifier = Modifier, center: B
     Text(
         text,
         color = Color.White,
-        fontSize = 28.sp,
-        lineHeight = 32.sp,
+        fontSize = 30.sp,
+        lineHeight = 34.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = OnbTitleTracking,
         textAlign = if (center) TextAlign.Center else TextAlign.Start,
@@ -112,16 +132,27 @@ internal fun OrPill(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 
 @Composable
 internal fun ProfilePill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, textColor: Color = Color.White) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
+        label = "profilePillPress",
+    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .heightIn(min = 40.dp)
-            .widthIn(min = 150.dp)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.35f }
+            .heightIn(min = 42.dp)
+            .widthIn(min = 160.dp)
+            .graphicsLayer {
+                alpha = if (enabled) 1f else 0.35f
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(CircleShape)
             .background(ProfileLook.Pill)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = RemoteFocus, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 11.dp),
+            .clickable(interactionSource = interaction, indication = RemoteFocus, enabled = enabled, onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 11.dp),
     ) {
         Text(text, color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
@@ -154,6 +185,7 @@ internal fun PasscodeEntry(
     val waiting = waitUntil > now
 
     LaunchedEffect(Unit) {
+        delay(120)
         runCatching { focus.requestFocus() }
         keyboard?.show()
     }
@@ -192,7 +224,7 @@ internal fun PasscodeEntry(
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (header) {
-            ProfileCircle(profile, size = 56.dp)
+            ProfileCircle(profile, size = 62.dp)
             Spacer(Modifier.height(20.dp))
             ProfileTitle(title)
             Spacer(Modifier.height(18.dp))

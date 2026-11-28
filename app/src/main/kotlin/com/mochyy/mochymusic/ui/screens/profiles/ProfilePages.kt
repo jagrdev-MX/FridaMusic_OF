@@ -6,23 +6,36 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,8 +46,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -53,6 +69,7 @@ import com.mochyy.mochymusic.ui.screens.setup.onboarding.Onb
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.OnbButton
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.OnbError
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.OnbTextField
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** what a new profile is made of, from the create page */
@@ -62,17 +79,36 @@ internal data class NewProfile(val name: String, val photo: Uri?, val passcode: 
  * "Create a new profile": a picture, a name and an optional passcode. [top] is the room the sheet's
  * handle takes. Once [busy], the app is getting ready to restart into the new profile.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun CreateProfilePage(top: Dp, busy: Boolean, onCreate: (NewProfile) -> Unit, modifier: Modifier = Modifier) {
+internal fun CreateProfilePage(
+    top: Dp,
+    busy: Boolean,
+    onCreate: (NewProfile) -> Unit,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 0.dp,
+    applyImePadding: Boolean = true,
+    onCropActive: ((Boolean) -> Unit)? = null,
+) {
+    val scope = rememberCoroutineScope()
+    val keyboard = LocalSoftwareKeyboardController.current
     var name by rememberSaveable { mutableStateOf("") }
     var passcode by rememberSaveable { mutableStateOf("") }
     // a picked picture goes through the cropper first; only the cropped copy is kept
     var uncropped by remember { mutableStateOf<Uri?>(null) }
     var cropped by remember { mutableStateOf<Uri?>(null) }
     val passcodeFocus = remember { FocusRequester() }
+    val nameBringIntoView = remember { BringIntoViewRequester() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked -> if (picked != null) uncropped = picked }
-    fun pickPhoto() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    fun pickPhoto() {
+        keyboard?.hide()
+        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
     val ready = name.isNotBlank() && (passcode.isEmpty() || passcode.length == ProfileLock.PasscodeLength) && !busy
+
+    LaunchedEffect(uncropped != null) {
+        onCropActive?.invoke(uncropped != null)
+    }
 
     PhotoCropperContainer(
         uri = uncropped,
@@ -83,23 +119,49 @@ internal fun CreateProfilePage(top: Dp, busy: Boolean, onCreate: (NewProfile) ->
         onCancel = { uncropped = null },
         onSelectNewImage = ::pickPhoto,
     ) {
-        Column(modifier = modifier.fillMaxSize().imePadding()) {
+        val photoInteraction = remember { MutableInteractionSource() }
+        val photoPressed by photoInteraction.collectIsPressedAsState()
+        val photoScale by animateFloatAsState(
+            targetValue = if (photoPressed && !busy) 0.94f else 1f,
+            animationSpec = spring(dampingRatio = 0.7f, stiffness = 500f),
+            label = "createPhotoPress",
+        )
+
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .then(if (applyImePadding) Modifier.imePadding() else Modifier),
+        ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(top = top),
+                    .padding(horizontal = horizontalPadding)
+                    .padding(top = top, bottom = 16.dp),
             ) {
-                ProfileTitle(stringResource(R.string.profiles_create_title))
-                Spacer(Modifier.height(24.dp))
+                ProfileTitle(
+                    stringResource(R.string.profiles_create_title),
+                    modifier = Modifier.widthIn(max = 230.dp),
+                )
+                Spacer(Modifier.height(22.dp))
                 ProfileCircle(
                     profile = null,
                     photo = cropped,
-                    size = 96.dp,
+                    size = 100.dp,
+                    showAddHint = cropped == null,
                     modifier = Modifier
+                        .graphicsLayer {
+                            scaleX = photoScale
+                            scaleY = photoScale
+                        }
                         .clip(CircleShape)
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = RemoteFocus, enabled = !busy, onClick = ::pickPhoto),
+                        .clickable(
+                            interactionSource = photoInteraction,
+                            indication = RemoteFocus,
+                            enabled = !busy,
+                            onClick = ::pickPhoto,
+                        ),
                 )
                 Spacer(Modifier.height(24.dp))
                 FieldLabel(stringResource(R.string.profiles_username))
@@ -108,14 +170,43 @@ internal fun CreateProfilePage(top: Dp, busy: Boolean, onCreate: (NewProfile) ->
                     onValueChange = { name = it.take(32) },
                     placeholder = stringResource(R.string.profiles_username_hint),
                     onDone = { runCatching { passcodeFocus.requestFocus() } },
+                    modifier = Modifier
+                        .bringIntoViewRequester(nameBringIntoView)
+                        .onFocusChanged { state ->
+                            if (state.isFocused) {
+                                scope.launch {
+                                    delay(140)
+                                    nameBringIntoView.bringIntoView()
+                                }
+                            }
+                        },
                 )
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(20.dp))
                 FieldLabel(stringResource(R.string.profiles_passcode))
-                CodeBoxes(code = passcode, focus = passcodeFocus, onCode = { passcode = it }, splitAfter = 3, boxColor = ProfileLook.CodeBox, enabled = !busy)
+                CodeBoxes(
+                    code = passcode,
+                    focus = passcodeFocus,
+                    onCode = { passcode = it },
+                    splitAfter = 3,
+                    boxColor = ProfileLook.CodeBox,
+                    enabled = !busy,
+                )
                 Spacer(Modifier.height(10.dp))
-                Text(stringResource(R.string.profiles_passcode_optional), color = Onb.Faint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(R.string.profiles_passcode_optional),
+                    color = Onb.Faint,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
-            Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime))
+                    .padding(horizontal = horizontalPadding)
+                    .padding(top = 10.dp, bottom = 18.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 if (busy) {
                     CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp, modifier = Modifier.padding(8.dp))
                 } else {
@@ -135,7 +226,14 @@ internal fun CreateProfilePage(top: Dp, busy: Boolean, onCreate: (NewProfile) ->
  * get in and set a new one. It shares the passcode's wrong-try wait.
  */
 @Composable
-internal fun ForgotPasscodePage(profile: MochyProfile, top: Dp, onAnswered: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ForgotPasscodePage(
+    profile: MochyProfile,
+    top: Dp,
+    onAnswered: () -> Unit,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 0.dp,
+    applyImePadding: Boolean = true,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var answer by rememberSaveable { mutableStateOf("") }
@@ -145,8 +243,16 @@ internal fun ForgotPasscodePage(profile: MochyProfile, top: Dp, onAnswered: () -
     val wrongText = stringResource(R.string.profiles_answer_wrong)
     val waitText = stringResource(R.string.profiles_answer_wait)
 
-    Column(modifier = modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(top = top)) {
-        ProfileCircle(profile, size = 56.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (applyImePadding) Modifier.imePadding() else Modifier)
+            .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime))
+            .padding(horizontal = horizontalPadding)
+            .padding(top = top, bottom = 22.dp),
+    ) {
+        ProfileCircle(profile, size = 60.dp)
         Spacer(Modifier.height(20.dp))
         ProfileTitle(stringResource(R.string.profiles_forgot))
         Spacer(Modifier.height(12.dp))
@@ -183,7 +289,7 @@ internal fun ForgotPasscodePage(profile: MochyProfile, top: Dp, onAnswered: () -
 internal fun DeletePage(profile: MochyProfile, isLast: Boolean, onCancel: () -> Unit, onConfirmed: () -> Unit) {
     var confirmed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        ProfileCircle(profile, size = 56.dp)
+        ProfileCircle(profile, size = 60.dp)
         Spacer(Modifier.height(20.dp))
         ProfileTitle(stringResource(R.string.profiles_delete_title, profile.name.ifBlank { stringResource(R.string.profiles_unnamed) }))
         Spacer(Modifier.height(10.dp))
