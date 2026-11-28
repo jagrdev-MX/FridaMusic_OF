@@ -521,9 +521,6 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.settings.importsync.AccountImportScreen(navController = navController)
     }
 
-    composable(com.mochyy.mochymusic.ui.screens.settings.importsync.YouTubeLoginRoute) {
-        com.mochyy.mochymusic.ui.screens.settings.importsync.YouTubeLoginScreen(navController = navController)
-    }
 
     composable("equalizer") {
         com.mochyy.mochymusic.ui.screens.equalizer.EqualizerScreen(navController = navController)

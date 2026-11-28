@@ -49,6 +49,7 @@ fun YouTubeSyncScreen(
     viewModel: ImportSyncViewModel = hiltViewModel(),
 ) {
     val signedIn = rememberYouTubeSignedIn()
+    val overlay = com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState.current
     val accountName by rememberPreference(AccountNameKey, "")
     val accountEmail by rememberPreference(AccountEmailKey, "")
     val (autoSync, onAutoSyncChange) = rememberPreference(YtmSyncKey, true)
@@ -90,7 +91,7 @@ fun YouTubeSyncScreen(
                             descriptionText = stringResource(R.string.yt_sync_sign_in_desc),
                             icon = painterResource(R.drawable.login),
                             iconShape = CircleShape,
-                            onClick = { navController.navigate(YouTubeLoginRoute) },
+                            onClick = { overlay.showYouTubeSignInSheet() },
                         )
                     },
                 ),

@@ -127,7 +127,6 @@ private val RouteOwners: List<Pair<String, String>> = listOf(
     "import_tunemymusic" to "settings",
     "import_progress" to "settings",
     "youtube_sync" to "settings",
-    "youtube_login" to "settings",
     "account_import/" to "settings",
     "equalizer" to "settings",
 )

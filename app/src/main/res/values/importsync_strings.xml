@@ -64,11 +64,9 @@
 
     <!-- YouTube Login Screen -->
     <string name="yt_login_title">Sign in to YouTube</string>
-    <string name="yt_login_subtitle">Google\'s own sign-in page. Mochy never sees your password.</string>
     <string name="yt_login_signed_in_as">Signed in as %1$s</string>
     <string name="yt_login_signed_in_general">Signed in to YouTube</string>
     <string name="yt_login_failed">Couldn\'t finish signing in. Try again.</string>
-    <string name="yt_login_back">Back</string>
 
     <!-- TuneMyMusic Import Screen -->
     <string name="tunemymusic_info_intro">Works with any service TuneMyMusic supports, including private playlists and liked songs.</string>

@@ -1,11 +1,11 @@
 package com.mochyy.mochymusic.ui.screens.settings.importsync
 
-import android.view.ContextThemeWrapper
-import android.content.Context
-import android.view.ViewGroup
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.Bitmap
 import android.os.Message
+import android.view.ContextThemeWrapper
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -16,26 +16,12 @@ import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import java.util.concurrent.atomic.AtomicReference
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,31 +31,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.importer.account.DESKTOP_USER_AGENT
+import com.mochyy.mochymusic.importer.account.SPOTIFY_TOKEN_HEADER
 import com.mochyy.mochymusic.importer.account.WEB_PLAYER_QUERY_HEADER
 import kotlinx.coroutines.delay
 import timber.log.Timber
-import com.mochyy.mochymusic.ui.utils.stableStatusBarsPadding
+import java.util.concurrent.atomic.AtomicReference
 
-/** the page-side name of CaptureBridge, scripts the app runs in the page report through it too */
+// the page-side name of CaptureBridge, scripts the app runs in the page report through it too
 internal const val BRIDGE_NAME = "MochyCapture"
 
-/** headers the web players send with their session: the token itself and spotify's client details */
+// headers the web players send with their session: the token itself and spotify's client details
 private val SESSION_HEADERS = setOf("authorization", "media-user-token", "client-token", "app-platform", "spotify-app-version")
 
-/** wraps fetch and xhr so the session headers and spotify's library queries the web player sends reach the app */
+// wraps fetch and xhr so session headers, spotify token responses and pathfinder queries reach the app
 private val HOOK_JS = """
 (function() {
   if (window.__mochyHooked) return;
@@ -78,19 +60,44 @@ private val HOOK_JS = """
   var wanted = { 'authorization': 1, 'media-user-token': 1, 'client-token': 1, 'app-platform': 1, 'spotify-app-version': 1 };
   var seen = {};
   var seenCount = 0;
-  function report(name, value, url) {
+  function reportRaw(name, value, url) {
     try {
-      name = String(name).toLowerCase();
-      if (!wanted[name] || !value) return;
+      if (!name || !value) return;
       var key = name + '|' + value;
       if (seen[key]) return;
-      if (seenCount > 200) { seen = {}; seenCount = 0; }
+      if (seenCount > 400) { seen = {}; seenCount = 0; }
       seen[key] = 1; seenCount++;
       window.$BRIDGE_NAME.onHeader(name, String(value), String(url || location.href));
     } catch (e) {}
   }
-  // Spotify's web player asks its GraphQL endpoint ("pathfinder") for the library by query name and
-  // hash; seeing them here means the app can ask for the next pages the same way.
+  function report(name, value, url) {
+    try {
+      name = String(name).toLowerCase();
+      if (!wanted[name] || !value) return;
+      reportRaw(name, value, url);
+    } catch (e) {}
+  }
+  function reportTokenResponse(url, text) {
+    try {
+      url = String(url || '');
+      if (!text || text.charAt(0) !== '{') return;
+      if (url.indexOf('/api/token') >= 0 || url.indexOf('/get_access_token') >= 0) {
+        var parsed = JSON.parse(text);
+        if (parsed && (parsed.accessToken || parsed.clientId)) {
+          var payload = {
+            token: parsed.accessToken || null,
+            anonymous: typeof parsed.isAnonymous === 'boolean' ? parsed.isAnonymous : null,
+            clientId: parsed.clientId || null
+          };
+          reportRaw('$SPOTIFY_TOKEN_HEADER', JSON.stringify(payload), url);
+        }
+      } else if (url.indexOf('/clienttoken') >= 0) {
+        var ct = JSON.parse(text);
+        var granted = ct && ct.granted_token && ct.granted_token.token;
+        if (granted) report('client-token', granted, url);
+      }
+    } catch (e) {}
+  }
   function reportQuery(url, body) {
     try {
       url = String(url || '');
@@ -132,17 +139,38 @@ private val HOOK_JS = """
       }
     } catch (e) {}
   }
+  function isInterestingResponse(url) {
+    url = String(url || '');
+    return url.indexOf('/api/token') >= 0 || url.indexOf('/get_access_token') >= 0 || url.indexOf('/clienttoken') >= 0;
+  }
   try {
     var originalFetch = window.fetch;
     if (originalFetch) {
       window.fetch = function(input, init) {
+        var url = '';
         try {
-          var url = (typeof input === 'string') ? input : (input && input.url);
+          url = (typeof input === 'string') ? input : (input && input.url) || '';
           if (input && typeof input === 'object' && input.headers) scan(input.headers, url);
           if (init && init.headers) scan(init.headers, url);
-          reportQuery(url, init && init.body);
+          if (init && typeof init.body === 'string') {
+            reportQuery(url, init.body);
+          } else if (url.indexOf('/pathfinder/') >= 0 && input && typeof input === 'object' && typeof input.clone === 'function') {
+            input.clone().text().then(function(t) { reportQuery(url, t); }).catch(function() { reportQuery(url, null); });
+          } else {
+            reportQuery(url, init && init.body);
+          }
         } catch (e) {}
-        return originalFetch.apply(this, arguments);
+        var promise = originalFetch.apply(this, arguments);
+        if (isInterestingResponse(url)) {
+          try {
+            promise.then(function(res) {
+              if (res && typeof res.clone === 'function') {
+                res.clone().text().then(function(t) { reportTokenResponse(url, t); }).catch(function() {});
+              }
+            }).catch(function() {});
+          } catch (e) {}
+        }
+        return promise;
       };
     }
   } catch (e) {}
@@ -159,14 +187,18 @@ private val HOOK_JS = """
     };
     var originalSend = XMLHttpRequest.prototype.send;
     XMLHttpRequest.prototype.send = function(body) {
-      reportQuery(this.__mochyUrl, body);
+      var xhr = this;
+      reportQuery(xhr.__mochyUrl, body);
+      if (isInterestingResponse(xhr.__mochyUrl)) {
+        try {
+          xhr.addEventListener('load', function() {
+            try { reportTokenResponse(xhr.__mochyUrl, xhr.responseText); } catch (e) {}
+          });
+        } catch (e) {}
+      }
       return originalSend.apply(this, arguments);
     };
   } catch (e) {}
-  // Spotify's web player won't start without DRM (Widevine) and shows "Playback disabled" instead,
-  // so it never fetches the session we need. The app grants protected media, which is enough where
-  // WebView has Widevine; where it doesn't, the request is answered with a stand-in so the player
-  // loads anyway. Nothing is played here, so its keys are never actually needed.
   try {
     var originalAccess = navigator.requestMediaKeySystemAccess;
     if (originalAccess) {
@@ -185,7 +217,7 @@ private val HOOK_JS = """
 })();
 """.trimIndent()
 
-/** the callback must not be named like the method or kotlin calls the method itself and overflows the stack */
+// callback must not be named like the method or kotlin calls the method itself and overflows the stack
 private class CaptureBridge(private val report: (String, String, String) -> Unit) {
     @JavascriptInterface
     fun onHeader(name: String?, value: String?, url: String?) {
@@ -194,44 +226,7 @@ private class CaptureBridge(private val report: (String, String, String) -> Unit
     }
 }
 
-/** the full-screen version, with its own header: import settings → sign in and choose */
-@Composable
-fun CaptureWebView(
-    title: String,
-    subtitle: String,
-    startUrl: String,
-    playerOrigins: Set<String>,
-    desktopSite: Boolean,
-    onHeader: (name: String, value: String, url: String) -> Unit,
-    onTick: (WebView) -> Unit,
-    onExit: () -> Unit,
-) {
-    var pageLoading by remember { mutableStateOf(true) }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .stableStatusBarsPadding()
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom)),
-    ) {
-        WebLoginHeader(title = title, subtitle = subtitle, onBack = onExit)
-        Box(modifier = Modifier.height(2.dp).fillMaxWidth()) {
-            if (pageLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        }
-        CaptureWebContent(
-            startUrl = startUrl,
-            playerOrigins = playerOrigins,
-            desktopSite = desktopSite,
-            onHeader = onHeader,
-            onTick = onTick,
-            onExit = onExit,
-            onLoadingChange = { pageLoading = it },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        )
-    }
-}
-
-/** a service's own sign-in page without chrome, session headers go to onHeader and onTick runs on every load and every couple of seconds */
+// a service's own sign-in page without chrome, session headers go to onHeader and onTick runs on every load and every couple of seconds
 @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
 @Composable
 fun CaptureWebContent(
@@ -242,6 +237,7 @@ fun CaptureWebContent(
     onTick: (WebView) -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
+    apiHosts: Set<String> = emptySet(),
     onUrlChange: (String) -> Unit = {},
     onLoadingChange: (Boolean) -> Unit = {},
 ) {
@@ -252,11 +248,11 @@ fun CaptureWebContent(
     var mainWebView by remember { mutableStateOf<WebView?>(null) }
     var popupWebView by remember { mutableStateOf<WebView?>(null) }
     val currentMainUrl = remember { AtomicReference<String?>(null) }
-    val bridge = remember(playerOrigins) {
+    val bridge = remember(playerOrigins, apiHosts) {
         CaptureBridge { name, value, url ->
-            // Verify both the actual WebView main-frame URL and the reported request URL against playerOrigins
+            // require the main frame to be on the exact player origin while allowing api calls to the service's own subdomains
             val activeUrl = currentMainUrl.get()
-            if (playerOrigins.isEmpty() || (isPlayerPage(activeUrl, playerOrigins) && isPlayerPage(url, playerOrigins))) {
+            if (playerOrigins.isEmpty() || (isPlayerPage(activeUrl, playerOrigins) && isAllowedRequestUrl(url, playerOrigins, apiHosts))) {
                 currentOnHeader(name, value, url)
             }
         }
@@ -264,7 +260,7 @@ fun CaptureWebContent(
     val documentStartSupported = remember { WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) }
 
     fun WebView.configure(isPopup: Boolean) {
-        // match_parent params on purpose, with none the page lays out at zero height and spotify's sign-in shows blank (see docs/notes/settings.md)
+        // match_parent params keep spotify's sign-in page from laying out at zero height
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
@@ -284,13 +280,15 @@ fun CaptureWebContent(
         settings.setSupportZoom(true)
         settings.builtInZoomControls = true
         settings.displayZoomControls = false
-        settings.userAgentString = if (desktopSite) DESKTOP_USER_AGENT else chromeUserAgent(settings.userAgentString)
+        val mobileUa = chromeUserAgent(settings.userAgentString)
+        tag = mobileUa
+        settings.userAgentString = if (desktopSite) DESKTOP_USER_AGENT else mobileUa
         disableForcedDarkening()
         hideAppIdentity()
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
         addJavascriptInterface(bridge, BRIDGE_NAME)
-        // only the web player is watched; the sign-in pages themselves are left untouched
+        // only the web player is watched, the sign-in pages themselves stay untouched
         if (documentStartSupported && playerOrigins.isNotEmpty()) {
             runCatching { WebViewCompat.addDocumentStartJavaScript(this, HOOK_JS, playerOrigins) }
         }
@@ -307,7 +305,7 @@ fun CaptureWebContent(
                     currentOnLoadingChange(true)
                     url?.let(currentOnUrlChange)
                 }
-                // without document-start scripts, hook as early as we can; later requests still count
+                // without document-start scripts, hook as early as we can so later requests still count
                 if (!documentStartSupported && isPlayerPage(url, playerOrigins)) view.evaluateJavascript(HOOK_JS, null)
             }
 
@@ -321,7 +319,6 @@ fun CaptureWebContent(
                 currentOnTick(view)
             }
 
-            // when a sign-in page stays blank, these say why (logcat tag SignInWeb, or chrome://inspect)
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
                 if (request.isForMainFrame) Timber.tag(LOG_TAG).w("page failed: %s %s", error.errorCode, error.description)
             }
@@ -332,7 +329,10 @@ fun CaptureWebContent(
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url?.toString().orEmpty()
-                if (playerOrigins.isNotEmpty() && !isPlayerPage(url, playerOrigins)) return null
+                if (playerOrigins.isNotEmpty()) {
+                    val activeUrl = currentMainUrl.get()
+                    if (!isPlayerPage(activeUrl, playerOrigins) || !isAllowedRequestUrl(url, playerOrigins, apiHosts)) return null
+                }
                 request.requestHeaders?.forEach { (name, value) ->
                     if (name.lowercase() in SESSION_HEADERS) currentOnHeader(name, value, url)
                 }
@@ -343,7 +343,7 @@ fun CaptureWebContent(
         webChromeClient = object : WebChromeClient() {
             // apple's authorize step and continue with google/apple open popups that report back to this page
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
-                // only windows the user asked for: a script opening one on its own would cover the page
+                // only windows the user asked for, a script opening one on its own would cover the page
                 if (!isUserGesture) {
                     Timber.tag(LOG_TAG).d("blocked a window opened without a tap")
                     return false
@@ -357,7 +357,7 @@ fun CaptureWebContent(
                 return true
             }
 
-            // the web players check for DRM before they start; WebView refuses it unless the app agrees
+            // the web players check for drm before they start, webview refuses it unless the app agrees
             override fun onPermissionRequest(request: PermissionRequest) {
                 val origin = request.origin?.toString()
                 val originAllowed = playerOrigins.isEmpty() || isPlayerPage(origin, playerOrigins)
@@ -421,61 +421,58 @@ fun CaptureWebContent(
     }
 
     Box(modifier = modifier) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { context ->
-                    WebView(lightThemed(context)).apply {
-                        configure(isPopup = false)
-                        loadUrl(startUrl)
-                        mainWebView = this
-                    }
-                },
-            )
-            popupWebView?.let { popup ->
-                key(popup) {
-                    AndroidView(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.White),
-                        factory = { popup },
-                    )
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { context ->
+                WebView(lightThemed(context)).apply {
+                    configure(isPopup = false)
+                    loadUrl(startUrl)
+                    mainWebView = this
                 }
+            },
+        )
+        popupWebView?.let { popup ->
+            key(popup) {
+                AndroidView(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.White),
+                    factory = { popup },
+                )
             }
-    }
-}
-
-@Composable
-fun WebLoginHeader(title: String, subtitle: String, onBack: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.arrow_back), contentDescription = stringResource(R.string.back_content_desc), tint = Color.White)
-        }
-        Spacer(Modifier.width(4.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = Color.White)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f))
         }
     }
 }
 
 // exact origin check so "https://music.apple.com.evil.com" never matches "https://music.apple.com"
-private fun isPlayerPage(url: String?, playerOrigins: Set<String>): Boolean {
+internal fun isPlayerPage(url: String?, playerOrigins: Set<String>): Boolean {
     if (url.isNullOrBlank()) return false
     val target = runCatching { java.net.URI(url) }.getOrNull() ?: return false
     val tScheme = target.scheme?.lowercase() ?: return false
-    val tHost = target.host?.lowercase() ?: return false
+    val tHost = target.host?.lowercase()?.trimEnd('.') ?: return false
     val tPort = if (target.port > 0) target.port else defaultPort(tScheme)
     return playerOrigins.any { raw ->
         val allowed = runCatching { java.net.URI(raw) }.getOrNull() ?: return@any false
         val aScheme = allowed.scheme?.lowercase() ?: return@any false
-        val aHost = allowed.host?.lowercase() ?: return@any false
+        val aHost = allowed.host?.lowercase()?.trimEnd('.') ?: return@any false
         val aPort = if (allowed.port > 0) allowed.port else defaultPort(aScheme)
         tScheme == aScheme && tHost == aHost && tPort == aPort
+    }
+}
+
+// allows requests to exact player origins or https subdomains under apiHosts without letting prefix-spoofed hosts through
+internal fun isAllowedRequestUrl(url: String?, playerOrigins: Set<String>, apiHosts: Set<String>): Boolean {
+    if (isPlayerPage(url, playerOrigins)) return true
+    if (url.isNullOrBlank() || apiHosts.isEmpty()) return false
+    val target = runCatching { java.net.URI(url) }.getOrNull() ?: return false
+    val scheme = target.scheme?.lowercase() ?: return false
+    if (scheme != "https") return false
+    val host = target.host?.lowercase()?.trimEnd('.') ?: return false
+    val port = if (target.port > 0) target.port else 443
+    if (port != 443) return false
+    return apiHosts.any { raw ->
+        val domain = raw.lowercase().trim().trimStart('.').trimEnd('.')
+        domain.isNotEmpty() && (host == domain || host.endsWith(".$domain"))
     }
 }
 
@@ -487,20 +484,27 @@ private fun defaultPort(scheme: String): Int = when (scheme) {
 
 private const val LOG_TAG = "SignInWeb"
 
-/** strips the wv and version/4.0 bits from webview's user agent, sign-in pages read them as an embedded browser */
+// strips the wv and version/4.0 bits from webview's user agent so sign-in pages treat it as chrome
 internal fun chromeUserAgent(webViewAgent: String): String =
     webViewAgent.replace("; wv", "").replace(Regex("""\s?Version/\d+(\.\d+)*"""), "")
 
-/** true once this view shows desktop sites, from the start or after useDesktopSite */
+// true once this view shows desktop sites, from the start or after useDesktopSite
 internal fun WebView.isDesktopSite(): Boolean = settings.userAgentString == DESKTOP_USER_AGENT
 
-/** switches a phone-site view to desktop sites from its next page load on, zoomed out to fit */
+// switches a phone-site view to desktop sites from its next page load on, zoomed out to fit
 internal fun WebView.useDesktopSite() {
     settings.userAgentString = DESKTOP_USER_AGENT
     settings.loadWithOverviewMode = true
 }
 
-/** opts out of the x-requested-with header, it is how sites spot an embedded browser */
+// switches back to the phone user agent when an expired session bounces back to a login form
+internal fun WebView.useMobileSite() {
+    val mobileUa = (tag as? String)?.takeIf { it.isNotBlank() } ?: chromeUserAgent(WebSettings.getDefaultUserAgent(context))
+    settings.userAgentString = mobileUa
+    settings.loadWithOverviewMode = false
+}
+
+// opts out of the x-requested-with header, which is how sites spot an embedded browser
 @SuppressLint("RequiresFeature")
 internal fun WebView.hideAppIdentity() {
     if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
@@ -508,7 +512,7 @@ internal fun WebView.hideAppIdentity() {
     }
 }
 
-/** sign-in pages draw their own dark mode, webview's automatic darkening (and miui's forced dark) leaves light text on light fields */
+// sign-in pages draw their own dark mode, webview's forced darkening leaves light text on light fields
 @SuppressLint("RequiresFeature")
 internal fun WebView.disableForcedDarkening() {
     if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
@@ -517,28 +521,36 @@ internal fun WebView.disableForcedDarkening() {
     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) isForceDarkAllowed = false
 }
 
-/** the app's context with a light theme, a dark one turns apple music's sign-in frame into dark text on a dark page (see docs/notes/settings.md) */
+// light theme context keeps apple music's sign-in frame from rendering dark text on a dark background
 private fun lightThemed(context: Context): Context =
     ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault_Light_NoActionBar)
 
-/** lets compose detach the view first, destroying an attached webview logs errors */
+// lets compose detach the view first because destroying an attached webview logs errors
 private fun destroyLater(webView: WebView) {
     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ webView.destroy() }, 500)
 }
 
-/** signs this app's web views out of one service, so the next sign-in can use another account */
+// signs this app's web views out of one service so the next sign-in can pick another account cleanly
 fun clearWebSession(origins: List<String>) {
     val cookies = CookieManager.getInstance()
+    val expired = "Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+    val targets = LinkedHashSet<String>()
     origins.forEach { origin ->
-        val host = origin.removePrefix("https://")
+        targets += origin
+        val host = origin.removePrefix("https://").substringBefore('/')
+        val parentDomain = host.split('.').takeLast(2).joinToString(".")
+        if (parentDomain.isNotEmpty()) targets += "https://$parentDomain"
+    }
+    targets.forEach { origin ->
+        val host = origin.removePrefix("https://").substringBefore('/')
         val parentDomain = host.split('.').takeLast(2).joinToString(".")
         cookies.getCookie(origin)?.split(';')?.forEach { pair ->
             val name = pair.substringBefore('=').trim()
             if (name.isNotEmpty()) {
-                cookies.setCookie(origin, "$name=; Max-Age=0; Path=/")
-                cookies.setCookie(origin, "$name=; Max-Age=0; Path=/; Secure")
-                cookies.setCookie(origin, "$name=; Max-Age=0; Path=/; Domain=.$parentDomain")
-                cookies.setCookie(origin, "$name=; Max-Age=0; Path=/; Domain=.$parentDomain; Secure")
+                cookies.setCookie(origin, "$name=; $expired; Path=/")
+                cookies.setCookie(origin, "$name=; $expired; Path=/; Secure")
+                cookies.setCookie(origin, "$name=; $expired; Path=/; Domain=.$parentDomain")
+                cookies.setCookie(origin, "$name=; $expired; Path=/; Domain=.$parentDomain; Secure")
             }
         }
         // web players keep their session in local storage too

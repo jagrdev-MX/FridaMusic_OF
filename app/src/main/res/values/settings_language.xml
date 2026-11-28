@@ -46,7 +46,6 @@
     <string name="spotify_canvas_signed_out">Not signed in</string>
     <string name="spotify_canvas_sign_in">Sign in to Spotify</string>
     <string name="spotify_canvas_sign_out">Sign out</string>
-    <string name="spotify_canvas_sign_in_subtitle">On Spotify\'s own page. Mochy only uses it to find canvases</string>
     <string name="spotify_canvas_note">Your sign-in stays in Mochy on this phone, and Spotify import uses the same one. Spotify doesn\'t officially allow this, so use it at your own risk.</string>
     <string name="appearance_global">Global Appearance</string>
     <string name="appearance_blur">Blur</string>

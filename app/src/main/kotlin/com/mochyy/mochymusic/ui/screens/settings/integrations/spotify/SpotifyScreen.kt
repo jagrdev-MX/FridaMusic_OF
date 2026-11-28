@@ -2,7 +2,6 @@
 
 package com.mochyy.mochymusic.ui.screens.settings.integrations.spotify
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -33,15 +32,20 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.canvas.SpotifyCanvasProvider
 import com.mochyy.mochymusic.constants.SpotifyCanvasKey
 import com.mochyy.mochymusic.importer.account.AccountService
+import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
-import com.mochyy.mochymusic.ui.screens.settings.importsync.CaptureWebView
+import android.webkit.CookieManager
+import com.mochyy.mochymusic.ui.screens.settings.importsync.CaptureWebContent
 import com.mochyy.mochymusic.ui.screens.settings.importsync.clearWebSession
+import com.mochyy.mochymusic.ui.screens.settings.importsync.isSpotifyPostLoginUrl
+import com.mochyy.mochymusic.ui.screens.settings.importsync.showBrowserSignInSheet
 import com.mochyy.mochymusic.ui.screens.settings.integrations.IntegrationPageSubtitle
 import com.mochyy.mochymusic.ui.screens.settings.integrations.discord.DiscordCard
 import com.mochyy.mochymusic.ui.screens.settings.integrations.discord.DiscordCardTitle
 import com.mochyy.mochymusic.ui.screens.settings.integrations.discord.DiscordColors
 import com.mochyy.mochymusic.ui.screens.settings.integrations.discord.DiscordSectionTitle
 import com.mochyy.mochymusic.ui.screens.settings.integrations.discord.DiscordSwitchCard
+import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProviderSquircle
 import com.mochyy.mochymusic.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -60,26 +64,39 @@ fun SpotifyScreen(navController: NavController) {
         if (!signingIn) signedIn = withContext(Dispatchers.IO) { SpotifyCanvasProvider.signedInCookie() != null }
     }
 
-    if (signingIn) {
+    val overlay = LocalZoomOutOverlayState.current
+
+    // spotify's own page in the sign-in sheet; closing it however it closes asks the cookie store again
+    fun signIn() {
         val spotify = AccountService.SPOTIFY
-        BackHandler { signingIn = false }
-        CaptureWebView(
-            title = stringResource(R.string.spotify_canvas_sign_in),
-            subtitle = stringResource(R.string.spotify_canvas_sign_in_subtitle),
+        clearWebSession(spotify.webOrigins)
+        signingIn = true
+        overlay.showBrowserSignInSheet(
+            title = { stringResource(R.string.spotify_canvas_sign_in) },
+            icon = { ProviderSquircle(spotify, size = 38.dp) },
             startUrl = spotify.loginUrl.orEmpty(),
-            playerOrigins = spotify.playerOrigins,
-            desktopSite = spotify.desktopSite,
-            onHeader = { _, _, _ -> },
-            onTick = {
-                // spotify sets its sign-in cookie once the login is through, that's all we wait for
-                if (SpotifyCanvasProvider.signedInCookie() != null) {
-                    signingIn = false
-                    SpotifyCanvasProvider.warmUp(context)
-                }
-            },
-            onExit = { signingIn = false },
-        )
-        return
+            onClosed = { signingIn = false },
+        ) { onUrlChange, close, modifier ->
+            val done = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+            CaptureWebContent(
+                startUrl = spotify.loginUrl.orEmpty(),
+                playerOrigins = spotify.playerOrigins,
+                apiHosts = spotify.apiHosts,
+                desktopSite = spotify.desktopSite,
+                onHeader = { _, _, _ -> },
+                onTick = { view ->
+                    // wait until spotify finishes login redirects and sets sp_dc so 2fa or captcha steps aren't cut short
+                    if (isSpotifyPostLoginUrl(view.url) && SpotifyCanvasProvider.signedInCookie() != null && done.compareAndSet(false, true)) {
+                        CookieManager.getInstance().flush()
+                        close()
+                        SpotifyCanvasProvider.warmUp(context)
+                    }
+                },
+                onExit = close,
+                onUrlChange = onUrlChange,
+                modifier = modifier,
+            )
+        }
     }
 
     SubSettingsScaffold(
@@ -117,7 +134,7 @@ fun SpotifyScreen(navController: NavController) {
         Spacer(Modifier.height(12.dp))
         AccountButton(
             signedIn = signedIn,
-            onSignIn = { signingIn = true },
+            onSignIn = ::signIn,
             onSignOut = {
                 clearWebSession(AccountService.SPOTIFY.webOrigins)
                 SpotifyCanvasProvider.forget()
