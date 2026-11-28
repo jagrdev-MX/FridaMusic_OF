@@ -18,9 +18,9 @@
     <string name="experimental_force_recap_title">Force show monthly recap</string>
     <string name="experimental_force_recap_desc">Unlock the recap early</string>
     <string name="experimental_force_recap_detail">Unlock the recap behind the Mochy card now, before the 3rd or 10 songs</string>
-    <string name="experimental_new_recap_title">New monthly recap</string>
-    <string name="experimental_new_recap_desc">Redesigned fluid morphing recap with hold-to-share</string>
-    <string name="experimental_new_recap_detail">Try the new monthly recap with fluid morphing scenes, monthly dynamic liquid colors, fading-edge receipt, and hold-to-share photo &amp; video export</string>
+    <string name="experimental_rewarp_title">Rewrap</string>
+    <string name="experimental_rewarp_desc">Preview your yearly listening story</string>
+    <string name="experimental_rewarp_detail">Opens your year in music as a story: your minutes, top artists, songs, album and genre, flowing from one page into the next</string>
     <string name="experimental_big_disc_title">Big disc cover styles</string>
     <string name="experimental_big_disc_desc">Unfinished — oversized discs that bleed off screen</string>
     <string name="experimental_music_haptics_title">Music haptics</string>

@@ -135,9 +135,15 @@ sealed interface RecapAvailability {
     class NotYet(val comeBackText: (Context) -> String) : RecapAvailability
 }
 
+// the plays a period's stats were made from, for the year story's album and month by month pages
+internal class RecapPlays(val events: List<RecapEventRow>, val songs: Map<String, Song>)
+
 internal object RecapRepository {
 
-    suspend fun load(db: MusicDatabase, range: StatsRange): ListeningStats = withContext(Dispatchers.IO) {
+    suspend fun load(db: MusicDatabase, range: StatsRange): ListeningStats = loadWithPlays(db, range).first
+
+    // the stats and the plays behind them, so the year story doesn't read the whole year twice
+    suspend fun loadWithPlays(db: MusicDatabase, range: StatsRange): Pair<ListeningStats, RecapPlays> = withContext(Dispatchers.IO) {
         val from = range.start.toStoredMillis()
         val events = db.recapEvents(from, range.endExclusive.toStoredMillis())
         val ids = events.mapTo(LinkedHashSet()) { it.songId }.toList()
@@ -149,9 +155,10 @@ internal object RecapRepository {
         val running = !today.isBefore(range.start) && today.isBefore(range.endExclusive)
         val previousEnd = if (running) minOf(previous.start.plusDays(ChronoUnit.DAYS.between(range.start, today) + 1), range.start) else range.start
         val previousTotal = db.listeningTotal(previous.start.toStoredMillis(), previousEnd.toStoredMillis()).takeIf { it > 0 }
-        withContext(Dispatchers.Default) {
+        val stats = withContext(Dispatchers.Default) {
             aggregate(range, events, songs, playedBefore, previousTotal, running, today)
         }
+        stats to RecapPlays(events, songs)
     }
 
     /**

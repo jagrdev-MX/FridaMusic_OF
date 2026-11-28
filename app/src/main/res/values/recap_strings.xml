@@ -198,4 +198,49 @@
     <string name="rc_new_export_failed">Couldn\'t make that one. Try again in a moment.</string>
     <string name="rc_new_export_cancel">Cancel</string>
     <string name="rc_new_share_chooser">Share your Mochy Recap</string>
+
+    <!-- Yearly Rewrap story -->
+    <string name="rw_brand_name">Rewrap</string>
+    <string name="rw_band_word">Recap</string>
+    <string name="rw_empty_history">Play a few songs first to unlock your Rewrap.</string>
+    <string name="rw_year_stories">A year can have a\nlot of stories</string>
+    <string name="rw_small_part_eyebrow">and this is</string>
+    <string name="rw_small_part_title">a small part\nof them</string>
+    <string name="rw_minutes_giant">MINUTES</string>
+    <string name="rw_my_minutes">My minutes</string>
+    <string name="rw_biggest_day">my biggest\nlistening day</string>
+    <string name="rw_again_and_again">Again and again\n\nYou listened to\nthis artist</string>
+    <plurals name="rw_plays_this_year">
+        <item quantity="one">%1$s play this year</item>
+        <item quantity="other">%1$s plays this year</item>
+    </plurals>
+    <plurals name="rw_minutes_count">
+        <item quantity="one">%1$s minute</item>
+        <item quantity="other">%1$s minutes</item>
+    </plurals>
+    <string name="rw_top_artists">my top artists</string>
+    <string name="rw_streak_in_a_row">%1$d in a row</string>
+    <string name="rw_streak_fav_in">your fav in %1$s</string>
+    <string name="rw_songs_total_lead">In total you listened to</string>
+    <plurals name="rw_songs_this_year">
+        <item quantity="one">song this year</item>
+        <item quantity="other">songs this year</item>
+    </plurals>
+    <string name="rw_became_fav">became your fav</string>
+    <string name="rw_top_song">Top song</string>
+    <plurals name="rw_song_plays">
+        <item quantity="one">%1$s Play</item>
+        <item quantity="other">%1$s Plays</item>
+    </plurals>
+    <string name="rw_by_artist">by %1$s</string>
+    <string name="rw_album_made_year">This album\nmade your year</string>
+    <string name="rw_top_album">Top album</string>
+    <plurals name="rw_album_plays">
+        <item quantity="one">%1$s play</item>
+        <item quantity="other">%1$s plays</item>
+    </plurals>
+    <string name="rw_first_play">first play: %1$s</string>
+    <string name="rw_fav_genre">your fav genre</string>
+    <string name="rw_outro_title">See you\nnext year</string>
+    <string name="rw_outro_hint">hold to share for some\nsurprises!</string>
 </resources>
