@@ -111,6 +111,13 @@ class CrossmixDirector(
 
     private var speedRamp: SpeedRamp? = null
 
+    // the phone's audio track wouldn't take a tempo change once, so mixes are planned at the songs' own speeds from then on
+    private var trackSpeedRefused = false
+
+    // the listener's settings, with tempo changes left out on a phone that can't play them
+    private fun plannerSettings(): CrossmixSettings = host.settings().let {
+        if (trackSpeedRefused) it.copy(stretches = false) else it
+    }
     private val wakeSignal = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     val isTransitioning: Boolean get() = running != null
@@ -367,7 +374,7 @@ class CrossmixDirector(
 
                 val outText = outLyrics?.await()
                 val inText = inLyrics?.await()
-                val settings = host.settings()
+                val settings = plannerSettings()
                 android.util.Log.i(
                     Tag,
                     "voices from: this ${voiceSource(outText, outAnalysis)}, next ${voiceSource(inText, inAnalysis)}; settings $settings",
@@ -471,8 +478,16 @@ class CrossmixDirector(
         for (index in 0 until steps) {
             if (!stillCurrent(outgoing, item)) return false
             // the listener changed the speed themselves: theirs wins and this mix is off
-            if (abs(outgoing.playbackParameters.speed - ramp.lastSet) > 0.0005f) {
+            val heard = outgoing.playbackParameters.speed
+            if (abs(heard - ramp.lastSet) > 0.0005f) {
                 speedRamp = null
+                // still at the listener's own speed after a step up was asked for: the phone refused it, so the mix is planned again without one
+                if (abs(heard - base.speed) < 0.0005f && !trackSpeedRefused) {
+                    trackSpeedRefused = true
+                    report("This phone kept this song at its own speed: mixing without tempo changes from now on")
+                    planningKey = null
+                    schedule()
+                }
                 return false
             }
             val speed = if (index == steps - 1) target else base.speed + (target - base.speed) * (index + 1) / steps
@@ -587,6 +602,21 @@ class CrossmixDirector(
             return giveUp(incoming)
         }
         android.util.Log.i(Tag, "next song ready: ${inProcessor.format}, this song ${outProcessor.format}")
+        // some phones (mediatek ones seen) quietly keep the track at its own speed; a mix timed for the stretched song then drifts off the beat and sounds like a plain fade
+        val gotSpeed = incoming.playbackParameters.speed
+        if (abs(gotSpeed - parameters.speed) > SpeedRefusedTolerance) {
+            giveUp(incoming)
+            // planned again once, without a stretch; a phone that still won't play it as asked just plays this one through
+            if (trackSpeedRefused) {
+                report("The next song didn't start at the speed it needs: played through", quietWhileMixing = true)
+                return
+            }
+            trackSpeedRefused = true
+            report("This phone kept the next song at ${"%.3f".format(gotSpeed)}x instead of ${"%.3f".format(parameters.speed)}x: mixing without tempo changes from now on")
+            planningKey = null
+            schedule()
+            return
+        }
 
         // Wait until close to launch (and actively playing) BEFORE touching outProcessor or handing
         // off any previous transition T1: keeps T1 undisturbed up to T2's exact boundary and stops
@@ -928,6 +958,8 @@ class CrossmixDirector(
         const val SpeedStep = 0.004f
         /** how much the outgoing song speeds up per beat on its way to a faster next song */
         const val RampStep = 0.005f
+        /** a speed this far off the one asked for means the phone didn't take it */
+        const val SpeedRefusedTolerance = 0.002f
         /** this little silence at a track boundary or less: the two run into each other */
         const val SeamlessMs = 400L
         /** the test jump lands this long before the next song is prepared */

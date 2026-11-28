@@ -105,6 +105,8 @@ object CrossmixPlanner {
     private const val GestureBonus = 0.3f
     // with always mix on, a blend is never over in a blink, so it's heard as two songs mixing and not as a quick fade
     private const val AlwaysMixMinOverlapMs = 6_000.0
+    // just under the 0.3% the beat-lock delay line takes up by itself, so a phone that can't stretch is never asked to
+    private const val NoStretchSpeedUp = 0.0029f
 
     /** the one transition that suits these two songs best, within the listener's settings; the same two songs always get the same mix */
     fun plan(
@@ -122,7 +124,7 @@ object CrossmixPlanner {
         if (out == null || !out.isBeatReliable) return noPlan()
         val outGrid = out.localGrid((naturalEnd - 12_000L).coerceAtLeast(0L)) ?: return noPlan()
 
-        val maxSpeedUp = settings.tempoMatch.maxSpeedUp
+        val maxSpeedUp = if (settings.stretches) settings.tempoMatch.maxSpeedUp else NoStretchSpeedUp
         val tempo = tempoFactor(out, inc, maxSpeedUp)
         val keyDistance = Harmony.camelotDistance(out.key, inc?.key)?.takeIf {
             out.keyConfidence > 0.3f && (inc?.keyConfidence ?: 0f) > 0.3f

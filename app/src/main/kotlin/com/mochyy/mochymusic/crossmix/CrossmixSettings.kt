@@ -13,6 +13,8 @@ data class CrossmixSettings(
     val stunts: Boolean = true,
     /** every hand-over a real blend of the two songs: no drop right at the end, no plain fade, even without a beat to lock to */
     val alwaysMix: Boolean = true,
+    /** false on a phone that wouldn't play a song at another speed: only songs already at one tempo lock, through the delay line */
+    val stretches: Boolean = true,
 ) {
     companion object {
         val Default = CrossmixSettings()

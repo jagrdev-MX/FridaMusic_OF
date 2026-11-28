@@ -668,6 +668,39 @@ class CrossmixTest {
     }
 
     @Test
+    fun `a phone that can't stretch is never asked to, and songs already at one tempo still lock`() {
+        val slow = analyze(synthTrack(120.0, 200))
+        val fast = analyze(synthTrack(128.0, 200))
+        val hair = analyze(synthTrack(128.5, 200))
+        val same = analyze(synthTrack(128.0, 200, kickOffsetMs = 400.0))
+        val noStretch = CrossmixSettings(stretches = false)
+        for ((from, to) in listOf(slow to fast, fast to slow, fast to hair, hair to fast, fast to same)) {
+            val plan = CrossmixPlanner.plan(
+                CrossmixTrackInput("a", 200_000L, from, null),
+                CrossmixTrackInput("b", 0L, to, null),
+                noStretch,
+            )
+            assertEquals(1f, plan.inSpeed)
+            assertEquals(1f, plan.outSpeed)
+        }
+        // a beat-matched style still plays for two songs at one tempo, the delay line keeps them locked
+        val locked = CrossmixPlanner.plan(
+            CrossmixTrackInput("a", 200_000L, fast, null),
+            CrossmixTrackInput("b", 0L, same, null),
+            noStretch.copy(style = CrossmixStyle.BassSwap),
+        )
+        assertEquals(CrossmixStyle.BassSwap, locked.style)
+        assertTrue(locked.beatMatched)
+        // and one that needs a stretch falls back to a move that doesn't
+        val apart = CrossmixPlanner.plan(
+            CrossmixTrackInput("a", 200_000L, slow, null),
+            CrossmixTrackInput("b", 0L, fast, null),
+            noStretch.copy(style = CrossmixStyle.BassSwap),
+        )
+        assertFalse(apart.style.needsBeatMatch)
+    }
+
+    @Test
     fun `the swap and the landing sit on the fitted beat grids, not on one detected beat`() {
         val plan = CrossmixPlanner.plan(
             CrossmixTrackInput("a", 200_000L, outgoingTrack, null),
