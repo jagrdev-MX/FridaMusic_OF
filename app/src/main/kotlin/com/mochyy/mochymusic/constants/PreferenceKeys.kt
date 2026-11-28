@@ -461,6 +461,8 @@ val RandomizeHomeOrderKey = booleanPreferencesKey("randomizeHomeOrder")
 val AlbumCanvasEnabledKey = booleanPreferencesKey("albumCanvasEnabled")
 
 val UpdatePromptSnoozedAtKey = longPreferencesKey("update_prompt_snoozed_at")
+// when "remind me in 1 week" was ticked on the new mochy's migration sheet
+val NewMochyPromptSnoozedAtKey = longPreferencesKey("new_mochy_prompt_snoozed_at")
 
 val ShowStreamSourceToastKey = booleanPreferencesKey("show_stream_source_toast")
 /** A song a source module or Monochrome can't play falls back to YouTube, and one nothing can play is skipped. */

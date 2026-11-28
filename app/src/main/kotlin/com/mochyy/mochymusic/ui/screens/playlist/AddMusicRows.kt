@@ -118,7 +118,7 @@ internal fun PickRow(
 
 /** The mock's square tick box: soft grey when empty, white with a dark tick when picked. */
 @Composable
-private fun PickBox(checked: Boolean) {
+internal fun PickBox(checked: Boolean) {
     val fill by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
