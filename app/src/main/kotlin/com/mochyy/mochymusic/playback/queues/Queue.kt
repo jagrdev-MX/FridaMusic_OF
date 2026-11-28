@@ -15,6 +15,9 @@ interface Queue {
     // its next pages are youtube's picks after what you chose (an album's radio), so they only play with autoplay on
     val continuesAsRadio: Boolean get() = false
 
+    // a song's own radio, picked on its own: it keeps finding more like it whatever the autoplay switch, which is for what follows a playlist or an album
+    val isSongRadio: Boolean get() = false
+
     suspend fun getInitialStatus(): Status
 
     fun hasNextPage(): Boolean

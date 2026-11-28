@@ -21,6 +21,8 @@ class YouTubeQueue(
     private var continuation: String? = null
     private var failedPageLoads = 0
 
+    override val isSongRadio: Boolean get() = isSongRadioEndpoint(endpoint)
+
     override suspend fun getInitialStatus(): Queue.Status {
         return withContext(IO) {
             val seedId = preloadItem?.id ?: endpoint.videoId

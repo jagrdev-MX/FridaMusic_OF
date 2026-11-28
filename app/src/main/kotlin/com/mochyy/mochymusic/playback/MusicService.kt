@@ -457,6 +457,8 @@ class MusicService :
     // The settings cache picks up a write a moment after it lands, so right after the toggle the
     // service goes by what was just set until the cache agrees.
     private var pendingInfiniteQueue: Boolean? = null
+    // the queue is a radio someone asked for with Start radio, so it never runs dry with autoplay off
+    private var radioByChoice = false
 
     // Lining up Autoplay ahead of time is a nicety, so after an attempt that found nothing (offline,
     // only local songs) it waits a while instead of retrying on every song change.
@@ -2401,6 +2403,7 @@ class MusicService :
         manual: List<MediaItem> = upcomingManualItems(),
     ) {
         currentQueue = queue
+        radioByChoice = false
         val listQueue = queue as? ListQueue
         if (listQueue?.playlistId != null) {
             // Keep offload off while loading a playlist that may have Mix It enabled so PCM reaches the transition renderer
@@ -2521,6 +2524,10 @@ class MusicService :
         autoplayPreviewRetryAt = 0L
     }
 
+    // autoplay after a playlist or an album ends is the switch's to say; a song's radio, tapped or started by hand, always carries on, and switching autoplay off for a playlist used to stop those too
+    private fun keepsFindingMore(): Boolean =
+        isInfiniteQueueEnabled() || (!com.mochyy.mochymusic.utils.OfflineMode.isOn && (radioByChoice || currentQueue.isSongRadio))
+
     private fun isInfiniteQueueEnabled(): Boolean {
         // its songs come from YouTube radios
         if (com.mochyy.mochymusic.utils.OfflineMode.isOn) return false
@@ -2537,7 +2544,7 @@ class MusicService :
     private fun scheduleRunwayRetry(generation: Int) {
         if (runwayRetries >= MAX_RUNWAY_RETRIES || com.mochyy.mochymusic.utils.OfflineMode.isOn) return
         val canGrow = currentQueue.hasOwnNextPage() ||
-            (isInfiniteQueueEnabled() && player.repeatMode == REPEAT_MODE_OFF)
+            (keepsFindingMore() && player.repeatMode == REPEAT_MODE_OFF)
         if (!canGrow) return
         val delayMs = RUNWAY_RETRY_BASE_MS shl runwayRetries
         runwayRetries++
@@ -2756,7 +2763,7 @@ class MusicService :
             if (page.isNotEmpty()) return page to false
         }
 
-        if (!isInfiniteQueueEnabled() || player.repeatMode != REPEAT_MODE_OFF) return null
+        if (!keepsFindingMore() || player.repeatMode != REPEAT_MODE_OFF) return null
 
         val rawInfinite = loadInfiniteQueueItems()
             .filterExplicit(hideExplicit)
@@ -2939,6 +2946,7 @@ class MusicService :
             applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
         }
         currentQueue = moreFrom
+        radioByChoice = true
         queueTitle = getString(R.string.radio_queue_title, title)
         showBanner(getString(R.string.radio_started, title))
         if (dataStore.get(PersistentQueueKey, true)) saveQueueToDisk()
