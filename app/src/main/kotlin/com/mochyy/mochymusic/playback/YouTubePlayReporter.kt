@@ -130,6 +130,7 @@ class YouTubePlayReporter(
     private fun report(listen: Listen, final: Boolean) {
         val sendsPlay = !listen.counted
         listen.counted = true
+        if (sendsPlay) sentPlays[listen.videoId] = System.currentTimeMillis()
         listen.reportedAtHeardMs = listen.heardMs
         val watchtime = listen.unsent.takeIf { it.isNotEmpty() }?.let { watchtimeParams(listen, it, final) }
         listen.unsent.clear()
@@ -179,6 +180,11 @@ class YouTubePlayReporter(
 
     companion object {
         const val DEFAULT_COUNT_AFTER_MS = 30_000L
+
+        // songs this phone told youtube about, and when, so the history pull doesn't copy them back at full length
+        private val sentPlays = ConcurrentHashMap<String, Long>()
+
+        fun sentPlayAt(videoId: String): Long? = sentPlays[videoId]
 
         // about how often youtube's own player sends watch time once a song has counted
         private const val WATCHTIME_EVERY_MS = 40_000L
