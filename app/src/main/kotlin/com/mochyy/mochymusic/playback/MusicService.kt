@@ -4754,15 +4754,16 @@ class MusicService :
         return key
     }
 
-    private fun saveQueueToDisk(onlyChanges: Boolean = false) {
+    // hands back the write, for a profile switch that has to wait for it before the app restarts
+    private fun saveQueueToDisk(onlyChanges: Boolean = false): Job? {
         if (player.mediaItemCount == 0) {
             Timber.tag(TAG).d("Skipping queue save - no media items")
-            return
+            return null
         }
         val key = queueKey()
         val position = player.currentPosition
         val queueChanged = key != savedQueueKey
-        if (onlyChanges && !queueChanged && kotlin.math.abs(position - savedPosition) < PositionSaveStepMs) return
+        if (onlyChanges && !queueChanged && kotlin.math.abs(position - savedPosition) < PositionSaveStepMs) return null
         // a timed save with only the place moved writes the small player state, not the whole queue again
         val writeQueue = !onlyChanges || queueChanged
         savedQueueKey = key
@@ -4811,7 +4812,7 @@ class MusicService :
             val playlistIdToSave = if (writeQueue) activePlaylistId else null
             val writePlaylistId = writeQueue
 
-            scope.launch(Dispatchers.IO) {
+            return scope.launch(Dispatchers.IO) {
                 if (persistQueue != null) runCatching {
                     filesDir.resolve(PERSISTENT_QUEUE_FILE).outputStream().use { fos ->
                         ObjectOutputStream(fos).use { oos ->
@@ -4868,7 +4869,17 @@ class MusicService :
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error during queue save operation")
             reportException(e)
+            return null
         }
+    }
+
+    /** pauses and writes the queue to disk, waiting for it, so a profile switch's restart can't cut it off */
+    suspend fun saveBeforeRestart() {
+        val write = withContext(Dispatchers.Main) {
+            player.pause()
+            if (dataStore.get(PersistentQueueKey, true)) saveQueueToDisk() else null
+        }
+        write?.join()
     }
 
     override fun onDestroy() {

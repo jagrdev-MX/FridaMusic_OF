@@ -69,7 +69,24 @@ object StoragePlaces {
     }
 
     // the folder mochy saves into for one the user picked: its own "Mochy" folder inside, since the player's cache deletes any file it doesn't know in its folder
-    fun rootForPicked(picked: File): File = if (picked.name.equals(PickedFolderName, ignoreCase = true)) picked else File(picked, PickedFolderName)
+    fun rootForPicked(picked: File): File = forProfile(if (picked.name.equals(PickedFolderName, ignoreCase = true)) picked else File(picked, PickedFolderName))
+
+    // every profile but the first keeps its songs in a folder of its own on a card or a picked folder, two profiles sharing one would have the cache delete each other's songs
+    private fun forProfile(root: File): File = com.mochyy.mochymusic.profiles.Profiles.externalSubfolder()?.let { File(root, it) } ?: root
+
+    /** the song folders [profile] keeps outside the app's own storage, to delete with it; [noBackup] is its no_backup folder, wherever that is now */
+    fun outsideFoldersOf(context: Context, profile: com.mochyy.mochymusic.profiles.MochyProfile, noBackup: File): List<File> {
+        val ownFolder = "profiles/${profile.id}"
+        val drives = context.getExternalFilesDirs(null).filterNotNull().map { if (profile.primary) it else File(it, ownFolder) }
+        val picked = StoredKind.entries.mapNotNull { kind ->
+            runCatching { File(noBackup, "storage_place_${kind.folder}.txt").readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let(::File)
+        }
+        return (drives + picked).distinct().flatMap { root ->
+            // a profile's own folder goes whole, a shared root only loses the folders mochy made in it
+            if (root.path.endsWith("/$ownFolder")) listOf(root)
+            else StoredKind.entries.map { File(root, it.folder) } + File(root, com.mochyy.mochymusic.importer.transfer.TransferRestore.DownloadsStagingName)
+        }
+    }
 
     // a picked folder described like a drive: where it is, and that drive's room
     fun folderPlace(context: Context, root: File): StoragePlace {
@@ -140,7 +157,7 @@ object StoragePlaces {
         val phone = describe(context.filesDir, context.getString(R.string.storage_place_phone), isPhone = true, storage = null, context = context)
         val drives = context.getExternalFilesDirs(null).drop(1).filterNotNull()
             .filter { Environment.getExternalStorageState(it) == Environment.MEDIA_MOUNTED }
-            .map { describe(it, null, isPhone = false, storage = storage, context = context) }
+            .map { describe(forProfile(it), null, isPhone = false, storage = storage, context = context) }
         return listOf(phone) + drives
     }
 
