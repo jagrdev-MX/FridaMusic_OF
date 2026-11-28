@@ -933,8 +933,14 @@ object YTPlayerUtils {
                     .onFailure { Timber.tag(logTag).w(it, "resolveVideoStreams: no visitorData: ${it.message}") }
             }
             val signatureTimestamp: SignatureTimestampResult by lazy { getSignatureTimestampOrNull(videoId) }
+            // the same order as the audio: on a network youtube bot-checks, visionos rests and only the account's clients still served video, so videos stopped showing at all
+            val clients = buildList {
+                if (System.currentTimeMillis() >= visionOsRestingUntil) add(MAIN_CLIENT)
+                if (!YouTube.cookie.isNullOrBlank()) addAll(ACCOUNT_CLIENTS)
+                VIDEO_BACKGROUND_CLIENTS.filterTo(this) { it != MAIN_CLIENT }
+            }
 
-            for (client in VIDEO_BACKGROUND_CLIENTS) {
+            for (client in clients) {
                 val streams = try {
                     videoStreamsFrom(client, videoId) { signatureTimestamp.timestamp }
                 } catch (e: kotlinx.coroutines.CancellationException) {
@@ -948,7 +954,7 @@ object YTPlayerUtils {
                     return@withContext streams
                 }
             }
-            throw Exception("Could not resolve a playable video stream for videoId=$videoId after trying ${VIDEO_BACKGROUND_CLIENTS.size} clients")
+            throw Exception("Could not resolve a playable video stream for videoId=$videoId after trying ${clients.size} clients")
         }
     }
 
@@ -968,7 +974,7 @@ object YTPlayerUtils {
         suspend fun trackOf(format: PlayerResponse.StreamingData.Format): VideoTrack? {
             var url = runCatching { findUrlOrNull(format, videoId, response, skipNewPipe = false) }.getOrNull()
                 ?: return null
-            if (client.useWebPoTokens) {
+            if (client.solvesN()) {
                 url = runCatching { EjsNTransformSolver.transformNParamInUrl(url) }.getOrDefault(url)
             }
             return VideoTrack(
