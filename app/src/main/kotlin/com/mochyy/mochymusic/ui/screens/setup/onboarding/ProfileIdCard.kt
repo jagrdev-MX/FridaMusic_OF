@@ -99,6 +99,8 @@ internal fun ProfileIdCard(
     anchors: IdCardAnchors? = null,
     /** alpha for just the photo, name and number, the morph hides them while their copies fly */
     partsAlpha: () -> Float = { 1f },
+    photoAlpha: () -> Float = partsAlpha,
+    nameAlpha: () -> Float = partsAlpha,
     /** false holds the side strip's text still while something covers the card */
     marqueeRunning: () -> Boolean = { true },
     /** shows a tiny pencil after the number and the name so people see the card can be edited */
@@ -149,7 +151,7 @@ internal fun ProfileIdCard(
                     Box(
                         modifier = Modifier
                             .size(unit * 96f)
-                            .flyingPart(anchors, partsAlpha) { this.photo = it }
+                            .flyingPart(anchors, photoAlpha) { this.photo = it }
                             .clip(CircleShape)
                             .background(if (silver) Color(0xFF5A5A60) else Color(0xFF4F4F4F))
                             .then(if (onPhotoClick != null) Modifier.clickable(onClick = onPhotoClick) else Modifier),
@@ -197,9 +199,9 @@ internal fun ProfileIdCard(
                                 },
                                 modifier = Modifier
                                     .weight(1f, fill = false)
-                                    .flyingPart(anchors, partsAlpha) { this.name = it },
+                                    .flyingPart(anchors, nameAlpha) { this.name = it },
                             )
-                            if (showEditHint && !nameCut) EditHint(bodyText.copy(alpha = 0.7f), unit * 12f, partsAlpha)
+                            if (showEditHint && !nameCut) EditHint(bodyText.copy(alpha = 0.7f), unit * 12f, nameAlpha)
                         }
                         Text(
                             text = joinedText,
@@ -245,10 +247,9 @@ private fun Modifier.flyingPart(
     anchors: IdCardAnchors?,
     alpha: () -> Float,
     track: IdCardAnchors.(LayoutCoordinates) -> Unit,
-): Modifier {
-    if (anchors == null) return this
-    return onPlaced { anchors.track(it) }.graphicsLayer { this.alpha = alpha() }
-}
+): Modifier = this
+    .then(if (anchors != null) Modifier.onPlaced { anchors.track(it) } else Modifier)
+    .graphicsLayer { this.alpha = alpha() }
 
 /** one full pass of the side strip's text */
 private const val MarqueePeriodNanos = 5_200_000_000f

@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlin.math.abs
 
 // how far the card leans per degree the phone is tipped, and the most it ever leans
 private const val Follow = 0.9f
@@ -27,6 +28,9 @@ private const val Recentre = 0.012f
 
 // each reading moves the lean this much of the way to where it's heading: smooth, never laggy
 private const val Smooth = 0.22f
+
+// a phone lying still still jitters by hundredths of a degree; leans smaller than this aren't drawn, so the card stops redrawing
+private const val StillDegrees = 0.05f
 
 /**
  * How far the phone has been tipped from the way it's being held, as a lean for a card to follow
@@ -65,6 +69,8 @@ fun rememberDeviceTilt(maxDegrees: Float = 14f): DeviceTilt {
         val angles = FloatArray(3)
         var restPitch = Float.NaN
         var restRoll = Float.NaN
+        var leanX = 0f
+        var leanY = 0f
 
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
@@ -83,8 +89,12 @@ fun rememberDeviceTilt(maxDegrees: Float = 14f): DeviceTilt {
 
                 val targetX = (-dPitch * Follow).coerceIn(-maxDegrees, maxDegrees)
                 val targetY = (dRoll * Follow).coerceIn(-maxDegrees, maxDegrees)
-                tilt.rotationX += (targetX - tilt.rotationX) * Smooth
-                tilt.rotationY += (targetY - tilt.rotationY) * Smooth
+                leanX += (targetX - leanX) * Smooth
+                leanY += (targetY - leanY) * Smooth
+                if (abs(leanX - tilt.rotationX) >= StillDegrees || abs(leanY - tilt.rotationY) >= StillDegrees) {
+                    tilt.rotationX = leanX
+                    tilt.rotationY = leanY
+                }
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -100,6 +110,8 @@ fun rememberDeviceTilt(maxDegrees: Float = 14f): DeviceTilt {
                 sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
             } else {
                 sensors.unregisterListener(listener)
+                leanX = 0f
+                leanY = 0f
                 tilt.rotationX = 0f
                 tilt.rotationY = 0f
             }

@@ -175,6 +175,7 @@ internal fun IdCardBack(
     scan: () -> Float = { 0f },
     verdict: () -> ScanVerdict? = { null },
     onScratchProgress: (Float) -> Unit = {},
+    marqueeRunning: () -> Boolean = { true },
 ) {
     val name = username.trim().ifEmpty { "{username}" }
     val modules = remember(payload) { Code128.encode(payload) }
@@ -247,6 +248,7 @@ internal fun IdCardBack(
                     .width(unit * 40f)
                     .fillMaxHeight(),
                 fontSizeSp = unit.value * 17f,
+                running = marqueeRunning,
             )
         }
     }

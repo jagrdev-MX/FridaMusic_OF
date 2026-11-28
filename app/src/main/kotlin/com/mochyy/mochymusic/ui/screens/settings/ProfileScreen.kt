@@ -87,12 +87,12 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -124,6 +124,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -161,7 +163,6 @@ import com.mochyy.mochymusic.ui.screens.recap.RecapAnchors
 import com.mochyy.mochymusic.ui.screens.recap.RecapAvailability
 import com.mochyy.mochymusic.ui.screens.recap.RecapRepository
 import com.mochyy.mochymusic.ui.screens.recap.RecapStoryData
-import com.mochyy.mochymusic.ui.screens.recap.NewRecapStoryHost
 import com.mochyy.mochymusic.ui.screens.recap.RecapStoryHost
 import com.mochyy.mochymusic.ui.screens.recap.ScanVerdict
 import com.mochyy.mochymusic.ui.screens.recap.ScratchState
@@ -259,7 +260,6 @@ fun ProfileScreen(navController: NavController) {
     val (cardNumberPref, setCardNumber) = rememberPreference(ProfileCardNumberKey, "")
     val (joinedEpochDay, setJoinedEpochDay) = rememberPreference(ProfileJoinedEpochDayKey, -1L)
     val (forceRecap) = rememberPreference(com.mochyy.mochymusic.constants.ForceMonthlyRecapKey, false)
-    val (useNewRecap) = rememberPreference(com.mochyy.mochymusic.constants.UseNewMonthlyRecapKey, false)
 
     // the profile page that opens out of the card (ui/screens/profile)
     val profile = rememberProfileMorphState()
@@ -289,6 +289,13 @@ fun ProfileScreen(navController: NavController) {
     val joinedDate = if (joinedEpochDay >= 0L) LocalDate.ofEpochDay(joinedEpochDay) else LocalDate.now()
     val joinedText = stringResource(R.string.profile_joined_at, joinedDate.format(DateLong))
     val photo: Any? = profilePicUri.takeIf { it.isNotBlank() }?.let { if (it.contains("://")) it else "file://$it" }
+
+    // keep the morphing card's look current if Edit Profile changes the active profile while the sheet is open
+    LaunchedEffect(profileSheet.isOpen, accountName, photo, cardNumber, joinedText) {
+        if (profileSheet.isOpen) {
+            profileSheet.updateLook(CardLook(accountName, photo, cardNumber, joinedText))
+        }
+    }
 
     // ---- header state -------------------------------------------------------------------------
     var stage by remember { mutableStateOf(HeaderStage.Collapsed) }
@@ -605,6 +612,11 @@ fun ProfileScreen(navController: NavController) {
                         // the card: tilts with the finger, drifts a little on its own, flips to the barcode
                         val showBack by remember { derivedStateOf { flip.value >= 0.5f } }
                         val coatingGone by remember(scratch) { derivedStateOf { scratch.dissolve.value >= 1f } }
+                        val cardPressScale by animateFloatAsState(
+                            targetValue = if (cardPressed && stage == HeaderStage.Collapsed && !profileSheet.isOpen && !profile.isActive) 0.965f else 1f,
+                            animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f),
+                            label = "idCardPressScale",
+                        )
                         Box(
                             modifier = Modifier
                                 .then(
@@ -646,6 +658,8 @@ fun ProfileScreen(navController: NavController) {
                                     }
                                     rotationX = leanX
                                     rotationY = leanY
+                                    scaleX = cardPressScale
+                                    scaleY = cardPressScale
                                     // the profile page's flying copies lean the same way when they take off or land
                                     profile.cardTiltX = leanX
                                     profile.cardTiltY = leanY
@@ -657,13 +671,21 @@ fun ProfileScreen(navController: NavController) {
                                     enabled = stage == HeaderStage.Collapsed,
                                     interactionSource = cardPress,
                                     indication = RemoteFocus,
-                                    // holding the card lifts it into the profile sheet, to switch or manage profiles
+                                    // holding the card morphs it into the profile sheet, to switch or manage profiles
                                     onLongClick = {
                                         if (expand > 0f) return@combinedClickable
                                         val slot = profile.cardSlot?.takeIf { it.isAttached } ?: return@combinedClickable
                                         val from = Rect(slot.positionInRoot(), slot.size.toSize())
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        profileSheet.open(from, CardLook(accountName, photo, cardNumber, joinedText))
+                                        profileSheet.open(
+                                            popup = zoomOutState,
+                                            from = from,
+                                            look = CardLook(accountName, photo, cardNumber, joinedText),
+                                            tiltX = profile.cardTiltX,
+                                            tiltY = profile.cardTiltY,
+                                            pressScale = cardPressScale,
+                                            anchors = profile.card,
+                                        )
                                     },
                                 ) {
                                     if (expand > 0f) return@combinedClickable
@@ -680,9 +702,9 @@ fun ProfileScreen(navController: NavController) {
                                     showIdCardOf = true,
                                     anchors = profile.card,
                                     partsAlpha = { if (profile.coversCard) 0f else 1f },
-                                    marqueeRunning = { !profile.holdsPage },
+                                    marqueeRunning = { !profile.holdsPage && !profileSheet.isOpen && !obscured.value },
                                     showEditHint = true,
-                                    pressed = { cardPressed && stage == HeaderStage.Collapsed },
+                                    pressed = { cardPressed && stage == HeaderStage.Collapsed && !profileSheet.isOpen },
                                 )
                             } else {
                                 val range = (recap as? RecapAvailability.Ready)?.stats?.range
@@ -696,6 +718,7 @@ fun ProfileScreen(navController: NavController) {
                                     scan = { scan.value },
                                     verdict = { verdict },
                                     onScratchProgress = { if (it >= 0.55f) onScratched() },
+                                    marqueeRunning = { !profile.holdsPage && !obscured.value },
                                     modifier = Modifier.graphicsLayer { rotationY = 180f },
                                 )
                             }
@@ -950,28 +973,15 @@ fun ProfileScreen(navController: NavController) {
             story = null
             scope.launch { contentIn.go(1f, 900, Emphasized) }
         }
-        // the redesigned recap is still experimental, so it only opens with its switch on
-        if (useNewRecap) {
-            NewRecapStoryHost(
-                data = data,
-                anchors = anchors,
-                payload = payload,
-                caption = caption,
-                onCovered = handleCovered,
-                onReturned = handleReturned,
-                onClosed = handleClosed,
-            )
-        } else {
-            RecapStoryHost(
-                data = data,
-                anchors = anchors,
-                payload = payload,
-                caption = caption,
-                onCovered = handleCovered,
-                onReturned = handleReturned,
-                onClosed = handleClosed,
-            )
-        }
+        RecapStoryHost(
+            data = data,
+            anchors = anchors,
+            payload = payload,
+            caption = caption,
+            onCovered = handleCovered,
+            onReturned = handleReturned,
+            onClosed = handleClosed,
+        )
     }
 }
 
@@ -1005,17 +1015,16 @@ private fun ProfilePageLayout(
 }
 
 // the header pane on its side: rounded on the side that faces the cards
-private fun Modifier.clipEndRounded(radius: Float): Modifier = drawWithCache {
-    val path = Path().apply {
-        addRoundRect(
-            RoundRect(
-                rect = Rect(0f, 0f, size.width, size.height),
-                topRight = CornerRadius(radius),
-                bottomRight = CornerRadius(radius),
-            ),
-        )
-    }
-    onDrawWithContent { clipPath(path) { this@onDrawWithContent.drawContent() } }
+private fun Modifier.clipEndRounded(radius: Float): Modifier = graphicsLayer {
+    clip = true
+    shape = OverhangRoundedShape(radius, overhangStart = true)
+}
+
+// a whole rounded rect hanging past the edge that stays square: the gpu clips that directly, where a path clip got rasterised on the cpu every frame the giant words moved
+private data class OverhangRoundedShape(val radius: Float, val overhangStart: Boolean) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        if (overhangStart) Outline.Rounded(RoundRect(-radius, 0f, size.width, size.height, CornerRadius(radius)))
+        else Outline.Rounded(RoundRect(0f, -radius, size.width, size.height, CornerRadius(radius)))
 }
 
 /** The logo's top below the status bar: Settings and Library centre a 32dp mark in a 62dp block 18dp down. */
@@ -1028,24 +1037,10 @@ private val CardPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp)
 private fun collapsedHeaderPx(top: Float, cardH: Float, density: Float): Float = top + CardTopDp * density + cardH + 49f * density
 
 /** Clips to the bounds with only the bottom corners rounded, by a radius that can change every frame. */
-private fun Modifier.clipBottomRounded(radius: () -> Float): Modifier = drawWithCache {
-    val path = Path()
-    onDrawWithContent {
-        val r = radius()
-        if (r <= 0.5f) {
-            drawContent()
-            return@onDrawWithContent
-        }
-        path.reset()
-        path.addRoundRect(
-            RoundRect(
-                rect = Rect(0f, 0f, size.width, size.height),
-                bottomLeft = CornerRadius(r),
-                bottomRight = CornerRadius(r),
-            ),
-        )
-        clipPath(path) { this@onDrawWithContent.drawContent() }
-    }
+private fun Modifier.clipBottomRounded(radius: () -> Float): Modifier = graphicsLayer {
+    val r = radius()
+    clip = r > 0.5f
+    if (clip) shape = OverhangRoundedShape(r, overhangStart = false)
 }
 
 private val PageTitleCache = com.mochyy.mochymusic.ui.theme.headingTextStyle(
