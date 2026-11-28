@@ -24,7 +24,11 @@ data class LoudnessParams(
 /** louder without breaking up: a stereo-linked compressor lifts quiet parts, then the boost, then a peak limiter under -0.5 dbfs with a soft knee; last in audio fx so it also catches the reverb's peaks */
 @UnstableApi
 @Suppress("DEPRECATION")
-class LoudnessAudioProcessor(private val service: AudioFxService) : AudioProcessor {
+class LoudnessAudioProcessor(
+    private val service: AudioFxService,
+    // this player's own song level, so a mix's incoming song isn't lifted by the outgoing one's boost
+    private val level: TrackLevel = TrackLevel(),
+) : AudioProcessor {
 
     private var pendingFormat = AudioProcessor.AudioFormat.NOT_SET
     private var sampleRate = 0
@@ -59,7 +63,7 @@ class LoudnessAudioProcessor(private val service: AudioFxService) : AudioProcess
     fun canBypass(): Boolean {
         if (channels == 0) return false
         if (service.loudness.enabled || amount != 0f) return false
-        val normBoostDb = if (service.normalize) service.trackNormalizationBoostDb else 0f
+        val normBoostDb = if (service.normalize) level.boostDb else 0f
         if (normBoostDb > 0.01f || abs(normGain - 1f) > 0.001f) return false
         if (service.loudnessReductionDb != 0f) service.loudnessReductionDb = 0f
         normGain = 1f
@@ -75,7 +79,7 @@ class LoudnessAudioProcessor(private val service: AudioFxService) : AudioProcess
         }
         val params = service.loudness
         val target = if (params.enabled) 1f else 0f
-        val normBoostDb = if (service.normalize) service.trackNormalizationBoostDb.coerceIn(0f, 3f) else 0f
+        val normBoostDb = if (service.normalize) level.boostDb.coerceIn(0f, 3f) else 0f
         val targetNormGain = if (normBoostDb > 0.01f) 10f.pow(normBoostDb / 20f) else 1f
         val normActive = targetNormGain > 1.001f || abs(normGain - 1f) > 0.001f
         val out = replaceOutputBuffer(bytes)
@@ -231,7 +235,7 @@ class LoudnessAudioProcessor(private val service: AudioFxService) : AudioProcess
         envelope = 0f
         limiterGain = 1f
         gain = 10f.pow(params.boostDb.coerceIn(0f, 12f) / 20f)
-        val normBoostDb = if (service.normalize) service.trackNormalizationBoostDb.coerceIn(0f, 3f) else 0f
+        val normBoostDb = if (service.normalize) level.boostDb.coerceIn(0f, 3f) else 0f
         normGain = if (normBoostDb > 0.01f) 10f.pow(normBoostDb / 20f) else 1f
     }
 

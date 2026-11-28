@@ -3,6 +3,7 @@ package com.mochyy.mochymusic.eq
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import com.mochyy.mochymusic.eq.audio.LoudnessAudioProcessor
+import com.mochyy.mochymusic.eq.audio.TrackLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,42 +15,39 @@ class AudioNormalizationPolicyTest {
 
     @Test
     fun `negative gain attenuates linearly in sink without boost`() {
-        val fx = AudioFxService()
-        fx.setTrackNormalizationDb(-6f)
-        assertEquals(0.5012f, fx.trackNormalizationLinear, 0.01f)
-        assertEquals(0f, fx.trackNormalizationBoostDb, 0.001f)
+        val level = TrackLevel()
+        level.set(-6f)
+        assertEquals(0.5012f, level.linear, 0.01f)
+        assertEquals(0f, level.boostDb, 0.001f)
     }
 
     @Test
     fun `positive gain boosts cleanly in processor without sink attenuation`() {
-        val fx = AudioFxService()
-        fx.setTrackNormalizationDb(2.5f)
-        assertEquals(1f, fx.trackNormalizationLinear, 0.001f)
-        assertEquals(2.5f, fx.trackNormalizationBoostDb, 0.001f)
+        val level = TrackLevel()
+        level.set(2.5f)
+        assertEquals(1f, level.linear, 0.001f)
+        assertEquals(2.5f, level.boostDb, 0.001f)
     }
 
     @Test
     fun `extreme and invalid gains are clamped or reset safely`() {
-        val fx = AudioFxService()
-        fx.setTrackNormalizationDb(12f)
-        assertEquals(3f, fx.trackNormalizationBoostDb, 0.001f)
+        val level = TrackLevel()
+        level.set(12f)
+        assertEquals(3f, level.boostDb, 0.001f)
 
-        fx.setTrackNormalizationDb(-40f)
-        assertEquals(0.1778f, fx.trackNormalizationLinear, 0.01f)
-        assertEquals(0f, fx.trackNormalizationBoostDb, 0.001f)
+        level.set(-40f)
+        assertEquals(0.1778f, level.linear, 0.01f)
+        assertEquals(0f, level.boostDb, 0.001f)
 
-        fx.setTrackNormalizationDb(Float.NaN)
-        assertEquals(1f, fx.trackNormalizationLinear, 0.001f)
-        assertEquals(0f, fx.trackNormalizationBoostDb, 0.001f)
+        level.set(Float.NaN)
+        assertEquals(1f, level.linear, 0.001f)
+        assertEquals(0f, level.boostDb, 0.001f)
     }
 
     @Test
     fun `loudness processor applies in-app boost when normalization is on and loudness fx is off`() {
-        val fx = AudioFxService().apply {
-            normalize = true
-            setTrackNormalizationDb(3f)
-        }
-        val processor = LoudnessAudioProcessor(fx)
+        val fx = AudioFxService().apply { normalize = true }
+        val processor = LoudnessAudioProcessor(fx, TrackLevel().apply { set(3f) })
         processor.configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
         processor.flush()
 
@@ -77,11 +75,8 @@ class AudioNormalizationPolicyTest {
 
     @Test
     fun `loudness processor passes audio untouched when normalization is disabled`() {
-        val fx = AudioFxService().apply {
-            normalize = false
-            setTrackNormalizationDb(3f)
-        }
-        val processor = LoudnessAudioProcessor(fx)
+        val fx = AudioFxService().apply { normalize = false }
+        val processor = LoudnessAudioProcessor(fx, TrackLevel().apply { set(3f) })
         processor.configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
         processor.flush()
 

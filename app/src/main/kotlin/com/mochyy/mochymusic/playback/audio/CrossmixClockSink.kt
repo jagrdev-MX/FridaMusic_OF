@@ -5,6 +5,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import com.mochyy.mochymusic.eq.AudioFxService
 import com.mochyy.mochymusic.eq.audio.ReplayGainTags
+import com.mochyy.mochymusic.eq.audio.TrackLevel
 import com.mochyy.mochymusic.eq.audio.VolumeCurve
 import java.nio.ByteBuffer
 
@@ -21,6 +22,8 @@ class CrossmixClockSink(
     private val audioFx: AudioFxService? = null,
     /** this player's song's ReplayGain, applied as part of its volume */
     private val replayGain: ReplayGainTags? = null,
+    /** this player's song's "even out songs" level, its own so a mix's two songs never swap levels */
+    private val trackLevel: TrackLevel? = null,
     /** the visualizer's ear: every buffer, with its time, before the processors touch it */
     private val spectrum: AudioSpectrum? = null,
 ) : ForwardingAudioSink(delegate) {
@@ -75,7 +78,7 @@ class CrossmixClockSink(
         if (!fx.normalize) return 1f
         // a file with its own ReplayGain tags uses those instead of YouTube's loudness metadata
         if (replayGain?.present == true) return 1f
-        return fx.trackNormalizationLinear.coerceIn(0.03f, 1f)
+        return trackLevel?.linear?.coerceIn(0.03f, 1f) ?: 1f
     }
 
     override fun configure(inputFormat: androidx.media3.common.Format, specifiedBufferSize: Int, outputChannels: IntArray?) {

@@ -404,6 +404,7 @@ class MusicService :
                 playerCrossmixProcessors.remove(failed)
                 playerSilenceProcessors.remove(failed)
                 playerReplayGain.remove(failed)
+                playerTrackLevels.remove(failed)
                 unregisterEqualizer(failed)
                 failed.release()
             }
@@ -830,6 +831,7 @@ class MusicService :
 
     private val playerSilenceProcessors = HashMap<Player, SilenceDetectorAudioProcessor>()
     private val playerReplayGain = HashMap<Player, com.mochyy.mochymusic.eq.audio.ReplayGainTags>()
+    private val playerTrackLevels = HashMap<Player, com.mochyy.mochymusic.eq.audio.TrackLevel>()
     // each player's equaliser, so it's unregistered when that player goes (crossfades make many)
     private val playerEqProcessors = HashMap<Player, CustomEqualizerAudioProcessor>()
     private val playerCrossmixProcessors = HashMap<Player, CrossmixTransitionAudioProcessor>()
@@ -1626,12 +1628,14 @@ class MusicService :
         equalizerService.addAudioProcessor(eqProcessor)
         // this player's song's ReplayGain, read from its file's tags when its tracks change
         val replayGain = com.mochyy.mochymusic.eq.audio.ReplayGainTags()
+        // and its own "even out songs" level: one shared level let a mix's next song play at the old song's
+        val trackLevel = com.mochyy.mochymusic.eq.audio.TrackLevel()
         // the mixer comes first of the effects, so it still sees a surround song's own channels before the room folds them
         val mixerProcessor = com.mochyy.mochymusic.eq.mixer.MixerAudioProcessor(audioLab.mixer)
         val stageProcessor = com.mochyy.mochymusic.eq.audio.StageAudioProcessor(audioFx)
         val spatialProcessor = SpatialAudioProcessor(audioFx)
         val reverbProcessor = ReverbAudioProcessor(audioFx)
-        val loudnessProcessor = LoudnessAudioProcessor(audioFx)
+        val loudnessProcessor = LoudnessAudioProcessor(audioFx, trackLevel)
         val eightDProcessor = EightDAudioProcessor(audioFx)
 
         val silenceProcessor = SilenceDetectorAudioProcessor { handleLongSilenceDetected() }
@@ -1717,7 +1721,7 @@ class MusicService :
         val player = ExoPlayer.Builder(this)
             .setLoadControl(loadControl)
             .setMediaSourceFactory(createMediaSourceFactory())
-            .setRenderersFactory(createRenderersFactory(chainProcessor, crossmixProcessor, replayGain, spectrum, inspector, mixerProcessor))
+            .setRenderersFactory(createRenderersFactory(chainProcessor, crossmixProcessor, replayGain, trackLevel, spectrum, inspector, mixerProcessor))
             .setHandleAudioBecomingNoisy(true)
             // local wake lock keeps background audio smooth without locking the wifi radio out of power-save mode
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -1738,6 +1742,8 @@ class MusicService :
         player.addListener(object : Player.Listener {
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
                 replayGain.update(tracks)
+                // a mix's next song gets its level before it's heard, not when it takes over
+                if (player !== this@MusicService.player) updateTrackLevel(player)
                 val mediaId = player.currentMediaItem?.mediaId
                 val format = StreamFacts.selectedAudio(tracks)
                 if (mediaId != null && format != null) recordDecodedFormat(mediaId, format)
@@ -1755,6 +1761,7 @@ class MusicService :
             }
         })
         playerReplayGain[player] = replayGain
+        playerTrackLevels[player] = trackLevel
         playerSilenceProcessors[player] = silenceProcessor
         playerCrossmixProcessors[player] = crossmixProcessor
         playerSpectra[player] = spectrum
@@ -3207,11 +3214,16 @@ class MusicService :
         // Android's built-in Accessibility Audio Balance. YouTube normalization is applied purely in-app
         // (attenuation in CrossmixClockSink, small positive boost + soft limiter in LoudnessAudioProcessor).
         if (loudnessEnhancer != null) releaseLoudnessEnhancer()
+        updateTrackLevel(player)
+    }
 
+    // even out this player's own song, the main one or a mix's next one, without touching the other
+    private fun updateTrackLevel(target: ExoPlayer) {
+        val level = playerTrackLevels[target] ?: return
         scope.launch {
             try {
                 val currentMediaId = withContext(Dispatchers.Main) {
-                    player.currentMediaItem?.mediaId
+                    target.currentMediaItem?.mediaId
                 }
 
                 val normalizeAudio = withContext(Dispatchers.IO) {
@@ -3224,44 +3236,36 @@ class MusicService :
                 val fromModule = currentMediaId != null &&
                     resolvedSourceIds[currentMediaId].let { it != null && it != com.mochyy.mochymusic.modules.SourceModules.YouTubeId }
                 // multichannel dolby tracks keep their own mastering gain
-                val multichannel = withContext(Dispatchers.Main) { (player.audioFormat?.channelCount ?: 2) > 2 }
+                val multichannel = withContext(Dispatchers.Main) { (target.audioFormat?.channelCount ?: 2) > 2 }
                 if (normalizeAudio && currentMediaId != null && !fromModule && !multichannel) {
                     val format = withContext(Dispatchers.IO) {
                         database.format(currentMediaId).first()
                     }
-
-                    Timber.tag(TAG).d("Audio normalization enabled: $normalizeAudio")
-                    Timber.tag(TAG).d("Format loudnessDb: ${format?.loudnessDb}, perceptualLoudnessDb: ${format?.perceptualLoudnessDb}")
-
                     val loudness = format?.loudnessDb ?: format?.perceptualLoudnessDb
 
                     withContext(Dispatchers.Main) {
                         // Ignore stale lookup if track changed while querying DB
-                        if (player.currentMediaItem?.mediaId != currentMediaId) return@withContext
+                        if (target.currentMediaItem?.mediaId != currentMediaId) return@withContext
                         if (loudness != null) {
                             val clampedDb = (-loudness.toFloat()).coerceIn(MIN_GAIN_MB / 100f, MAX_GAIN_MB / 100f)
-                            audioFx.setTrackNormalizationDb(clampedDb)
+                            level.set(clampedDb)
                             Timber.tag(TAG).i("In-app track normalization applied: $clampedDb dB (from loudness: $loudness)")
                         } else {
-                            audioFx.setTrackNormalizationDb(0f)
+                            level.set(0f)
                             Timber.tag(TAG).w("Normalization enabled but no loudness data available - no normalization applied")
                         }
                     }
                 } else {
-                    withContext(Dispatchers.Main) {
-                        audioFx.setTrackNormalizationDb(0f)
-                        Timber.tag(TAG).d("setupLoudnessEnhancer: normalization disabled or mediaId unavailable")
-                    }
+                    withContext(Dispatchers.Main) { level.set(0f) }
                 }
             } catch (e: Exception) {
                 reportException(e)
-                audioFx.setTrackNormalizationDb(0f)
+                level.set(0f)
             }
         }
     }
 
     private fun releaseLoudnessEnhancer() {
-        audioFx.setTrackNormalizationDb(0f)
         try {
             loudnessEnhancer?.release()
             Timber.tag(TAG).d("LoudnessEnhancer released")
@@ -4651,6 +4655,7 @@ class MusicService :
         chainProcessor: com.mochyy.mochymusic.playback.audio.AudioFxChainProcessor,
         crossmixProcessor: CrossmixTransitionAudioProcessor,
         replayGain: com.mochyy.mochymusic.eq.audio.ReplayGainTags,
+        trackLevel: com.mochyy.mochymusic.eq.audio.TrackLevel,
         spectrum: com.mochyy.mochymusic.playback.audio.AudioSpectrum,
         inspector: StreamInspector,
         mixerProcessor: com.mochyy.mochymusic.eq.mixer.MixerAudioProcessor,
@@ -4684,7 +4689,7 @@ class MusicService :
                     inspector,
                 ).also { precision = it }
                 val passRouter = PassRouterSink(precisionSink, PassSink(audioPass), audioPass).also { router = it }
-                return CrossmixClockSink(passRouter, crossmixProcessor, audioFx, replayGain, spectrum)
+                return CrossmixClockSink(passRouter, crossmixProcessor, audioFx, replayGain, trackLevel, spectrum)
             }
 
             // media3's own audio renderer, built the same way, that hands the router each song's file format before its decoder starts
@@ -5045,6 +5050,7 @@ class MusicService :
         playerEqProcessors.values.toList().forEach { equalizerService.removeAudioProcessor(it) }
         playerSilenceProcessors.clear()
         playerReplayGain.clear()
+        playerTrackLevels.clear()
         playerCrossmixProcessors.clear()
         playerEqProcessors.clear()
         playerSpectra.clear()
@@ -5678,6 +5684,7 @@ class MusicService :
         fadingPlayer?.let(playerCrossmixProcessors::remove)
         fadingPlayer?.let(playerSilenceProcessors::remove)
         fadingPlayer?.let(playerReplayGain::remove)
+        fadingPlayer?.let(playerTrackLevels::remove)
         fadingPlayer?.let(playerSpectra::remove)
         fadingPlayer?.let(playerInspectors::remove)
         fadingPlayer?.let(::unregisterEqualizer)
@@ -6023,6 +6030,7 @@ class MusicService :
             // audio chain, which would cut into the transition
             incoming.playbackParameters = parameters
             incoming.volume = if (isMuted.value) 0f else playerVolume.value
+            updateTrackLevel(incoming)
             incoming.playWhenReady = false
             // not prepared here: the director arms its renderer first, so not even the audio it
             // buffers while paused gets through untouched
@@ -6098,6 +6106,7 @@ class MusicService :
             playerCrossmixProcessors.remove(outgoing)
             playerSilenceProcessors.remove(outgoing)
             playerReplayGain.remove(outgoing)
+            playerTrackLevels.remove(outgoing)
             playerSpectra.remove(outgoing)
             playerInspectors.remove(outgoing)
             unregisterEqualizer(outgoing)
@@ -6116,6 +6125,7 @@ class MusicService :
             playerCrossmixProcessors.remove(incoming)
             playerSilenceProcessors.remove(incoming)
             playerReplayGain.remove(incoming)
+            playerTrackLevels.remove(incoming)
             playerSpectra.remove(incoming)
             playerInspectors.remove(incoming)
             unregisterEqualizer(incoming)
@@ -6221,6 +6231,7 @@ class MusicService :
             playerCrossmixProcessors.remove(player)
             playerSilenceProcessors.remove(player)
             playerReplayGain.remove(player)
+            playerTrackLevels.remove(player)
             playerSpectra.remove(player)
             playerInspectors.remove(player)
             unregisterEqualizer(player)
