@@ -142,4 +142,69 @@
     <string name="onb_auto_crossfade_desc">Automatically crossfades, analysing the pitch, tempo and more to pick the perfect moment</string>
     <string name="onb_ai_filter_title">AI Artist filter</string>
     <string name="onb_ai_filter_desc">Turning this off may give you AI slop recommendations</string>
+
+    <!-- terms of use -->
+    <string name="onb_terms_updated">Updated %1$s</string>
+    <string name="onb_terms_read_first">Read to the end first</string>
+    <string name="onb_terms_agree">I\'ve read all of this and I agree</string>
+    <string name="onb_continue_button">Continue</string>
+
+    <!-- new or returning -->
+    <string name="onb_before_title">Before that…</string>
+    <string name="onb_new_title">I\'m new to Mochy</string>
+    <string name="onb_new_desc">We\'ll guide you through setting up and show you the features worth knowing.</string>
+    <string name="onb_old_title">I\'ve used Mochy before</string>
+    <string name="onb_old_desc">Log in to your backup\'s cloud, or bring your data back from a file on this phone.</string>
+
+    <!-- welcome back -->
+    <string name="onb_welcome_back_title">Welcome back</string>
+    <string name="onb_welcome_back_subtitle">Get back in by</string>
+    <string name="onb_log_in_to">Log in to</string>
+    <string name="onb_import_local_title">Import from local</string>
+    <string name="onb_import_local_desc">A Mochy export or backup (.zip), or a playlist .csv</string>
+    <string name="onb_cloud_in_browser">Finish signing in to %1$s in your browser, then come back here.</string>
+    <string name="onb_cloud_unavailable">This build can\'t sign in to %1$s.</string>
+    <string name="onb_not_a_backup">That file isn\'t a Mochy backup or a playlist .csv.</string>
+
+    <!-- importing music, for someone new -->
+    <string name="onb_import_music_subtitle">from other platforms</string>
+    <string name="onb_import_csv_title">Import from .csv</string>
+    <string name="onb_import_csv_desc">A playlist file from TuneMyMusic, Exportify or Mochy</string>
+
+    <!-- tutorial -->
+    <string name="tutorial_title">Tutorial</string>
+    <string name="tutorial_subtitle">The basics of using Mochy</string>
+    <string name="tutorial_step">%1$d/%2$d · %3$s</string>
+    <string name="tutorial_editor_label">player editor</string>
+    <string name="tutorial_gesture_label">player gestures</string>
+    <string name="tutorial_menu_label">player menu</string>
+    <string name="tutorial_sheet_label">sheets</string>
+    <string name="tutorial_hold_cover">Hold the player cover</string>
+    <string name="tutorial_hold_done">That opens the editor. Pick a style, move things around, make it yours.</string>
+    <string name="tutorial_swipe_cover">Swipe the cover left or right</string>
+    <string name="tutorial_swipe_card">Now swipe the bottom card</string>
+    <string name="tutorial_gestures_done">The cover skips songs, the card flips between lyrics and what\'s up next.</string>
+    <string name="tutorial_open_pill">Tap the small player at the bottom</string>
+    <string name="tutorial_swipe_down">This is a sheet. Swipe it down to close</string>
+    <string name="tutorial_sheet_done">Anything that slides up in Mochy is a sheet, and it closes the same way.</string>
+    <string name="tutorial_finish">Finish</string>
+    <string name="tutorial_skip">Skip tutorial</string>
+    <string name="tutorial_song_one">Blue Afternoon</string>
+    <string name="tutorial_song_two">Coffee Run</string>
+    <string name="tutorial_artist">Mochy</string>
+    <string name="tutorial_lyric">and the whole city hums along</string>
+    <string name="tutorial_slide_card">Slide the bottom card up or down to switch it</string>
+    <string name="tutorial_swipe_up_lyrics">Swipe up on the controls to open the lyrics</string>
+    <string name="tutorial_tap_cover_close">Tap the cover, or swipe down on the player area, to close them</string>
+    <string name="tutorial_lyrics_done">That\'s how the lyrics open and close. You can tap the cover or swipe down on the player area anytime.</string>
+    <string name="tutorial_tap_chevron">Tap the chevron button to open quick actions</string>
+    <string name="tutorial_tap_other_menu">Tap Other menu to open the settings sheet</string>
+    <string name="tutorial_menu_done">More song options and player settings live in this sheet. Swipe down to close any sheet.</string>
+    <!-- the tutorial's two songs, named as they are on every service -->
+    <string name="tutorial_song_rick" translatable="false">Never Gonna Give You Up</string>
+    <string name="tutorial_artist_rick" translatable="false">Rick Astley</string>
+    <string name="tutorial_lyric_rick" translatable="false">Never gonna give you up</string>
+    <string name="tutorial_song_verity" translatable="false">It\'s me, It\'s Verity</string>
+    <string name="tutorial_artist_verity" translatable="false">Horror Skunx</string>
+    <string name="tutorial_lyric_verity" translatable="false">It\'s me, it\'s Verity</string>
 </resources>

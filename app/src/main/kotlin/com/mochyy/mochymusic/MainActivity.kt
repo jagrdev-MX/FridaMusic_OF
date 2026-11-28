@@ -913,6 +913,8 @@ class MainActivity : ComponentActivity() {
                 // install that has never actually shown the wizard. Kept as state because
                 // finishing the wizard writes the marker and must dismiss it right away.
                 var onboardedHere by remember { mutableStateOf(hasOnboardedOnThisInstall(context)) }
+                // a restore from setup restarts mochy with setup already marked done, so setup comes back once for the tutorial and the card
+                var finishingSetup by remember { mutableStateOf(com.mochyy.mochymusic.viewmodels.OnboardingViewModel.isResumingAfterRestore(context)) }
 
 
                 CompositionLocalProvider(
@@ -953,20 +955,24 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                     com.mochyy.mochymusic.ui.screens.donate.DonatePromptScheduler(
-                        enabled = setupCompleted && onboardedHere && !forceShowSetup,
+                        enabled = setupCompleted && onboardedHere && !forceShowSetup && !finishingSetup,
                     )
                         SetupWizardContainer(
-                            isVisible = !setupCompleted || !onboardedHere || forceShowSetup,
+                            isVisible = !setupCompleted || !onboardedHere || forceShowSetup || finishingSetup,
                             onSetupCompleted = { username, uri ->
                                 markOnboardedOnThisInstall(context)
                                 onboardedHere = true
+                                finishingSetup = false
                                 coroutineScope.launch(Dispatchers.IO) {
                                     val savedUriStr = uri?.let { com.mochyy.mochymusic.ui.screens.profile.ProfileStore.copyPhoto(context, it) }.orEmpty()
 
                                     dataStore.updateData { prefs ->
                                         prefs.toMutablePreferences().apply {
                                             set(com.mochyy.mochymusic.constants.SetupCompletedKey, true)
-                                            set(com.mochyy.mochymusic.constants.UsernameKey, username)
+                                            // finishing after a restore hands back the restored name, which a blank one must not wipe
+                                            if (username.isNotBlank()) {
+                                                set(com.mochyy.mochymusic.constants.UsernameKey, username)
+                                            }
                                             if (savedUriStr.isNotEmpty()) {
                                                 set(com.mochyy.mochymusic.constants.ProfilePicUriKey, savedUriStr)
                                             }

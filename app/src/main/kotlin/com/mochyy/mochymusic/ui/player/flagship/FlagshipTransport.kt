@@ -652,6 +652,51 @@ fun TransportLayoutPreview(layout: FlagshipTransportLayout, modifier: Modifier =
     }
 }
 
+// the row at the live player's own size and spacing, still and playing, for setup's tutorial where there's no song to read
+@Composable
+internal fun TransportStill(layout: FlagshipTransportLayout, modifier: Modifier = Modifier) {
+    val five = layout != FlagshipTransportLayout.THREE
+    val shapes = rememberTransportShapes(small = five)
+    val playing = remember { PlayGlyphState(playing = true) }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val unit = (maxWidth / DesignWidth).coerceIn(0.18.dp, 0.42.dp)
+        if (!five) {
+            SlotRow(ThreeCentres) {
+                StillSkip(shapes, unit, backwards = true)
+                Spacer(
+                    modifier = Modifier
+                        .size(ButtonTouch)
+                        .drawBehind { drawPlayGlyph(shapes, playing, unit.toPx(), Color.White) },
+                )
+                StillSkip(shapes, unit, backwards = false)
+            }
+            return@BoxWithConstraints
+        }
+        val circle = (unit * TenCircle).coerceAtMost(maxWidth * 0.19f)
+        SlotRow(TenCentres) {
+            if (layout == FlagshipTransportLayout.TEN_SECONDS) {
+                TenSecondsIcon(DpSize(unit * TenIconWidth, unit * TenIconHeight))
+            } else {
+                QueueIcon(DpSize(unit * QueueIconSize, unit * QueueIconSize))
+            }
+            StillSkip(shapes, unit, backwards = true)
+            Box(
+                modifier = Modifier
+                    .size(circle)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .drawBehind { drawPlayGlyph(shapes, playing, unit.toPx(), Color.Black) },
+            )
+            StillSkip(shapes, unit, backwards = false)
+            if (layout == FlagshipTransportLayout.TEN_SECONDS) {
+                TenSecondsIcon(DpSize(unit * TenIconWidth, unit * TenIconHeight))
+            } else {
+                RepeatIcon(DpSize(unit * RepeatIconWidth, unit * RepeatIconHeight))
+            }
+        }
+    }
+}
+
 @Composable
 private fun StillSkip(shapes: TransportShapes, unit: Dp, backwards: Boolean) {
     Spacer(

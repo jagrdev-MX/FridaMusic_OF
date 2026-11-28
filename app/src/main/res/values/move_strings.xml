@@ -11,7 +11,7 @@
 
     <string name="move_step_export">Back up everything here: your library, listening history, recaps, playlists, settings and modules. Logins don\'t come along, so you\'ll sign in again, and code modules need adding again.</string>
     <string name="move_step_app">Download and install version %1$d. It sits next to this app, and a copy is saved to Downloads too.</string>
-    <string name="move_step_import">Open version %1$d, pick Import previous data during setup and choose the .zip you backed up, and you\'re set!</string>
+    <string name="move_step_import">Open version %1$d, pick \"I\'ve used Mochy before\", then \"Import from local\" and choose the .zip you backed up, and you\'re set!</string>
 
     <string name="move_export_working">Backing up…</string>
     <string name="move_export_working_percent">Backing up… %1$d%%</string>

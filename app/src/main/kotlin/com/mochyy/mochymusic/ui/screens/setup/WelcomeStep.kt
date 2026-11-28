@@ -97,10 +97,8 @@ fun WelcomeStep(isHiding: Boolean, onNext: () -> Unit) {
             modifier = Modifier
                 .offset(x = layout.girlLeft, y = layout.girlTop)
                 .size(layout.girlWidth, layout.girlHeight)
-                .graphicsLayer {
-                    translationY = leave * 56.dp.toPx()
-                    alpha = 1f - leave
-                },
+                // she stays put while the curtain sweeps over her
+                .graphicsLayer { alpha = 1f - leave },
         )
 
         // the bottom of the art melts into the page under the closing line
