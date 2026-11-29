@@ -16,9 +16,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import okhttp3.Headers.Companion.toHeaders
 import okhttp3.OkHttpClient
@@ -179,15 +179,19 @@ class PoTokenWebView private constructor(
 
     suspend fun generatePoToken(identifier: String): String {
         return withContext(Dispatchers.Main) {
-            try {
-                withTimeout(MINT_TIMEOUT_MS) {
-                    mintPoToken(identifier)
-                }
-            } catch (e: TimeoutCancellationException) {
-                // Drop the emitter so a later callback cannot resume a dead continuation.
+            // only this mint's own timeout is a failure; a lookup that gave up around it stays a plain cancel
+            val token = try {
+                withTimeoutOrNull(MINT_TIMEOUT_MS) { mintPoToken(identifier) }
+            } catch (e: CancellationException) {
+                popPoTokenContinuation(identifier)
+                throw e
+            }
+            if (token == null) {
+                // drop the emitter so a late answer can't resume a dead continuation
                 popPoTokenContinuation(identifier)
                 throw PoTokenException("Minting a poToken for $identifier timed out after ${MINT_TIMEOUT_MS}ms")
             }
+            token
         }
     }
 
@@ -292,8 +296,12 @@ class PoTokenWebView private constructor(
         continuation.resumeWithException(error)
     }
 
+    // an error, a cancelled boot and the idle release can each ask, the webview is only torn down once
+    private val closed = java.util.concurrent.atomic.AtomicBoolean(false)
+
     @MainThread
     fun close() {
+        if (!closed.compareAndSet(false, true)) return
         scope.cancel()
 
         webView.clearHistory()
@@ -333,18 +341,24 @@ class PoTokenWebView private constructor(
         suspend fun getNewPoTokenGenerator(context: Context): PoTokenWebView {
             return withContext(Dispatchers.Main) {
                 var pending: PoTokenWebView? = null
-                try {
-                    withTimeout(COLD_START_TIMEOUT_MS) {
-                        suspendCancellableCoroutine { cont ->
+                val booted = try {
+                    withTimeoutOrNull(COLD_START_TIMEOUT_MS) {
+                        suspendCancellableCoroutine<PoTokenWebView> { cont ->
                             val potWv = PoTokenWebView(context, cont)
                             pending = potWv
                             potWv.loadHtmlAndObtainBotguard()
                         }
                     }
-                } catch (e: TimeoutCancellationException) {
+                } catch (e: CancellationException) {
+                    // the song was skipped or its lookup gave up: the half-booted webview goes too instead of running on unseen
+                    runCatching { pending?.close() }
+                    throw e
+                }
+                if (booted == null) {
                     runCatching { pending?.close() }
                     throw PoTokenException("BotGuard did not initialise within ${COLD_START_TIMEOUT_MS}ms")
                 }
+                booted
             }
         }
     }

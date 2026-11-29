@@ -1055,7 +1055,7 @@
     <string name="player_rotate">Rotate</string>
     <string name="player_turn_upright">Turn upright</string>
     <string name="experimental_stream_backend">Stream backend</string>
-    <string name="experimental_stream_backend_innertubex">InnerTubeX, then classic</string>
+    <string name="experimental_stream_backend_innertubex">InnerTubeX as a backup</string>
     <string name="experimental_stream_backend_classic">Classic only</string>
     <string name="video_mode_whole_video">Show the whole video</string>
     <string name="video_mode_whole_video_desc">Off, the video is zoomed in to fill the screen</string>

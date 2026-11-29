@@ -40,6 +40,13 @@ import com.mochyy.mochymusic.utils.PlaybackLogLevel
 import com.mochyy.mochymusic.utils.PlaybackLogManager
 import com.music.innertube.models.IpVersion
 import io.ktor.client.plugins.ResponseException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import timber.log.Timber
@@ -287,6 +294,25 @@ object YTPlayerUtils {
         // cast receivers (especially samsung / dlna tvs) play aac in mp4 universally and reject opus/webm
         preferMp4: Boolean = false,
     ): Result<PlaybackData> {
+        val startedAt = android.os.SystemClock.elapsedRealtime()
+        val result = findPlayback(videoId, playlistId, audioQuality, connectivityManager, preferStudio, preferMp4)
+        // how long the song waited for its stream, in the log people copy from playback diagnostics
+        val tookMs = android.os.SystemClock.elapsedRealtime() - startedAt
+        result
+            .onSuccess { PlaybackLogManager.log(PlaybackLogLevel.INFO, "Stream ready in $tookMs ms", "$videoId via ${it.streamClient}") }
+            .onFailure { PlaybackLogManager.log(PlaybackLogLevel.ERROR, "No stream after $tookMs ms", videoId) }
+        Timber.tag(logTag).i("Stream lookup for $videoId took $tookMs ms")
+        return result
+    }
+
+    private suspend fun findPlayback(
+        videoId: String,
+        playlistId: String?,
+        audioQuality: AudioQuality,
+        connectivityManager: ConnectivityManager,
+        preferStudio: Boolean,
+        preferMp4: Boolean,
+    ): Result<PlaybackData> {
         val firstAttempt = resolvePlaybackData(videoId, playlistId, audioQuality, connectivityManager, preferMp4)
             .orStandIn(videoId, audioQuality, connectivityManager, preferMp4)
         if (preferStudio) {
@@ -410,6 +436,148 @@ object YTPlayerUtils {
         Timber.tag(logTag).d("Fetching player response for videoId: $videoId, playlistId: $playlistId")
         PlaybackLogManager.log(PlaybackLogLevel.INFO, "Resolving playback data", "Video: $videoId")
 
+        val isLoggedIn = !YouTube.cookie.isNullOrBlank()
+        val wantsPremiumAudio = isLoggedIn &&
+            !preferMp4 &&
+            isHighQualityRequested(audioQuality, connectivityManager.isActiveNetworkMetered) &&
+            accountIsPremium != false
+
+        // visionos first: one small request and a one-byte check with no player script or botguard, so most songs start in well under a second
+        val main = askMainClient(videoId, playlistId)
+        val quick = main.response?.let { directStreamOf(it, videoId, audioQuality, connectivityManager, preferMp4, isLoggedIn) }
+        when {
+            quick == null -> walkClients(videoId, playlistId, audioQuality, connectivityManager, preferMp4, wantsPremiumAudio, main, backup = null).getOrThrow()
+            !wantsPremiumAudio -> quick
+            // not known yet: this song plays now and the account is checked on the side, so a free account never waits on it
+            accountIsPremium != true -> quick.also { checkPremiumLater(videoId) }
+            // a premium account gets a few seconds to find its 256 kbps stream, then plays visionos's
+            else -> withTimeoutOrNull(PREMIUM_LOOKUP_MS) {
+                walkClients(videoId, playlistId, audioQuality, connectivityManager, preferMp4, wantsPremiumAudio, main, backup = quick).getOrNull()
+            } ?: quick
+        }
+    }.onFailure { e ->
+        Timber.tag(logTag).e(e, "Playback resolution failed")
+        PlaybackLogManager.log(PlaybackLogLevel.ERROR, "Playback failed", "${e::class.simpleName}: ${e.message}")
+
+        println("[PLAYBACK_DEBUG] EXCEPTION during playback for videoId=$videoId: ${e::class.simpleName}: ${e.message}")
+        e.printStackTrace()
+    }
+
+    // what visionos said for the song: its answer, or why there's none
+    private class MainAnswer(val response: PlayerResponse?, val resting: Boolean = false, val failure: String? = null)
+
+    // visionos asked the way the app asks: a bot check gets a fresh visitor id and one more try, and a second one rests it for 30 minutes
+    private suspend fun askMainClient(videoId: String, playlistId: String?): MainAnswer {
+        if (System.currentTimeMillis() < visionOsRestingUntil) {
+            Timber.tag(logTag).d("${MAIN_CLIENT.clientName} is resting after a bot check, going straight to the other clients")
+            PlaybackLogManager.log(PlaybackLogLevel.BOT, "Skipping ${MAIN_CLIENT.clientName}", "resting after a bot check")
+            return MainAnswer(null, resting = true)
+        }
+        Timber.tag(logTag).d("Attempting to get player response using MAIN_CLIENT: ${MAIN_CLIENT.clientName}")
+        PlaybackLogManager.log(PlaybackLogLevel.DEBUG, "Trying ${MAIN_CLIENT.clientName} (Main)")
+        var answer = mainClientPlayer(videoId, playlistId).getOrElse { return MainAnswer(null, failure = it.shortReason()) }
+        // the bot check burns the visitor id, not the client: a fresh one usually clears it, and when it doesn't the network is flagged for a while
+        if (answer.isBotCheck()) {
+            PlaybackLogManager.log(PlaybackLogLevel.BOT, "Bot check from ${MAIN_CLIENT.clientName}", "minting a fresh visitor id and asking once more")
+            YouTube.refreshVisitorData(MAIN_CLIENT)
+                .onFailure { Timber.tag(logTag).w(it, "Could not mint a fresh visitor id: ${it.message}") }
+            answer = mainClientPlayer(videoId, playlistId).getOrElse { return MainAnswer(null, failure = it.shortReason()) }
+            if (answer.isBotCheck()) {
+                visionOsRestingUntil = System.currentTimeMillis() + BOT_CHECK_REST_MS
+                PlaybackLogManager.log(PlaybackLogLevel.BOT, "Bot check again", "leaving ${MAIN_CLIENT.clientName} alone for ${BOT_CHECK_REST_MS / 60_000} minutes")
+            }
+        }
+        return MainAnswer(answer)
+    }
+
+    // visionos takes no signature timestamp and no token, so asking it never waits on the player script or botguard
+    private suspend fun mainClientPlayer(videoId: String, playlistId: String?): Result<PlayerResponse> =
+        YouTube.player(videoId, playlistId, MAIN_CLIENT, null, null).onFailure { e ->
+            // every client asks the same host: the rest would be refused too
+            if (e.isRateLimit()) throw YouTubeRateLimitedException()
+            // no connection fails the song straight away, so the player waits for the network instead of walking every client
+            if (e is IOException) throw e
+            Timber.tag(logTag).w(e, "${MAIN_CLIENT.clientName} couldn't answer for $videoId, asking the other clients")
+        }
+
+    // visionos's own stream when it serves the whole file: its links come direct, with no n to solve and no token to add
+    private suspend fun directStreamOf(
+        response: PlayerResponse,
+        videoId: String,
+        audioQuality: AudioQuality,
+        connectivityManager: ConnectivityManager,
+        preferMp4: Boolean,
+        isLoggedIn: Boolean,
+    ): PlaybackData? {
+        if (response.playabilityStatus.status != "OK") return null
+        // a user's own upload keeps the walk's handling, which plays it unchecked
+        if (response.videoDetails?.musicVideoType == "MUSIC_VIDEO_TYPE_PRIVATELY_OWNED_TRACK") return null
+        val expiresInSeconds = response.streamingData?.expiresInSeconds ?: return null
+        val format = selectAudioFormatCandidates(response, audioQuality, connectivityManager.isActiveNetworkMetered, preferMp4)
+            .firstOrNull { !it.url.isNullOrEmpty() } ?: return null
+        val url = format.url ?: return null
+        val headers = MAIN_CLIENT.streamHeaders()
+        if (!validateStatus(url, headers, format.contentLength)) {
+            PlaybackLogManager.log(PlaybackLogLevel.WARNING, "${MAIN_CLIENT.clientName} stream cut off", videoId)
+            return null
+        }
+        PlaybackLogManager.log(
+            PlaybackLogLevel.INFO,
+            "Stream validated",
+            "client=${MAIN_CLIENT.clientName} itag=${format.itag} bytes=${format.contentLength ?: 0}",
+        )
+        Log.i(TAG, "Playback: client=${MAIN_CLIENT.clientName}, videoId=$videoId")
+        return PlaybackData(
+            audioConfig = response.playerConfig?.audioConfig,
+            videoDetails = response.videoDetails,
+            // signed in, the play reporter fetches the account's own play links; visionos's would count the play in an anonymous history
+            playbackTracking = if (isLoggedIn) null else response.playbackTracking,
+            format = format,
+            streamUrl = url,
+            streamExpiresInSeconds = expiresInSeconds,
+            streamClient = MAIN_CLIENT.clientName,
+            streamHeaders = headers,
+        )
+    }
+
+    // the account the side premium check already ran for this session, so it's asked once and never holds a song
+    @Volatile
+    private var premiumCheckedFor: String? = null
+    private val sideScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // finds out on the side whether a signed-in account has premium, the same way the walk's signed-in lookup does
+    private fun checkPremiumLater(videoId: String) {
+        val account = YouTube.dataSyncId ?: "signed in"
+        if (premiumCheckedFor == account) return
+        premiumCheckedFor = account
+        sideScope.launch {
+            val sessionId = YouTube.dataSyncId
+            val token = if (METADATA_CLIENT.useWebPoTokens && sessionId != null) poTokenGenerator.poTokenFor(videoId, sessionId) else null
+            val audio = YouTube.player(videoId, null, METADATA_CLIENT, null, token?.playerRequestPoToken).getOrNull()
+                ?.takeIf { it.playabilityStatus.status == "OK" }
+                ?.streamingData?.adaptiveFormats
+                ?.filter { it.isAudio }
+                .orEmpty()
+            // nothing to judge by, so a later song asks again
+            if (audio.isEmpty()) {
+                premiumCheckedFor = null
+                return@launch
+            }
+            notifyPremiumStatus(audio.any { it.isPremiumAudioFormat() })
+        }
+    }
+
+    // every client in turn, innertubex first while it's on: for a song visionos couldn't play, or a premium account after its 256 kbps stream
+    private suspend fun walkClients(
+        videoId: String,
+        playlistId: String?,
+        audioQuality: AudioQuality,
+        connectivityManager: ConnectivityManager,
+        preferMp4: Boolean,
+        wantsPremiumAudio: Boolean,
+        main: MainAnswer,
+        backup: PlaybackData?,
+    ): Result<PlaybackData> = runCatching {
         val isUploadedTrack = playlistId == "MLPT" || playlistId?.contains("MLPT") == true
 
         val isLoggedIn = !YouTube.cookie.isNullOrBlank()
@@ -422,14 +590,8 @@ object YTPlayerUtils {
                 .onFailure { Timber.tag(logTag).w(it, "Could not fetch visitorData: ${it.message}") }
         }
 
-        val wantsPremiumAudio = isLoggedIn &&
-            !preferMp4 &&
-            isHighQualityRequested(audioQuality, connectivityManager.isActiveNetworkMetered) &&
-            accountIsPremium != false
-
-        // innertubex goes first; whatever it can't find goes on to the walk below.
-        // If we know the account has Premium and InnerTubeX fell back to a non-premium stream, keep it as a guaranteed backup while we check authenticated clients for 256kbps.
-        var nonPremiumBackup: PlaybackData? = null
+        // innertubex goes first in the walk; for a premium account a standard stream stays the backup while the signed-in clients look for 256 kbps
+        var nonPremiumBackup: PlaybackData? = backup
         if (backend == StreamBackend.INNERTUBEX) {
             val found = innerTubeXFirst(
                 videoId = videoId,
@@ -445,7 +607,7 @@ object YTPlayerUtils {
                     return@runCatching found
                 }
                 Timber.tag(logTag).d("InnerTubeX returned standard stream (${found.format.itag}@${found.format.bitrate}) for Premium account; checking authenticated clients for 256kbps")
-                nonPremiumBackup = found
+                if (nonPremiumBackup == null) nonPremiumBackup = found
             }
         }
 
@@ -457,59 +619,20 @@ object YTPlayerUtils {
 
         // why each client couldn't play, in the order tried: what the error says when none can
         val failures = mutableListOf<String>()
+        // the main client's reason leads, as it always has, even when its request never got an answer
+        main.failure?.let { failures += "${MAIN_CLIENT.clientName}: $it" }
         // false to the end means youtube refused the upload itself, not just how we asked for it
         var anyClientServed = false
 
         var poToken: PoTokenResult? = null
         val sessionId = if (isLoggedIn) YouTube.dataSyncId else YouTube.visitorData
-        if (MAIN_CLIENT.useWebPoTokens && sessionId != null) {
-            Timber.tag(logTag).d("Generating PoToken for MAIN_CLIENT with sessionId")
-            try {
-                poToken = poTokenGenerator.poTokenFor(videoId, sessionId)
-                if (poToken != null) {
-                    Timber.tag(logTag).d("PoToken generated successfully")
-                }
-            } catch (e: Exception) {
-                Timber.tag(logTag).e(e, "PoToken generation failed: ${e.message}")
-            }
-        }
 
-        val mainSigTimestamp = if (MAIN_CLIENT.useSignatureTimestamp) signatureTimestamp.timestamp else null
-        suspend fun askMainClient(): PlayerResponse =
-            YouTube.player(videoId, playlistId, MAIN_CLIENT, mainSigTimestamp, poToken?.playerRequestPoToken)
-                .getOrElse { e ->
-                    if (e.isRateLimit()) throw YouTubeRateLimitedException()
-                    // Ktor's message carries the whole request url and response body
-                    if (e is ResponseException) throw Exception("YouTube refused the request (${e.shortReason()})", e)
-                    throw e
-                }
-
-        // null while visionos rests after a bot check: the other clients are asked straight away
-        var mainPlayerResponse: PlayerResponse? = null
-        if (System.currentTimeMillis() < visionOsRestingUntil) {
-            Timber.tag(logTag).d("${MAIN_CLIENT.clientName} is resting after a bot check, going straight to the other clients")
-            PlaybackLogManager.log(PlaybackLogLevel.BOT, "Skipping ${MAIN_CLIENT.clientName}", "resting after a bot check")
-        } else {
-            Timber.tag(logTag).d("Attempting to get player response using MAIN_CLIENT: ${MAIN_CLIENT.clientName}")
-            PlaybackLogManager.log(PlaybackLogLevel.DEBUG, "Trying ${MAIN_CLIENT.clientName} (Main)")
-            var answer = askMainClient()
-            // the bot check burns the visitor id, not the client: a fresh one usually clears it, and when it doesn't the network is flagged for a while
-            if (answer.isBotCheck()) {
-                PlaybackLogManager.log(PlaybackLogLevel.BOT, "Bot check from ${MAIN_CLIENT.clientName}", "minting a fresh visitor id and asking once more")
-                YouTube.refreshVisitorData(MAIN_CLIENT)
-                    .onFailure { Timber.tag(logTag).w(it, "Could not mint a fresh visitor id: ${it.message}") }
-                answer = askMainClient()
-                if (answer.isBotCheck()) {
-                    visionOsRestingUntil = System.currentTimeMillis() + BOT_CHECK_REST_MS
-                    PlaybackLogManager.log(PlaybackLogLevel.BOT, "Bot check again", "leaving ${MAIN_CLIENT.clientName} alone for ${BOT_CHECK_REST_MS / 60_000} minutes")
-                }
-            }
-            mainPlayerResponse = answer
-        }
+        // asked before the walk; null while visionos rests after a bot check or when its request failed, and the other clients are asked straight away
+        var mainPlayerResponse: PlayerResponse? = main.response
         // a bot check is about the network, not the song, so it isn't treated as an age gate below: that would drop the signature timestamp the account's ciphered links need
         val mainBotChecked = mainPlayerResponse?.isBotCheck() == true
         // the network is flagged: when nothing else serves either, that's the reason to give
-        val botChecked = mainPlayerResponse == null || mainBotChecked
+        val botChecked = main.resting || mainBotChecked
         // some client called the song premium-only; set below as the answers come in
         var premiumOnly = mainPlayerResponse?.isPremiumOnly() == true
 
@@ -621,6 +744,8 @@ object YTPlayerUtils {
         val startIndex = if (preferAuthenticatedFirst || mainPlayerResponse == null || isPrivateTrack || isAgeRestricted) 0 else -1
 
         for (clientIndex in (startIndex until fallbackClients.size)) {
+            // a premium lookup that ran out of time stops here instead of asking the rest
+            currentCoroutineContext().ensureActive()
 
             format = null
             streamUrl = null
@@ -908,12 +1033,6 @@ object YTPlayerUtils {
             streamClient = successClient?.clientName ?: "unknown",
             streamHeaders = successClient?.streamHeaders().orEmpty(),
         )
-    }.onFailure { e ->
-        Timber.tag(logTag).e(e, "Playback resolution failed")
-        PlaybackLogManager.log(PlaybackLogLevel.ERROR, "Playback failed", "${e::class.simpleName}: ${e.message}")
-
-        println("[PLAYBACK_DEBUG] EXCEPTION during playback for videoId=$videoId: ${e::class.simpleName}: ${e.message}")
-        e.printStackTrace()
     }
 
     private val VIDEO_BACKGROUND_CLIENTS: Array<YouTubeClient> = arrayOf(
@@ -1198,7 +1317,7 @@ object YTPlayerUtils {
      * url, so probing without them can fail on a url that plays perfectly well. HEAD is not
      * usable here - googlevideo answers it with 403 even for good urls - so this is a ranged GET.
      */
-    private fun validateStatus(
+    private suspend fun validateStatus(
         url: String,
         headers: Map<String, String> = emptyMap(),
         contentLength: Long? = null,
@@ -1220,7 +1339,8 @@ object YTPlayerUtils {
                 requestBuilder.addHeader("Cookie", cookie)
             }
 
-            httpClient.newCall(requestBuilder.build()).execute().use {
+            // awaited, so a skip or a premium lookup out of time cancels the probe instead of waiting out its timeout
+            httpClient.newCall(requestBuilder.build()).await().use {
                 // with no length to aim at, a song shorter than the probe answers 416: served, not
                 // refused (a cut-off url answers 403)
                 val isSuccessful = it.isSuccessful || it.code == 206 ||
@@ -1228,6 +1348,8 @@ object YTPlayerUtils {
                 Timber.tag(logTag).d("Stream URL validation result: ${if (isSuccessful) "Success" else "Failed"} (${it.code})")
                 return isSuccessful
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.tag(logTag).e(e, "Stream URL validation failed with exception")
             reportException(e)
@@ -1332,6 +1454,9 @@ object YTPlayerUtils {
 
     // each stand-in costs another walk through every client, so only the closest few are tried
     private const val MAX_STAND_INS = 2
+
+    // how long a premium account waits for its 256 kbps stream before visionos's plays instead
+    private const val PREMIUM_LOOKUP_MS = 6_000L
 
     // no client got as far as a stream, so another upload of the song is worth a try before failing
     private class UploadRefusedException(

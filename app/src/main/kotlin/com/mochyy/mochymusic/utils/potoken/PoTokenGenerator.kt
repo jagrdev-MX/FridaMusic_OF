@@ -96,6 +96,9 @@ class PoTokenGenerator {
         }
         return try {
             getWebClientPoToken(videoId, sessionId, forceRecreate = false)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // a skipped song or a lookup that gave up isn't botguard failing, so minting isn't paused for 5 minutes over it
+            throw e
         } catch (e: BadWebViewException) {
             Timber.tag(TAG).e(e, "Could not obtain poToken because WebView is broken")
             webViewBadImpl = true
@@ -175,6 +178,8 @@ class PoTokenGenerator {
         val playerPot = try {
             poTokenGenerator.generatePoToken(videoId)
         } catch (throwable: Throwable) {
+            // a cancelled ask isn't a broken engine, recreating it would only throw the warm one away
+            if (throwable is kotlinx.coroutines.CancellationException) throw throwable
             if (hasBeenRecreated) {
 
                 throw throwable
