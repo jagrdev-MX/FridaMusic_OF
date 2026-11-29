@@ -153,10 +153,11 @@ fun LabStage(
     }
 }
 
+// the subtitle is for a live value, like the curve that's on, not a line explaining the switch
 @Composable
 fun LabToggleRow(
     title: String,
-    subtitle: String?,
+    subtitle: String? = null,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -164,10 +165,6 @@ fun LabToggleRow(
     leadingDot: Boolean = false,
     highlightKey: String? = null,
 ) {
-    val (hideDescriptions) = com.mochyy.mochymusic.utils.rememberPreference(
-        com.mochyy.mochymusic.constants.HideSettingsDescriptionsKey,
-        defaultValue = true,
-    )
     val requester = remember { BringIntoViewRequester() }
     val settingsScroll = com.mochyy.mochymusic.ui.component.LocalSettingsScroll.current
     val density = LocalDensity.current
@@ -229,7 +226,7 @@ fun LabToggleRow(
                 fontSize = 15.sp,
                 color = if (enabled) LabColors.Primary else LabColors.Faint,
             )
-            if (subtitle != null && !hideDescriptions) {
+            if (subtitle != null) {
                 Text(
                     text = subtitle,
                     fontFamily = InterFontFamily,

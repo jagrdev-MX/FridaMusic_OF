@@ -176,13 +176,7 @@ private fun CloudGroup(
                 connected && kind == CloudKind.WebDav -> stringResource(R.string.backup_webdav_connected, account?.name.orEmpty())
                 connected -> stringResource(R.string.backup_signed_in_as, account?.name.orEmpty())
                 !configured -> stringResource(R.string.backup_not_set_up)
-                else -> stringResource(
-                    when (kind) {
-                        CloudKind.Dropbox -> R.string.backup_dropbox_desc
-                        CloudKind.OneDrive -> R.string.backup_onedrive_desc
-                        CloudKind.WebDav -> R.string.backup_webdav_desc
-                    },
-                )
+                else -> null
             },
             icon = painterResource(if (kind == CloudKind.WebDav) R.drawable.storage else R.drawable.cloud),
             iconShape = CircleShape,
@@ -199,7 +193,6 @@ private fun CloudGroup(
     val disconnect = account?.let {
         SettingsItem(
             title = { Text(stringResource(R.string.backup_disconnect)) },
-            descriptionText = stringResource(R.string.backup_disconnect_desc, it.kind.label),
             icon = painterResource(R.drawable.logout),
             iconShape = CircleShape,
             onClick = onDisconnect,
@@ -254,7 +247,6 @@ private fun BackupsGroup(
             SettingsItem(
                 title = { Text(stringResource(R.string.backup_restore_title)) },
                 highlightKey = "Restore a backup",
-                descriptionText = stringResource(R.string.backup_restore_desc),
                 icon = painterResource(R.drawable.restore),
                 iconShape = CircleShape,
                 enabled = account != null && resting,

@@ -546,7 +546,6 @@ private fun PickForResyncContent(
             listOf(
                 SettingsItem(
                     title = { Text(stringResource(R.string.account_import_not_in_account)) },
-                    descriptionText = stringResource(R.string.account_import_paste_link_instead),
                     icon = painterResource(R.drawable.link),
                     iconShape = CircleShape,
                     onClick = onPasteLink,
@@ -627,14 +626,6 @@ private fun ChoosingContent(
                                 ?: stringResource(R.string.account_import_signed_in_service, service.label),
                         )
                     },
-                    descriptionText =
-                        if (service ==
-                            AccountService.YOUTUBE_MUSIC
-                        ) {
-                            stringResource(R.string.account_import_manage_on_sync)
-                        } else {
-                            stringResource(R.string.account_import_use_different)
-                        },
                     icon = painterResource(R.drawable.account),
                     iconShape = CircleShape,
                     onClick = onSwitchAccount,
@@ -649,14 +640,6 @@ private fun ChoosingContent(
                             },
                         )
                     },
-                    descriptionText =
-                        if (selectedCount ==
-                            0
-                        ) {
-                            stringResource(R.string.account_import_tick_below)
-                        } else {
-                            stringResource(R.string.account_import_next_add_yt)
-                        },
                     icon = painterResource(R.drawable.playlist_add),
                     iconShape = CircleShape,
                     enabled = selectedCount > 0,

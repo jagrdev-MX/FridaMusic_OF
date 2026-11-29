@@ -45,7 +45,7 @@ internal fun ReverbCard(viewModel: AudioLabViewModel) {
     EffectCard(
         picture = { ReverbPicture(reverb) },
         header = {
-            LabToggleRow(stringResource(R.string.fx_reverb_title), stringResource(R.string.fx_reverb_sub), reverb.enabled, { on -> viewModel.updateReverb { it.copy(enabled = on) } })
+            LabToggleRow(stringResource(R.string.fx_reverb_title), checked = reverb.enabled, onCheckedChange = { on -> viewModel.updateReverb { it.copy(enabled = on) } })
         },
         expanded = reverb.enabled,
         options = {

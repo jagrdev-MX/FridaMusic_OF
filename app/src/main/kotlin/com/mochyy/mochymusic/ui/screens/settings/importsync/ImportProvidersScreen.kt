@@ -48,15 +48,14 @@ fun ImportProvidersScreen(
             style = SettingsGroupStyle.Grouped,
             items =
                 listOf(
-                    AccountService.SPOTIFY to stringResource(R.string.import_provider_spotify_desc),
-                    AccountService.APPLE_MUSIC to stringResource(R.string.import_provider_apple_music_desc),
-                    AccountService.YOUTUBE_MUSIC to stringResource(R.string.import_provider_ytm_desc),
-                    AccountService.TIDAL to stringResource(R.string.import_provider_tidal_desc),
-                ).map { (service, description) ->
+                    AccountService.SPOTIFY,
+                    AccountService.APPLE_MUSIC,
+                    AccountService.YOUTUBE_MUSIC,
+                    AccountService.TIDAL,
+                ).map { service ->
                     SettingsItem(
                         title = { Text(service.label) },
                         highlightKey = "${service.label} account",
-                        descriptionText = description,
                         icon = painterResource(R.drawable.login),
                         iconShape = CircleShape,
                         onClick = { navController.navigate(accountImportRoute(service)) },
@@ -74,14 +73,6 @@ fun ImportProvidersScreen(
                     SettingsItem(
                         title = { Text(source.label) },
                         highlightKey = source.label,
-                        descriptionText =
-                            when (source) {
-                                LinkSource.SPOTIFY -> stringResource(R.string.import_link_spotify_desc)
-                                LinkSource.APPLE_MUSIC -> stringResource(R.string.import_link_apple_music_desc)
-                                LinkSource.DEEZER -> stringResource(R.string.import_link_deezer_desc)
-                                LinkSource.YOUTUBE -> stringResource(R.string.import_link_youtube_desc)
-                                LinkSource.SOUNDCLOUD -> stringResource(R.string.import_link_soundcloud_desc)
-                            },
                         icon = painterResource(R.drawable.link),
                         iconShape = CircleShape,
                         onClick = { linkSource = source },
@@ -99,7 +90,6 @@ fun ImportProvidersScreen(
                     SettingsItem(
                         title = { Text(stringResource(R.string.import_mochy_backup_title)) },
                         highlightKey = "Mochy backup",
-                        descriptionText = stringResource(R.string.import_mochy_backup_desc),
                         icon = painterResource(R.drawable.backup),
                         iconShape = CircleShape,
                         onClick = {
@@ -111,7 +101,6 @@ fun ImportProvidersScreen(
                     SettingsItem(
                         title = { Text(stringResource(R.string.import_sync_tunemymusic_title)) },
                         highlightKey = "TuneMyMusic CSV",
-                        descriptionText = stringResource(R.string.import_tunemymusic_csv_desc),
                         icon = painterResource(R.drawable.web_link),
                         iconShape = CircleShape,
                         onClick = { navController.navigate(ImportTuneMyMusicRoute) },
@@ -128,8 +117,6 @@ fun ImportProvidersScreen(
                 listOf(
                     SettingsItem(
                         title = { Text(stringResource(R.string.import_other_services_title)) },
-                        descriptionText = stringResource(R.string.import_other_services_desc),
-                        detail = stringResource(R.string.import_other_services_detail),
                         icon = painterResource(R.drawable.library_music),
                         iconShape = CircleShape,
                         onClick = { navController.navigate(ImportTuneMyMusicRoute) },

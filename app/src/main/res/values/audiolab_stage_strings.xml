@@ -4,9 +4,7 @@
     <string name="stage_title_second">Sims</string>
 
     <string name="stage_card_title">3D Sims</string>
-    <string name="stage_card_sub">Pulls the song apart and places each part around you in a room you shape.</string>
     <string name="stage_open">Open the room</string>
-    <string name="stage_toggle_sub">Vocals, bass and the rest of the mix, each where you put it. Best on headphones.</string>
     <string name="stage_room_hint">Drag a dot to move it, two fingers to lift it, drag the room to turn it</string>
     <string name="stage_reset_view">Reset the view</string>
 

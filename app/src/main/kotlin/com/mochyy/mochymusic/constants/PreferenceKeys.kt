@@ -1397,8 +1397,6 @@ const val PlayerStatusBarDefault = false
 // the phone's navigation bar under the open player, off hides it like the player always has
 val PlayerNavBarKey = booleanPreferencesKey("playerNavBar")
 const val PlayerNavBarDefault = false
-// settings rows show only their titles, holding a row still shows what it does
-val HideSettingsDescriptionsKey = booleanPreferencesKey("hideSettingsDescriptions")
 // no update popup on home and no update notification, the updater page still shows what's new when opened
 val HideUpdateNoticeKey = booleanPreferencesKey("hideUpdateNotice")
 val AudioQualityBadgeDevKey = booleanPreferencesKey("audioQualityBadgeDev")

@@ -14,8 +14,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import com.mochyy.mochymusic.R
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.layout.onPlaced
@@ -207,11 +205,6 @@ private fun SettingsItemRow(
     item: SettingsItem,
     style: SettingsGroupStyle,
 ) {
-    // app behaviour can hide the line under each title, holding the row still shows it
-    val (hideDescriptions) = com.mochyy.mochymusic.utils.rememberPreference(
-        com.mochyy.mochymusic.constants.HideSettingsDescriptionsKey,
-        defaultValue = true,
-    )
     // a row arrived at from search or a related link claims the request once, scrolls into view and flashes
     val key = item.highlightKey
     val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
@@ -252,14 +245,7 @@ private fun SettingsItemRow(
                     drawRect(color = highlightColor.copy(alpha = 0.22f * highlightAlpha))
                 }
             }
-            .combinedClickable(
-                enabled = item.enabled && (item.onClick != null || item.descriptionText != null),
-                onClick = { item.onClick?.invoke() },
-                // holding a row shows its whole description, since the line under it is cut to one
-                onLongClick = (item.detail ?: item.descriptionText)?.let { full ->
-                    { TopToaster.show(full, iconRes = R.drawable.info) }
-                },
-            )
+            .clickable(enabled = item.enabled && item.onClick != null) { item.onClick?.invoke() }
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -348,7 +334,7 @@ private fun SettingsItemRow(
                 MaterialTheme.colorScheme.onSurfaceVariant
             }
 
-            if (item.descriptionText != null && !hideDescriptions) {
+            if (item.descriptionText != null) {
                 Spacer(modifier = Modifier.height(1.dp))
                 Text(
                     text = item.descriptionText,
@@ -382,9 +368,8 @@ data class SettingsItem(
     val title: @Composable () -> Unit,
     val description: (@Composable () -> Unit)? = null,
 
+    // a live value under the title, like the picked language or a signed-in account
     val descriptionText: String? = null,
-    /** The whole description, shown when the row is held; [descriptionText] is the short line. */
-    val detail: String? = null,
     val trailingContent: (@Composable () -> Unit)? = null,
     val showBadge: Boolean = false,
     val isHighlighted: Boolean = false,

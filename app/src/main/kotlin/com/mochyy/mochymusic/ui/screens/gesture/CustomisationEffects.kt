@@ -254,20 +254,17 @@ private fun LyricsReadingToggles(modifier: Modifier = Modifier) {
     com.mochyy.mochymusic.ui.screens.audiolab.LabCard(padding = 20.dp, modifier = modifier) {
         com.mochyy.mochymusic.ui.screens.audiolab.LabToggleRow(
             title = stringResource(R.string.customise_lyrics_romanisation),
-            subtitle = stringResource(R.string.customise_lyrics_romanisation_desc),
             checked = romanize,
             onCheckedChange = { on -> languages.forEach { it.value = on } },
         )
         com.mochyy.mochymusic.ui.screens.audiolab.LabToggleRow(
             title = stringResource(R.string.settings_romanize_as_main),
-            subtitle = stringResource(R.string.settings_romanize_as_main_desc),
             checked = asMain,
             onCheckedChange = onAsMain,
             enabled = romanize,
         )
         com.mochyy.mochymusic.ui.screens.audiolab.LabToggleRow(
             title = stringResource(R.string.customise_lyrics_translation),
-            subtitle = stringResource(R.string.customise_lyrics_translation_desc),
             checked = translate,
             onCheckedChange = { on ->
                 onTranslate(on)
@@ -277,7 +274,6 @@ private fun LyricsReadingToggles(modifier: Modifier = Modifier) {
         )
         com.mochyy.mochymusic.ui.screens.audiolab.LabToggleRow(
             title = stringResource(R.string.settings_floating_lyrics),
-            subtitle = stringResource(R.string.settings_floating_lyrics_desc),
             checked = floating,
             onCheckedChange = onFloating,
         )

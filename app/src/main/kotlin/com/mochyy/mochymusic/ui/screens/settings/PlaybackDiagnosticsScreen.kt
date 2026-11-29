@@ -94,7 +94,6 @@ fun PlaybackDiagnosticsScreen(navController: NavController) {
                 listOf(
                     SettingsItem(
                         title = { Text(stringResource(R.string.playback_copy_logs_title)) },
-                        descriptionText = stringResource(R.string.playback_copy_logs_desc),
                         icon = painterResource(R.drawable.key),
                         iconShape = CircleShape,
                         onClick = {
@@ -104,7 +103,6 @@ fun PlaybackDiagnosticsScreen(navController: NavController) {
                     ),
                     SettingsItem(
                         title = { Text(stringResource(R.string.playback_clear_logs_title)) },
-                        descriptionText = stringResource(R.string.playback_clear_logs_desc),
                         icon = painterResource(R.drawable.delete),
                         iconShape = CircleShape,
                         onClick = { PlaybackLogManager.clearLogs() },

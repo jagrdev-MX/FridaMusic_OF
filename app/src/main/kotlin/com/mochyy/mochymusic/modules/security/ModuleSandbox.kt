@@ -38,7 +38,6 @@ import com.mochyy.mochymusic.constants.FloatingLyricsKey
 import com.mochyy.mochymusic.constants.HiFiResamplerKey
 import com.mochyy.mochymusic.constants.HiResOutputKey
 import com.mochyy.mochymusic.constants.HideExplicitKey
-import com.mochyy.mochymusic.constants.HideSettingsDescriptionsKey
 import com.mochyy.mochymusic.constants.HideUpdateNoticeKey
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.constants.HomeStyle
@@ -458,7 +457,6 @@ internal object SafeAppSettings {
         Toggle("hidevideosongs", "behaviour", "Hide video songs", "Filter music videos from artist shelves", HideVideoSongsKey, default = false),
         Toggle("albumsfromlikedsongs", "behaviour", "Albums from liked songs", "Show albums of liked tracks in Library", AlbumsFromLikedSongsKey, default = false),
         Toggle("localautometadata", "behaviour", "Local song auto metadata", "Match local files with artwork and lyrics", LocalSongAutoMetadataKey, default = false),
-        Toggle("hidesettingsdescriptions", "behaviour", "Hide settings descriptions", "Show titles only in settings lists", HideSettingsDescriptionsKey, default = false),
         Toggle("hideupdatenotice", "behaviour", "Hide update notice", "Suppress update banner popups", HideUpdateNoticeKey, default = false),
         Toggle("pausesearchhistory", "behaviour", "Pause search history", "Stop recording new searches", PauseSearchHistoryKey, default = false),
         Toggle("pauselistenhistory", "behaviour", "Pause listen history", "Stop recording listening history", PauseListenHistoryKey, default = false),

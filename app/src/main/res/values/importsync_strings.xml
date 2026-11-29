@@ -14,18 +14,11 @@
     <string name="import_sync_see_progress">See progress</string>
     <string name="import_sync_see_results">See results</string>
     <string name="import_sync_import_title">Import</string>
-    <string name="import_sync_import_desc">Sign in and pick playlists</string>
-    <string name="import_sync_import_detail">Sign in to Spotify, Apple Music, YouTube Music or Tidal and pick playlists</string>
     <string name="import_sync_sync_title">Sync</string>
     <string name="import_sync_sync_desc_connected">YouTube account connected: playlists, likes and history</string>
-    <string name="import_sync_sync_desc_disconnected">Connect your YouTube account to keep playlists, likes and history in step</string>
     <string name="import_sync_tunemymusic_title">TuneMyMusic CSV</string>
-    <string name="import_sync_tunemymusic_desc">Amazon Music, SoundCloud, Deezer and more</string>
-    <string name="import_sync_tunemymusic_detail">Any other service, such as Amazon Music, SoundCloud or Deezer libraries</string>
     <string name="import_sync_backup_title">Backup</string>
     <string name="import_sync_export_csv_title">Export to Mochy CSV</string>
-    <string name="import_sync_export_csv_desc">Liked songs and playlists</string>
-    <string name="import_sync_export_csv_detail">Liked songs and playlists, import it back from Import → Mochy backup</string>
     <string name="import_sync_exporting">Exporting…</string>
     <string name="import_sync_btn_ok">OK</string>
 
@@ -34,26 +27,16 @@
     <string name="yt_sync_signed_in">Signed in</string>
     <string name="yt_sync_sign_out">Sign out</string>
     <string name="yt_sync_sign_in_title">Sign in to YouTube</string>
-    <string name="yt_sync_sign_in_desc">Needed for sync. Your login stays on this phone</string>
     <string name="yt_sync_keep_in_sync_header">Keep in sync</string>
     <string name="yt_sync_auto_sync_title">Sync library on launch</string>
-    <string name="yt_sync_auto_sync_desc">Likes, library, artists and saved playlists from YouTube</string>
     <string name="yt_sync_new_playlists_title">New playlists go to YouTube</string>
-    <string name="yt_sync_new_playlists_desc">Playlists you create here are created on YouTube too</string>
     <string name="yt_sync_report_plays_title">Send plays to YouTube history</string>
-    <string name="yt_sync_report_plays_desc">Songs you play here show up in your YouTube history</string>
     <string name="yt_sync_pull_history_title">Copy YouTube history here</string>
-    <string name="yt_sync_pull_history_desc">Plays from your other devices join Mochy\'s history on each sync</string>
     <string name="yt_sync_other_apps_header">Other apps</string>
     <string name="yt_sync_now_header">Now</string>
     <string name="yt_sync_now_title">Sync now</string>
-    <string name="yt_sync_now_desc_history">Library, playlists and history</string>
-    <string name="yt_sync_now_desc_no_history">Library and playlists</string>
     <string name="yt_sync_pull_history_now_title">Copy YouTube history now</string>
-    <string name="yt_sync_pull_history_now_desc">Only adds plays Mochy doesn\'t have yet</string>
     <string name="yt_sync_upload_playlists_title">Put local playlists on YouTube</string>
-    <string name="yt_sync_upload_playlists_desc">Copy local playlists to YouTube</string>
-    <string name="yt_sync_upload_playlists_detail">Creates a YouTube copy of every playlist that only exists here</string>
     <string name="yt_sync_no_account_hint">Import from a YouTube playlist link doesn\'t need an account. Use Import → YouTube Music.</string>
     <string name="yt_sync_dialog_sign_out_title">Sign out of YouTube?</string>
     <string name="yt_sync_dialog_sign_out_body">Everything already in your library stays. Sync stops until you sign in again.</string>
@@ -75,31 +58,16 @@
     <string name="tunemymusic_step_3">For the destination, choose \"Export to file\", then CSV.</string>
     <string name="tunemymusic_step_4">Come back here and choose the downloaded .csv file.</string>
     <string name="tunemymusic_open_site">Open TuneMyMusic</string>
-    <string name="tunemymusic_open_site_desc">tunemymusic.com in your browser</string>
     <string name="tunemymusic_no_browser">No browser found</string>
     <string name="tunemymusic_choose_file">Choose CSV file</string>
-    <string name="tunemymusic_choose_file_desc">Exportify and other playlist CSVs work too</string>
 
     <!-- Import Providers Screen -->
     <string name="import_providers_signin_header">Sign in and choose</string>
-    <string name="import_provider_spotify_desc">Liked Songs and your playlists</string>
-    <string name="import_provider_apple_music_desc">Library playlists, Favorite Songs and your whole library</string>
-    <string name="import_provider_ytm_desc">Liked music and your playlists, exact songs · also supports sync</string>
-    <string name="import_provider_tidal_desc">My Tracks and your playlists</string>
     <string name="import_providers_link_header">Or paste a public link</string>
-    <string name="import_link_spotify_desc">Public playlists (first 100 songs) and albums</string>
-    <string name="import_link_apple_music_desc">Public playlists and albums</string>
-    <string name="import_link_deezer_desc">Public playlists and albums, any length</string>
-    <string name="import_link_youtube_desc">Playlists and albums, exact songs, no searching</string>
-    <string name="import_link_soundcloud_desc">Public playlists and albums</string>
     <string name="import_providers_file_header">From a file</string>
     <string name="import_mochy_backup_title">Mochy backup</string>
-    <string name="import_mochy_backup_desc">A CSV from Export to Mochy CSV. Restores exact songs</string>
-    <string name="import_tunemymusic_csv_desc">Private playlists, liked songs, and every other service</string>
     <string name="import_providers_other_header">Other services</string>
     <string name="import_other_services_title">Amazon Music, SoundCloud, Pandora…</string>
-    <string name="import_other_services_desc">Goes through TuneMyMusic</string>
-    <string name="import_other_services_detail">These go through TuneMyMusic, which can sign in to them for you</string>
 
     <!-- Account Import Screen -->
     <string name="account_resync_looking">Looking for new songs on %1$s…</string>
@@ -114,18 +82,13 @@
     <string name="account_import_signin_again">Sign in again</string>
     <string name="account_import_pick_resync_prompt">Couldn\'t find \"%1$s\" in your %2$s library by its name. Which one is it?</string>
     <string name="account_import_not_in_account">It\'s not in this account</string>
-    <string name="account_import_paste_link_instead">Paste the playlist\'s link instead</string>
     <string name="account_import_in_library_count">%1$d in your library</string>
     <string name="account_import_song_single">1 song</string>
     <string name="account_import_songs_multiple">%1$d songs</string>
     <string name="account_import_signed_in_service">Signed in to %1$s</string>
-    <string name="account_import_manage_on_sync">Manage on the Sync page</string>
-    <string name="account_import_use_different">Use a different account</string>
     <string name="account_import_choose_what">Choose what to import</string>
     <string name="account_import_btn_single">Import 1 selected</string>
     <string name="account_import_btn_multiple">Import %1$d selected</string>
-    <string name="account_import_tick_below">Tick playlists below</string>
-    <string name="account_import_next_add_yt">Next you can also add them to YouTube</string>
     <string name="account_import_select_all">Select all</string>
     <string name="account_import_select_none">Select none</string>
     <string name="account_import_ytm_sync_on_notice">Library sync is on, so saved YouTube playlists are already in your library. Importing makes separate local copies.</string>
@@ -149,10 +112,8 @@
     <string name="import_progress_not_found">Not found</string>
     <string name="import_progress_youtube_failures">Imported here but not fully on YouTube: %1$s</string>
     <string name="import_progress_stop_import">Stop import</string>
-    <string name="import_progress_stop_import_desc">Songs and playlists imported so far are kept</string>
     <string name="import_progress_done_btn">Done</string>
     <string name="import_progress_copy_not_found">Copy songs not found</string>
-    <string name="import_progress_copy_not_found_desc">To look them up by hand</string>
     <string name="import_progress_copied_toast">Copied %1$d songs</string>
     <string name="import_progress_liked_songs_fallback">Liked songs</string>
     <string name="import_progress_unmatched_more">and %1$d more. Copy the list to see them all.</string>

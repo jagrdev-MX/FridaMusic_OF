@@ -2,7 +2,6 @@
 <resources>
     <!-- device integration: the sheet that lists paired devices -->
     <string name="devices_title">Device integration</string>
-    <string name="devices_row_detail">Link your TV, computer, another phone or a tablet on the same Wi-Fi</string>
     <string name="devices_hero">Connect up to 10 devices on your Wi-Fi: your other phone, tablet, computer, TV, car head unit and more.</string>
     <string name="devices_mine">My devices</string>
     <string name="devices_add_more">Add more devices here</string>

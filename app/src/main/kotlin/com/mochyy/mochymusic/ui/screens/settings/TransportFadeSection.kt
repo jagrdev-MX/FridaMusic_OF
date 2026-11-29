@@ -87,13 +87,11 @@ fun TransportFadeSection() {
         Spacer(Modifier.height(10.dp))
         LabToggleRow(
             title = stringResource(R.string.transition_fade_title),
-            subtitle = stringResource(R.string.transition_fade_desc),
             checked = enabled,
             onCheckedChange = onEnabledChange,
         )
         LabToggleRow(
             title = androidx.compose.ui.res.stringResource(com.mochyy.mochymusic.R.string.settings_blend_skips),
-            subtitle = stringResource(R.string.settings_blend_skips_desc),
             checked = blendSkips,
             onCheckedChange = onBlendSkipsChange,
         )

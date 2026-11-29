@@ -148,7 +148,6 @@ fun AudioPassScreen(navController: NavController) {
         LabCard(padding = 10.dp) {
             LabToggleRow(
                 title = stringResource(R.string.audiopass_resampler),
-                subtitle = stringResource(R.string.audiopass_resampler_desc),
                 checked = resampler,
                 onCheckedChange = onResampler,
             )
@@ -435,7 +434,6 @@ private fun PassthroughCard(
     LabCard(padding = 10.dp) {
         LabToggleRow(
             title = stringResource(R.string.audiopass_passthrough),
-            subtitle = stringResource(R.string.audiopass_passthrough_desc),
             checked = on,
             onCheckedChange = onChange,
         )
@@ -522,7 +520,6 @@ private fun DirectUsbCard(
         }
         LabToggleRow(
             title = stringResource(R.string.audiopass_fixed_volume),
-            subtitle = stringResource(R.string.audiopass_fixed_volume_desc),
             checked = fixedVolume,
             onCheckedChange = onFixedVolume,
         )

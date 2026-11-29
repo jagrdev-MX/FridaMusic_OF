@@ -274,7 +274,6 @@ fun CipherSettingsScreen(navController: NavController) {
                     ),
                     SettingsItem(
                         title = { Text(stringResource(R.string.cipher_clear_cached_title)) },
-                        descriptionText = stringResource(R.string.cipher_clear_cached_desc),
                         icon = painterResource(R.drawable.restore),
                         iconShape = CircleShape,
                         onClick = {

@@ -28,7 +28,6 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.AlbumsFromLikedSongsKey
 import com.mochyy.mochymusic.constants.DataSaverKey
 import com.mochyy.mochymusic.constants.DataSaverMobileOnlyKey
-import com.mochyy.mochymusic.constants.HideSettingsDescriptionsKey
 import com.mochyy.mochymusic.constants.HideUpdateNoticeKey
 import com.mochyy.mochymusic.constants.LarpLevelKey
 import com.mochyy.mochymusic.constants.LarpModeKey
@@ -102,8 +101,7 @@ private fun larpItems(): List<SettingsItem> {
             title = { Text(title) },
             highlightKey = "Larp mode",
             searchText = title,
-            descriptionText = if (larping) stringResource(level.title) else stringResource(R.string.larp_mode_desc),
-            detail = stringResource(R.string.larp_mode_detail),
+            descriptionText = if (larping) stringResource(level.title) else null,
             icon = blank,
             iconShape = CircleShape,
             onClick = openSheet,
@@ -118,7 +116,6 @@ private fun larpItems(): List<SettingsItem> {
 private fun generalItems(): List<SettingsItem> {
     val context = LocalContext.current
     val (noticeHidden, onNoticeHidden) = rememberPreference(HideUpdateNoticeKey, defaultValue = false)
-    val (hideDescriptions, onHideDescriptions) = rememberPreference(HideSettingsDescriptionsKey, defaultValue = true)
     // the launch check's notification reads its own switch, so it follows this one too
     val setNoticeHidden = { hidden: Boolean ->
         onNoticeHidden(hidden)
@@ -129,18 +126,9 @@ private fun generalItems(): List<SettingsItem> {
         switchItem(
             key = "Disable App Updates notice",
             title = stringResource(R.string.settings_updates_notice),
-            description = stringResource(R.string.settings_updates_notice_desc),
             icon = painterResource(R.drawable.update),
             checked = noticeHidden,
             onCheckedChange = setNoticeHidden,
-        ),
-        switchItem(
-            key = "Disable description on settings",
-            title = stringResource(R.string.settings_hide_descriptions),
-            description = stringResource(R.string.settings_hide_descriptions_desc),
-            icon = painterResource(R.drawable.info),
-            checked = hideDescriptions,
-            onCheckedChange = onHideDescriptions,
         ),
     )
 }
@@ -191,7 +179,6 @@ private fun networkItems(navController: NavController): List<SettingsItem> {
         switchItem(
             key = "Offline mode",
             title = stringResource(R.string.settings_offline_mode),
-            description = stringResource(R.string.settings_offline_mode_desc),
             icon = painterResource(R.drawable.download),
             checked = offlineMode,
             onCheckedChange = onOfflineModeChange,
@@ -200,8 +187,6 @@ private fun networkItems(navController: NavController): List<SettingsItem> {
         switchItem(
             key = "Data saver",
             title = stringResource(R.string.settings_data_saver),
-            description = stringResource(R.string.settings_data_saver_desc),
-            detail = stringResource(R.string.settings_data_saver_detail),
             icon = rememberVectorPainter(Icons.Rounded.DataSaverOn),
             checked = dataSaver,
             onCheckedChange = onDataSaverChange,
@@ -209,7 +194,6 @@ private fun networkItems(navController: NavController): List<SettingsItem> {
         switchItem(
             key = "Data saver only on mobile data",
             title = stringResource(R.string.settings_data_saver_mobile),
-            description = stringResource(R.string.settings_data_saver_mobile_desc),
             icon = rememberVectorPainter(Icons.Rounded.SignalCellularAlt),
             checked = dataSaverMobileOnly,
             onCheckedChange = onDataSaverMobileOnlyChange,
@@ -218,7 +202,7 @@ private fun networkItems(navController: NavController): List<SettingsItem> {
         linkItem(
             key = "Proxy",
             title = stringResource(R.string.proxy),
-            description = if (proxyOn && AppProxy.parseAddress(proxyAddress) != null) {
+            value = if (proxyOn && AppProxy.parseAddress(proxyAddress) != null) {
                 stringResource(R.string.proxy_status_on, proxyAddress)
             } else {
                 stringResource(R.string.proxy_status_off)
@@ -239,8 +223,6 @@ private fun libraryItems(): List<SettingsItem> {
         switchItem(
             key = "Albums from liked songs",
             title = stringResource(R.string.settings_albums_from_likes),
-            description = stringResource(R.string.settings_albums_from_likes_desc),
-            detail = stringResource(R.string.settings_albums_from_likes_detail),
             icon = painterResource(R.drawable.album),
             checked = albumsFromLikes,
             onCheckedChange = onAlbumsFromLikesChange,
@@ -248,7 +230,6 @@ private fun libraryItems(): List<SettingsItem> {
         switchItem(
             key = "Local song auto metadata",
             title = stringResource(R.string.settings_local_auto_metadata),
-            description = stringResource(R.string.settings_local_auto_metadata_desc),
             icon = painterResource(R.drawable.cached),
             checked = autoMetadata,
             onCheckedChange = onAutoMetadataChange,
@@ -256,7 +237,6 @@ private fun libraryItems(): List<SettingsItem> {
         switchItem(
             key = "Pause search history",
             title = stringResource(R.string.pause_search_history),
-            description = stringResource(R.string.settings_pause_search_history_desc),
             icon = painterResource(R.drawable.history),
             checked = pauseSearchHistory,
             onCheckedChange = onPauseSearchHistoryChange,
@@ -265,8 +245,6 @@ private fun libraryItems(): List<SettingsItem> {
         switchItem(
             key = "Count plays on YouTube views",
             title = stringResource(R.string.settings_youtube_plays),
-            description = stringResource(R.string.settings_youtube_plays_desc),
-            detail = stringResource(R.string.settings_youtube_plays_detail),
             icon = painterResource(R.drawable.trending_up),
             checked = reportPlays,
             onCheckedChange = onReportPlaysChange,
@@ -300,10 +278,7 @@ private fun lyricsItems(): List<SettingsItem> {
             searchText = title,
             descriptionText = if (overridden) {
                 stringResource(R.string.settings_lyrics_order_override_on, LyricsProviderRegistry.getDisplayName(order.first()))
-            } else {
-                stringResource(R.string.settings_lyrics_order_override_desc)
-            },
-            detail = stringResource(R.string.settings_lyrics_order_override_detail),
+            } else null,
             icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.Sort),
             iconShape = CircleShape,
             onClick = openSheet,
@@ -320,14 +295,12 @@ private fun relatedItems(navController: NavController): List<SettingsItem> = lis
     linkItem(
         key = "Playback page",
         title = stringResource(R.string.settings_playback_category),
-        description = stringResource(R.string.settings_playback_link_desc),
         icon = painterResource(R.drawable.play),
         onClick = { navController.navigate(PlaybackSettingsRoute) },
     ),
     linkItem(
         key = "Now playing page",
         title = stringResource(R.string.settings_now_playing),
-        description = stringResource(R.string.settings_now_playing_link_desc),
         icon = painterResource(R.drawable.lyrics),
         onClick = { navController.navigate(NowPlayingSettingsRoute) },
     ),

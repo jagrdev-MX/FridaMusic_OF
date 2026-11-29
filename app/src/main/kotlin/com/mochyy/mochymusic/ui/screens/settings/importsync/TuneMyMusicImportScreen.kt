@@ -70,7 +70,6 @@ fun TuneMyMusicImportScreen(
                 listOf(
                     SettingsItem(
                         title = { Text(stringResource(R.string.tunemymusic_open_site)) },
-                        descriptionText = stringResource(R.string.tunemymusic_open_site_desc),
                         icon = painterResource(R.drawable.web_link),
                         iconShape = CircleShape,
                         onClick = {
@@ -83,7 +82,6 @@ fun TuneMyMusicImportScreen(
                     ),
                     SettingsItem(
                         title = { Text(stringResource(R.string.tunemymusic_choose_file)) },
-                        descriptionText = stringResource(R.string.tunemymusic_choose_file_desc),
                         icon = painterResource(R.drawable.playlist_add),
                         iconShape = CircleShape,
                         onClick = {

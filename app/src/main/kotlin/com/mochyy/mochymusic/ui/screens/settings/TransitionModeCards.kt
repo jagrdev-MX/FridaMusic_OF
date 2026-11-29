@@ -98,7 +98,7 @@ internal fun TransitionModeCard(
     opened: State<Float>,
     onSelect: () -> Unit,
     picture: @Composable () -> Unit,
-    options: @Composable ColumnScope.() -> Unit,
+    options: @Composable ColumnScope.() -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
     val selectedLabel = stringResource(R.string.transition_selected).uppercase()

@@ -60,7 +60,6 @@ internal fun StageControlsCard(
     LabCard(padding = 14.dp) {
         LabToggleRow(
             title = stringResource(R.string.stage_card_title),
-            subtitle = stringResource(R.string.stage_toggle_sub),
             checked = enabled,
             onCheckedChange = { on -> viewModel.updateStage { it.copy(enabled = on) } },
         )

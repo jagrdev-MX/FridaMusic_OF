@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="larp_mode">Larp mode</string>
-    <string name="larp_mode_desc">Fill your 67 dopamine</string>
-    <string name="larp_mode_detail">Makes the player show off: FLAC up to 768 kHz, into DACs you don\'t own. Pick how hard to larp. Nothing about the real sound changes.</string>
 
     <string name="larp_sheet_image">There\'s no limit to the larp</string>
     <string name="larp_sheet_title">This will change some info on the player. Ready to LARP?</string>

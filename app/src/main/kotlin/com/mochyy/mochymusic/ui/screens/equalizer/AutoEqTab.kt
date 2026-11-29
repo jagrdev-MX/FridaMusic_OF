@@ -243,7 +243,6 @@ private fun SelectedHeadphone(
         Spacer(Modifier.height(8.dp))
         LabToggleRow(
             title = stringResource(R.string.eqx_apply_correction),
-            subtitle = stringResource(R.string.eqx_apply_correction_desc),
             checked = enabled,
             onCheckedChange = viewModel::setCorrectionEnabled,
         )

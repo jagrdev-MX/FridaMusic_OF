@@ -48,7 +48,6 @@
         <item quantity="other">%1$d filters</item>
     </plurals>
     <string name="eqx_apply_correction">Apply correction</string>
-    <string name="eqx_apply_correction_desc">Flattens these headphones toward the target, under your own curve</string>
     <string name="eqx_filter_bands">Filter bands</string>
     <string name="eqx_bands_count">%1$d bands</string>
     <string name="eqx_correct_up_to">Correct up to</string>

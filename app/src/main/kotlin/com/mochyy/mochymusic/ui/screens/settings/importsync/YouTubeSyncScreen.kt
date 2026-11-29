@@ -88,7 +88,6 @@ fun YouTubeSyncScreen(
                     } else {
                         SettingsItem(
                             title = { Text(stringResource(R.string.yt_sync_sign_in_title)) },
-                            descriptionText = stringResource(R.string.yt_sync_sign_in_desc),
                             icon = painterResource(R.drawable.login),
                             iconShape = CircleShape,
                             onClick = { overlay.showYouTubeSignInSheet() },
@@ -106,7 +105,6 @@ fun YouTubeSyncScreen(
                 listOf(
                     toggleItem(
                         title = stringResource(R.string.yt_sync_auto_sync_title),
-                        description = stringResource(R.string.yt_sync_auto_sync_desc),
                         icon = R.drawable.sync,
                         checked = autoSync,
                         enabled = signedIn,
@@ -114,7 +112,6 @@ fun YouTubeSyncScreen(
                     ),
                     toggleItem(
                         title = stringResource(R.string.yt_sync_new_playlists_title),
-                        description = stringResource(R.string.yt_sync_new_playlists_desc),
                         icon = R.drawable.playlist_add,
                         checked = syncNewPlaylists,
                         enabled = signedIn,
@@ -122,7 +119,6 @@ fun YouTubeSyncScreen(
                     ),
                     toggleItem(
                         title = stringResource(R.string.yt_sync_report_plays_title),
-                        description = stringResource(R.string.yt_sync_report_plays_desc),
                         icon = R.drawable.history,
                         checked = reportPlays,
                         enabled = signedIn,
@@ -130,7 +126,6 @@ fun YouTubeSyncScreen(
                     ),
                     toggleItem(
                         title = stringResource(R.string.yt_sync_pull_history_title),
-                        description = stringResource(R.string.yt_sync_pull_history_desc),
                         icon = R.drawable.history,
                         checked = pullHistory,
                         enabled = signedIn,
@@ -148,7 +143,6 @@ fun YouTubeSyncScreen(
                 listOf(
                     toggleItem(
                         title = stringResource(R.string.yt_sync_exclude_title),
-                        description = stringResource(R.string.yt_sync_exclude_desc),
                         icon = R.drawable.cloud,
                         checked = excludeImports,
                         enabled = true,
@@ -166,14 +160,6 @@ fun YouTubeSyncScreen(
                 listOf(
                     SettingsItem(
                         title = { Text(stringResource(R.string.yt_sync_now_title)) },
-                        descriptionText =
-                            if (pullHistory) {
-                                stringResource(
-                                    R.string.yt_sync_now_desc_history,
-                                )
-                            } else {
-                                stringResource(R.string.yt_sync_now_desc_no_history)
-                            },
                         icon = painterResource(R.drawable.refresh),
                         iconShape = CircleShape,
                         enabled = signedIn && !state.running,
@@ -181,7 +167,6 @@ fun YouTubeSyncScreen(
                     ),
                     SettingsItem(
                         title = { Text(stringResource(R.string.yt_sync_pull_history_now_title)) },
-                        descriptionText = stringResource(R.string.yt_sync_pull_history_now_desc),
                         icon = painterResource(R.drawable.history),
                         iconShape = CircleShape,
                         enabled = signedIn && !state.running,
@@ -189,7 +174,6 @@ fun YouTubeSyncScreen(
                     ),
                     SettingsItem(
                         title = { Text(stringResource(R.string.yt_sync_undo_title)) },
-                        descriptionText = stringResource(R.string.yt_sync_undo_desc),
                         icon = painterResource(R.drawable.undo),
                         iconShape = CircleShape,
                         enabled = signedIn && state.canUndo && !state.running,
@@ -197,7 +181,6 @@ fun YouTubeSyncScreen(
                     ),
                     SettingsItem(
                         title = { Text(stringResource(R.string.yt_sync_lost_likes_title)) },
-                        descriptionText = stringResource(R.string.yt_sync_lost_likes_desc),
                         icon = painterResource(R.drawable.restore),
                         iconShape = CircleShape,
                         enabled = !state.running,
@@ -205,8 +188,6 @@ fun YouTubeSyncScreen(
                     ),
                     SettingsItem(
                         title = { Text(stringResource(R.string.yt_sync_upload_playlists_title)) },
-                        descriptionText = stringResource(R.string.yt_sync_upload_playlists_desc),
-                        detail = stringResource(R.string.yt_sync_upload_playlists_detail),
                         icon = painterResource(R.drawable.cloud),
                         iconShape = CircleShape,
                         enabled = signedIn && !state.running,
@@ -329,7 +310,6 @@ fun YouTubeSyncScreen(
 @Composable
 private fun toggleItem(
     title: String,
-    description: String,
     icon: Int,
     checked: Boolean,
     enabled: Boolean,
@@ -337,7 +317,6 @@ private fun toggleItem(
 ) = SettingsItem(
     title = { Text(title) },
     highlightKey = title,
-    descriptionText = description,
     icon = painterResource(icon),
     iconShape = CircleShape,
     enabled = enabled,

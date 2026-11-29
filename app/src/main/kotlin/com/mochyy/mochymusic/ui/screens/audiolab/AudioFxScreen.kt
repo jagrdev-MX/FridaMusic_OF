@@ -134,8 +134,8 @@ private fun LoudnessCard(viewModel: AudioLabViewModel) {
     EffectCard(
         picture = { LoudnessPicture(loudness, viewModel.fx) },
         header = {
-            LabToggleRow(stringResource(R.string.fx_loudness_title), stringResource(R.string.fx_loudness_sub), loudness.enabled,
-                { on -> viewModel.updateLoudness { it.copy(enabled = on) } }, highlightKey = "Loudness")
+            LabToggleRow(stringResource(R.string.fx_loudness_title), checked = loudness.enabled,
+                onCheckedChange = { on -> viewModel.updateLoudness { it.copy(enabled = on) } }, highlightKey = "Loudness")
         },
         expanded = loudness.enabled,
         options = {
@@ -180,7 +180,6 @@ private fun LoudnessCard(viewModel: AudioLabViewModel) {
             Spacer(Modifier.height(6.dp))
             LabToggleRow(
                 title = stringResource(R.string.audio_normalization),
-                subtitle = stringResource(R.string.fx_even_out_sub),
                 checked = normalize,
                 onCheckedChange = onNormalize,
                 highlightKey = "Audio Normalization",
@@ -233,8 +232,8 @@ private fun SpatialCard(viewModel: AudioLabViewModel) {
     EffectCard(
         picture = { SpatialPicture(spatial) },
         header = {
-            LabToggleRow(stringResource(R.string.fx_spatial_title), stringResource(R.string.fx_spatial_sub), spatial.enabled,
-                { on -> viewModel.updateSpatial { it.copy(enabled = on) } }, highlightKey = "Spatial audio")
+            LabToggleRow(stringResource(R.string.fx_spatial_title), checked = spatial.enabled,
+                onCheckedChange = { on -> viewModel.updateSpatial { it.copy(enabled = on) } }, highlightKey = "Spatial audio")
         },
         expanded = spatial.enabled,
         options = {
@@ -298,7 +297,6 @@ private fun MonoCard(viewModel: AudioLabViewModel) {
     LabCard(padding = 10.dp) {
         LabToggleRow(
             title = stringResource(R.string.fx_mono_title),
-            subtitle = stringResource(R.string.fx_mono_sub),
             checked = spatial.mono,
             onCheckedChange = { on -> viewModel.updateSpatial { it.copy(mono = on) } },
             leadingDot = true,
@@ -320,7 +318,6 @@ private fun AtmosCard(viewModel: AudioLabViewModel) {
         header = {
             LabToggleRow(
                 title = stringResource(R.string.fx_atmos_title),
-                subtitle = stringResource(R.string.fx_atmos_sub),
                 checked = spatial.surround,
                 onCheckedChange = { on -> viewModel.updateSpatial { it.copy(surround = on) } },
                 highlightKey = "Dolby Atmos",
@@ -446,8 +443,8 @@ private fun SpeedCard(viewModel: AudioLabViewModel) {
                     { v -> viewModel.updatePlayback { it.copy(speed = (10f.pow(v) * 100).roundToInt() / 100f) } },
                     log10(MinSpeed)..log10(MaxSpeed),
                 )
-                LabToggleRow(stringResource(R.string.fx_preserve_pitch), stringResource(R.string.fx_preserve_pitch_sub), playback.preservePitch,
-                    { on -> viewModel.updatePlayback { it.copy(preservePitch = on) } })
+                LabToggleRow(stringResource(R.string.fx_preserve_pitch), checked = playback.preservePitch,
+                    onCheckedChange = { on -> viewModel.updatePlayback { it.copy(preservePitch = on) } })
                 LabCollapsible(playback.preservePitch) {
                     LabSlider(
                         stringResource(R.string.fx_pitch),
@@ -495,8 +492,8 @@ private fun VolumeCard(viewModel: AudioLabViewModel) {
     EffectCard(
         picture = { VolumeCurvePicture(volume, playerVolume?.value ?: 0.6f) },
         header = {
-            LabToggleRow(stringResource(R.string.fx_volume_title), stringResource(R.string.fx_volume_sub), volume.enabled,
-                { on -> viewModel.updateVolume { it.copy(enabled = on) } }, highlightKey = "Exponential volume")
+            LabToggleRow(stringResource(R.string.fx_volume_title), checked = volume.enabled,
+                onCheckedChange = { on -> viewModel.updateVolume { it.copy(enabled = on) } }, highlightKey = "Exponential volume")
         },
         expanded = volume.enabled,
         options = {

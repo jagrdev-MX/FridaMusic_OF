@@ -562,13 +562,11 @@ private fun PlayerGestureCard() {
         Spacer(Modifier.height(14.dp))
         LabToggleRow(
             title = stringResource(R.string.customise_swipe_down_anywhere),
-            subtitle = stringResource(R.string.customise_swipe_down_anywhere_desc),
             checked = anywhere,
             onCheckedChange = setAnywhere,
         )
         LabToggleRow(
             title = stringResource(R.string.customise_swipe_up_follows),
-            subtitle = stringResource(R.string.customise_swipe_up_follows_desc),
             checked = follows,
             onCheckedChange = setFollows,
         )

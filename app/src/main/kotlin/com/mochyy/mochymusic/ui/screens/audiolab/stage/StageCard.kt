@@ -34,7 +34,6 @@ internal fun StageCard(viewModel: AudioLabViewModel, onOpen: () -> Unit) {
         header = {
             LabToggleRow(
                 title = stringResource(R.string.stage_card_title),
-                subtitle = stringResource(R.string.stage_card_sub),
                 checked = stage.enabled,
                 onCheckedChange = { on -> viewModel.updateStage { it.copy(enabled = on) } },
             )

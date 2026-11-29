@@ -64,9 +64,7 @@
     <string name="audiopass_hires">Hi-res output (32-bit)</string>
     <string name="audiopass_exclusive">Exclusibve stugf</string>
     <string name="audiopass_resampler">Mochy own Hi-fi resampler</string>
-    <string name="audiopass_resampler_desc">Speaker and headphone jack only. Songs are brought to the phone\'s own rate with a cleaner filter than Android\'s.</string>
     <string name="audiopass_passthrough">Bit-perfect passthrough</string>
-    <string name="audiopass_passthrough_desc">Songs reach the DAC as they are, without Android mixing or resampling them.</string>
     <string name="audiopass_modes">Modes</string>
     <string name="audiopass_mode_song_rate">Song\'s rate</string>
     <string name="audiopass_mode_song_rate_desc">Android runs the DAC at each song\'s own rate. Effects keep working.</string>
@@ -101,7 +99,6 @@
     <string name="audiopass_usb_permission_hint">Android asks each time the DAC is plugged in. Until you allow it, songs play the normal way.</string>
     <string name="audiopass_usb_no_dac">Plug in a USB DAC and Mochy takes it from here.</string>
     <string name="audiopass_fixed_volume">DACs without a volume of their own</string>
-    <string name="audiopass_fixed_volume_desc">Plays them at full scale, so only their own knob turns them down. This can be very loud with sensitive headphones.</string>
     <string name="audiopass_usb_driver">USB driver</string>
     <string name="audiopass_usb_driver_mochy">Mochy\'s own</string>
     <string name="audiopass_usb_driver_libusb">libusb</string>

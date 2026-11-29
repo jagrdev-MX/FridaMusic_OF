@@ -109,8 +109,6 @@ fun ImportSyncScreen(
                 SettingsItem(
                     title = { Text(stringResource(R.string.import_sync_import_title)) },
                     highlightKey = "Import",
-                    descriptionText = stringResource(R.string.import_sync_import_desc),
-                    detail = stringResource(R.string.import_sync_import_detail),
                     icon = painterResource(R.drawable.playlist_add),
                     iconShape = CircleShape,
                     onClick = { navController.navigate(ImportProvidersRoute) },
@@ -118,8 +116,7 @@ fun ImportSyncScreen(
                 SettingsItem(
                     title = { Text(stringResource(R.string.import_sync_sync_title)) },
                     highlightKey = "Sync",
-                    descriptionText = if (signedIn) stringResource(R.string.import_sync_sync_desc_connected)
-                    else stringResource(R.string.import_sync_sync_desc_disconnected),
+                    descriptionText = if (signedIn) stringResource(R.string.import_sync_sync_desc_connected) else null,
                     icon = painterResource(R.drawable.sync),
                     iconShape = CircleShape,
                     onClick = { navController.navigate(YouTubeSyncRoute) },
@@ -127,7 +124,6 @@ fun ImportSyncScreen(
                 SettingsItem(
                     title = { Text(stringResource(R.string.devices_title)) },
                     highlightKey = "Device integration",
-                    descriptionText = stringResource(R.string.devices_row_detail),
                     icon = painterResource(R.drawable.smartphone),
                     iconShape = CircleShape,
                     onClick = { sheets.showDeviceIntegration(devices) },
@@ -135,8 +131,6 @@ fun ImportSyncScreen(
                 SettingsItem(
                     title = { Text(stringResource(R.string.import_sync_tunemymusic_title)) },
                     highlightKey = "TuneMyMusic CSV",
-                    descriptionText = stringResource(R.string.import_sync_tunemymusic_desc),
-                    detail = stringResource(R.string.import_sync_tunemymusic_detail),
                     icon = painterResource(R.drawable.web_link),
                     iconShape = CircleShape,
                     onClick = { navController.navigate(ImportTuneMyMusicRoute) },
@@ -153,8 +147,6 @@ fun ImportSyncScreen(
                 SettingsItem(
                     title = { Text(stringResource(R.string.import_sync_export_csv_title)) },
                     highlightKey = "Export to Mochy CSV",
-                    descriptionText = stringResource(R.string.import_sync_export_csv_desc),
-                    detail = stringResource(R.string.import_sync_export_csv_detail),
                     icon = painterResource(R.drawable.backup),
                     iconShape = CircleShape,
                     onClick = { exportLauncher.launch("mochy-library-${LocalDate.now()}.csv") },

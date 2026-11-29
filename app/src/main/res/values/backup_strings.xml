@@ -7,9 +7,6 @@
 
     <!-- where backups go -->
     <string name="backup_group_where">Back up to</string>
-    <string name="backup_dropbox_desc">Sign in with your Dropbox account</string>
-    <string name="backup_onedrive_desc">Sign in with your Microsoft account</string>
-    <string name="backup_webdav_desc">Nextcloud, pCloud, Koofr, a NAS and more</string>
     <string name="backup_not_set_up">Not set up in this build</string>
     <string name="backup_signed_in_as">Signed in as %1$s</string>
     <string name="backup_webdav_connected">Backing up to %1$s</string>
@@ -18,7 +15,6 @@
     <string name="backup_no_browser">There\'s no browser on this phone to sign in with.</string>
     <string name="backup_dropbox_notice">Dropbox backup is still in testing. Only the first 500 people can connect, and Dropbox may stop new sign-ins sooner until it approves Mochy. If Dropbox won\'t let you in, WebDAV has no limit.</string>
     <string name="backup_disconnect">Disconnect</string>
-    <string name="backup_disconnect_desc">Stop backing up to %1$s. Backups already there stay.</string>
     <string name="backup_connected_toast">Connected. Your backups go to %1$s now.</string>
 
     <!-- backing up and restoring -->
@@ -35,7 +31,6 @@
     <string name="backup_done_toast">Backed up to %1$s</string>
     <string name="backup_last_failed">The last automatic backup didn\'t go through. %1$s</string>
     <string name="backup_restore_title">Restore a backup</string>
-    <string name="backup_restore_desc">Bring your library, stats and settings back from the cloud</string>
 
     <!-- the schedule -->
     <string name="backup_auto_title">Back up automatically</string>
