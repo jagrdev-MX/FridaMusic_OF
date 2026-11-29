@@ -9,6 +9,7 @@ import androidx.lifecycle.Observer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.mochyy.mochymusic.constants.CarLyricsKey
+import com.mochyy.mochymusic.constants.IslandLyricsKey
 import com.mochyy.mochymusic.constants.NotificationLyricsKey
 import com.mochyy.mochymusic.models.MediaMetadata
 import com.mochyy.mochymusic.utils.dataStore
@@ -24,7 +25,7 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-// lyrics on android auto's own player: while a car is connected the song and its artist share the title and the line being sung takes the artist's place; with lyrics in the notification on, the line is the title instead while the screen is on
+// lyrics on android auto's own player: while a car is connected the song and its artist share the title and the line being sung takes the artist's place; with lyrics in the notification (or on vivo's island) on, the line is the title instead while the screen is on
 @UnstableApi
 class CarLyrics(
     private val context: Context,
@@ -34,6 +35,8 @@ class CarLyrics(
     private var overlay: CarLyricsPlayer,
     private val scope: CoroutineScope,
     private val screenOn: StateFlow<Boolean>,
+    // vivo's origin island shows the session's title, so lyrics on the island there are the line as the title
+    private val islandOnTitle: Boolean = false,
 ) {
     private enum class Mode { Car, Notification }
 
@@ -56,7 +59,9 @@ class CarLyrics(
         connection.type.observeForever(onConnection)
         job = scope.launch {
             val carWanted = context.dataStore.data.map { it[CarLyricsKey] ?: true }.distinctUntilChanged()
-            val notificationWanted = context.dataStore.data.map { it[NotificationLyricsKey] ?: false }.distinctUntilChanged()
+            val notificationWanted = context.dataStore.data
+                .map { it[NotificationLyricsKey] == true || (islandOnTitle && it[IslandLyricsKey] == true) }
+                .distinctUntilChanged()
             combine(inCar, carWanted, notificationWanted, screenOn) { car, carOn, notificationOn, screen ->
                 when {
                     car && carOn -> Mode.Car

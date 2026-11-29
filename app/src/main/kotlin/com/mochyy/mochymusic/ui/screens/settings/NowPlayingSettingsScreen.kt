@@ -46,7 +46,7 @@ import com.mochyy.mochymusic.constants.VideoQualityKey
 import com.mochyy.mochymusic.constants.YouTubeCaptionTranslationKey
 import com.mochyy.mochymusic.constants.YtVideoBackgroundLyricsSyncKey
 import com.mochyy.mochymusic.floating.rememberFloatingLyricsSwitch
-import com.mochyy.mochymusic.playback.IslandLyricsSupported
+import com.mochyy.mochymusic.playback.islandLyricsSupported
 import com.mochyy.mochymusic.playback.rememberIslandLyricsSwitch
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.component.SettingsHighlight
@@ -182,7 +182,7 @@ private fun lyricsItems(): List<SettingsItem> {
             icon = painterResource(R.drawable.lyrics),
             checked = islandLyrics,
             onCheckedChange = onIslandLyricsChange,
-            visible = IslandLyricsSupported,
+            visible = islandLyricsSupported(LocalContext.current),
         ),
     )
 }

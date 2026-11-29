@@ -37,7 +37,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 // own. vivo doesn't document any of it: the keys are the ones the origin-island-patches project found taking the card (17.0.8.3) apart
 @UnstableApi
 internal object OriginCard {
-    const val Package = "com.vivo.musicwidgetmix"
+    const val Package = com.mochyy.mochymusic.utils.VivoMusicCardPackage
 
     // what the card may show and do, as bits of the metadata; without it the card greys everything out. play controls, title and
     // artist, cover, lyrics, seeking, the heart, the loop button, then the queue, favourites and local lists (bit 5 is unused)

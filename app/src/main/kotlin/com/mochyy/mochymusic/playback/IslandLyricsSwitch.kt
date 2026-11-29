@@ -9,17 +9,26 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.IslandLyricsKey
+import com.mochyy.mochymusic.utils.hasOriginIsland
 import com.mochyy.mochymusic.utils.rememberAllowedSwitch
+import com.mochyy.mochymusic.utils.rememberPreference
 
-// live updates came with android 16, older phones never see the switch
-val IslandLyricsSupported: Boolean = Build.VERSION.SDK_INT >= 36
+// live updates came with android 16; vivo's origin island reads the session's title instead, so it works on older vivo phones too
+fun islandLyricsSupported(context: Context): Boolean = Build.VERSION.SDK_INT >= 36 || hasOriginIsland(context)
 
-// the island lyrics switch; it only reads as on once mochy may post live updates, which people can turn off per app
+// the island lyrics switch; elsewhere it only reads as on once mochy may post live updates, which people can turn off per app
 @Composable
-fun rememberIslandLyricsSwitch(): Pair<Boolean, (Boolean) -> Unit> =
-    rememberAllowedSwitch(IslandLyricsKey, isAllowed = ::liveUpdatesAllowed, ask = ::askForLiveUpdates)
+fun rememberIslandLyricsSwitch(): Pair<Boolean, (Boolean) -> Unit> {
+    // originos keeps live updates from other apps off its island, the line goes through the music card there and needs no permission
+    if (hasOriginIsland(LocalContext.current)) {
+        val (on, setOn) = rememberPreference(IslandLyricsKey, defaultValue = false)
+        return on to setOn
+    }
+    return rememberAllowedSwitch(IslandLyricsKey, isAllowed = ::liveUpdatesAllowed, ask = ::askForLiveUpdates)
+}
 
 private fun liveUpdatesAllowed(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < 36) return false

@@ -4,7 +4,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- android 16 only promotes a notification to a live update with this; it's what hyperos 4 puts on its island (lyrics, the update download) -->
+    <!-- android 16 only promotes a notification to a live update with this; it's what hyperos puts on its island (lyrics, the update download) -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -69,6 +69,8 @@
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <package android:name="com.facebook.katana" />
+        <!-- vivo's music card, so island lyrics know the phone has an origin island and the card can bind on android 11+ -->
+        <package android:name="com.vivo.musicwidgetmix" />
         <!-- the migration sheet looks for the new mochy, its own app from 10.0.0 on (MoveToNewMochyViewModel) -->
         <package android:name="com.mochy.mochymusic" />
         <package android:name="com.mochy.mochymusic.debug" />

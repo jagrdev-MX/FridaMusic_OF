@@ -192,7 +192,7 @@ internal val SettingsIndex = listOf(
     SettingsEntry("Tinted lyrics", "Now playing", NowPlayingSettingsRoute, "lyrics soft light blend tint colour color cover inactive grey gray lines"),
     SettingsEntry("Floating lyrics overlay bubble", "Now playing", NowPlayingSettingsRoute, "floating lyrics overlay bubble pill other apps draw over", R.string.settings_floating_lyrics),
     SettingsEntry("Lyrics in the notification", "Now playing", NowPlayingSettingsRoute, "lyrics notification lock screen title status bar media line sung", R.string.settings_notification_lyrics),
-    SettingsEntry("Lyrics on the island", "Now playing", NowPlayingSettingsRoute, "lyrics island hyperos xiaomi hyper island live update status bar chip line sung", R.string.settings_island_lyrics),
+    SettingsEntry("Lyrics on the island", "Now playing", NowPlayingSettingsRoute, "lyrics island hyperos xiaomi hyper super island live update status bar chip line sung vivo iqoo originos origin atomic", R.string.settings_island_lyrics),
     SettingsEntry("Always enable Youtube background", "Now playing", NowPlayingSettingsRoute, "youtube video background canvas"),
     SettingsEntry("Video quality", "Now playing", NowPlayingSettingsRoute, "video quality resolution 4k 2160p 1440p 1080p 720p 480p sharp", R.string.video_quality),
     SettingsEntry("Disable auto-playing YouTube video", "Now playing", NowPlayingSettingsRoute, "music video live autoplay cover"),

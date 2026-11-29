@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.graphics.toColorInt
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.utils.isMiui
+import com.mochyy.mochymusic.utils.requestPromotedOngoing
 
 object DownloadNotificationManager {
     private lateinit var notificationManager: NotificationManager
@@ -104,7 +105,7 @@ object DownloadNotificationManager {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setWhen(System.currentTimeMillis())
-            .setRequestPromotedOngoing(true)
+            .requestPromotedOngoing(true)
             .setShortCriticalText(appContext.getString(R.string.starting))
         setProgressBar(builder, 0)
 
@@ -121,7 +122,7 @@ object DownloadNotificationManager {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setWhen(System.currentTimeMillis())
-            .setRequestPromotedOngoing(progress < 100)
+            .requestPromotedOngoing(progress < 100)
             .setShortCriticalText("$progress%")
         setProgressBar(builder, progress)
 
@@ -159,7 +160,7 @@ object DownloadNotificationManager {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_STATUS)
             .setWhen(System.currentTimeMillis())
-            .setRequestPromotedOngoing(false)
+            .requestPromotedOngoing(false)
             .setShortCriticalText(appContext.getString(R.string.done))
         setProgressBar(builder, 100)
 

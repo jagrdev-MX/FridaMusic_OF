@@ -83,6 +83,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.mochyy.mochymusic.utils.followAppProxy
+import com.mochyy.mochymusic.utils.hasOriginIsland
 import com.music.innertube.YouTube
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
@@ -821,7 +822,7 @@ class MusicService :
     // the line being sung floating over other apps, when it's turned on
     private var floatingLyrics: com.mochyy.mochymusic.floating.FloatingLyrics? = null
 
-    // the line being sung as a live update, what hyperos 4 shows on its island; android 16+ only
+    // the line being sung as a live update, what hyperos shows on its island; android 16+ only, vivo's island gets it through carLyrics
     private var islandLyrics: IslandLyrics? = null
 
     // what android auto's templated player reads, handed over by the car app
@@ -1133,12 +1134,15 @@ class MusicService :
                 ).setBitmapLoader(CacheBitmapLoader(CoilBitmapLoader(this, scope)))
                 .build()
         screenOnFlow.value = powerManager?.isInteractive != false
-        carLyrics = CarLyrics(this, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, { player }, cardPlayer.wrappedPlayer as CarLyricsPlayer, scope, screenOnFlow)
-            .also { it.start() }
+        val originIsland = hasOriginIsland(this)
+        carLyrics = CarLyrics(
+            this, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, { player }, cardPlayer.wrappedPlayer as CarLyricsPlayer, scope, screenOnFlow,
+            islandOnTitle = originIsland,
+        ).also { it.start() }
         floatingLyrics = com.mochyy.mochymusic.floating.FloatingLyrics(
             this, database, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, playerFlow, scope,
         ).also { it.start() }
-        if (Build.VERSION.SDK_INT >= 36) {
+        if (Build.VERSION.SDK_INT >= 36 && !originIsland) {
             islandLyrics = IslandLyrics(this, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, { player }, scope, screenOnFlow)
                 .also { it.start() }
         }
