@@ -37,30 +37,10 @@
 </div>
 
 
-# Mochy Music: a free, open source music player for Android with style
-
-Mochy is a modern music player for Android. It plays from YouTube Music and from modules, shows word by word lyrics, has a proper audio lab, imports your playlists from other apps, and can be re-skinned by anyone with a small zip file. No account needed, no ads, no tracking.
-
 > [!WARNING]
 > Mochy is still in beta, expect some bugs! Reporting them helps a lot.
 
-📖 **Full documentation:** [mochy.fun/wiki](https://mochy.fun/wiki/), with pictures. It covers the app page by page and everything about making modules.
-
----
-
-## Features
-
-| Area | What you get |
-|---|---|
-| **Player** | Nine styles (Flagship, Classic, Turntable, iPod, Poster, Timeline, Lyrics, Bedside, Video), animated canvas and music video covers, swipe to skip, hold the player to change its style. |
-| **Lyrics** | Word by word, asked from many sources at once and the best one kept (timed lyrics win). Switch source, nudge the timing, translate. Floating lyrics over other apps, widgets, and lyrics on the car screen. |
-| **Audio lab** | Equalizer, a mixer with buses, sends and effect chains, Liveprog scripts, loudness meter, 3D sims, crossfade, and a provider order that decides where each song comes from. |
-| **Library** | Local files, downloads, playlists, likes. Import from Spotify, YouTube Music, Apple Music and Tidal, every song is matched so it plays here. |
-| **Stats & recap** | Listening time, top songs, artists and genres, and a "wrapped" style recap whenever you want. All on your phone. |
-| **Everywhere** | Chromecast, Google TV and DLNA casting, Android Auto, a TV app, home screen widgets, "Hey Google, play … on Mochy". |
-| **Backup** | Dropbox or any WebDAV server, by hand or on a schedule. Your logins never go in a backup. |
-| **Modules** | Add songs, lyrics, song info, audio effects, looks, whole players, nav bars and glass with a zip. See [Modules](#modules). |
-| **Privacy** | No account system, no server of ours, no analytics. GPL-3.0, read what it does. |
+**Full documentation:** [mochy.fun/wiki](https://mochy.fun/wiki/),
 
 ---
 
