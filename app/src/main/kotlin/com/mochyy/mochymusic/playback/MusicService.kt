@@ -730,8 +730,8 @@ class MusicService :
     val transport by lazy { TransportTransitions({ scope }, TransportHost()) }
     /** Crossmix is playing two songs together right now, for the player's "Mixing…" note */
     val crossmixMixing = MutableStateFlow(false)
-    /** what Crossmix last decided, in a line, for its test tools in Experimental */
-    val crossmixStatus = MutableStateFlow("")
+    // every line Crossmix decides, sent out as it happens so a test can pop each one up as a notification
+    val crossmixStatus = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 8)
 
     /** plans this song's Crossmix hand-over, then jumps to just before it: for trying mixes out */
     fun testCrossmix() = crossmixDirector.testMix()
@@ -6185,7 +6185,7 @@ class MusicService :
         }
 
         override fun onStatus(status: String) {
-            crossmixStatus.value = status
+            crossmixStatus.tryEmit(status)
         }
 
         override fun nextIndex(): Int =

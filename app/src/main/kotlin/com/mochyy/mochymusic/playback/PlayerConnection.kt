@@ -403,8 +403,8 @@ class PlayerConnection(
         studioRequests.value = System.nanoTime()
     }
 
-    /** Crossmix's last decision, for its test tools */
-    val crossmixStatus = service.crossmixStatus
+    /** Crossmix's decisions as they happen, for its test tools */
+    val crossmixStatus: kotlinx.coroutines.flow.SharedFlow<String> = service.crossmixStatus
 
     fun testCrossmix() = service.testCrossmix()
 

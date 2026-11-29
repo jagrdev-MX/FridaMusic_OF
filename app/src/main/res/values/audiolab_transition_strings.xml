@@ -13,7 +13,6 @@
     <string name="xmix_crossmix_desc">DJ-style: reads each song\'s tempo, beats, key, energy and where its voice is, then picks the one of 27 transitions that fits, so two voices never sing over each other</string>
     <string name="xmix_crossmix_desc_unavailable">Still being tuned, so it can\'t be turned on yet. DJ-style mixes that read each song\'s tempo, beats, key and voice</string>
     <string name="xmix_gapless">Keep gapless albums intact</string>
-    <string name="xmix_gapless_desc">Album tracks that run straight into each other play through unmixed</string>
     <string name="xmix_in_progress">In progress</string>
     <string name="xmix_transport_title">Pause, play, forward and backward transition</string>
     <string name="xmix_fade_enable">Enable fade</string>
@@ -28,9 +27,5 @@
     <string name="xmix_effect_far_away">Fade to far</string>
     <string name="xmix_effect_reverb">Reverb wash</string>
     <string name="xmix_effect_filter">Filter sweep</string>
-    <string name="xmix_status_title">Crossmix status</string>
-    <string name="xmix_status_empty">Nothing yet. Play a song with another queued after it</string>
     <string name="xmix_test_title">Test on this song</string>
-    <string name="xmix_test_desc">Mixes into the next song</string>
-    <string name="xmix_test_detail">Plans the mix into the next song, then jumps to a few seconds before it</string>
 </resources>

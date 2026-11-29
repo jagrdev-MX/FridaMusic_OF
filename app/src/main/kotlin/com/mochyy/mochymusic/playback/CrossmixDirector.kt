@@ -225,6 +225,8 @@ class CrossmixDirector(
      */
     fun testMix() {
         if (running != null) abortRunning("test")
+        // a test always says what it found, even when it's the same line as last time
+        lastStatus = ""
         cancelPending()
         testJump = true
         schedule()
