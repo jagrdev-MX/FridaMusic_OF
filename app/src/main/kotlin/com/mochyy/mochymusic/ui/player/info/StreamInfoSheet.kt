@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.MediaItem
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.AudioNormalizationKey
@@ -50,9 +51,12 @@ import com.mochyy.mochymusic.constants.HiResOutputKey
 import com.mochyy.mochymusic.constants.MusicHapticsEnabledKey
 import com.mochyy.mochymusic.constants.SkipSilenceKey
 import com.mochyy.mochymusic.constants.DefaultTransitionMode
+import com.mochyy.mochymusic.models.MediaMetadata
 import com.mochyy.mochymusic.playback.MusicService
 import com.mochyy.mochymusic.playback.PlayingFrom
 import com.mochyy.mochymusic.playback.StreamDetails
+import com.mochyy.mochymusic.ui.player.info.analysis.AudioAnalysisBanner
+import com.mochyy.mochymusic.ui.player.info.analysis.AudioAnalysisSheet
 import com.mochyy.mochymusic.ui.player.menu.LocalMenuSheetStack
 import com.mochyy.mochymusic.ui.player.menu.MenuSheetSurface
 import com.mochyy.mochymusic.ui.player.menu.SongHeader
@@ -75,6 +79,8 @@ fun StreamInfoSheet(onDismiss: () -> Unit) {
     val metadata by playerConnection.mediaMetadata.collectAsState()
     val song = metadata ?: return
     var showForce by remember { mutableStateOf(false) }
+    // pinned when the banner is tapped, so skipping ahead doesn't swap the song under a read halfway through
+    var analysing by remember { mutableStateOf<Triple<MediaItem, MediaMetadata, String?>?>(null) }
     val stack = LocalMenuSheetStack.current ?: rememberMenuSheetStack()
 
     val from by remember(song.id) { service.playingFrom.map { it[song.id] }.distinctUntilChanged() }.collectAsState(initial = null)
@@ -99,6 +105,10 @@ fun StreamInfoSheet(onDismiss: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     ProviderRow(service, from, onForce = { showForce = true })
                     NerdsDivider()
+                    AudioAnalysisBanner(onClick = {
+                        analysing = playerConnection.player.currentMediaItem?.takeIf { it.mediaId == song.id }?.let { Triple(it, song, from?.providerId) }
+                    })
+                    Spacer(Modifier.height(24.dp))
                     InfoSectionTitle(stringResource(R.string.pc_info_format_about))
                     Spacer(Modifier.height(14.dp))
                     cards.forEachIndexed { index, card ->
@@ -111,6 +121,10 @@ fun StreamInfoSheet(onDismiss: () -> Unit) {
 
         if (showForce) {
             ForceProviderSheet(currentProviderId = from?.providerId, onDismiss = { showForce = false })
+        }
+
+        analysing?.let { (item, pinned, providerId) ->
+            AudioAnalysisSheet(item = item, song = pinned, providerId = providerId, onDismiss = { analysing = null })
         }
     }
 }

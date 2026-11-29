@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- stream info's banner and the sheet around the report -->
+    <string name="aa_banner_title">View audio file info</string>
+    <string name="aa_banner_desc">Spectrogram, loudness, true peak and a lossless check, read from the whole song</string>
+    <string name="aa_title">Audio analysis</string>
+    <string name="aa_reading">Reading the whole song</string>
+    <string name="aa_reading_progress">%1$s of %2$s</string>
+    <string name="aa_reading_speed">%1$s× faster than playing</string>
+    <string name="aa_reading_hint">This only runs while this page is open. The result is kept, so next time it opens straight away.</string>
+    <string name="aa_failed">Couldn\'t read this song. Check your connection and try again.</string>
+    <string name="aa_try_again">Try again</string>
+    <string name="aa_read_again">Read again</string>
+    <string name="aa_read_in">Read in %1$s s</string>
+    <string name="aa_unknown">Unknown</string>
+
+    <!-- units, with the number in front -->
+    <string name="aa_db">%1$s dB</string>
+    <string name="aa_dbfs">%1$s dBFS</string>
+    <string name="aa_dbtp">%1$s dBTP</string>
+    <string name="aa_lufs">%1$s LUFS</string>
+    <string name="aa_lufs_unit">LUFS</string>
+    <string name="aa_lu">%1$s LU</string>
+    <string name="aa_khz">%1$s kHz</string>
+    <string name="aa_hz">%1$s Hz</string>
+    <string name="aa_bpm">%1$s BPM</string>
+    <string name="aa_kbps">%1$s kbps</string>
+    <string name="aa_mb">%1$s MB</string>
+    <string name="aa_seconds">%1$s s</string>
+    <string name="aa_percent">%1$s%%</string>
+    <string name="aa_at">at %1$s</string>
+
+    <!-- the lossless check -->
+    <string name="aa_check_title">Lossless check</string>
+    <string name="aa_expected">Expected: %1$s</string>
+    <string name="aa_expected_lossless">%1$s · %2$s / %3$d-bit</string>
+    <string name="aa_expected_lossy">%1$s · %2$s</string>
+    <string name="aa_codec_unknown">Unknown format</string>
+    <string name="aa_chip_genuine">Genuine · %1$d%%</string>
+    <string name="aa_chip_flagged">Flagged · %1$d%%</string>
+    <string name="aa_chip_expected">As expected</string>
+    <string name="aa_chip_unclear">Unclear</string>
+    <string name="aa_verdict_lossless">Genuine lossless</string>
+    <string name="aa_verdict_lossless_detail">No codec cut-off anywhere. Sound reaches %1$s, the way a real lossless master does.</string>
+    <string name="aa_verdict_transcode">Lossy source in a lossless file</string>
+    <string name="aa_verdict_transcode_detail">A codec\'s sharp low-pass cuts everything above %1$s. This was a lossy file before it was saved as lossless, so it won\'t sound better than the original.</string>
+    <string name="aa_verdict_upsampled">Upsampled, not real hi-res</string>
+    <string name="aa_verdict_upsampled_detail">Sound stops at %1$s, so this hi-res file was made from a 44.1 or 48 kHz master.</string>
+    <string name="aa_verdict_stream">Lossy stream</string>
+    <string name="aa_verdict_stream_detail">%1$s is lossy by design, and its encoder cuts the top off at %2$s. That\'s normal for this format.</string>
+    <string name="aa_verdict_stream_detail_full">%1$s is lossy by design, and this one keeps sound all the way up to %2$s.</string>
+    <string name="aa_verdict_unclear">Can\'t tell</string>
+    <string name="aa_verdict_unclear_detail">Sound only reaches %1$s, which leaves too little up top to judge the file by.</string>
+    <string name="aa_bit_depth">Bit depth</string>
+    <string name="aa_bits">%1$d-bit</string>
+    <string name="aa_bits_used">Every bit carries sound</string>
+    <string name="aa_bits_padded">%1$d-bit sound in a %2$d-bit file</string>
+    <string name="aa_bits_lossy">None, lossy</string>
+    <string name="aa_bits_lossy_sub">Lossy audio has no fixed bit depth</string>
+    <string name="aa_bits_float">Float</string>
+    <string name="aa_bits_decoder16">This phone\'s decoder only gives 16-bit, so the file\'s lowest bits couldn\'t be read.</string>
+    <string name="aa_bandwidth">Bandwidth</string>
+    <string name="aa_bandwidth_sub">Where the sound stops</string>
+    <string name="aa_bandwidth_cut">Cut at %1$s</string>
+    <string name="aa_stereo">Stereo</string>
+    <string name="aa_stereo_sub">Phase correlation</string>
+    <string name="aa_mono">Mono</string>
+
+    <!-- spectrogram and spectrum -->
+    <string name="aa_spectrogram">Spectrogram</string>
+    <string name="aa_scale_log">Log</string>
+    <string name="aa_scale_linear">Linear</string>
+    <string name="aa_channel_all">All</string>
+    <string name="aa_channel_left">L</string>
+    <string name="aa_channel_right">R</string>
+    <string name="aa_inspect_hint">Tap the picture, or hold and drag, to read any point</string>
+    <string name="aa_probe">%1$s · %2$s · %3$s</string>
+    <string name="aa_spectrum">Spectrum</string>
+    <string name="aa_spectrum_peak">Peak hold</string>
+    <string name="aa_spectrum_average">Average</string>
+    <string name="aa_floor_16">16-bit floor</string>
+    <string name="aa_floor_24">24-bit floor</string>
+    <string name="aa_inspect_spectrum_hint">Tap the graph, or hold and drag, to read a frequency</string>
+    <string name="aa_probe_spectrum">%1$s · average %2$s · peak %3$s</string>
+    <string name="aa_tone">Tone balance</string>
+    <string name="aa_tone_sub">Sub</string>
+    <string name="aa_tone_sub_range">Under 20 Hz</string>
+    <string name="aa_tone_bass">Bass</string>
+    <string name="aa_tone_bass_range">20 to 250 Hz</string>
+    <string name="aa_tone_mid">Mids</string>
+    <string name="aa_tone_mid_range">250 Hz to 4 kHz</string>
+    <string name="aa_tone_treble">Treble</string>
+    <string name="aa_tone_treble_range">4 to 12 kHz</string>
+    <string name="aa_tone_air">Air</string>
+    <string name="aa_tone_air_range">Over 12 kHz</string>
+
+    <!-- loudness, dynamics and stereo -->
+    <string name="aa_loudness">Loudness</string>
+    <string name="aa_integrated">Integrated, EBU R128</string>
+    <string name="aa_range">Range</string>
+    <string name="aa_max_momentary">Max momentary</string>
+    <string name="aa_max_short">Max short-term</string>
+    <string name="aa_true_peak">True peak</string>
+    <string name="aa_plr">Peak to loudness</string>
+    <string name="aa_suggested_gain">Suggested gain</string>
+    <string name="aa_suggested_gain_sub">To -18 LUFS</string>
+    <string name="aa_hot_master">Hot master: peaks between the samples go past 0 dBFS, so they can clip in the DAC or after volume and effects.</string>
+    <string name="aa_dynamics">Dynamics</string>
+    <string name="aa_dr">DR%1$d</string>
+    <string name="aa_dr_great">Very dynamic</string>
+    <string name="aa_dr_good">Good dynamics</string>
+    <string name="aa_dr_fair">A bit compressed</string>
+    <string name="aa_dr_compressed">Compressed</string>
+    <string name="aa_dr_crushed">Crushed</string>
+    <string name="aa_per_channel">L %1$s · R %2$s</string>
+    <string name="aa_peak">Peak</string>
+    <string name="aa_rms">RMS</string>
+    <string name="aa_crest">Crest factor</string>
+    <string name="aa_clipping">Clipping</string>
+    <string name="aa_clipping_none">None</string>
+    <plurals name="aa_clipped_runs">
+        <item quantity="one">%1$s clipped run</item>
+        <item quantity="other">%1$s clipped runs</item>
+    </plurals>
+    <plurals name="aa_decoder_overs">
+        <item quantity="one">%1$s sample over full scale</item>
+        <item quantity="other">%1$s samples over full scale</item>
+    </plurals>
+    <string name="aa_overs">Inter-sample overs</string>
+    <string name="aa_dc">DC offset</string>
+    <string name="aa_channel_line_left">Left: peak %1$s dBFS, RMS %2$s dBFS, crest %3$s dB, DR %4$s</string>
+    <string name="aa_channel_line_right">Right: peak %1$s dBFS, RMS %2$s dBFS, crest %3$s dB, DR %4$s</string>
+    <string name="aa_stereo_image">Stereo image</string>
+    <string name="aa_corr_mono">Nearly mono</string>
+    <string name="aa_corr_safe">Wide and safe on one speaker</string>
+    <string name="aa_corr_wide">Very wide, some of it thins out on one speaker</string>
+    <string name="aa_corr_phase">Out of phase, it thins out on one speaker</string>
+    <string name="aa_balance">Balance</string>
+    <string name="aa_balance_centre">Centred</string>
+    <string name="aa_balance_left">L +%1$s dB</string>
+    <string name="aa_balance_right">R +%1$s dB</string>
+    <string name="aa_side_mid">Side vs mid</string>
+    <string name="aa_out_of_phase">Out of phase</string>
+
+    <!-- mastering score -->
+    <string name="aa_mastering">Mastering score</string>
+    <string name="aa_out_of_100">of 100</string>
+    <string name="aa_grade_excellent">Excellent</string>
+    <string name="aa_grade_good">Good</string>
+    <string name="aa_grade_average">Average</string>
+    <string name="aa_grade_loud">Loud</string>
+    <string name="aa_grade_crushed">Crushed</string>
+    <string name="aa_score_dynamics">Dynamics</string>
+    <string name="aa_score_peaks">Peaks</string>
+    <string name="aa_score_clipping">Clipping</string>
+    <string name="aa_score_part">%1$d/%2$d</string>
+    <string name="aa_mastering_note">This grades how the song was mastered, not how good the file is.</string>
+
+    <!-- the file -->
+    <string name="aa_file">File</string>
+    <string name="aa_codec">Codec</string>
+    <string name="aa_codec_lossless">%1$s, lossless</string>
+    <string name="aa_codec_lossy">%1$s, lossy</string>
+    <string name="aa_sample_rate">Sample rate</string>
+    <string name="aa_nyquist">Nyquist</string>
+    <string name="aa_file_bits">File bit depth</string>
+    <string name="aa_decoded_as">Decoded as</string>
+    <string name="aa_decoded_8">8-bit integer</string>
+    <string name="aa_decoded_16">16-bit integer</string>
+    <string name="aa_decoded_24">24-bit integer</string>
+    <string name="aa_decoded_32">32-bit integer</string>
+    <string name="aa_decoded_float">32-bit float</string>
+    <string name="aa_bitrate">Bitrate</string>
+    <string name="aa_channels">Channels</string>
+    <string name="aa_channels_stereo">Stereo</string>
+    <string name="aa_channels_n">%1$d channels</string>
+    <string name="aa_duration">Duration</string>
+    <string name="aa_size">Size</string>
+    <string name="aa_samples">Samples</string>
+    <string name="aa_leading">Leading silence</string>
+    <string name="aa_trailing">Trailing silence</string>
+    <string name="aa_gaps">Gaps</string>
+    <string name="aa_gaps_none">None</string>
+    <plurals name="aa_gaps_count">
+        <item quantity="one">%1$d gap, %2$s s</item>
+        <item quantity="other">%1$d gaps, %2$s s</item>
+    </plurals>
+    <string name="aa_tempo">Tempo</string>
+    <string name="aa_key">Key</string>
+
+    <string name="aa_how_title">How it\'s measured</string>
+    <string name="aa_how_body">Every sample of the song is decoded on this phone and read once, at the decoder\'s full resolution. The spectrogram is a Blackman-Harris STFT with each channel in its own FFT, set so a full-scale sine reads 0 dB. Loudness follows ITU-R BS.1770-4 with EBU R128 gating, loudness range EBU Tech 3342, and true peak the standard\'s 4× oversampling filter. DR is the Pleasurize Music Foundation\'s dynamic range meter. The lossless check looks for a codec\'s brick-wall low-pass in the song\'s long-term spectrum, and bit depth is read off the lowest bit any sample uses.</string>
+</resources>

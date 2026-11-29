@@ -600,6 +600,18 @@ class MusicService :
         crossmixAnalysisInit = true
         CrossmixAnalysisRepository(applicationContext) { createDataSourceFactory() }
     }
+    // the stream info sheet's audio analysis; nothing is made until someone opens it
+    private var audioAnalysisInit = false
+    val audioAnalysis by lazy {
+        audioAnalysisInit = true
+        com.mochyy.mochymusic.playback.analysis.AudioAnalysisRepository(
+            context = applicationContext,
+            crossmix = crossmixAnalysisRepository,
+            dataSourceFactory = { createDataSourceFactory() },
+            playingStream = { mediaId -> playingStreams[mediaId] },
+            mediaSourceFactory = ::analysisMediaSourceFactory,
+        )
+    }
     private var crossmixDirectorInit = false
     private val crossmixDirector by lazy {
         crossmixDirectorInit = true
@@ -4673,6 +4685,24 @@ class MusicService :
         }
     }
 
+    // the analysis sheet's reader plays the very stream that's playing, through the sources playback uses, without asking any provider again
+    private fun analysisMediaSourceFactory(
+        stream: com.mochyy.mochymusic.playback.custom.CustomStreamResult?,
+    ): androidx.media3.exoplayer.source.MediaSource.Factory {
+        fun plain() = DefaultMediaSourceFactory(createDataSourceFactory(), androidx.media3.extractor.DefaultExtractorsFactory())
+        if (stream == null) return plain()
+        return object : androidx.media3.exoplayer.source.MediaSource.Factory by plain() {
+            override fun createMediaSource(mediaItem: androidx.media3.common.MediaItem): androidx.media3.exoplayer.source.MediaSource =
+                com.mochyy.mochymusic.playback.custom.DynamicResolvingMediaSource(
+                    originalMediaItem = mediaItem,
+                    mediaSourceFactoryProvider = { drmManager ->
+                        plain().also { factory -> if (drmManager != null) factory.setDrmSessionManagerProvider { drmManager } }
+                    },
+                    fetcherAction = { stream },
+                )
+        }
+    }
+
     private fun createRenderersFactory(
         chainProcessor: com.mochyy.mochymusic.playback.audio.AudioFxChainProcessor,
         crossmixProcessor: CrossmixTransitionAudioProcessor,
@@ -5079,6 +5109,7 @@ class MusicService :
         playerEqProcessors.clear()
         playerSpectra.clear()
         if (crossmixAnalysisInit) crossmixAnalysisRepository.release()
+        if (audioAnalysisInit) audioAnalysis.release()
         if (videoAudioSyncInit) videoAudioSync.release()
         if (lyricsAutoSyncInit) lyricsAutoSync.release()
         scope.cancel()
