@@ -74,6 +74,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -134,6 +136,7 @@ import com.mochyy.mochymusic.ui.component.ArtistListCard
 import com.mochyy.mochymusic.ui.component.BonesHost
 import com.mochyy.mochymusic.ui.component.coverTintBackground
 import com.mochyy.mochymusic.ui.component.HeroCarousel
+import com.mochyy.mochymusic.ui.screens.recap.showRewrapCard
 import com.mochyy.mochymusic.ui.component.SpeedDialSheet
 import com.mochyy.mochymusic.ui.screens.library.openLibraryItem
 import com.mochyy.mochymusic.ui.component.HomeCardCornerRadius
@@ -980,6 +983,13 @@ fun HomeScreen(
         }
     }
 
+    // the year's story leads the hero from the 1st of december to the 6th of january, and opens from it
+    val rewrapCard = com.mochyy.mochymusic.ui.component.rememberRewrapHero()
+    var showRewrap by remember { mutableStateOf(false) }
+    if (showRewrap) {
+        com.mochyy.mochymusic.ui.screens.recap.RewarpStoryHost(onClosed = { showRewrap = false })
+    }
+
     // the speed dial's covers for the hero card, and the sheet it summons
     val speedDialCovers = remember(speedDialItems) {
         speedDialItems.mapNotNull { it.thumbnail?.takeIf(String::isNotEmpty) }.distinct().take(16)
@@ -1372,6 +1382,9 @@ fun HomeScreen(
                                 forgottenFavorites = forgottenFavorites,
                                 speedDialCovers = speedDialCovers,
                                 onSummonSpeedDial = openSpeedDial,
+                                rewrap = rewrapCard,
+                                onOpenRewrap = { showRewrap = true },
+                                onShareRewrap = { card -> menuState.showRewrapCard(card.bundle) },
                                 modifier = Modifier.launchRise(order = 1),
                             )
                         }

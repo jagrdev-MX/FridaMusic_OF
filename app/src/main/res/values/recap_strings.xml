@@ -241,6 +241,16 @@
     </plurals>
     <string name="rw_first_play">first play: %1$s</string>
     <string name="rw_fav_genre">your fav genre</string>
+    <string name="rw_card_title">Your year card</string>
+    <string name="rw_card_sub">Top songs, artists and albums in one picture</string>
+    <string name="rw_card_top_songs">TOP SONGS</string>
+    <string name="rw_card_top_artists">TOP ARTISTS</string>
+    <string name="rw_card_top_albums">TOP ALBUMS</string>
+    <string name="rw_card_brand">rewrap</string>
+    <string name="rw_card_share">Share</string>
+    <string name="rw_card_sharing">Sharing…</string>
+    <string name="rw_hero_title">Your yearly\nrewrap is here</string>
+    <string name="rw_hero_share">Share</string>
     <string name="rw_outro_title">See you\nnext year</string>
     <string name="rw_outro_hint">hold to share for some\nsurprises!</string>
 </resources>
