@@ -239,8 +239,13 @@ private fun writeTone(a: RewarpTone, b: RewarpTone, t: Float, out: FloatArray) {
 // big enough that the face or cover still reads once it's laid over the colour
 private const val PhotoPx = 320
 
-// one highlight picture, small and already streaked sideways, so the shader only has to slide it
-internal suspend fun loadRewarpPhoto(context: Context, url: String): Bitmap? {
+// one highlight picture, small and already streaked sideways, so the shader only has to slide it; lightly, so it feels like motion and still reads
+internal suspend fun loadRewarpPhoto(context: Context, url: String): Bitmap? = loadStreaked(context, url, along = 4, across = 1)
+
+// the year card's glow: the same picture streaked hard, so only its colours and light run across the top of the card
+internal suspend fun loadCardStreak(context: Context, url: String): Bitmap? = loadStreaked(context, url, along = 16, across = 3)
+
+private suspend fun loadStreaked(context: Context, url: String, along: Int, across: Int): Bitmap? {
     val source = withContext(Dispatchers.IO) {
         runCatching {
             val request = ImageRequest.Builder(context)
@@ -251,19 +256,18 @@ internal suspend fun loadRewarpPhoto(context: Context, url: String): Bitmap? {
             context.imageLoader.execute(request).image?.toBitmap()
         }.getOrNull()
     } ?: return null
-    return withContext(Dispatchers.Default) { runCatching { streaked(source) }.getOrNull() }
+    return withContext(Dispatchers.Default) { runCatching { streaked(source, along, across) }.getOrNull() }
 }
 
 // a centred square, blurred a long way sideways and only a little up and down, like a photo taken while panning
-private fun streaked(source: Bitmap): Bitmap {
+private fun streaked(source: Bitmap, along: Int, across: Int): Bitmap {
     val side = minOf(source.width, source.height).coerceAtLeast(1)
     val cropped = Bitmap.createBitmap(source, (source.width - side) / 2, (source.height - side) / 2, side, side)
     val square = Bitmap.createScaledBitmap(cropped, PhotoPx, PhotoPx, true)
     val px = IntArray(PhotoPx * PhotoPx)
     square.getPixels(px, 0, PhotoPx, 0, 0, PhotoPx, PhotoPx)
-    // a light streak: enough to feel like motion, little enough that the picture still reads
-    repeat(2) { boxBlur(px, PhotoPx, radius = 4, horizontal = true) }
-    boxBlur(px, PhotoPx, radius = 1, horizontal = false)
+    repeat(2) { boxBlur(px, PhotoPx, radius = along, horizontal = true) }
+    boxBlur(px, PhotoPx, radius = across, horizontal = false)
     return Bitmap.createBitmap(px, PhotoPx, PhotoPx, Bitmap.Config.ARGB_8888)
 }
 

@@ -211,6 +211,9 @@ class InnerTube {
     // visitor ids minted by the clients that bring their own, by client name
     private val ownVisitorIds = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    // the plain web client as youtube.com itself asks, for the calls only the website answers fully
+    private val webOnYouTube = YouTubeClient.WEB.copy(apiOrigin = YouTubeClient.ORIGIN_YOUTUBE)
+
     // this client's own visitor id, minted on first use; null when youtube wouldn't give one, the request then goes out without
     private suspend fun ownVisitorId(client: YouTubeClient): String? =
         ownVisitorIds[client.clientName] ?: mintVisitorId(client).getOrNull()
@@ -392,6 +395,24 @@ class InnerTube {
                     index = index,
                     params = params,
                     continuation = continuation
+                )
+            )
+        }
+    }
+
+    // the watch page's own next call, sent to youtube.com the way the website sends it: it carries the "most replayed" graph, youtube music's doesn't
+    suspend fun webNext(videoId: String) = withRetry {
+        httpClient.post("${webOnYouTube.apiOrigin}/youtubei/v1/next") {
+            ytClient(webOnYouTube)
+            setBody(
+                NextBody(
+                    context = webOnYouTube.toContext(locale, visitorData, null),
+                    videoId = videoId,
+                    playlistId = null,
+                    playlistSetVideoId = null,
+                    index = null,
+                    params = null,
+                    continuation = null,
                 )
             )
         }

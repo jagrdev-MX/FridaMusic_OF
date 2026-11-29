@@ -14,6 +14,7 @@ import com.music.innertube.models.MusicCarouselShelfRenderer
 import com.music.innertube.models.MusicShelfRenderer
 import com.music.innertube.models.SectionListRenderer
 import com.music.innertube.models.PlaylistItem
+import com.music.innertube.models.ReplayMarker
 import com.music.innertube.models.SearchSuggestions
 import com.music.innertube.models.Run
 import com.music.innertube.models.SongItem
@@ -69,6 +70,9 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Url
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -1246,6 +1250,26 @@ object YouTube {
 
     suspend fun player(videoId: String, playlistId: String? = null, client: YouTubeClient, signatureTimestamp: Int? = null, poToken: String? = null): Result<PlayerResponse> = runCatching {
         innerTube.player(client, videoId, playlistId, signatureTimestamp, poToken).body<PlayerResponse>()
+    }
+
+    // youtube's "most replayed" graph for a video, start to end; empty when the video doesn't have one
+    suspend fun mostReplayed(videoId: String): Result<List<ReplayMarker>> = runCatching {
+        val root = innerTube.webNext(videoId).body<JsonObject>()
+        val mutations = root.field("frameworkUpdates").field("entityBatchUpdate").field("mutations") as? JsonArray
+        mutations.orEmpty().firstNotNullOfOrNull { mutation ->
+            val markers = mutation.field("payload").field("macroMarkersListEntity").field("markersList").field("markers") as? JsonArray
+            // chapters come in the same kind of list, only the graph's slices have a heat
+            markers?.mapNotNull(::replayMarkerOf)?.ifEmpty { null }
+        }.orEmpty()
+    }
+
+    private fun JsonElement?.field(name: String): JsonElement? = (this as? JsonObject)?.get(name)
+
+    private fun replayMarkerOf(element: JsonElement): ReplayMarker? {
+        val start = (element.field("startMillis") as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: return null
+        val length = (element.field("durationMillis") as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: return null
+        val heat = (element.field("intensityScoreNormalized") as? JsonPrimitive)?.contentOrNull?.toFloatOrNull() ?: return null
+        return ReplayMarker(start, length, heat)
     }
 
     // a fresh id for one listen, youtube ties a song's play and its watch time together by it

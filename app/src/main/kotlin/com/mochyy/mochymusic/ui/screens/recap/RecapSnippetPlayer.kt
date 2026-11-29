@@ -1,6 +1,6 @@
 // RecapSnippetPlayer.kt
 //
-// The recap plays a bit of your top artist's song and your top song. It does that on its own small
+// The recaps play a bit of the songs behind their pages. They do that on their own small
 // player, so the real queue is never touched: the recap pauses the main player when it opens and
 // hands back to it when it closes.
 
@@ -49,8 +49,8 @@ internal class RecapSnippetPlayer(
         current.playWhenReady = !pause
     }
 
-    /** Starts [songId] from its beginning, fading in. Anything already playing fades out first. */
-    fun play(songId: String, fadeInMs: Long = 1400L) {
+    // starts songId at startMs, fading in; anything already playing fades out first
+    fun play(songId: String, startMs: Long = 0L, fadeInMs: Long = 1400L) {
         if (released || songId == playingId) return
         playingId = songId
         val previous = player
@@ -77,7 +77,7 @@ internal class RecapSnippetPlayer(
                     )
                     volume = 0f
                     repeatMode = Player.REPEAT_MODE_OFF
-                    setMediaItem(item)
+                    setMediaItem(item, startMs)
                     prepare()
                     playWhenReady = !paused
                 }

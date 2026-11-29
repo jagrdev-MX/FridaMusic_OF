@@ -201,7 +201,6 @@
 
     <!-- Yearly Rewrap story -->
     <string name="rw_brand_name">Rewrap</string>
-    <string name="rw_band_word">Recap</string>
     <string name="rw_empty_history">Play a few songs first to unlock your Rewrap.</string>
     <string name="rw_year_stories">A year can have a\nlot of stories</string>
     <string name="rw_small_part_eyebrow">and this is</string>
@@ -243,6 +242,9 @@
     <string name="rw_fav_genre">your fav genre</string>
     <string name="rw_card_title">Your year card</string>
     <string name="rw_card_sub">Top songs, artists and albums in one picture</string>
+    <string name="rw_card_user_yearly">%1$s | Yearly</string>
+    <string name="rw_card_yearly">Yearly</string>
+    <string name="rw_card_minutes_listened">minutes listened</string>
     <string name="rw_card_top_songs">TOP SONGS</string>
     <string name="rw_card_top_artists">TOP ARTISTS</string>
     <string name="rw_card_top_albums">TOP ALBUMS</string>

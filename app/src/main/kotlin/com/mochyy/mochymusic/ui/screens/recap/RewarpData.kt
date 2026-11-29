@@ -24,10 +24,20 @@ internal class RewarpStreak(val name: String, val thumbnailUrl: String?, val fir
 }
 
 @Immutable
-internal class RewarpExtras(val topAlbum: RewarpAlbum?, val topAlbums: List<RewarpAlbum>, val albumCovers: List<String>, val streak: RewarpStreak?)
+internal class RewarpExtras(
+    val topAlbum: RewarpAlbum?,
+    val topAlbums: List<RewarpAlbum>,
+    val albumCovers: List<String>,
+    val streak: RewarpStreak?,
+    // most played first: your top artist's songs, the streak artist's and the top album's, for the pages that show them
+    val artistSongs: List<String>,
+    val streakSongs: List<String>,
+    val albumSongs: List<String>,
+)
 
+// [songIds] are your top songs from the favourite genre, for its page
 @Immutable
-internal class RewarpGenres(val shares: List<GenreShare>, val covers: List<String>)
+internal class RewarpGenres(val shares: List<GenreShare>, val covers: List<String>, val songIds: List<String>)
 
 // the pictures behind a page, one after another: each slides in from the right, drifts left and fades into the next
 @Immutable
@@ -42,6 +52,9 @@ internal class PhotoTrack(
 
 // a month only counts as someone's when they got at least this much of it
 private const val StreakMonthMinMs = 20 * 60_000L
+
+// how many songs each highlight may choose from when its first one already plays somewhere else
+private const val SongChoices = 5
 
 // a year only gets its story once it had this many different songs and artists
 internal const val RewrapMinSongs = 15
@@ -67,7 +80,7 @@ internal suspend fun loadRewarpYear(db: MusicDatabase, today: LocalDate, anytime
 }
 
 internal suspend fun rewarpExtras(plays: RecapPlays, topArtists: List<RecapArtist>): RewarpExtras = withContext(Dispatchers.Default) {
-    class AlbumAcc(val title: String, val artist: String?, val cover: String?) {
+    class AlbumAcc(val id: String, val title: String, val artist: String?, val cover: String?) {
         var plays = 0
         var ms = 0L
         var first = Long.MAX_VALUE
@@ -76,18 +89,24 @@ internal suspend fun rewarpExtras(plays: RecapPlays, topArtists: List<RecapArtis
     val albums = HashMap<String, AlbumAcc>()
     val monthMs = Array(12) { HashMap<String, Long>() }
     val artistNames = HashMap<String, Pair<String, String?>>()
+    // each song's plays, and which songs each artist and album had, for picking every page's own song
+    val songPlays = HashMap<String, Int>()
+    val songsByArtist = HashMap<String, MutableSet<String>>()
+    val songsByAlbum = HashMap<String, MutableSet<String>>()
     for (e in plays.events) {
         val song = plays.songs[e.songId] ?: continue
         val ms = e.playTime.coerceAtLeast(0L)
+        songPlays[e.songId] = (songPlays[e.songId] ?: 0) + 1
         val albumId = song.album?.id ?: song.song.albumId
         val albumTitle = song.album?.title ?: song.song.albumName
         if (albumId != null && !albumTitle.isNullOrBlank()) {
             val acc = albums.getOrPut(albumId) {
-                AlbumAcc(albumTitle, song.artists.firstOrNull()?.name, song.album?.thumbnailUrl ?: song.song.thumbnailUrl)
+                AlbumAcc(albumId, albumTitle, song.artists.firstOrNull()?.name, song.album?.thumbnailUrl ?: song.song.thumbnailUrl)
             }
             acc.plays++
             acc.ms += ms
             if (e.timestamp < acc.first) acc.first = e.timestamp
+            songsByAlbum.getOrPut(albumId) { HashSet() } += e.songId
         }
         val month = storedMillisToDateTime(e.timestamp).monthValue - 1
         song.artists.distinctBy { it.name.trim().lowercase() }.forEach { artist ->
@@ -95,8 +114,11 @@ internal suspend fun rewarpExtras(plays: RecapPlays, topArtists: List<RecapArtis
             if (key.isEmpty()) return@forEach
             monthMs[month][key] = (monthMs[month][key] ?: 0L) + ms
             if (key !in artistNames) artistNames[key] = artist.name.trim() to artist.thumbnailUrl
+            songsByArtist.getOrPut(key) { HashSet() } += e.songId
         }
     }
+    fun mostPlayed(ids: Set<String>?): List<String> =
+        ids.orEmpty().sortedByDescending { songPlays[it] ?: 0 }.take(SongChoices)
 
     val ranked = albums.values.sortedWith(compareByDescending<AlbumAcc> { it.plays }.thenByDescending { it.ms })
     val top = ranked.firstOrNull()?.takeIf { it.plays >= 3 && !it.cover.isNullOrBlank() }
@@ -134,7 +156,15 @@ internal suspend fun rewarpExtras(plays: RecapPlays, topArtists: List<RecapArtis
         RewarpStreak(merged?.name ?: name, merged?.thumbnailUrl ?: thumb, bestStart + 1, bestStart + bestLength)
     }
 
-    RewarpExtras(topAlbum, topAlbums, albumCovers, streak)
+    RewarpExtras(
+        topAlbum = topAlbum,
+        topAlbums = topAlbums,
+        albumCovers = albumCovers,
+        streak = streak,
+        artistSongs = mostPlayed(songsByArtist[topArtists.firstOrNull()?.name?.trim()?.lowercase()]),
+        streakSongs = mostPlayed(songsByArtist[bestKey]),
+        albumSongs = mostPlayed(songsByAlbum[top?.id]),
+    )
 }
 
 // the year's genres and the covers of songs from the favourite one, null when nobody could be named
@@ -143,14 +173,12 @@ internal suspend fun rewarpGenres(context: Context, stats: ListeningStats): Rewa
     if (shares.isNullOrEmpty()) return null
     val known = runCatching { ArtistGenres.load(context) }.getOrDefault(emptyMap())
     val top = shares.first().name
-    val ofGenre = stats.topSongs
-        .filter { known[ArtistGenres.keyOf(it.artistName.substringBefore(", "))] == top }
-        .mapNotNull { it.thumbnailUrl }
-    val covers = (ofGenre + stats.topSongs.mapNotNull { it.thumbnailUrl })
+    val ofGenre = stats.topSongs.filter { known[ArtistGenres.keyOf(it.artistName.substringBefore(", "))] == top }
+    val covers = (ofGenre.mapNotNull { it.thumbnailUrl } + stats.topSongs.mapNotNull { it.thumbnailUrl })
         .filter { it.isNotBlank() }
         .distinct()
         .take(8)
-    return RewarpGenres(shares, covers)
+    return RewarpGenres(shares, covers, ofGenre.map { it.id })
 }
 
 @Immutable
@@ -239,12 +267,43 @@ internal data class RewarpBundle(
 
     fun photoUrls(): List<String> = chapters.flatMap { photoTrack(it)?.urls.orEmpty() }.distinct()
 
-    // your top artist's favourite song through the artist pages, your top song from the songs on
-    fun snippetFor(chapter: RewarpChapter): String? = when (chapter) {
-        RewarpChapter.ARTIST, RewarpChapter.ARTIST_LIST, RewarpChapter.STREAK -> heroArtist?.topSong?.id ?: heroSong?.id
-        RewarpChapter.SONGS, RewarpChapter.TOP_SONG, RewarpChapter.ALBUM_INTRO, RewarpChapter.TOP_ALBUM,
-        RewarpChapter.GENRE, RewarpChapter.OUTRO -> heroSong?.id
-        else -> null
+    private val soundtrack: Map<RewarpChapter, String> = pickSoundtrack()
+
+    // the song under a page; the opening pages stay quiet
+    fun snippetFor(chapter: RewarpChapter): String? = soundtrack[chapter]
+
+    // every song the story plays, so where each one starts can be found before its page comes
+    fun soundtrackSongs(): List<String> = soundtrack.values.distinct()
+
+    // each highlight its own song where the year has enough: the top song keeps its reveal, every other page takes its best one that isn't playing elsewhere
+    private fun pickSoundtrack(): Map<RewarpChapter, String> {
+        val taken = HashSet<String>()
+        fun pick(candidates: List<String?>): String? {
+            val clean = candidates.filterNotNull().distinct()
+            return (clean.firstOrNull { it !in taken } ?: clean.firstOrNull())?.also { taken += it }
+        }
+        val ranked = stats.topSongs.map { it.id }
+        val topSong = pick(ranked.take(1))
+        val artist = pick(extras.artistSongs + heroArtist?.topSong?.id)
+        val album = pick(extras.albumSongs)
+        // the same artist on top for months carries on with their song instead of switching mid-artist
+        val streakIsHero = extras.streak?.name?.trim()?.lowercase() == heroArtist?.name?.trim()?.lowercase()
+        val streak = if (streakIsHero) artist else pick(extras.streakSongs)
+        val genre = pick(genres?.songIds.orEmpty())
+        val outro = pick(ranked.drop(1) + ranked.take(1))
+        return buildMap {
+            // a page whose own song couldn't be found plays the top song, as every page used to
+            fun play(song: String?, vararg chapters: RewarpChapter) {
+                val id = song ?: topSong ?: return
+                chapters.forEach { put(it, id) }
+            }
+            play(artist, RewarpChapter.ARTIST, RewarpChapter.ARTIST_LIST)
+            play(streak ?: artist, RewarpChapter.STREAK)
+            play(topSong, RewarpChapter.SONGS, RewarpChapter.TOP_SONG)
+            play(album, RewarpChapter.ALBUM_INTRO, RewarpChapter.TOP_ALBUM)
+            play(genre, RewarpChapter.GENRE)
+            play(outro, RewarpChapter.OUTRO)
+        }
     }
 
     // every picture the pages show, warmed before they're needed

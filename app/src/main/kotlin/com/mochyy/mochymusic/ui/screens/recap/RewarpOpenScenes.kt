@@ -148,7 +148,7 @@ private fun RewarpIntroScene(bundle: RewarpBundle, m: Mock, seconds: () -> Float
         }
     }
 
-    // the white band rising from the bottom with "Recap" sweeping across it
+    // the white band rising from the bottom with "Rewrap" sweeping across it
     Box(
         modifier = Modifier
             .placeOrigin()
@@ -162,7 +162,7 @@ private fun RewarpIntroScene(bundle: RewarpBundle, m: Mock, seconds: () -> Float
             .height(with(density) { m.y(230f).toDp() })
             .background(Color.White),
     ) {
-        RwText(stringResource(R.string.rw_band_word), m.type(234f, density, color = Color(0xFF8C8C8C))) {
+        RwText(stringResource(R.string.rw_brand_name), m.type(234f, density, color = Color(0xFF8C8C8C))) {
             val s = seconds()
             translationX = m.x(30f - 440f * seg(s, 5.6f, 9.6f))
             translationY = m.y(198f)
