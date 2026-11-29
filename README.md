@@ -65,15 +65,6 @@ Updating works the same way: install the new apk over the old one and your libra
 > [!NOTE]
 > Mochy officially supports Android 8.0 and newer. Android 7 works unofficially.
 
-### Update channels
-
-| Channel | You get |
-|---|---|
-| **Release** | Normal GitHub releases only. |
-| **Nightly** | Prereleases too (`9.0.0.2` is the second nightly after `9.0.0`), and the next release once it is newer than your nightly. |
-
-Pick it on the version card of the Profile page.
-
 ---
 
 ## Some Prview
@@ -86,41 +77,7 @@ Pick it on the version card of the Profile page.
 <img width="1799" height="927" alt="Frame 332" src="https://github.com/user-attachments/assets/e8c2084f-68ec-4959-a881-03a3b93df292" />
 <img width="1799" height="927" alt="Frame 333" src="https://github.com/user-attachments/assets/50580702-6bc9-4204-8665-b7d6c6390f78" />
 
----
-
-## Where the code lives
-
-| Path | What is in it |
-|---|---|
-| `app` | The Android app: Kotlin and Jetpack Compose, the player, playback service, library database, native audio engine. |
-| `modules/api` | The module contract (`MochyModule.kt`), plain Kotlin with no Android in it, so a module can be built on its own. |
-| `modules/bridge` | The JSON bridge that lets a module's own code run safely inside Mochy. |
-| `modules/applemusic`, `monochrome`, `jiosaavn` | Built in modules, written against `:modules:api` only. |
-| `providers/*` | Clients for the services Mochy talks to: InnerTube, LRCLIB, Better Lyrics, SimpMusic, Musixmatch, Genius, KuGou, Last.fm, Wikipedia, Shazam, canvas and artist video. |
-| `docs` | The website and the [wiki](https://mochy.fun/wiki/), served by GitHub Pages. Longer notes on tricky parts are in `docs/notes`. |
-| `tools` | Profiling scripts and audio engine tests. |
-
----
-
-## Modules
-
-A module adds something to Mochy. One zip with a `manifest.json` can bring any of these:
-
-| What it adds | Example |
-|---|---|
-| **Songs** | A new audio source in the provider order. |
-| **Lyrics** | A lyrics provider that goes first while it is on. |
-| **Song info** | Facts and credits for the About song sheet. |
-| **Audio effects** | Effects for the mixer. |
-| **Looks** | Colours, fonts, glass, a nav bar, a mini player, whole player styles, pages, even a recreation of the app. |
-
-One switch turns a module on or off, and off means gone everywhere. Modules run in a sandbox: a look-only zip never touches the network, and a web module only hands back JSON and stream links.
-
-- **Making one:** start with [Your first module](https://mochy.fun/wiki/#modules-first), a whole module in two minutes.
-- **Guide for module makers:** [`modules/README.md`](modules/README.md).
-- **Anything about safety:** [Security & sandbox](https://mochy.fun/wiki/#modules-sandbox).
-
----
+——-
 
 # FAQ
 
