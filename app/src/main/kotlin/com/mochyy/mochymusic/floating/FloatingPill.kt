@@ -162,8 +162,12 @@ internal class PillMetrics(val bubbleWidth: Dp) {
         // the middle of the progress bar, down from the window's top
         fun barY(slots: Float): Dp = Margin + bodyHeight(slots) + BarTop + BarHeight / 2
 
+        // a tablet or a phone on its side sizes the bubble like a regular phone, instead of stretching it across the screen
+        private val WidestScreen = 412.dp
+
         fun forScreen(screenWidth: Dp, widthScale: Float = 1f): PillMetrics {
-            val room = (screenWidth - Margin * 2 - Cover - Gap - ButtonExtra - 12.dp) * widthScale.coerceIn(0.8f, 1.35f)
+            val width = minOf(screenWidth, WidestScreen)
+            val room = (width - Margin * 2 - Cover - Gap - ButtonExtra - 12.dp) * widthScale.coerceIn(0.8f, 1.35f)
             return PillMetrics(room.coerceIn(140.dp, (screenWidth - Margin * 2 - Cover - Gap - ButtonExtra - 4.dp).coerceAtLeast(150.dp)))
         }
     }
