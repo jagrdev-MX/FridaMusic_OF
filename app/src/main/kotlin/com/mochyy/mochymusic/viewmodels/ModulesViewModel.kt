@@ -126,6 +126,15 @@ class ModulesViewModel @Inject constructor(
 
     fun setEnabled(id: String, on: Boolean) = modules.setEnabled(id, on)
 
+    fun hasLocalNetwork(id: String): Boolean = registry.hasLocalNetwork(id)
+
+    fun setLocalNetwork(id: String, on: Boolean) = registry.setLocalNetwork(id, on)
+
+    /** a server link on the home network or tailscale, for a module that isn't allowed there yet */
+    suspend fun needsLocalNetwork(id: String, link: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching { registry.needsLocalNetwork(id, link) }.getOrDefault(false)
+    }
+
     fun hasAcknowledgedScriptWarning(id: String): Boolean = registry.hasAcknowledgedScriptWarning(id)
 
     fun acknowledgeScriptWarning(id: String) = registry.acknowledgeScriptWarning(id)
@@ -404,7 +413,7 @@ class ModulesViewModel @Inject constructor(
             // decrypted nothing, so the test ends by really decoding the start of the song
             if (stream != null && licensed) {
                 report(DiagnosticStep("Play", null, "Decoding the start of the song, muted…"))
-                val outcome = runCatching { checkPlayback(stream) }
+                val outcome = runCatching { checkPlayback(id, stream) }
                 report(
                     outcome.fold(
                         onSuccess = { DiagnosticStep("Play", true, it) },
@@ -469,8 +478,8 @@ class ModulesViewModel @Inject constructor(
      * whole path playback takes (playlist, segments, DRM sessions, the decoder), nothing faked.
      */
     @androidx.annotation.OptIn(UnstableApi::class)
-    private suspend fun checkPlayback(stream: com.mochyy.mochymusic.module.SourceStream): String {
-        val safe = com.mochyy.mochymusic.modules.security.ModuleUrlGuard.sanitizeStream(stream)
+    private suspend fun checkPlayback(id: String, stream: com.mochyy.mochymusic.module.SourceStream): String {
+        val safe = com.mochyy.mochymusic.modules.security.ModuleUrlGuard.sanitizeStream(stream, registry.reachOf(id))
             ?: throw java.io.IOException("Blocked unsafe stream URL")
         val drm = safe.drm as? StreamDrm.Widevine
         // http-only datasource so a module can't trick exoplayer into opening file:// or content://

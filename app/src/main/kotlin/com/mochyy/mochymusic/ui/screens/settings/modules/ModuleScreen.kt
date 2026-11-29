@@ -26,7 +26,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -139,6 +142,14 @@ fun ModuleScreen(navController: NavController, id: String, viewModel: ModulesVie
                     onSignOut = { viewModel.signOut(id) },
                 )
                 if (entry.adds(ModuleFeature.AudioSource)) DataSaverCard(entry)
+                // a zip with nothing but looks never reaches the network, so it has nothing to allow
+                if (entry.origin !is com.mochyy.mochymusic.modules.ModuleOrigin.File) {
+                    var localNetwork by remember(id) { mutableStateOf(viewModel.hasLocalNetwork(id)) }
+                    LocalNetworkCard(localNetwork) { on ->
+                        localNetwork = on
+                        viewModel.setLocalNetwork(id, on)
+                    }
+                }
                 ModuleOptions(
                     entry = entry,
                     onPick = { choice, option -> viewModel.setPick(id, choice, option) },

@@ -94,6 +94,10 @@
     <string name="module_look_covered">%1$s is on above this look, so where both change the same thing, %1$s wins.</string>
     <string name="module_look_raise">Put this look on top</string>
     <string name="module_data_saver_on">Data saver is on</string>
+    <string name="module_local_network">Local network &amp; Tailscale</string>
+    <string name="module_local_network_desc">Lets this module reach servers on your home network or Tailscale, like a server you host yourself. It still can\'t reach this phone or Mochy itself. Only turn this on for modules you trust.</string>
+    <string name="module_local_network_added">This module lives on your local network or Tailscale, so it\'s allowed to reach local servers. It still can\'t reach this phone, and you can turn this off on its page.</string>
+    <string name="module_server_needs_local">This server is on your local network or Tailscale. Turn on Local network &amp; Tailscale on this module\'s page, then add it again.</string>
     <string name="module_data_saver_capped">While data saver is working, songs from this module play at %1$s to use less data.</string>
     <string name="module_data_saver_no_cap">This module has no lighter stream, so it plays as usual. Turn it off while you\'re on mobile data to save more.</string>
     <string name="module_options">Options</string>

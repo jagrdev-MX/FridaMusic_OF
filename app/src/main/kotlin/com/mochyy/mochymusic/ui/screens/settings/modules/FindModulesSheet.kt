@@ -126,6 +126,15 @@ private fun AddCheckedContent(ready: LinkCheck.Ready, viewModel: ModulesViewMode
             },
             onCancel = onCancel,
         )
+        if (ready.localNetwork) {
+            Text(
+                stringResource(R.string.module_local_network_added),
+                color = Color.White.copy(alpha = 0.55f),
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                modifier = Modifier.padding(top = 10.dp, start = 4.dp),
+            )
+        }
         problem?.let { ProblemText(it) }
     }
 }

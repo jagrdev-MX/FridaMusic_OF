@@ -220,6 +220,27 @@ internal fun DataSaverCard(entry: ModuleEntry) {
     }
 }
 
+/** lets a module reach servers on the home network and tailscale; this phone and mochy itself stay out of reach either way */
+@Composable
+internal fun LocalNetworkCard(on: Boolean, onChange: (Boolean) -> Unit) {
+    Spacer(Modifier.height(10.dp))
+    PageCard(padding = 14) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { onChange(!on) }) {
+            Box(Modifier.size(24.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.85f)), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.network_node), null, tint = Color.Black, modifier = Modifier.size(14.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                stringResource(R.string.module_local_network), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp, color = Color.White, modifier = Modifier.weight(1f),
+            )
+            AppSwitch(checked = on, onCheckedChange = onChange)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.module_local_network_desc), fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 17.sp, color = PageSoftText)
+    }
+}
+
 /** a round-ended button on a module's page; filled is the one thing to do next */
 @Composable
 internal fun PillButton(

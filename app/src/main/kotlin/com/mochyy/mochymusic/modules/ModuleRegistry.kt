@@ -35,6 +35,7 @@ import com.mochyy.mochymusic.modules.code.CodeModules
 import com.mochyy.mochymusic.modules.code.CodeSkinModule
 import com.mochyy.mochymusic.modules.local.LocalModule
 import com.mochyy.mochymusic.modules.security.ModuleSanitizer
+import com.mochyy.mochymusic.modules.security.ModuleNetworkAccess
 import com.mochyy.mochymusic.modules.security.ModuleUrlGuard
 import com.mochyy.mochymusic.modules.security.SecretGuard
 import com.mochyy.mochymusic.modules.skin.ActiveSkin
@@ -142,7 +143,7 @@ class ModuleRegistry @Inject constructor(
     private val prefs = context.getSharedPreferences("source_modules", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val looks = ModuleLooks(context)
-    private val updates by lazy { ModuleUpdates(prefs, sandboxClient) }
+    private val updates by lazy { ModuleUpdates(prefs, sandboxClient, localClient) }
 
     private val client by lazy {
         OkHttpClient.Builder()
@@ -155,6 +156,29 @@ class ModuleRegistry @Inject constructor(
 
     // locked-down client for modules: no localhost/lan, no cookies, manual redirect checks
     private val sandboxClient by lazy { ModuleUrlGuard.buildSandboxedClient(client) }
+    // the same lock-down for modules allowed on the home network and tailscale, in a pool of its own
+    private val localClient by lazy { ModuleUrlGuard.buildLocalClient(client) }
+
+    init {
+        // every module's local network switch, known before the first module is attached or a saved link is read
+        prefs.all.forEach { (key, value) ->
+            if (key.startsWith(LocalNetworkKey) && value == true) ModuleNetworkAccess.set(key.removePrefix(LocalNetworkKey), true)
+        }
+    }
+
+    fun hasLocalNetwork(id: String): Boolean = ModuleNetworkAccess.allows(id)
+
+    internal fun reachOf(id: String): ModuleUrlGuard.Reach = ModuleNetworkAccess.reachOf(id)
+
+    /** lets a module reach the home network and tailscale (never this phone), or takes that away */
+    fun setLocalNetwork(id: String, on: Boolean) {
+        prefs.edit { if (on) putBoolean(LocalNetworkKey + id, true) else remove(LocalNetworkKey + id) }
+        ModuleNetworkAccess.set(id, on)
+    }
+
+    /** whether [link] needs local network access, for a server a module is about to add; looks the name up, so off the main thread */
+    fun needsLocalNetwork(id: String, link: String): Boolean =
+        !ModuleNetworkAccess.allows(id) && ModuleUrlGuard.isLocalNetworkUrl(link.trim())
 
     @Volatile
     private var loaded: List<Pair<MochyModule, ModuleOrigin>>? = null
@@ -369,6 +393,8 @@ class ModuleRegistry @Inject constructor(
             val code: File? = null,
             // where a newer copy can be found later: the github project or the link it came from
             val source: ModuleSource? = null,
+            // it lives on the home network or tailscale, so it's given local network access when it's added
+            val localNetwork: Boolean = false,
         ) : LinkCheck
         data object NotALink : LinkCheck
         data object Unreachable : LinkCheck
@@ -387,9 +413,12 @@ class ModuleRegistry @Inject constructor(
     suspend fun check(link: String): LinkCheck = withContext(Dispatchers.IO) {
         GitHubReleases.parse(link)?.let { return@withContext checkGitHub(it) }
         val base = WebModuleManifest.baseOf(link) ?: return@withContext LinkCheck.NotALink
-        if (!ModuleUrlGuard.isSafeRemoteUrl(base)) return@withContext LinkCheck.NotALink
+        // a link to the home network or tailscale was typed in by the person themselves, so it's read with local access and the module keeps it
+        val local = ModuleUrlGuard.isLocalNetworkUrl(base)
+        val reach = if (local) ModuleUrlGuard.Reach.LocalNetwork else ModuleUrlGuard.Reach.Public
+        if (!ModuleUrlGuard.isSafeRemoteUrl(base, reach = reach)) return@withContext LinkCheck.NotALink
         val text = runCatching {
-            ModuleUrlGuard.fetchCappedText(sandboxClient, "$base/manifest.json", MaxManifestBytes) ?: throw IOException("blocked")
+            ModuleUrlGuard.fetchCappedText(if (local) localClient else sandboxClient, "$base/manifest.json", MaxManifestBytes, reach) ?: throw IOException("blocked")
         }.getOrElse { return@withContext LinkCheck.Unreachable }
         if (WebModuleManifest.isWebsite(text)) return@withContext LinkCheck.Website
         val manifest = WebModuleManifest.parse(text) ?: return@withContext LinkCheck.NotAModule
@@ -398,6 +427,7 @@ class ModuleRegistry @Inject constructor(
         LinkCheck.Ready(
             base, text, found.info.name, found.adds, alreadyAdded = module(found.info.id) != null, from = base.substringAfter("://"),
             source = ModuleSource.Link(base, ModuleUpdates.fingerprint(text)),
+            localNetwork = local,
         )
     }
 
@@ -494,7 +524,8 @@ class ModuleRegistry @Inject constructor(
         ready.code?.let { return installCode(ready, it, expectedId) }
         val manifest = requireNotNull(WebModuleManifest.parse(ready.manifestText))
         val base = ready.base
-        if (base != null && !ModuleUrlGuard.isSafeRemoteUrl(base)) return null
+        val reach = if (ready.localNetwork) ModuleUrlGuard.Reach.LocalNetwork else ModuleUrlGuard.Reach.Public
+        if (base != null && !ModuleUrlGuard.isSafeRemoteUrl(base, reach = reach)) return null
         val newId = if (base != null) WebModuleManifest.idFor(base, manifest) else LocalModule.idFor(manifest)
         if (expectedId != null && newId != expectedId) return null
         val files = ready.zip?.let { SkinFiles.unpack(context, it, newId, ready.zipRoot) }
@@ -505,6 +536,7 @@ class ModuleRegistry @Inject constructor(
             LocalModule(manifest, files) to ModuleOrigin.File(ready.from)
         }
         val id = module.info.id
+        if (ready.localNetwork) setLocalNetwork(id, true)
         synchronized(this) {
             if (base != null) {
                 val saved = savedWebModules().filter { it.optString("base") != base }
@@ -606,6 +638,7 @@ class ModuleRegistry @Inject constructor(
                     else -> putString(LocalModulesKey, JSONArray(savedLocalModules().filter { it.optString("id") != id }).toString())
                 }
                 remove("enabled_$id")
+                remove(LocalNetworkKey + id)
                 remove("script_warn_ack_$id")
                 remove("added_$id")
                 remove("installed_$id")
@@ -647,9 +680,11 @@ class ModuleRegistry @Inject constructor(
         val (sites, kept) = savedWebModules().partition { WebModuleManifest.isWebsite(it.optString("manifest")) }
         if (sites.isNotEmpty()) prefs.edit { putString(WebModulesKey, JSONArray(kept).toString()) }
         val web = kept.mapNotNull { saved ->
-            val base = saved.optString("base").takeIf { it.isNotBlank() && ModuleUrlGuard.isSafeRemoteUrl(it) } ?: return@mapNotNull null
+            val base = saved.optString("base").takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val manifest = WebModuleManifest.parse(saved.optString("manifest")) ?: return@mapNotNull null
-            WebModule(base, manifest, context.resources, filesFor(WebModuleManifest.idFor(base, manifest))) to ModuleOrigin.Web(base)
+            val id = WebModuleManifest.idFor(base, manifest)
+            if (!ModuleUrlGuard.isSafeRemoteUrl(base, reach = ModuleNetworkAccess.reachOf(id))) return@mapNotNull null
+            WebModule(base, manifest, context.resources, filesFor(id)) to ModuleOrigin.Web(base)
         }
         val local = savedLocalModules().mapNotNull { saved ->
             val manifest = WebModuleManifest.parse(saved.optString("manifest")) ?: return@mapNotNull null
@@ -712,8 +747,12 @@ class ModuleRegistry @Inject constructor(
             }
         }
 
-        override fun http(request: HttpRequest): HttpResponse =
-            ModuleUrlGuard.executeSandboxed(sandboxClient, id, request)
+        // read on every call, so turning local network access off takes effect straight away
+        override fun http(request: HttpRequest): HttpResponse {
+            val reach = ModuleNetworkAccess.reachOf(id)
+            val client = if (reach == ModuleUrlGuard.Reach.LocalNetwork) localClient else sandboxClient
+            return ModuleUrlGuard.executeSandboxed(client, id, request, reach)
+        }
 
         override fun log(message: String) {
             Timber.tag("Module:$safeId").d(SecretGuard.redact(message))
@@ -760,6 +799,7 @@ class ModuleRegistry @Inject constructor(
     }
 
     companion object {
+        private const val LocalNetworkKey = "local_network_"
         private val BuiltInIds = setOf(AppleMusicModule.Id, MonochromeModule.Id, JioSaavnModule.Id)
         private const val Tag = "ModuleRegistry"
         private const val WebModulesKey = "web_modules"

@@ -72,7 +72,8 @@ internal object ModuleSanitizer {
 
     private const val MaxHeaders = 32
     private const val MaxHeaderName = 128
-    private const val MaxHeaderValue = 4096
+    // long enough for a sign-in cookie or a long bearer token, which used to be dropped without a word
+    private const val MaxHeaderValue = 16_384
 
     private val ForbiddenHeaders = setOf(
         "host", "proxy-authorization", "x-mochy-sign", "x-mochy-time", "transfer-encoding", "content-length",

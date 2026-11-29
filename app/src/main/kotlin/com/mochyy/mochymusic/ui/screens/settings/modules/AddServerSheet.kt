@@ -59,6 +59,12 @@ private fun AddServerContent(id: String, viewModel: ModulesViewModel, onAdded: (
         checking = true
         problem = null
         scope.launch {
+            // said plainly, instead of a server that just looks unreachable
+            if (viewModel.needsLocalNetwork(id, link)) {
+                checking = false
+                problem = context.getString(R.string.module_server_needs_local)
+                return@launch
+            }
             val result = viewModel.addServer(id, link)
             checking = false
             if (result == null) {
