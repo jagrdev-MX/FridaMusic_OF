@@ -25,8 +25,8 @@
   // ------------------------------------------------------------------
   // module icons and previews, straight from the module store
   // ------------------------------------------------------------------
-  // the workers.dev address answers today, the short one takes over once its dns exists
-  var FEED_HOSTS = ["https://mochy-module-feed.mochyy.workers.dev", "https://feed.mochy.fun"];
+  // the store's r2 bucket first, so page views never count against the worker; the worker itself is the fallback
+  var FEED_HOSTS = ["https://cdn.mochy.fun", "https://feed.mochy.fun"];
   function fromFeed(img, path, onGone) {
     var tries = 0;
     img.addEventListener("load", function () { img.classList.add("in"); });
