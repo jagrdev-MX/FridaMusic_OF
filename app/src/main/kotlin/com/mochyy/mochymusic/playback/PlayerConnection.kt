@@ -426,8 +426,11 @@ class PlayerConnection(
 
     fun stopMixItPreview() = service.stopMixItPreview()
 
-    suspend fun analyzeTrackForMixIt(item: MediaItem): com.mochyy.mochymusic.crossmix.TrackAnalysis? =
-        service.analyzeTrackForMixIt(item)
+    suspend fun analyzeTrackForMixIt(
+        item: MediaItem,
+        onPartial: ((com.mochyy.mochymusic.crossmix.TrackAnalysis) -> Unit)? = null,
+    ): com.mochyy.mochymusic.crossmix.TrackAnalysis? =
+        service.analyzeTrackForMixIt(item, onPartial)
 
     fun cachedTrackAnalysis(mediaId: String): com.mochyy.mochymusic.crossmix.TrackAnalysis? =
         service.cachedTrackAnalysis(mediaId)

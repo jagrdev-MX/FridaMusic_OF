@@ -675,8 +675,11 @@ class MusicService :
         if (mixItPreviewInit) mixItPreview.stop()
     }
 
-    suspend fun analyzeTrackForMixIt(item: MediaItem): com.mochyy.mochymusic.crossmix.TrackAnalysis? =
-        crossmixAnalysisRepository.analyze(item, wholeTrack = true)
+    suspend fun analyzeTrackForMixIt(
+        item: MediaItem,
+        onPartial: ((com.mochyy.mochymusic.crossmix.TrackAnalysis) -> Unit)? = null,
+    ): com.mochyy.mochymusic.crossmix.TrackAnalysis? =
+        crossmixAnalysisRepository.analyze(item, wholeTrack = true, forEditor = true, onPartial = onPartial)
 
     fun cachedTrackAnalysis(mediaId: String): com.mochyy.mochymusic.crossmix.TrackAnalysis? =
         crossmixAnalysisRepository.cachedFromDisk(mediaId)

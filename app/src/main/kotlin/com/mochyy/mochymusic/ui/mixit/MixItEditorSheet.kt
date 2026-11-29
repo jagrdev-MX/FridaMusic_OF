@@ -232,7 +232,10 @@ private fun MixItEditorContent(
             val cached = withContext(Dispatchers.IO) { conn.cachedTrackAnalysis(outSong.id) }
             if (cached != null) outAnalysis = cached
             val result = if (cached?.complete == true && cached.waveform.isNotEmpty()) cached
-            else conn.analyzeTrackForMixIt(outItem) ?: cached
+            // the wave fills in left to right as the song decodes, instead of appearing only at the end
+            else conn.analyzeTrackForMixIt(outItem) { partial ->
+                if (partial.analyzedMs > (outAnalysis?.analyzedMs ?: 0L)) outAnalysis = partial
+            } ?: cached
             if (result != null) outAnalysis = result
             analyzingOut = false
             result
@@ -241,7 +244,9 @@ private fun MixItEditorContent(
             val cached = withContext(Dispatchers.IO) { conn.cachedTrackAnalysis(inSong.id) }
             if (cached != null) inAnalysis = cached
             val result = if (cached?.complete == true && cached.waveform.isNotEmpty()) cached
-            else conn.analyzeTrackForMixIt(inItem) ?: cached
+            else conn.analyzeTrackForMixIt(inItem) { partial ->
+                if (partial.analyzedMs > (inAnalysis?.analyzedMs ?: 0L)) inAnalysis = partial
+            } ?: cached
             if (result != null) inAnalysis = result
             analyzingIn = false
             result

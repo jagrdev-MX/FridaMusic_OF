@@ -230,6 +230,31 @@ class StreamingTrackAnalyzer {
 
     val analyzedMs: Long get() = totalSamples * 1_000L / SampleRate
 
+    /** the wave decoded so far, quiet past it up to [totalMs], so the editor can draw it filling in; no beats or key yet */
+    fun preview(totalMs: Long): TrackAnalysis? {
+        if (rms.size < FramesPerSecondF) return null
+        val sofar = waveformEnvelope(rms.toArray())
+        val buckets = maxOf(sofar.size, (totalMs / 1_000f * WaveformRateHz).toInt())
+        return TrackAnalysis(
+            analyzedMs = analyzedMs,
+            complete = false,
+            bpm = null,
+            bpmConfidence = 0f,
+            beatsMs = LongArray(0),
+            barBeats = IntArray(0),
+            sectionBars = IntArray(0),
+            key = null,
+            keyConfidence = 0f,
+            leadingSilenceEndMs = 0L,
+            trailingSilenceStartMs = maxOf(totalMs, analyzedMs),
+            energy = FloatArray(0),
+            bass = FloatArray(0),
+            brightness = FloatArray(0),
+            vibe = Vibe(energy = 0f, danceability = 0f, brightness = 0f, bassWeight = 0f, minor = false),
+            waveform = sofar.copyOf(buckets),
+        )
+    }
+
     fun finish(complete: Boolean): TrackAnalysis? {
         val frames = flux.size
         if (frames < FramesPerSecondF * 8) return null
