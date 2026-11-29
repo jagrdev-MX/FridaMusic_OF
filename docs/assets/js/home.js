@@ -1,190 +1,274 @@
-// the homepage's motion: each sheet's pose from the scroll, the strip that slides sideways, the top bar, reveals and leaning phones
+// Mochy Music homepage animations: GPU-only mascot rig (blinking, eye gaze, hand motion, hair breeze),
+// scroll-pinned horizontal Devices showcase, offscreen animation pausing, and FAQ accordion.
 (function () {
-  var root = document.documentElement;
-  var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var wide = window.matchMedia("(min-width: 981px)");
+  var finePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  // the menu on a phone, closed again by picking a link
-  var topnav = document.getElementById("topnav");
-  var nav = topnav.querySelector(".nav");
-  var toggle = topnav.querySelector(".nav-toggle");
-  toggle.addEventListener("click", function () {
-    toggle.setAttribute("aria-expanded", String(nav.classList.toggle("open")));
-  });
-  nav.querySelectorAll(".nav-links a").forEach(function (a) {
-    a.addEventListener("click", function () { nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); });
-  });
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-  var items = Array.prototype.slice.call(document.querySelectorAll(".stack > *"));
+  // ------------------------------------------------------------------
+  // 1. OFFSCREEN ANIMATION PAUSING (Hero & Download mascot)
+  // ------------------------------------------------------------------
   var hero = document.querySelector(".hero");
-  var rail = document.querySelector(".rail");
-  var track = rail ? rail.querySelector(".rail-track") : null;
-  var cards = track ? Array.prototype.slice.call(track.children) : [];
-  var railIndex = items.indexOf(rail);
-  var travel = 0;
-  var railHeight = 0;
-  var cardMid = [];
+  var dlSec = document.querySelector(".download-section");
+  var heroVisible = true;
 
-  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-  function ease(t) { return 1 - Math.pow(1 - t, 3); }
-  function n(v) { return Math.round(v * 100) / 100; }
-
-  // a style only written when it changed, so a still page costs nothing and a moving one never restyles a whole sheet
-  function put(el, prop, value) {
-    if (!el) return;
-    var seen = el._seen || (el._seen = {});
-    if (seen[prop] === value) return;
-    seen[prop] = value;
-    el.style[prop] = value;
-  }
-  function px(el, name, fallback) {
-    var v = parseFloat(getComputedStyle(el).getPropertyValue(name));
-    return isNaN(v) ? fallback : v;
-  }
-
-  // each sheet's moving pieces, found once; the dark shade that falls over a covered sheet is its own layer
-  var parts = items.map(function (el) {
-    var shade = null;
-    if (el.classList.contains("scene")) {
-      shade = document.createElement("div");
-      shade.className = "shade";
-      el.appendChild(shade);
-    }
-    return {
-      el: el,
-      body: el.querySelector(".scene-body"),
-      shade: shade,
-      words: el.querySelector(".words, .rail-head"),
-      flip: el.classList.contains("flip"),
-      head: el === rail,
-      slots: Array.prototype.map.call(el.querySelectorAll(".slot"), function (s) { return { el: s }; }),
-      ghost: el.querySelector(".ghost"),
-      ring: el.querySelector(".ring-wrap"),
-      copy: el.querySelector(".hero-copy"),
-      mascot: el.querySelector(".mascot-wrap"),
-      cue: el.querySelector(".cue")
-    };
-  });
-
-  // how far the strip travels sideways, how long it stays pinned, and each phone's own rise and lean
-  function measure() {
-    parts.forEach(function (p) {
-      p.slots.forEach(function (s) {
-        s.rise = px(s.el, "--rise", 240);
-        s.lift = px(s.el, "--lift", 60);
-        s.turn = px(s.el, "--turn", 6);
+  if ("IntersectionObserver" in window) {
+    var visIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        entry.target.classList.toggle("paused", !entry.isIntersecting);
+        if (entry.target === hero) heroVisible = entry.isIntersecting;
       });
-    });
-    if (!rail) return;
-    if (!wide.matches || still) {
-      rail.style.height = "";
-      track.style.transform = "";
-      cards.forEach(function (c) { put(c, "transform", ""); put(c.querySelector(".phone"), "transform", ""); });
-      travel = 0;
-      return;
-    }
-    travel = Math.max(0, track.scrollWidth - window.innerWidth);
-    railHeight = Math.round(window.innerHeight * 1.35 + travel);
-    rail.style.height = railHeight + "px";
-    cardMid = cards.map(function (c) { return c.offsetLeft + c.offsetWidth / 2; });
+    }, { rootMargin: "120px 0px 120px 0px", threshold: 0.01 });
+    if (hero) visIO.observe(hero);
+    if (dlSec) visIO.observe(dlSec);
   }
 
-  // one sheet's pose for how far in (i) and how covered (c) it is
-  function pose(p, i, c) {
-    var out = 1 - i;
-    put(p.body, "transform", c ? "scale(" + n(1 - c * 0.07) + ")" : "");
-    if (p.shade) put(p.shade, "opacity", c ? String(n(c * 0.62)) : "0");
-    if (p.words) {
-      var move = p.head || !wide.matches ? "translate3d(0," + n(out * (p.head ? 80 : 50)) + "px,0)" : "translate3d(" + n(out * (p.flip ? 110 : -110)) + "px,0,0)";
-      put(p.words, "transform", out ? move : "");
-      put(p.words, "opacity", out ? String(n(i)) : "");
-    }
-    p.slots.forEach(function (s) {
-      var y = out * s.rise - c * s.lift;
-      put(s.el, "transform", y || out ? "translate3d(0," + n(y) + "px,0) rotate(" + n(out * s.turn) + "deg)" : "");
-    });
-    if (p.ghost) put(p.ghost, "transform", c ? "translate3d(" + n(c * -16) + "%,0,0)" : "");
-    if (p.ring) put(p.ring, "transform", c ? "rotate(" + n(c * 120) + "deg)" : "");
-    if (p.copy) {
-      put(p.copy, "transform", c ? "translate3d(0," + n(c * -90) + "px,0)" : "");
-      put(p.copy, "opacity", c ? String(n(clamp(1 - c * 1.3))) : "");
-    }
-    if (p.mascot) put(p.mascot, "transform", c ? "translate3d(0," + n(c * -70) + "px,0) scale(" + n(1 + c * 0.05) + ")" : "");
-    if (p.cue) put(p.cue, "opacity", c ? String(n(clamp(1 - c * 4))) : "");
-  }
-
-  // every read first, then every write, once a frame at most
-  var queued = false;
-  function frame() {
-    queued = false;
-    var vh = window.innerHeight;
-    var vw = window.innerWidth;
-    var tops = items.map(function (el) { return el.getBoundingClientRect().top; });
-    parts.forEach(function (p, i) {
-      var next = tops[i + 1];
-      var covering = next !== undefined && p.el.classList.contains("scene");
-      pose(p, ease(clamp((vh - tops[i]) / (vh * 0.6))), covering ? clamp(1 - next / vh) : 0);
-    });
-    // the hero's marquee, ring and cue rest once a sheet fully covers them
-    if (hero) hero.classList.toggle("resting", tops[1] !== undefined && tops[1] <= 0);
-    if (travel) {
-      var x = clamp(-tops[railIndex] / (railHeight - vh)) * travel;
-      track.style.transform = "translate3d(" + (-x).toFixed(1) + "px, 0, 0)";
-      cards.forEach(function (c, i) {
-        var d = n(Math.min(1, Math.abs(cardMid[i] - x - vw / 2) / vw * 1.6));
-        put(c, "transform", "scale(" + n(1 - d * 0.06) + ")");
-        put(c._phone || (c._phone = c.querySelector(".phone")), "transform", "translate(-50%, calc(36% + " + n(d * 50) + "px)) rotate(" + n(d * 4) + "deg)");
-      });
-    }
-    topnav.classList.toggle("solid", window.scrollY > 24);
-  }
-  function queue() {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(frame);
-  }
-
-  if (still) {
-    window.addEventListener("scroll", function () { topnav.classList.toggle("solid", window.scrollY > 24); }, { passive: true });
-  } else {
-    measure();
-    frame();
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", function () { measure(); queue(); });
-    window.addEventListener("load", function () { measure(); queue(); });
-    wide.addEventListener("change", function () { measure(); queue(); });
-  }
-
-  // what comes after the sheets rises in the first time it's seen
+  // ------------------------------------------------------------------
+  // 2. ONE-SHOT SCROLL REVEALS
+  // ------------------------------------------------------------------
   var reveals = document.querySelectorAll(".reveal");
   if (still || !("IntersectionObserver" in window)) {
     reveals.forEach(function (el) { el.classList.add("in"); });
   } else {
-    var seen = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        e.target.classList.add("in");
-        seen.unobserve(e.target);
+    var revealIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("in");
+        revealIO.unobserve(entry.target);
       });
-    }, { threshold: 0.18 });
-    reveals.forEach(function (el) { seen.observe(el); });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    reveals.forEach(function (el) { revealIO.observe(el); });
   }
 
-  // press3D: a phone leans toward the pointer a few degrees, only while hovered
-  if (!still && window.matchMedia("(hover: hover)").matches) {
-    document.querySelectorAll(".tilt").forEach(function (el) {
-      var pending = 0;
-      el.addEventListener("pointermove", function (e) {
-        if (pending) return;
-        pending = requestAnimationFrame(function () {
-          pending = 0;
-          var r = el.getBoundingClientRect();
-          var x = (e.clientX - r.left) / r.width - 0.5;
-          var y = (e.clientY - r.top) / r.height - 0.5;
-          el.style.transform = "perspective(900px) rotateY(" + (x * 10).toFixed(2) + "deg) rotateX(" + (-y * 10).toFixed(2) + "deg)";
-        });
-      });
-      el.addEventListener("pointerleave", function () { el.style.transform = ""; });
-    });
+  // ------------------------------------------------------------------
+  // 3. MASCOT LIVE2D-LITE CONTROLLER (Blinking + Pointer Eye/Hand Tracking)
+  // ------------------------------------------------------------------
+  var rig = document.getElementById("mascotRig");
+  if (rig && !still) {
+    // Natural randomized blinking (paused when hero offscreen or tab hidden)
+    var blinkTimer = 0;
+    function scheduleBlink() {
+      var delay = 2800 + Math.random() * 3400;
+      blinkTimer = setTimeout(function () {
+        if (heroVisible && document.visibilityState === "visible") {
+          rig.classList.add("blinking");
+          setTimeout(function () {
+            rig.classList.remove("blinking");
+            // occasional natural double-blink (~22% chance)
+            if (Math.random() < 0.22) {
+              setTimeout(function () {
+                if (!heroVisible) return;
+                rig.classList.add("blinking");
+                setTimeout(function () { rig.classList.remove("blinking"); }, 115);
+              }, 130);
+            }
+          }, 125);
+        }
+        scheduleBlink();
+      }, delay);
+    }
+    scheduleBlink();
+    window.addEventListener("beforeunload", function () { clearTimeout(blinkTimer); });
+
+    // Smooth pointer gaze & subtle hand follow (only runs rAF while moving/settling -> 0 idle CPU!)
+    if (finePointer && hero) {
+      var tx = 0, ty = 0, cx = 0, cy = 0;
+      var rafId = 0;
+      function tickGaze() {
+        rafId = 0;
+        cx += (tx - cx) * 0.14;
+        cy += (ty - cy) * 0.14;
+        if (Math.abs(tx - cx) < 0.015 && Math.abs(ty - cy) < 0.015) {
+          cx = tx; cy = ty;
+        }
+        // Subtle clamped gaze inside eye whites + gentle hand lift
+        rig.style.setProperty("--eye-x", (cx * 3.8).toFixed(2) + "px");
+        rig.style.setProperty("--eye-y", (cy * 2.2).toFixed(2) + "px");
+        rig.style.setProperty("--hand-x", (cx * 4.2).toFixed(2) + "px");
+        rig.style.setProperty("--hand-y", (cy * 3.4).toFixed(2) + "px");
+        if (cx !== tx || cy !== ty) {
+          rafId = requestAnimationFrame(tickGaze);
+        }
+      }
+      function startGaze() {
+        if (!rafId) rafId = requestAnimationFrame(tickGaze);
+      }
+      hero.addEventListener("pointermove", function (e) {
+        if (!heroVisible) return;
+        var rect = rig.getBoundingClientRect();
+        var eyeCenterX = rect.left + rect.width * 0.44;
+        var eyeCenterY = rect.top + rect.height * 0.20;
+        tx = clamp((e.clientX - eyeCenterX) / (window.innerWidth * 0.45), -1, 1);
+        ty = clamp((e.clientY - eyeCenterY) / (window.innerHeight * 0.45), -1, 1);
+        startGaze();
+      }, { passive: true });
+      hero.addEventListener("pointerleave", function () {
+        tx = 0; ty = 0;
+        startGaze();
+      }, { passive: true });
+    }
   }
+
+  // ------------------------------------------------------------------
+  // 4. SCROLL-PINNED HORIZONTAL DEVICES SHOWCASE + SUBTLE PARALLAX
+  // ------------------------------------------------------------------
+  var rail = document.getElementById("devicesRail");
+  var track = rail ? rail.querySelector(".devices-track") : null;
+  var deviceItems = track ? Array.prototype.slice.call(track.querySelectorAll(".device-item")) : [];
+  var deviceDots = rail ? Array.prototype.slice.call(rail.querySelectorAll(".devices-dot")) : [];
+  var ringWrap = hero ? hero.querySelector(".ring-wrap") : null;
+  var watermarks = Array.prototype.slice.call(document.querySelectorAll(".watermark"));
+
+  var travel = 0;
+  var railHeight = 0;
+  var targetX = 0;
+  var currentX = 0;
+  var lastDrawnX = -1;
+  var activeDevice = 0;
+  var trackRaf = 0;
+
+  function measureRail() {
+    if (!rail || !track) return;
+    if (!wide.matches || still) {
+      rail.style.height = "";
+      track.style.transform = "";
+      travel = 0;
+      railHeight = 0;
+      targetX = 0;
+      currentX = 0;
+      lastDrawnX = -1;
+      return;
+    }
+    travel = Math.max(0, track.scrollWidth - window.innerWidth);
+    // Comfortable scroll distance proportional to horizontal travel
+    railHeight = Math.round(window.innerHeight + travel * 1.05);
+    rail.style.height = railHeight + "px";
+  }
+
+  function setActiveDot(idx) {
+    if (idx === activeDevice) return;
+    activeDevice = idx;
+    deviceDots.forEach(function (btn, j) { btn.classList.toggle("on", j === idx); });
+  }
+
+  // Smooth inertia glide for the horizontal Devices track (stops rAF completely when settled -> 0 idle CPU)
+  function glideTrack() {
+    trackRaf = 0;
+    if (!travel || !track) return;
+    currentX += (targetX - currentX) * 0.22;
+    if (Math.abs(targetX - currentX) < 0.2) currentX = targetX;
+    var rx = Math.round(currentX * 10) / 10;
+    if (rx !== lastDrawnX) {
+      lastDrawnX = rx;
+      track.style.transform = "translate3d(" + (-rx) + "px, 0, 0)";
+    }
+    if (currentX !== targetX) {
+      trackRaf = requestAnimationFrame(glideTrack);
+    }
+  }
+
+  // On mobile/tablet touch swipe, keep the Desktop / Phone / TV indicator pills synced passively!
+  if (track) {
+    var swipeQueued = false;
+    track.addEventListener("scroll", function () {
+      if (wide.matches || swipeQueued) return;
+      swipeQueued = true;
+      requestAnimationFrame(function () {
+        swipeQueued = false;
+        var maxS = Math.max(1, track.scrollWidth - track.clientWidth);
+        var p = clamp(track.scrollLeft / maxS, 0, 1);
+        setActiveDot(p < 0.34 ? 0 : p < 0.72 ? 1 : 2);
+      });
+    }, { passive: true });
+  }
+
+  // Clickable Desktop / Phone / TV pills scroll cleanly to that device position on both desktop & mobile!
+  deviceDots.forEach(function (btn, idx) {
+    btn.addEventListener("click", function () {
+      if (!rail || !track) return;
+      if (!wide.matches || still) {
+        if (deviceItems[idx]) {
+          track.scrollTo({ left: Math.max(0, deviceItems[idx].offsetLeft - 24), behavior: still ? "auto" : "smooth" });
+          setActiveDot(idx);
+        }
+        return;
+      }
+      var railTop = rail.getBoundingClientRect().top + window.scrollY;
+      var frac = deviceDots.length > 1 ? idx / (deviceDots.length - 1) : 0;
+      var targetY = railTop + frac * Math.max(0, railHeight - window.innerHeight);
+      window.scrollTo({ top: targetY, behavior: "smooth" });
+    });
+  });
+
+  var scrollQueued = false;
+  function renderScroll() {
+    scrollQueued = false;
+    var vh = window.innerHeight;
+
+    // Horizontal Devices track (smooth damped glide on desktop)
+    if (travel > 0 && rail && track) {
+      var rect = rail.getBoundingClientRect();
+      var span = Math.max(1, railHeight - vh);
+      var progress = clamp(-rect.top / span, 0, 1);
+      targetX = progress * travel;
+      if (!trackRaf) trackRaf = requestAnimationFrame(glideTrack);
+      var idx = progress < 0.36 ? 0 : progress < 0.72 ? 1 : 2;
+      setActiveDot(idx);
+    }
+
+    // Gentle Hero ring scroll parallax
+    if (ringWrap && heroVisible) {
+      var hy = clamp(window.scrollY / Math.max(1, vh), 0, 1.2);
+      ringWrap.style.transform = "translate3d(0, " + (-52 + hy * 10).toFixed(2) + "%, 0) rotate(" + (hy * 28).toFixed(2) + "deg)";
+    }
+
+    // Subtle horizontal drift on visible watermarks (desktop only — mobile saves GPU frames!)
+    if (wide.matches) {
+      for (var i = 0; i < watermarks.length; i++) {
+        var wm = watermarks[i];
+        var r = wm.parentElement.getBoundingClientRect();
+        if (r.bottom < -100 || r.top > vh + 100) continue;
+        var p = clamp((vh - r.top) / (vh + r.height), 0, 1) - 0.5;
+        wm.style.transform = "translate3d(calc(-50% + " + (p * -70).toFixed(1) + "px), -50%, 0)";
+      }
+    }
+  }
+
+  function queueScroll() {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(renderScroll);
+  }
+
+  if (!still) {
+    measureRail();
+    renderScroll();
+    window.addEventListener("scroll", queueScroll, { passive: true });
+    window.addEventListener("resize", function () { measureRail(); queueScroll(); }, { passive: true });
+    window.addEventListener("load", function () { measureRail(); queueScroll(); });
+    if (wide.addEventListener) wide.addEventListener("change", function () { measureRail(); queueScroll(); });
+  }
+
+  // ------------------------------------------------------------------
+  // 5. FAQ ACCORDION (smooth grid-rows expansion)
+  // ------------------------------------------------------------------
+  var faqItems = Array.prototype.slice.call(document.querySelectorAll(".faq-item"));
+  faqItems.forEach(function (item) {
+    var btn = item.querySelector(".faq-q");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var willOpen = !item.classList.contains("open");
+      faqItems.forEach(function (other) {
+        if (other !== item && other.classList.contains("open")) {
+          other.classList.remove("open");
+          var ob = other.querySelector(".faq-q");
+          if (ob) ob.setAttribute("aria-expanded", "false");
+        }
+      });
+      item.classList.toggle("open", willOpen);
+      btn.setAttribute("aria-expanded", String(willOpen));
+    });
+  });
 })();

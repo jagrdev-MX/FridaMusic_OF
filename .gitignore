@@ -51,6 +51,7 @@ transcript_*.txt
 docs/*
 !docs/index.html
 !docs/download.html
+!docs/download-desktop.html
 !docs/changelog.html
 !docs/.nojekyll
 !docs/CNAME

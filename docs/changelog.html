@@ -4,80 +4,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mochy Music Changelog</title>
-<meta name="description" content="Every stable Mochy Music release, with notes and arm64 and Universal APK links.">
-<meta name="theme-color" content="#0E0E0F">
+<meta name="description" content="Release notes for every Mochy Music Android and Desktop build.">
+<meta name="theme-color" content="#0e0e0f">
 <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..900&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20261125a">
-<link rel="stylesheet" href="assets/css/home.css?v=20261107k">
-<link rel="stylesheet" href="assets/css/releases.css?v=20261125b">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="assets/css/site.css?v=20261204a">
+<link rel="stylesheet" href="assets/css/home.css?v=20261204a">
+<link rel="stylesheet" href="assets/css/releases.css?v=20261204a">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="dots home-page rel-page" data-page="changelog">
 
 <header class="topnav" id="topnav">
   <nav class="wrap nav" aria-label="Main">
-    <div class="brand"><a class="brand-name" href="index.html" style="text-decoration:none"><img src="assets/img/logo.svg" alt="" width="32" height="35">Mochy Music</a><span class="brand-sep"></span><a class="brand-sub" href="https://github.com/realidkroo/Mochy-Music">GITHUB</a></div>
-    <button class="nav-toggle press" type="button" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="nav-left">
+      <a class="nav-logo" href="index.html" aria-label="Mochy Music home">
+        <img src="assets/img/logo.svg" alt="" width="32" height="35">
+      </a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <a class="nav-gh" href="https://github.com/realidkroo/Mochy-Music" aria-label="Mochy Music on GitHub" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.18-.02-2.14-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.98 10.98 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+      </a>
+    </div>
+    <button class="nav-toggle press" type="button" aria-label="Menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
     <div class="nav-links">
-      <a href="wiki/index.html#roadmap">Roadmaps</a><span></span>
-      <a href="wiki/index.html">Docs</a><span></span>
-      <a href="https://discord.gg/NTmqVphbRY">Community</a><span></span>
-      <a href="changelog.html">Changelog</a><span></span>
-      <a href="download.html">Download</a>
+      <a href="wiki/index.html">Docs</a><span aria-hidden="true"></span>
+      <a href="download.html">Download</a><span aria-hidden="true"></span>
+      <a href="index.html#community">Community</a>
     </div>
   </nav>
 </header>
 
 <main>
-<div class="rel-wrap narrow">
+  <div class="rel-watermark" aria-hidden="true">CHANGES</div>
 
-  <div class="rel-head">
-    <h1>Changelog</h1>
-    <p class="rel-intro">every stable release, newest first. notes come straight from the release.</p>
-  </div>
-
-  <div id="changeSkeleton" class="rel-skeleton" role="status" aria-label="Loading changelog">
-    <div class="rel-skel short"></div>
-    <div class="rel-skel wide"></div>
-    <div class="rel-skel"></div>
-  </div>
-
-  <section id="changeError" class="rel-error" hidden>
-    <p>Release data is unavailable right now.</p>
-    <a class="rel-btn press" href="https://github.com/realidkroo/Mochy-Music/releases/latest">Open GitHub releases</a>
-  </section>
-
-    <div id="changeList" class="rel-timeline"></div>
-    <div class="rel-bottom">
-      <button id="moreChanges" class="rel-btn quiet press" type="button" hidden>Load older releases</button>
-      <small>Full notes on <a href="https://github.com/realidkroo/Mochy-Music/releases">GitHub</a></small>
+  <div class="rel-wrap narrow">
+    <div class="rel-top-row">
+      <div class="platform-switch" role="group" aria-label="Choose changelog platform">
+        <button class="active" type="button" data-changelog-platform="android">Android <span class="platform-tag">Beta</span></button>
+        <button type="button" data-changelog-platform="desktop">Desktop <span class="platform-tag">Alpha</span></button>
+      </div>
     </div>
 
-</div>
+    <div class="rel-head">
+      <h1>Changelog</h1>
+      <p class="rel-intro">Every release, newest first — pulled straight from GitHub releases.</p>
+    </div>
+
+    <div id="changeSkeleton" class="rel-skeleton" role="status" aria-label="Loading changelog">
+      <div class="rel-skel short"></div>
+      <div class="rel-skel wide"></div>
+    </div>
+
+    <section id="changeError" class="rel-error" hidden>
+      <p>Release notes are temporarily unavailable from the GitHub API.</p>
+      <a id="changeGhLink" class="dl-ghost-btn press" href="https://github.com/realidkroo/Mochy-Music/releases" target="_blank" rel="noopener noreferrer">Open GitHub Releases</a>
+    </section>
+
+    <div id="changeList" class="rel-timeline"></div>
+
+    <div class="rel-bottom">
+      <button id="moreChanges" class="dl-ghost-btn press" type="button" hidden>Load older releases</button>
+      <small>Full release history on <a href="https://github.com/realidkroo/Mochy-Music/releases" target="_blank" rel="noopener noreferrer">Android GitHub</a> &middot; <a href="https://github.com/ryukeicii/Mochy-Desktop/releases" target="_blank" rel="noopener noreferrer">Desktop GitHub</a></small>
+    </div>
+  </div>
 </main>
 
 <footer class="foot">
   <div class="wrap foot-grid">
     <div>
-      <span class="brand-name"><img src="assets/img/logo.svg" alt="" width="32" height="35">Mochy Music</span>
+      <span class="brand-name"><img src="assets/img/logo.svg" alt="" width="30" height="33">Mochy Music</span>
       <small>not affiliated by google, apple, or other.</small>
       <div class="year">2026</div>
     </div>
-    <nav aria-label="Footer">
-      <a href="wiki/index.html">Docs</a>
-      <a href="changelog.html">Changelog</a>
-      <a href="download.html">Download</a>
-      <a href="https://discord.gg/NTmqVphbRY">Join discord</a>
-    </nav>
+    <div class="foot-cols">
+      <nav class="foot-col" aria-label="Downloads">
+        <b>Download</b>
+        <a href="download.html">Mochy for Android</a>
+        <a href="download-desktop.html">Mochy for Desktop</a>
+        <a href="changelog.html">Changelog</a>
+      </nav>
+      <nav class="foot-col" aria-label="Resources">
+        <b>Resources</b>
+        <a href="wiki/index.html">Documentation</a>
+      </nav>
+      <nav class="foot-col" aria-label="Community">
+        <b>Community</b>
+        <a href="https://discord.gg/NTmqVphbRY" target="_blank" rel="noopener noreferrer">Discord</a>
+        <a href="https://www.reddit.com/r/Mochy/" target="_blank" rel="noopener noreferrer">Subreddit</a>
+      </nav>
+    </div>
   </div>
 </footer>
-<script src="assets/js/site.js?v=20261107g" defer></script>
-<!-- marked renders the notes, DOMPurify scrubs them before they go into innerHTML -->
+
+<script src="assets/js/site.js?v=20261204a" defer></script>
+<!-- marked renders release notes, DOMPurify sanitizes before innerHTML -->
 <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
-<script src="assets/js/releases.js?v=20261125b" defer></script>
+<script src="assets/js/releases.js?v=20261204a" defer></script>
 </body>
 </html>
