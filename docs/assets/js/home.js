@@ -1,132 +1,247 @@
-// Mochy Music homepage animations: GPU-only mascot rig (blinking, eye gaze, hand motion, hair breeze),
-// scroll-pinned horizontal Devices showcase, offscreen animation pausing, and FAQ accordion.
+// the homepage's moving parts: pausing what's off screen, the pinned devices strip, module icons, the theme cycle, the tour and the faq
 (function () {
   var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var wide = window.matchMedia("(min-width: 981px)");
-  var finePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-  // ------------------------------------------------------------------
-  // 1. OFFSCREEN ANIMATION PAUSING (Hero & Download mascot)
-  // ------------------------------------------------------------------
+  // anything looping in a section stops while that section is off screen
   var hero = document.querySelector(".hero");
-  var dlSec = document.querySelector(".download-section");
   var heroVisible = true;
-
+  var loopers = Array.prototype.slice.call(document.querySelectorAll(".hero, .devices-pin, .modular-section, .tour-section, .faq-section, .download-section"));
+  var onScreen = new Map();
   if ("IntersectionObserver" in window) {
     var visIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         entry.target.classList.toggle("paused", !entry.isIntersecting);
+        onScreen.set(entry.target, entry.isIntersecting);
         if (entry.target === hero) heroVisible = entry.isIntersecting;
       });
-    }, { rootMargin: "120px 0px 120px 0px", threshold: 0.01 });
-    if (hero) visIO.observe(hero);
-    if (dlSec) visIO.observe(dlSec);
+    }, { rootMargin: "120px 0px" });
+    loopers.forEach(function (el) { visIO.observe(el); });
   }
+  function visible(el) { return onScreen.has(el) ? onScreen.get(el) : true; }
 
   // ------------------------------------------------------------------
-  // 2. ONE-SHOT SCROLL REVEALS
+  // module icons and previews, straight from the module store
   // ------------------------------------------------------------------
-  var reveals = document.querySelectorAll(".reveal");
-  if (still || !("IntersectionObserver" in window)) {
-    reveals.forEach(function (el) { el.classList.add("in"); });
-  } else {
-    var revealIO = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add("in");
-        revealIO.unobserve(entry.target);
+  // the workers.dev address answers today, the short one takes over once its dns exists
+  var FEED_HOSTS = ["https://mochy-module-feed.mochyy.workers.dev", "https://feed.mochy.fun"];
+  function fromFeed(img, path, onGone) {
+    var tries = 0;
+    img.addEventListener("load", function () { img.classList.add("in"); });
+    img.addEventListener("error", function () {
+      tries += 1;
+      if (tries < FEED_HOSTS.length) img.src = FEED_HOSTS[tries] + path;
+      else if (onGone) onGone();
+    });
+    img.src = FEED_HOSTS[0] + path;
+  }
+  document.querySelectorAll("[data-feed-icon]").forEach(function (img) {
+    fromFeed(img, "/icons/" + img.getAttribute("data-feed-icon"));
+  });
+  // a module whose preview is gone from the store drops out of the row instead of leaving a blank card
+  document.querySelectorAll("[data-feed-pic]").forEach(function (img) {
+    fromFeed(img, "/pictures/" + img.getAttribute("data-feed-pic"), function () {
+      var col = img.closest(".mod-col");
+      if (col) col.hidden = true;
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // the module row: drag it with a mouse, or step through with the arrows
+  // ------------------------------------------------------------------
+  var scroller = document.querySelector(".mod-scroller");
+  if (scroller) {
+    var arrows = Array.prototype.slice.call(document.querySelectorAll(".mod-arrow"));
+    var drag = null;
+    scroller.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      drag = { x: e.clientX, left: scroller.scrollLeft, moved: false };
+    });
+    window.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) < 5) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        scroller.classList.add("dragging");
+      }
+      scroller.scrollLeft = drag.left - dx;
+    }, { passive: true });
+    window.addEventListener("pointerup", function () {
+      if (!drag) return;
+      var moved = drag.moved;
+      drag = null;
+      if (!moved) return;
+      // let the row settle on a card again once the drag lets go
+      var left = scroller.scrollLeft;
+      scroller.classList.remove("dragging");
+      scroller.scrollLeft = left;
+    });
+
+    function step() {
+      var col = scroller.querySelector(".mod-col:not([hidden])");
+      if (!col) return 400;
+      var gap = parseFloat(getComputedStyle(col.parentElement).columnGap) || 24;
+      return col.offsetWidth + gap;
+    }
+    arrows.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var dir = Number(btn.getAttribute("data-dir"));
+        scroller.scrollBy({ left: dir * step() * 2, behavior: still ? "auto" : "smooth" });
       });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-    reveals.forEach(function (el) { revealIO.observe(el); });
+    });
+    function syncArrows() {
+      var max = scroller.scrollWidth - scroller.clientWidth - 2;
+      arrows.forEach(function (btn) {
+        var dir = Number(btn.getAttribute("data-dir"));
+        btn.disabled = dir < 0 ? scroller.scrollLeft <= 2 : scroller.scrollLeft >= max;
+      });
+    }
+    var arrowsQueued = false;
+    scroller.addEventListener("scroll", function () {
+      if (arrowsQueued) return;
+      arrowsQueued = true;
+      requestAnimationFrame(function () { arrowsQueued = false; syncArrows(); });
+    }, { passive: true });
+    window.addEventListener("resize", syncArrows, { passive: true });
+    syncArrows();
   }
 
   // ------------------------------------------------------------------
-  // 3. MASCOT LIVE2D-LITE CONTROLLER (Blinking + Pointer Eye/Hand Tracking)
+  // built-in player themes take turns on their card
   // ------------------------------------------------------------------
-  var rig = document.getElementById("mascotRig");
-  if (rig && !still) {
-    // Natural randomized blinking (paused when hero offscreen or tab hidden)
-    var blinkTimer = 0;
-    function scheduleBlink() {
-      var delay = 2800 + Math.random() * 3400;
-      blinkTimer = setTimeout(function () {
-        if (heroVisible && document.visibilityState === "visible") {
-          rig.classList.add("blinking");
-          setTimeout(function () {
-            rig.classList.remove("blinking");
-            // occasional natural double-blink (~22% chance)
-            if (Math.random() < 0.22) {
-              setTimeout(function () {
-                if (!heroVisible) return;
-                rig.classList.add("blinking");
-                setTimeout(function () { rig.classList.remove("blinking"); }, 115);
-              }, 130);
-            }
-          }, 125);
-        }
-        scheduleBlink();
-      }, delay);
-    }
-    scheduleBlink();
-    window.addEventListener("beforeunload", function () { clearTimeout(blinkTimer); });
+  document.querySelectorAll(".mod-cycle").forEach(function (card) {
+    var shots = card.querySelectorAll("img");
+    var names = (card.getAttribute("data-names") || "").split(",");
+    var label = card.parentElement.querySelector(".mod-theme-name");
+    var section = card.closest("section");
+    var index = 0;
+    if (still || shots.length < 2) return;
+    setInterval(function () {
+      if (document.visibilityState !== "visible" || !visible(section)) return;
+      shots[index].classList.remove("on");
+      index = (index + 1) % shots.length;
+      shots[index].classList.add("on");
+      if (label && names[index]) label.textContent = names[index];
+    }, 3200);
+  });
 
-    // Smooth pointer gaze & subtle hand follow (only runs rAF while moving/settling -> 0 idle CPU!)
-    if (finePointer && hero) {
-      var tx = 0, ty = 0, cx = 0, cy = 0;
-      var rafId = 0;
-      function tickGaze() {
-        rafId = 0;
-        cx += (tx - cx) * 0.14;
-        cy += (ty - cy) * 0.14;
-        if (Math.abs(tx - cx) < 0.015 && Math.abs(ty - cy) < 0.015) {
-          cx = tx; cy = ty;
+  // ------------------------------------------------------------------
+  // quick tour: the bottom bar switches pages, the mini player opens the player
+  // ------------------------------------------------------------------
+  var tour = document.querySelector(".tour-section");
+  if (tour) {
+    var tabs = Array.prototype.slice.call(tour.querySelectorAll(".tour-nav button"));
+    var nav = tour.querySelector(".tour-nav");
+    var hl = tour.querySelector(".tour-nav-hl");
+    var mini = tour.querySelector(".tour-mini");
+    var play = tour.querySelector(".tour-play");
+    var next = tour.querySelector(".tour-next");
+    var screens = Array.prototype.slice.call(tour.querySelectorAll(".tour-phone img"));
+    var songs = [
+      { title: "Royalty", artist: "Egzod, Maestro Chives, Neoni", cover: "assets/img/tour-cover.webp", player: "assets/img/app-player.webp" },
+      { title: "you!", artist: "LANY", cover: "assets/img/tour-cover-2.webp", player: "assets/img/app-flagship.webp" }
+    ];
+    var song = 0;
+
+    function show(name) {
+      screens.forEach(function (img) {
+        var on = img.getAttribute("data-screen") === name;
+        if (on && img.dataset.src) {
+          img.src = img.dataset.src;
+          delete img.dataset.src;
         }
-        // Subtle clamped gaze inside eye whites + gentle hand lift
-        rig.style.setProperty("--eye-x", (cx * 3.8).toFixed(2) + "px");
-        rig.style.setProperty("--eye-y", (cy * 2.2).toFixed(2) + "px");
-        rig.style.setProperty("--hand-x", (cx * 4.2).toFixed(2) + "px");
-        rig.style.setProperty("--hand-y", (cy * 3.4).toFixed(2) + "px");
-        if (cx !== tx || cy !== ty) {
-          rafId = requestAnimationFrame(tickGaze);
-        }
-      }
-      function startGaze() {
-        if (!rafId) rafId = requestAnimationFrame(tickGaze);
-      }
-      hero.addEventListener("pointermove", function (e) {
-        if (!heroVisible) return;
-        var rect = rig.getBoundingClientRect();
-        var eyeCenterX = rect.left + rect.width * 0.44;
-        var eyeCenterY = rect.top + rect.height * 0.20;
-        tx = clamp((e.clientX - eyeCenterX) / (window.innerWidth * 0.45), -1, 1);
-        ty = clamp((e.clientY - eyeCenterY) / (window.innerHeight * 0.45), -1, 1);
-        startGaze();
-      }, { passive: true });
-      hero.addEventListener("pointerleave", function () {
-        tx = 0; ty = 0;
-        startGaze();
-      }, { passive: true });
+        img.classList.toggle("on", on);
+      });
+    }
+
+    function placeHighlight(i) {
+      if (!hl || !tabs[i]) return;
+      hl.style.width = (tabs[i].offsetWidth - 8) + "px";
+      hl.style.transform = "translate3d(" + (tabs[i].offsetLeft - 4) + "px, 0, 0)";
+    }
+
+    function pickTab(i) {
+      tabs.forEach(function (t, j) {
+        t.classList.toggle("on", i === j);
+        t.setAttribute("aria-selected", i === j ? "true" : "false");
+      });
+      nav.classList.remove("off");
+      mini.classList.remove("on");
+      placeHighlight(i);
+      show(tabs[i].getAttribute("data-screen"));
+    }
+
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener("click", function () { pickTab(i); });
+    });
+
+    function openPlayer() {
+      tabs.forEach(function (t) { t.classList.remove("on"); t.setAttribute("aria-selected", "false"); });
+      nav.classList.add("off");
+      mini.classList.add("on");
+      show("player");
+    }
+    mini.addEventListener("click", function (e) {
+      if (e.target.closest(".tour-mini-btn")) return;
+      openPlayer();
+    });
+    mini.addEventListener("keydown", function (e) {
+      if (e.target !== mini || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      openPlayer();
+    });
+
+    play.addEventListener("click", function () {
+      var paused = mini.classList.toggle("paused-song");
+      play.setAttribute("aria-label", paused ? "Play" : "Pause");
+    });
+
+    // next swaps to the other song, and the player behind it if it's open
+    next.addEventListener("click", function () {
+      song = (song + 1) % songs.length;
+      var s = songs[song];
+      mini.querySelector(".tour-mini-meta b").textContent = s.title;
+      mini.querySelector(".tour-mini-meta span").textContent = s.artist;
+      mini.querySelector(".tour-mini-art").src = s.cover;
+      var player = tour.querySelector('.tour-phone img[data-screen="player"]');
+      if (player.dataset.src) player.dataset.src = s.player;
+      else player.src = s.player;
+      mini.classList.remove("paused-song");
+      play.setAttribute("aria-label", "Pause");
+      var bar = mini.querySelector(".tour-mini-progress");
+      bar.classList.remove("restart");
+      void bar.offsetWidth;
+      bar.classList.add("restart");
+    });
+
+    function syncHighlight() {
+      var active = 0;
+      tabs.forEach(function (t, i) { if (t.classList.contains("on")) active = i; });
+      placeHighlight(active);
+    }
+    requestAnimationFrame(syncHighlight);
+    window.addEventListener("resize", syncHighlight, { passive: true });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting) requestAnimationFrame(syncHighlight);
+      }).observe(tour);
     }
   }
 
   // ------------------------------------------------------------------
-  // 4. SCROLL-PINNED HORIZONTAL DEVICES SHOWCASE + SUBTLE PARALLAX
+  // devices: scrolling down slides the cards sideways while the section is pinned
   // ------------------------------------------------------------------
   var rail = document.getElementById("devicesRail");
   var track = rail ? rail.querySelector(".devices-track") : null;
-  var deviceItems = track ? Array.prototype.slice.call(track.querySelectorAll(".device-item")) : [];
-  var deviceDots = rail ? Array.prototype.slice.call(rail.querySelectorAll(".devices-dot")) : [];
   var ringWrap = hero ? hero.querySelector(".ring-wrap") : null;
-  var watermarks = Array.prototype.slice.call(document.querySelectorAll(".watermark"));
-
   var travel = 0;
   var railHeight = 0;
   var targetX = 0;
   var currentX = 0;
   var lastDrawnX = -1;
-  var activeDevice = 0;
   var trackRaf = 0;
 
   function measureRail() {
@@ -136,24 +251,16 @@
       track.style.transform = "";
       travel = 0;
       railHeight = 0;
-      targetX = 0;
-      currentX = 0;
+      targetX = currentX = 0;
       lastDrawnX = -1;
       return;
     }
     travel = Math.max(0, track.scrollWidth - window.innerWidth);
-    // Comfortable scroll distance proportional to horizontal travel
     railHeight = Math.round(window.innerHeight + travel * 1.05);
     rail.style.height = railHeight + "px";
   }
 
-  function setActiveDot(idx) {
-    if (idx === activeDevice) return;
-    activeDevice = idx;
-    deviceDots.forEach(function (btn, j) { btn.classList.toggle("on", j === idx); });
-  }
-
-  // Smooth inertia glide for the horizontal Devices track (stops rAF completely when settled -> 0 idle CPU)
+  // a short glide toward where the scroll says the strip should be, then the loop stops
   function glideTrack() {
     trackRaf = 0;
     if (!travel || !track) return;
@@ -164,78 +271,23 @@
       lastDrawnX = rx;
       track.style.transform = "translate3d(" + (-rx) + "px, 0, 0)";
     }
-    if (currentX !== targetX) {
-      trackRaf = requestAnimationFrame(glideTrack);
-    }
+    if (currentX !== targetX) trackRaf = requestAnimationFrame(glideTrack);
   }
-
-  // On mobile/tablet touch swipe, keep the Desktop / Phone / TV indicator pills synced passively!
-  if (track) {
-    var swipeQueued = false;
-    track.addEventListener("scroll", function () {
-      if (wide.matches || swipeQueued) return;
-      swipeQueued = true;
-      requestAnimationFrame(function () {
-        swipeQueued = false;
-        var maxS = Math.max(1, track.scrollWidth - track.clientWidth);
-        var p = clamp(track.scrollLeft / maxS, 0, 1);
-        setActiveDot(p < 0.34 ? 0 : p < 0.72 ? 1 : 2);
-      });
-    }, { passive: true });
-  }
-
-  // Clickable Desktop / Phone / TV pills scroll cleanly to that device position on both desktop & mobile!
-  deviceDots.forEach(function (btn, idx) {
-    btn.addEventListener("click", function () {
-      if (!rail || !track) return;
-      if (!wide.matches || still) {
-        if (deviceItems[idx]) {
-          track.scrollTo({ left: Math.max(0, deviceItems[idx].offsetLeft - 24), behavior: still ? "auto" : "smooth" });
-          setActiveDot(idx);
-        }
-        return;
-      }
-      var railTop = rail.getBoundingClientRect().top + window.scrollY;
-      var frac = deviceDots.length > 1 ? idx / (deviceDots.length - 1) : 0;
-      var targetY = railTop + frac * Math.max(0, railHeight - window.innerHeight);
-      window.scrollTo({ top: targetY, behavior: "smooth" });
-    });
-  });
 
   var scrollQueued = false;
   function renderScroll() {
     scrollQueued = false;
     var vh = window.innerHeight;
-
-    // Horizontal Devices track (smooth damped glide on desktop)
     if (travel > 0 && rail && track) {
       var rect = rail.getBoundingClientRect();
-      var span = Math.max(1, railHeight - vh);
-      var progress = clamp(-rect.top / span, 0, 1);
-      targetX = progress * travel;
+      targetX = clamp(-rect.top / Math.max(1, railHeight - vh), 0, 1) * travel;
       if (!trackRaf) trackRaf = requestAnimationFrame(glideTrack);
-      var idx = progress < 0.36 ? 0 : progress < 0.72 ? 1 : 2;
-      setActiveDot(idx);
     }
-
-    // Gentle Hero ring scroll parallax
     if (ringWrap && heroVisible) {
       var hy = clamp(window.scrollY / Math.max(1, vh), 0, 1.2);
       ringWrap.style.transform = "translate3d(0, " + (-52 + hy * 10).toFixed(2) + "%, 0) rotate(" + (hy * 28).toFixed(2) + "deg)";
     }
-
-    // Subtle horizontal drift on visible watermarks (desktop only — mobile saves GPU frames!)
-    if (wide.matches) {
-      for (var i = 0; i < watermarks.length; i++) {
-        var wm = watermarks[i];
-        var r = wm.parentElement.getBoundingClientRect();
-        if (r.bottom < -100 || r.top > vh + 100) continue;
-        var p = clamp((vh - r.top) / (vh + r.height), 0, 1) - 0.5;
-        wm.style.transform = "translate3d(calc(-50% + " + (p * -70).toFixed(1) + "px), -50%, 0)";
-      }
-    }
   }
-
   function queueScroll() {
     if (scrollQueued) return;
     scrollQueued = true;
@@ -252,7 +304,7 @@
   }
 
   // ------------------------------------------------------------------
-  // 5. FAQ ACCORDION (smooth grid-rows expansion)
+  // faq: one answer open at a time
   // ------------------------------------------------------------------
   var faqItems = Array.prototype.slice.call(document.querySelectorAll(".faq-item"));
   faqItems.forEach(function (item) {
@@ -261,11 +313,10 @@
     btn.addEventListener("click", function () {
       var willOpen = !item.classList.contains("open");
       faqItems.forEach(function (other) {
-        if (other !== item && other.classList.contains("open")) {
-          other.classList.remove("open");
-          var ob = other.querySelector(".faq-q");
-          if (ob) ob.setAttribute("aria-expanded", "false");
-        }
+        if (other === item || !other.classList.contains("open")) return;
+        other.classList.remove("open");
+        var ob = other.querySelector(".faq-q");
+        if (ob) ob.setAttribute("aria-expanded", "false");
       });
       item.classList.toggle("open", willOpen);
       btn.setAttribute("aria-expanded", String(willOpen));

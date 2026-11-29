@@ -8,17 +8,16 @@
 <meta name="theme-color" content="#0e0e0f">
 <meta property="og:title" content="Mochy Music">
 <meta property="og:description" content="Music, with style &lt;3. Free, open source, on Phone, Desktop &amp; TV.">
-<meta property="og:image" content="assets/img/mochy-hero.webp">
+<meta property="og:image" content="assets/img/mascot.webp">
 <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap">
-<!-- Fira Code subsetted to just the rotating ring letters (~2KB) -->
+<!-- fira code for the ring only, cut down to just its letters so it weighs a couple of kb -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@600&display=swap&text=MOCHYUSI%E2%80%A2%20">
-<link rel="stylesheet" href="assets/css/site.css?v=20261204a">
-<link rel="stylesheet" href="assets/css/home.css?v=20261204a">
-<link rel="preload" as="image" href="assets/img/mascot-base.webp" type="image/webp">
-<link rel="preload" as="image" href="assets/img/mascot-hand-phone.webp" type="image/webp">
+<link rel="stylesheet" href="assets/css/site.css?v=20261204b">
+<link rel="stylesheet" href="assets/css/home.css?v=20261204b">
+<link rel="preload" as="image" href="assets/img/mascot.webp?v=20261204b" type="image/webp">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="dots home-page" data-page="home">
@@ -39,14 +38,14 @@
     </button>
     <div class="nav-links">
       <a href="wiki/">Docs</a><span aria-hidden="true"></span>
-      <a href="download.html">Download</a><span aria-hidden="true"></span>
+      <a href="#download">Download</a><span aria-hidden="true"></span>
       <a href="#community">Community</a>
     </div>
   </nav>
 </header>
 
 <main>
-  <!-- ==================== 1. HERO ==================== -->
+  <!-- hero: the headline on the left, the mascot showing mochy on her phone on the right -->
   <section class="hero" aria-label="Mochy Music">
     <div class="ring-wrap" aria-hidden="true">
       <svg class="ring" viewBox="0 0 1000 1000">
@@ -72,211 +71,268 @@
             Join community
           </a>
         </div>
-        <div id="heroTotal" class="hero-stat" hidden>
-          <span class="dot-live" aria-hidden="true"></span>
-          <strong id="heroTotalCount">—</strong> downloads across Android &amp; Desktop
-        </div>
       </div>
 
-      <!-- GPU-optimized multi-layer mascot rig (eyes, hand+phone, wind hair) -->
-      <div class="mascot-stage" aria-hidden="true">
-        <div class="mascot-rig" id="mascotRig">
-          <div class="mascot-float">
-            <img class="mascot-static" src="assets/img/mochy-hero.webp" alt="" width="760" height="1284">
-            <img class="m-layer m-base" src="assets/img/mascot-base.webp" alt="" width="744" height="1279" fetchpriority="high">
-            <img class="m-layer m-iris" src="assets/img/mascot-iris.webp" alt="" width="165" height="58" fetchpriority="high">
-            <img class="m-layer m-face-top" src="assets/img/mascot-face-top.webp" alt="" width="256" height="115" fetchpriority="high">
-            <img class="m-layer m-blink" src="assets/img/mascot-blink.webp" alt="" width="250" height="112" decoding="async">
-            <img class="m-layer m-bangs" src="assets/img/mascot-bangs.webp" alt="" width="260" height="184" fetchpriority="high">
-            <img class="m-layer m-hair-left" src="assets/img/mascot-hair-left.webp" alt="" width="133" height="360" fetchpriority="high">
-            <img class="m-layer m-hair-right" src="assets/img/mascot-hair-right.webp" alt="" width="122" height="338" fetchpriority="high">
-            <div class="m-hand-wrap">
-              <img class="m-layer m-hand-phone" src="assets/img/mascot-hand-phone.webp" alt="" width="243" height="379" fetchpriority="high">
-            </div>
-          </div>
+      <div class="mascot-stage hero-mascot" aria-hidden="true">
+        <div class="mascot-rig">
+          <img src="assets/img/mascot.webp?v=20261204b" alt="" width="1100" height="1896" fetchpriority="high">
+          <canvas></canvas>
         </div>
       </div>
     </div>
-
-    <div class="scroll-cue" aria-hidden="true">scroll<i></i></div>
   </section>
 
-  <!-- ==================== 2. DEVICES (Scroll-linked horizontal showcase) ==================== -->
+  <!-- devices: pinned while the cards slide past, desktop, then phone, then tv -->
   <section class="devices-rail" id="devicesRail" aria-label="Mochy on every device">
     <div class="devices-pin">
-      <div class="watermark" aria-hidden="true">DEVICES</div>
+      <div class="watermark" aria-hidden="true"><div class="wm-row"><span>DEVICES</span><span>DEVICES</span><span>DEVICES</span><span>DEVICES</span></div></div>
 
       <div class="devices-viewport">
         <div class="devices-track">
           <div class="device-item device-desktop">
             <span class="device-label">Mochy Desktop</span>
             <div class="device-frame">
-              <img src="assets/img/app-desktop.webp" alt="Mochy Desktop synced lyrics and player view" width="1440" height="900" loading="lazy" decoding="async">
+              <img src="assets/img/app-desktop.webp" alt="Mochy Desktop showing synced lyrics next to the player" width="1440" height="900" loading="lazy" decoding="async">
             </div>
           </div>
 
           <div class="device-item device-phone">
             <span class="device-label">Mochy Phone</span>
             <div class="device-frame">
-              <img src="assets/img/app-home.webp" alt="Mochy Phone home screen and mini player" width="450" height="1000" loading="lazy" decoding="async">
+              <img src="assets/img/app-home.webp" alt="Mochy on a phone, the home screen with the mini player" width="450" height="1000" loading="lazy" decoding="async">
             </div>
           </div>
 
-          <!-- TV screenshot slot: swap .tv-placeholder with <img src="assets/img/app-tv.webp" alt="Mochy TV"> once ready -->
           <div class="device-item device-tv">
             <span class="device-label">Mochy Tv</span>
             <div class="device-frame">
-              <div class="tv-placeholder">
-                <div class="tv-ph-top">
-                  <span class="tv-ph-brand"><img src="assets/img/logo.svg" alt="" width="24" height="26">Mochy TV</span>
-                  <span class="tv-ph-pill">Bundled with Android APK</span>
-                </div>
-                <div class="tv-ph-body">
-                  <div class="tv-ph-cover"><img src="assets/img/logo.svg" alt="" width="52" height="56"></div>
-                  <div class="tv-ph-lines">
-                    <strong>Made for the couch &amp; remote.</strong>
-                    <span>Full-screen lyrics, library sync from your phone, and instant remote control — built right into the Android app.</span>
-                  </div>
-                </div>
-                <div class="tv-ph-rail" aria-hidden="true">
-                  <span class="tv-ph-chip focus">Home</span>
-                  <span class="tv-ph-chip">Search</span>
-                  <span class="tv-ph-chip">Library</span>
-                  <span class="tv-ph-chip">Phone Sync</span>
-                </div>
-              </div>
+              <img src="assets/img/app-tv.webp" alt="Mochy TV home screen with the song playing in the background" width="1600" height="916" loading="lazy" decoding="async">
             </div>
           </div>
         </div>
       </div>
 
       <div class="devices-overlay">
-        <div class="wrap devices-overlay-row">
-          <div>
-            <h2 class="sec-title">Phone, Desktop, TV, you<br>name it.</h2>
-            <p class="sec-sub">Desktop version is still in alpha and has a different base (Rust) than the Phone &amp; TV version.* TV version is bundled with the Android version of Mochy.</p>
-          </div>
-          <div class="devices-dots" role="group" aria-label="Jump to device preview">
-            <button class="devices-dot on press" type="button">Desktop</button>
-            <button class="devices-dot press" type="button">Phone</button>
-            <button class="devices-dot press" type="button">TV</button>
-          </div>
+        <div class="wrap">
+          <h2 class="sec-title">Phone, Desktop, TV, you<br>name it.</h2>
+          <p class="sec-sub">Desktop is still in alpha and runs on a different base (Rust) than the phone and TV app.* The TV version comes bundled with the Android app.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== 3. CUSTOMIZABLE, MODULAR ==================== -->
+  <!-- modular: built-in themes, then modules from the store, their icons and previews fetched live -->
   <section class="modular-section" id="modular" aria-labelledby="modularHeading">
-    <div class="watermark" aria-hidden="true">MODULAR</div>
-    <div class="wrap">
-      <div class="modular-grid reveal">
+    <div class="watermark" aria-hidden="true"><div class="wm-row"><span>MODULAR</span><span>MODULAR</span><span>MODULAR</span><span>MODULAR</span></div></div>
+    <div class="mod-scroller" tabindex="0" aria-label="Player themes and modules">
+      <div class="modular-grid">
         <div class="mod-col">
-          <div class="mod-head"><span>Built-in Player themes</span></div>
-          <div class="mod-card">
-            <img src="assets/img/app-styles.webp" alt="Built-in player themes picker in Mochy" width="450" height="1000" loading="lazy" decoding="async">
+          <div class="mod-head"><span>Built-in Player themes</span><span class="mod-theme-name" aria-live="polite">Flagship</span></div>
+          <div class="mod-card mod-cycle" data-names="Flagship,Turntable,iPod">
+            <img class="on" src="assets/img/app-flagship.webp" alt="The Flagship player theme" width="540" height="1200" loading="lazy" decoding="async">
+            <img src="assets/img/app-turntable.webp" alt="The Turntable player theme" width="540" height="1200" loading="lazy" decoding="async">
+            <img src="assets/img/app-ipod.webp" alt="The iPod player theme" width="540" height="1200" loading="lazy" decoding="async">
           </div>
         </div>
-
-        <!-- Vitroglass screenshot slot: swap .mod-glass-preview with <img src="assets/img/app-vitroglass.webp" ...> once ready -->
         <div class="mod-col">
-          <div class="mod-head"><span class="mod-ico glass" aria-hidden="true">✦</span><span>Vitroglass by community</span></div>
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1573357652115984504" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>VitroGlass <em>by alec</em></span>
+          </div>
           <div class="mod-card">
-            <div class="mod-glass-preview">
-              <div class="mg-art"><img src="assets/img/logo.svg" alt="" width="46" height="50"></div>
-              <div class="mg-bar">
-                <strong>Liquid Glass Look</strong>
-                <span>Custom shaders, translucent player chrome &amp; nav skins</span>
-                <div class="mg-progress"><i></i></div>
-              </div>
+            <img class="mod-shot-bottom" src="assets/img/app-liked.webp" alt="Liquid glass mini player and nav bar from the VitroGlass module" width="540" height="1200" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="mod-col">
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1576606141033750739" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>Muzo LossLess stream <em>by keikosama</em></span>
+          </div>
+          <div class="mod-card mod-source">
+            <img class="mod-banner" data-feed-icon="1576606141033750739" alt="" width="1024" height="512" loading="lazy" decoding="async">
+            <div class="mod-source-copy">
+              <span class="mod-tag">Source module</span>
+              <strong>Lossless FLAC for your YouTube Music songs.</strong>
+              <p>Found straight from each song's own id, so the queue, lyrics and likes stay just as they are. Bring your own free Muzo Data key.</p>
             </div>
           </div>
         </div>
-
-        <!-- Muzo / Lossless stream screenshot slot -->
         <div class="mod-col">
-          <div class="mod-head"><span class="mod-ico lossless" aria-hidden="true">♫</span><span>Muzo LossLess stream</span></div>
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1577794448941781134" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>Royal Flush <em>by flordelunazul</em></span>
+          </div>
           <div class="mod-card">
-            <img src="assets/img/app-module_page.webp" alt="Lossless FLAC audio stream module page" width="450" height="1000" loading="lazy" decoding="async">
+            <img src="assets/img/app-royalflush.webp" alt="The Royal Flush player theme, a card table around the cover" width="540" height="1200" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="mod-col">
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1575138821266210876" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>DOOM (1993) <em>by mochy</em></span>
+          </div>
+          <div class="mod-card">
+            <img src="assets/img/app-doom.webp" alt="DOOM running inside the player while music plays" width="540" height="1200" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="mod-col">
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1575018556737847387" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>Kanso <em>by SaikoKurami</em></span>
+          </div>
+          <div class="mod-card">
+            <img data-feed-pic="1575018556737847387/1577203757056266340" alt="The Kanso player theme" width="1080" height="2400" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="mod-col">
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1576709633555439766" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>Now Playing Pod</span>
+          </div>
+          <div class="mod-card">
+            <img data-feed-pic="1576709633555439766/1576709871045320915" alt="The Now Playing Pod player theme" width="1080" height="2400" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="mod-col">
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1572753661086539807" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>Vinyl Wave <em>by sahara</em></span>
+          </div>
+          <div class="mod-card">
+            <img data-feed-pic="1572753661086539807/1573963781787090994" alt="The Vinyl Wave player theme" width="1080" height="2400" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="mod-col">
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1574429562434093117" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>Cassette Queue</span>
+          </div>
+          <div class="mod-card">
+            <img data-feed-pic="1574429562434093117/1574430399285694564" alt="The Cassette Queue player theme" width="1080" height="2400" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="mod-col">
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1573928756387774615" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>Sn-Haze <em>by Azaraeth</em></span>
+          </div>
+          <div class="mod-card">
+            <img data-feed-pic="1573928756387774615/1573928756643504239" alt="The Sn-Haze player theme" width="1080" height="2400" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="mod-col">
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1572060423400980641" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>BitGlass <em>by cannavis</em></span>
+          </div>
+          <div class="mod-card">
+            <img data-feed-pic="1572060423400980641/1573753392029765683" alt="The BitGlass player theme" width="1080" height="2400" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="mod-col">
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1575112001385144370" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>CD Archive</span>
+          </div>
+          <div class="mod-card">
+            <img data-feed-pic="1575112001385144370/1575114492272975953" alt="The CD Archive player theme" width="1080" height="2400" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="mod-col">
+          <div class="mod-head">
+            <img class="mod-ico" data-feed-icon="1573592465653366834" alt="" width="28" height="28" loading="lazy" decoding="async">
+            <span>Miku</span>
+          </div>
+          <div class="mod-card">
+            <img data-feed-pic="1573592465653366834/1573953270823784589" alt="The Miku player theme" width="1080" height="2400" loading="lazy" decoding="async">
           </div>
         </div>
       </div>
     </div>
 
-    <div class="modular-fade">
-      <div class="wrap modular-foot reveal">
+    <div class="modular-foot">
+      <div class="wrap modular-foot-row">
         <div>
           <h2 id="modularHeading" class="sec-title">Customizable, Modular</h2>
-          <p class="sec-sub">Modules are created by 3rd parties and the community. A built-in store is unavailable, and some modules may prompt you to log in to a platform.*</p>
+          <p class="sec-sub">Modules are made by third parties and the community. There's a store built in, but some modules may ask you to log in to a platform.*</p>
         </div>
-        <a class="text-link press" href="wiki/#modules-types">Explore modules &rarr;</a>
+        <div class="mod-arrows">
+          <button class="mod-arrow press" type="button" data-dir="-1" aria-label="Scroll modules back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+          <button class="mod-arrow press" type="button" data-dir="1" aria-label="Scroll modules forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== 4. QUICK TOUR (Keeping the app bottom bar!) ==================== -->
+  <!-- quick tour: a phone you drive with the app's own mini player and bottom bar -->
   <section class="tour-section" id="tour" aria-labelledby="tourHeading">
-    <div class="wrap tour tour-layout reveal">
+    <div class="wrap tour-layout">
       <div class="tour-heading">
         <h2 id="tourHeading" class="sec-title">Quick tour here</h2>
-        <p class="sec-sub">Tap the bottom bar — it works just like the one inside Mochy.</p>
+        <p class="sec-sub">Tap around, the bars work like the real ones.</p>
       </div>
 
       <div class="tour-controls">
-        <div class="tour-now-bar" aria-live="polite">
-          <div class="tour-now-art"><img src="assets/img/logo.svg" alt="" width="20" height="22"></div>
-          <div class="tour-now-meta">
-            <span class="tour-bar-title">Home</span>
-            <span class="tour-bar-sub">What you play, picked for you</span>
-          </div>
-          <div class="tour-eq" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="tour-mini" role="button" tabindex="0" aria-label="Open the player">
+          <img class="tour-mini-art" src="assets/img/tour-cover.webp" alt="" width="60" height="60" loading="lazy" decoding="async">
+          <span class="tour-mini-meta">
+            <b>Royalty</b>
+            <span>Egzod, Maestro Chives, Neoni</span>
+          </span>
+          <button class="tour-mini-btn tour-play press" type="button" aria-label="Pause">
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.6"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.6"/></svg>
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8c0 .9 1 1.4 1.7.9l9.4-6.4c.6-.4.6-1.4 0-1.8L9.7 4.7C9 4.2 8 4.7 8 5.6Z"/></svg>
+          </button>
+          <button class="tour-mini-btn tour-next press" type="button" aria-label="Next song">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.2v9.6c0 .8.9 1.3 1.6.8L12 12.9v3.9c0 .8.9 1.3 1.6.8l6.9-4.8c.6-.4.6-1.2 0-1.6l-6.9-4.8c-.7-.5-1.6 0-1.6.8v3.9L5.1 6.4c-.7-.5-1.6 0-1.6.8Z"/></svg>
+          </button>
+          <i class="tour-mini-progress" aria-hidden="true"></i>
         </div>
 
-        <div class="navbar" role="tablist" aria-label="App pages">
-          <span class="hl" style="left:10px"></span>
-          <button class="on press" type="button" role="tab" aria-selected="true" aria-label="Home" data-title="Home" data-sub="What you play, picked for you" data-caption="Home: what you play, picked for you">
-            <svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20h-5v-5H9v5H4z"/></svg>
+        <div class="tour-nav" role="tablist" aria-label="App pages">
+          <span class="tour-nav-hl" aria-hidden="true"></span>
+          <button class="on" type="button" role="tab" aria-selected="true" aria-label="Home" data-screen="home">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M10.6 3.6a2.2 2.2 0 0 1 2.8 0l6.3 5.3c.5.4.8 1 .8 1.7v8.1c0 1.2-1 2.2-2.2 2.2h-3.1a1 1 0 0 1-1-1v-4.4a1 1 0 0 0-1-1h-2.4a1 1 0 0 0-1 1v4.4a1 1 0 0 1-1 1H5.7c-1.2 0-2.2-1-2.2-2.2v-8.1c0-.7.3-1.3.8-1.7Z"/></svg>
           </button>
-          <button class="press" type="button" role="tab" aria-selected="false" aria-label="Search" data-title="Search" data-sub="Moods, genres, songs &amp; videos" data-caption="Search: moods, genres, everything">
-            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+          <button type="button" role="tab" aria-selected="false" aria-label="Search" data-screen="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m20 20-4.6-4.6"/></svg>
           </button>
-          <button class="press" type="button" role="tab" aria-selected="false" aria-label="Library" data-title="Library" data-sub="Local, cached &amp; imported playlists" data-caption="Library: yours, local, cached and imported">
-            <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="3"/><path d="M10 15.5a1.5 1.5 0 1 1-1.5-1.5H10V9h4"/></svg>
+          <button type="button" role="tab" aria-selected="false" aria-label="Library" data-screen="library">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3.5" width="14" height="14" rx="3.2"/><path d="M3.5 7v10.3a3.2 3.2 0 0 0 3.2 3.2H17"/><path d="M12.5 13.6a1.6 1.6 0 1 1-1.6-1.6h1.6V7.8h2.8"/></svg>
           </button>
-          <button class="press" type="button" role="tab" aria-selected="false" aria-label="Profile" data-title="Profile &amp; Settings" data-sub="Listening stats, audio lab &amp; themes" data-caption="Profile: your stats, and every setting">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg>
+          <button type="button" role="tab" aria-selected="false" aria-label="Mochy" data-screen="mochy">
+            <svg class="logo" viewBox="58 48 128 139" aria-hidden="true"><path d="M163.5 96.35C180.17 105.97 180.17 130.03 163.5 139.65L108 171.69C91.33 181.32 70.5 169.29 70.5 150.04V85.96C70.5 66.71 91.33 54.68 108 64.31Z" stroke-width="17"/><path d="M97 112L108.5 98L120 112" stroke-width="11"/><path d="M110.33 125C111.87 133.44 121.87 148.7 142.94 149.92" stroke-width="11"/></svg>
           </button>
         </div>
       </div>
 
-      <div class="tour-phone-col">
-        <div class="phone">
-          <img class="on" src="assets/img/app-home.webp" alt="Mochy Home screen" width="450" height="1000" loading="lazy" decoding="async">
-          <img data-src="assets/img/app-search.webp" alt="Mochy Search screen" width="450" height="1000" decoding="async">
-          <img data-src="assets/img/app-library.webp" alt="Mochy Library screen" width="450" height="1000" decoding="async">
-          <img data-src="assets/img/app-profile.webp" alt="Mochy Profile and settings screen" width="450" height="1000" decoding="async">
-        </div>
+      <div class="tour-phone" aria-live="polite">
+        <img class="on" data-screen="home" src="assets/img/app-home.webp" alt="Mochy home screen" width="450" height="1000" loading="lazy" decoding="async">
+        <img data-screen="search" data-src="assets/img/app-search.webp" alt="Mochy search, moods and genres" width="450" height="1000" decoding="async">
+        <img data-screen="library" data-src="assets/img/app-library.webp" alt="Mochy library with imports" width="450" height="1000" decoding="async">
+        <img data-screen="mochy" data-src="assets/img/app-profile.webp" alt="Mochy profile with listening stats" width="450" height="1000" decoding="async">
+        <img data-screen="player" data-src="assets/img/app-player.webp" alt="Mochy player playing Royalty" width="450" height="1000" decoding="async">
       </div>
     </div>
   </section>
 
-  <!-- ==================== 5. FAQ ==================== -->
+  <!-- faq -->
   <section class="faq-section" id="faq" aria-labelledby="faqHeading">
-    <div class="watermark" aria-hidden="true">QUESTION</div>
+    <div class="watermark" aria-hidden="true"><div class="wm-row"><span>QUESTION</span><span>QUESTION</span><span>QUESTION</span><span>QUESTION</span></div></div>
     <div class="wrap faq-grid">
-      <div class="faq-intro reveal">
+      <div class="faq-intro">
         <h2 id="faqHeading" class="sec-title">Frequently<br>Asked<br>Questions</h2>
         <p class="sec-sub">Everything you probably wanted to ask before installing.</p>
       </div>
 
-      <div class="faq-panel reveal">
+      <div class="faq-panel">
         <div class="faq-item open">
           <button class="faq-q" type="button" aria-expanded="true">
             <span>Is it safe to log in? Do I even need an account?</span>
             <span class="faq-plus" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></span>
           </button>
           <div class="faq-a-wrap"><div class="faq-a">
-            <p>You never have to log in to use Mochy — search, playback, synced lyrics, and downloads all work without an account. Signing in is only for syncing your YouTube Music library, importing playlists from Spotify / Apple Music / Tidal, or Discord status. Login opens the service's real page and tokens stay strictly on your device. Mochy is open source under GPL-3.0.</p>
+            <p>You never have to log in to use Mochy. Search, playback, synced lyrics and downloads all work without an account. Signing in is only for syncing your YouTube Music library, importing playlists from Spotify, Apple Music or Tidal, or showing your Discord status. Login opens the service's real page and your tokens stay on your device. Mochy is open source under GPL-3.0.</p>
           </div></div>
         </div>
 
@@ -286,7 +342,7 @@
             <span class="faq-plus" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></span>
           </button>
           <div class="faq-a-wrap"><div class="faq-a">
-            <p>Mochy Desktop is a standalone native app written in Rust (currently in Alpha) for macOS, Windows, and Linux. You don't need the phone app to use it — and if you have both, you can pair them in Settings &rarr; Device integration to keep your library in sync. <a href="download-desktop.html">Get Mochy Desktop</a>.</p>
+            <p>Mochy Desktop is its own native app written in Rust, still in alpha, for macOS, Windows and Linux. You don't need the phone app to use it, and if you have both you can pair them in Settings &rarr; Device integration to keep your library in sync. <a href="download-desktop.html">Get Mochy Desktop</a>.</p>
           </div></div>
         </div>
 
@@ -296,7 +352,7 @@
             <span class="faq-plus" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></span>
           </button>
           <div class="faq-a-wrap"><div class="faq-a">
-            <p>Mochy TV is bundled right inside the standard Android APK! Install the <a href="download.html">Android build</a> on your Android TV or Google TV and it automatically launches the remote-friendly 10-foot TV experience.</p>
+            <p>Mochy TV comes inside the normal Android APK. Install the <a href="download.html">Android build</a> on your Android TV or Google TV and it opens the remote-friendly TV layout by itself.</p>
           </div></div>
         </div>
 
@@ -306,7 +362,7 @@
             <span class="faq-plus" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></span>
           </button>
           <div class="faq-a-wrap"><div class="faq-a">
-            <p>Yes! Mochy has a sandboxed module system for looks, liquid glass shaders, custom player layouts, audio effects, lyrics, and song sources. Look modules are plain JSON + assets + validated shaders. Check the <a href="wiki/#modules-types">Module Docs</a> or grab community packs on Discord.</p>
+            <p>Yes. Mochy has a sandboxed module system for looks, liquid glass, whole player themes, audio effects, lyrics and song sources, and a store to find them in. Look modules are plain JSON, pictures and checked shaders. Read the <a href="wiki/#modules-types">module docs</a> or come find community packs on Discord.</p>
           </div></div>
         </div>
 
@@ -316,7 +372,7 @@
             <span class="faq-plus" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></span>
           </button>
           <div class="faq-a-wrap"><div class="faq-a">
-            <p>Mochy isn't signed with a paid Apple/Microsoft developer certificate yet. On macOS, go to System Settings &rarr; Privacy &amp; Security &rarr; <strong>Open Anyway</strong>. On Windows SmartScreen, click <strong>More info</strong> &rarr; <strong>Run anyway</strong>. Only download from official GitHub releases.</p>
+            <p>Mochy isn't signed with a paid Apple or Microsoft certificate yet. On macOS, go to System Settings &rarr; Privacy &amp; Security &rarr; <strong>Open Anyway</strong>. On Windows SmartScreen, click <strong>More info</strong> &rarr; <strong>Run anyway</strong>. Only download from the official GitHub releases.</p>
           </div></div>
         </div>
 
@@ -326,74 +382,63 @@
             <span class="faq-plus" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></span>
           </button>
           <div class="faq-a-wrap"><div class="faq-a">
-            <p>On older Android phones, setting blur to low or turning it off in Customise helps a ton. On Desktop, animated album covers use <code>ffmpeg</code> — install it via <code>brew install ffmpeg</code>, <code>winget install ffmpeg</code>, or your Linux package manager.</p>
+            <p>On older Android phones, setting blur to Low or turning it off in Customise helps a lot. On Desktop, animated covers need <code>ffmpeg</code>: install it with <code>brew install ffmpeg</code>, <code>winget install ffmpeg</code>, or your Linux package manager.</p>
           </div></div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== 6. DOWNLOAD NOW ==================== -->
+  <!-- download: two plain cards with the real app inside, the mascot leaning in behind them -->
   <section class="download-section" id="download" aria-labelledby="downloadHeading">
-    <div class="dl-ghost-stack" aria-hidden="true">
-      <span>DOWNLOAD</span>
-      <span>DOWNLOAD</span>
+    <div class="watermark wm-double" aria-hidden="true">
+      <div class="wm-row"><span>DOWNLOAD</span><span>DOWNLOAD</span><span>DOWNLOAD</span><span>DOWNLOAD</span></div>
+      <div class="wm-row wm-reverse"><span>DOWNLOAD</span><span>DOWNLOAD</span><span>DOWNLOAD</span><span>DOWNLOAD</span></div>
     </div>
 
-    <div class="wrap dl-stage">
-      <div class="dl-mascot" aria-hidden="true">
-        <img class="dl-mascot-img" src="assets/img/mochy-hero.webp" alt="" width="760" height="1284" loading="lazy" decoding="async">
+    <div class="mascot-stage dl-mascot" aria-hidden="true">
+      <div class="mascot-rig">
+        <img src="assets/img/mascot.webp?v=20261204b" alt="" width="1100" height="1896" loading="lazy" decoding="async">
+        <canvas></canvas>
       </div>
+    </div>
 
-      <div class="dl-content reveal">
-        <h2 id="downloadHeading" class="sec-title">Download now</h2>
+    <div class="wrap dl-content">
+      <h2 id="downloadHeading" class="sec-title">Download now</h2>
 
-        <div class="dl-cards">
-          <!-- Android Platform Card -->
-          <div class="dl-col">
-            <a class="dl-card press" href="download.html">
-              <span id="homeAndroidVer" class="dl-card-ver">Latest Beta</span>
-              <div class="dl-card-bottom">
-                <span class="dl-card-name">Android</span>
-                <span id="homeAndroidCount" class="dl-card-count">Loading downloads…</span>
-                <span class="dl-card-os">Android 8.0+ · TV bundled</span>
-              </div>
-              <div class="dl-device dl-device-phone" aria-hidden="true">
-                <img src="assets/img/app-player.webp" alt="" width="450" height="1000" loading="lazy" decoding="async">
-              </div>
-            </a>
-            <a class="dl-source" href="https://github.com/realidkroo/Mochy-Music" target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.18-.02-2.14-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.98 10.98 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-              View Sources
-            </a>
-          </div>
+      <div class="dl-cards">
+        <div class="dl-col">
+          <a class="dl-card press" href="download.html">
+            <span id="homeAndroidVer" class="dl-card-ver">Latest Beta</span>
+            <span class="dl-card-name">Android</span>
+            <span id="homeAndroidCount" class="dl-card-count">Phone &amp; TV</span>
+            <span class="dl-shot dl-shot-phone" aria-hidden="true"><img src="assets/img/app-flagship.webp" alt="" width="540" height="1200" loading="lazy" decoding="async"></span>
+          </a>
+          <a class="dl-source" href="https://github.com/realidkroo/Mochy-Music" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.18-.02-2.14-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.98 10.98 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            View Sources
+          </a>
+        </div>
 
-          <!-- Desktop Platform Card -->
-          <div class="dl-col">
-            <a class="dl-card press" href="download-desktop.html">
-              <span id="homeDesktopVer" class="dl-card-ver">Latest Alpha</span>
-              <div class="dl-card-bottom">
-                <span class="dl-card-name">Desktop</span>
-                <span id="homeDesktopCount" class="dl-card-count">Loading downloads…</span>
-                <span class="dl-card-os">macOS · Windows · Linux</span>
-              </div>
-              <div class="dl-device dl-device-desktop" aria-hidden="true">
-                <img src="assets/img/app-desktop.webp" alt="" width="1440" height="900" loading="lazy" decoding="async">
-              </div>
-            </a>
-            <a class="dl-source" href="https://github.com/ryukeicii/Mochy-Desktop" target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.18-.02-2.14-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.98 10.98 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-              View Sources
-            </a>
-          </div>
+        <div class="dl-col">
+          <a class="dl-card press" href="download-desktop.html">
+            <span id="homeDesktopVer" class="dl-card-ver">Latest Alpha</span>
+            <span class="dl-card-name">Desktop</span>
+            <span id="homeDesktopCount" class="dl-card-count">macOS, Windows &amp; Linux</span>
+            <span class="dl-shot dl-shot-desktop" aria-hidden="true"><img src="assets/img/app-desktop.webp" alt="" width="1440" height="900" loading="lazy" decoding="async"></span>
+          </a>
+          <a class="dl-source" href="https://github.com/ryukeicii/Mochy-Desktop" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.18-.02-2.14-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.98 10.98 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            View Sources
+          </a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== 7. COMMUNITY ==================== -->
+  <!-- community -->
   <section class="community-section" id="community" aria-labelledby="communityHeading">
-    <div class="wrap reveal">
+    <div class="wrap">
       <h2 id="communityHeading">Say Hi! join our community &lt;3</h2>
       <div class="community-pills">
         <a class="pill press" href="https://discord.gg/NTmqVphbRY" target="_blank" rel="noopener noreferrer">
@@ -440,8 +485,9 @@
   </div>
 </footer>
 
-<script src="assets/js/site.js?v=20261204a" defer></script>
-<script src="assets/js/home.js?v=20261204a" defer></script>
-<script src="assets/js/releases.js?v=20261204a" defer></script>
+<script src="assets/js/site.js?v=20261204b" defer></script>
+<script src="assets/js/mascot.js?v=20261204b" defer></script>
+<script src="assets/js/home.js?v=20261204b" defer></script>
+<script src="assets/js/releases.js?v=20261204b" defer></script>
 </body>
 </html>

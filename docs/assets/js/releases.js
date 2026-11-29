@@ -191,12 +191,10 @@
     Promise.all([loadReleases("android"), loadReleases("desktop")]).then(function (pair) {
       var androidList = pair[0];
       var desktopList = pair[1];
-      var totalCombined = 0;
 
       if (androidList && androidList.length) {
         var ar = latestStable(androidList);
         var aCount = totalAndroidDownloads(androidList);
-        totalCombined += aCount;
         if (ar) text("homeAndroidVer", version(ar) + " Beta");
         text("homeAndroidCount", compact(aCount) + "+ Downloads");
       } else {
@@ -207,17 +205,11 @@
       if (desktopList && desktopList.length) {
         var dr = latestStable(desktopList);
         var dCount = totalDesktopDownloads(desktopList);
-        totalCombined += dCount;
         if (dr) text("homeDesktopVer", version(dr) + " Alpha");
         text("homeDesktopCount", compact(dCount) + " Downloads");
       } else {
         text("homeDesktopVer", "Latest Alpha");
         text("homeDesktopCount", "Open source on GitHub");
-      }
-
-      if (totalCombined > 0) {
-        text("heroTotalCount", compact(totalCombined) + "+");
-        show("heroTotal", true);
       }
     });
   }
