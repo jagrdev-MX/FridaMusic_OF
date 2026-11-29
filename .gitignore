@@ -55,6 +55,8 @@ docs/*
 !docs/changelog.html
 !docs/.nojekyll
 !docs/CNAME
+!docs/robots.txt
+!docs/sitemap.xml
 !docs/assets/
 !docs/wiki/
 !docs/modules/
