@@ -87,7 +87,11 @@ private fun ModulePlayerPage(
     LaunchedEffect(open) {
         shown.animateTo(if (open) 1f else 0f, spring(dampingRatio = 0.86f, stiffness = if (open) 260f else 420f))
     }
-    BackHandler(enabled = open, onBack = onClose)
+    // composed only while the page is up, so it registers after the sheet's own back handler and wins over it:
+    // back closes the page to the cover first. Always composed with enabled = open, it kept the place it took
+    // when the player first composed, and once the sheet had been collapsed and opened again the sheet's handler
+    // came later and collapsed the player instead
+    if (open) BackHandler(onBack = onClose)
     // a page that lets the player show through (a tones background) never covers it, so the player keeps drawing
     val opaque = page.background != SkinBackground.Tones
     val currentOnCovered by rememberUpdatedState(onCoveredChange)
