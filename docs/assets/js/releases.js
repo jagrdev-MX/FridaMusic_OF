@@ -218,7 +218,7 @@
   // 2. ANDROID DOWNLOAD PAGE (Front-page style)
   // ------------------------------------------------------------------
   function initAndroidDownload() {
-    var state = { channel: "stable", selected: "arm64", list: [], page: 1, commits: {}, loaded: false };
+    var state = { channel: "stable", list: [], page: 1, commits: {}, loaded: false };
     var stableTab = byId("channelStable");
     var nightlyTab = byId("channelNightly");
     var seg = document.querySelector(".rel-segmented");
@@ -244,25 +244,12 @@
         }).catch(function () {});
     }
 
-    function updatePrimary(r) {
-      var a = r ? pickApk(r, state.selected) : null;
-      var label = state.selected === "arm64" ? "arm64" : "Universal";
-      var btn = byId("downloadBtn");
-      var btnText = byId("downloadBtnLabel");
-      if (btn) btn.href = a ? a.browser_download_url : ((r && r.html_url) || (REPOS.android.url + "/releases/latest"));
-      if (btnText) btnText.textContent = a ? ("Download " + label + " APK") : "Open GitHub Releases";
-      text("selectedMeta", a ? (a.name + " · " + sizeOf(a)) : "Direct official GitHub release");
-
+    // each build card links straight to its own file, sized from the release
+    function updateBuilds(r) {
       ["arm64", "universal"].forEach(function (kind) {
-        var card = byId("variant-" + kind);
         var asset = r ? pickApk(r, kind) : null;
-        if (card) {
-          var on = state.selected === kind;
-          card.classList.toggle("picked", on);
-          card.setAttribute("aria-pressed", on ? "true" : "false");
-        }
         text("file-" + kind, asset ? asset.name : "Official GitHub APK");
-        text("meta-" + kind, asset ? (sizeOf(asset) + " · " + Number(asset.download_count || 0).toLocaleString("en-GB") + " downloads") : "See GitHub releases");
+        text("meta-" + kind, asset ? sizeOf(asset) : "On GitHub");
         var direct = byId("direct-" + kind);
         if (direct) direct.href = asset ? asset.browser_download_url : ((r && r.html_url) || (REPOS.android.url + "/releases/latest"));
       });
@@ -311,13 +298,7 @@
       var r = currentRelease();
       var nightlyOn = state.channel === "nightly";
 
-      var eyebrow = byId("dlEyebrow");
-      if (eyebrow) eyebrow.className = "dl-eyebrow" + (nightlyOn ? " nightly" : "");
-      text("dlEyebrowText", nightlyOn ? "Android · Nightly Channel" : "Android 8.0+ · TV Bundled");
-      text("dlTitle", nightlyOn ? "Mochy Nightly" : "Mochy for Android");
-      text("dlIntro", nightlyOn
-        ? "Fresh builds straight from the main branch. Try upcoming features early — expect rough edges and back up your library first."
-        : "Free, open-source music player for Android & Android TV. Pick arm64 for almost any modern phone, or Universal for any device.");
+      text("dlTitle", nightlyOn ? "Mochy Nightly" : "Download for Android");
 
       if (r) {
         show("dlFallbackNote", false);
@@ -327,7 +308,7 @@
           text("dlStatDate", dateOf(r.published_at || (r.assets && r.assets[0] && r.assets[0].updated_at)));
           resolveCommit(r);
         } else {
-          text("dlStatVer", version(r));
+          text("dlStatVer", version(r) + " Beta");
           text("dlStatDate", dateOf(r.published_at));
         }
         var total = totalAndroidDownloads(state.list);
@@ -346,14 +327,14 @@
         }
       } else {
         text("dlStatVer", nightlyOn ? "Nightly" : "Latest");
-        text("dlStatDate", loaded ? "GitHub" : "Loading…");
-        text("dlStatTotal", loaded ? "See GitHub" : "Loading…");
+        text("dlStatDate", loaded ? "On GitHub" : "Loading…");
+        text("dlStatTotal", "—");
         text("dlTotal", loaded ? "Live stats temporarily unavailable — download directly on GitHub" : "Loading releases…");
         show("dlFallbackNote", !!loaded);
       }
 
-      show("nightlyOnly", nightlyOn);
-      updatePrimary(r);
+      show("nightlyNote", nightlyOn);
+      updateBuilds(r);
 
       var older = byId("olderList");
       if (older) {
@@ -376,17 +357,6 @@
 
     if (stableTab) stableTab.addEventListener("click", function () { pickChannel("stable"); });
     if (nightlyTab) nightlyTab.addEventListener("click", function () { pickChannel("nightly"); });
-
-    ["arm64", "universal"].forEach(function (kind) {
-      var card = byId("variant-" + kind);
-      if (card) {
-        card.addEventListener("click", function (e) {
-          if (e.target.closest("a")) return;
-          state.selected = kind;
-          updatePrimary(currentRelease());
-        });
-      }
-    });
 
     var more = byId("moreVersions");
     if (more) {
@@ -441,215 +411,82 @@
       macos: {
         label: "macOS",
         ffmpeg: "brew install ffmpeg",
-        tipTitle: "Opening on macOS (Gatekeeper)",
-        tipBody: "Mochy Desktop isn't notarized with Apple yet. After dragging Mochy into Applications, if macOS blocks opening it, go to System Settings → Privacy & Security and click Open Anyway. You only need to do this once.",
+        tip: "Not notarized by Apple yet. If macOS stops it, open System Settings → Privacy & Security → Open Anyway, just once.",
         packages: [
-          {
-            id: "mac-arm64",
-            name: "Apple Silicon",
-            badge: "Recommended",
-            blurb: "For Macs with M1, M2, M3, M4 or newer chips. Open the .dmg and drag Mochy into Applications.",
-            primary: matchAsset(assets, /arm64\.dmg$/i),
-            altLabel: "Portable .zip",
-            alt: matchAsset(assets, /macos-arm64\.zip$/i)
-          },
-          {
-            id: "mac-universal",
-            name: "Universal Mac",
-            badge: "",
-            blurb: "Runs natively on both Apple Silicon and Intel Macs in one bundle.",
-            primary: matchAsset(assets, /universal\.dmg$/i),
-            altLabel: "Portable .zip",
-            alt: matchAsset(assets, /macos-universal\.zip$/i)
-          },
-          {
-            id: "mac-x64",
-            name: "Intel Mac",
-            badge: "",
-            blurb: "For older Intel-based Macs (x86_64).",
-            primary: matchAsset(assets, /x86_64\.dmg$/i),
-            altLabel: "Portable .zip",
-            alt: matchAsset(assets, /macos-x86_64\.zip$/i)
-          }
+          { name: "Apple Silicon", tag: "Recommended", primary: matchAsset(assets, /arm64\.dmg$/i), altLabel: "Portable .zip", alt: matchAsset(assets, /macos-arm64\.zip$/i) },
+          { name: "Universal Mac", tag: "Apple Silicon & Intel", primary: matchAsset(assets, /universal\.dmg$/i), altLabel: "Portable .zip", alt: matchAsset(assets, /macos-universal\.zip$/i) },
+          { name: "Intel Mac", tag: "Older Macs", primary: matchAsset(assets, /x86_64\.dmg$/i), altLabel: "Portable .zip", alt: matchAsset(assets, /macos-x86_64\.zip$/i) }
         ]
       },
       windows: {
         label: "Windows",
         ffmpeg: "winget install ffmpeg",
-        tipTitle: "Windows SmartScreen notice",
-        tipBody: "Because Mochy is open source and not signed with a paid certificate yet, Windows SmartScreen may show a blue prompt. Click More info, then Run anyway. Mochy checks for updates automatically inside the app.",
+        tip: "It isn't signed yet, so SmartScreen may warn you. Click More info, then Run anyway.",
         packages: [
-          {
-            id: "win-64",
-            name: "Windows 64-bit",
-            badge: "Recommended",
-            blurb: "Installer for Windows 10 and 11 (x64). Checks for updates automatically.",
-            primary: matchAsset(assets, /win64\.exe$/i),
-            altLabel: "Portable .zip",
-            alt: matchAsset(assets, /windows-x64\.zip$/i)
-          },
-          {
-            id: "win-32",
-            name: "Windows 32-bit",
-            badge: "",
-            blurb: "For older 32-bit Windows PCs (x86).",
-            primary: matchAsset(assets, /win32\.exe$/i),
-            altLabel: "Portable .zip",
-            alt: matchAsset(assets, /windows-x86\.zip$/i)
-          }
+          { name: "Windows 64-bit", tag: "Recommended", primary: matchAsset(assets, /win64\.exe$/i), altLabel: "Portable .zip", alt: matchAsset(assets, /windows-x64\.zip$/i) },
+          { name: "Windows 32-bit", tag: "Older PCs", primary: matchAsset(assets, /win32\.exe$/i), altLabel: "Portable .zip", alt: matchAsset(assets, /windows-x86\.zip$/i) }
         ]
       },
       linux: {
         label: "Linux",
         ffmpeg: "sudo apt install ffmpeg",
-        tipTitle: "Linux & Vulkan note",
-        tipBody: "Mochy draws with Vulkan, so make sure your Vulkan driver is installed (mesa-vulkan-drivers or NVIDIA driver). If Wayland acts up on your compositor, launch with WAYLAND_DISPLAY= mochy to compare under XWayland.",
+        tip: "Mochy draws with Vulkan, so make sure your Vulkan driver is installed.",
         packages: [
-          {
-            id: "lin-deb",
-            name: "Debian / Ubuntu",
-            badge: "Recommended",
-            blurb: "Package for Debian, Ubuntu, Linux Mint, and Pop!_OS (amd64 .deb).",
-            primary: matchAsset(assets, /\.deb$/i)
-          },
-          {
-            id: "lin-rpm",
-            name: "Fedora / RPM",
-            badge: "",
-            blurb: "Package for Fedora, Nobara, and RPM-based distros (x86_64 .rpm).",
-            primary: matchAsset(assets, /\.rpm$/i)
-          },
-          {
-            id: "lin-arch",
-            name: "Arch Linux",
-            badge: "",
-            blurb: "Pacman package for Arch, EndeavourOS, Manjaro, and CachyOS (.pkg.tar.zst).",
-            primary: matchAsset(assets, /\.pkg\.tar\.zst$/i)
-          },
-          {
-            id: "lin-tar",
-            name: "Generic Linux x64",
-            badge: "",
-            blurb: "Prebuilt tarball (.tar.gz) for any other x64 distro — unpack into ~/.local/bin.",
-            primary: matchAsset(assets, /linux.*\.tar\.gz$/i)
-          }
+          { name: "Debian / Ubuntu", tag: "Recommended", primary: matchAsset(assets, /\.deb$/i) },
+          { name: "Fedora", tag: ".rpm", primary: matchAsset(assets, /\.rpm$/i) },
+          { name: "Arch", tag: ".pkg.tar.zst", primary: matchAsset(assets, /\.pkg\.tar\.zst$/i) },
+          { name: "Any Linux", tag: ".tar.gz", primary: matchAsset(assets, /linux.*\.tar\.gz$/i) }
         ]
       }
     };
   }
 
   function initDesktopDownload() {
-    var detected = detectDesktopOS();
-    var state = { os: detected, selectedIdx: 0, list: [] };
+    var state = { os: detectDesktopOS(), list: [] };
     var tabs = Array.prototype.slice.call(document.querySelectorAll(".os-tab"));
+
+    function el(tag, cls, textValue) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (textValue != null) n.textContent = textValue;
+      return n;
+    }
+
+    // one plain card per package for the picked system, each with its own download button
+    function buildCard(pkg, fallbackUrl) {
+      var card = el("div", "build-card");
+      card.appendChild(el("span", "build-tag", pkg.tag));
+      card.appendChild(el("span", "build-name", pkg.name));
+      card.appendChild(el("span", "build-file", pkg.primary ? pkg.primary.name : "On GitHub Releases"));
+      var row = el("div", "build-row");
+      var sub = el("span", "build-sub", pkg.primary ? sizeOf(pkg.primary) : "");
+      if (pkg.alt) {
+        var alt = el("a", "build-alt", pkg.altLabel);
+        alt.href = pkg.alt.browser_download_url;
+        sub.appendChild(document.createTextNode(" · "));
+        sub.appendChild(alt);
+      }
+      var dl = el("a", "build-dl press");
+      dl.href = pkg.primary ? pkg.primary.browser_download_url : fallbackUrl;
+      dl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v11M7 11l5 5 5-5M5.5 19.5h13"/></svg>';
+      dl.appendChild(document.createTextNode(pkg.primary ? "Download" : "GitHub"));
+      row.appendChild(sub);
+      row.appendChild(dl);
+      card.appendChild(row);
+      return card;
+    }
 
     function renderOS() {
       var r = latestStable(state.list);
-      var catalog = buildDesktopCatalog(r);
-      var info = catalog[state.os] || catalog.macos;
-      var pkgs = info.packages;
-      if (state.selectedIdx >= pkgs.length) state.selectedIdx = 0;
-
-      tabs.forEach(function (t) {
-        var on = t.dataset.os === state.os;
-        t.setAttribute("aria-selected", on ? "true" : "false");
-      });
-
-      var picked = pkgs[state.selectedIdx] || pkgs[0];
-      var asset = picked && picked.primary;
+      var info = buildDesktopCatalog(r)[state.os] || buildDesktopCatalog(r).macos;
       var fallbackUrl = (r && r.html_url) || (REPOS.desktop.url + "/releases/latest");
-
-      var btn = byId("deskDownloadBtn");
-      var btnLabel = byId("deskDownloadLabel");
-      if (btn) btn.href = asset ? asset.browser_download_url : fallbackUrl;
-      if (btnLabel) {
-        btnLabel.textContent = asset
-          ? ("Download for " + picked.name)
-          : ("Download on GitHub (" + info.label + ")");
-      }
-      text("deskSelectedMeta", asset
-        ? (asset.name + " · " + sizeOf(asset) + (asset.download_count ? (" · " + Number(asset.download_count).toLocaleString("en-GB") + " downloads") : ""))
-        : ("Official " + info.label + " builds on GitHub Releases"));
-
-      // Render package cards for selected OS
+      tabs.forEach(function (t) { t.setAttribute("aria-selected", t.dataset.os === state.os ? "true" : "false"); });
       var grid = byId("deskPkgGrid");
       if (grid) {
         grid.textContent = "";
-        pkgs.forEach(function (pkg, idx) {
-          var card = document.createElement("div");
-          card.className = "pkg-card press" + (idx === state.selectedIdx ? " picked" : "");
-          card.setAttribute("role", "button");
-          card.setAttribute("tabindex", "0");
-          card.setAttribute("aria-pressed", idx === state.selectedIdx ? "true" : "false");
-
-          var top = document.createElement("div");
-          top.className = "pkg-top";
-          var name = document.createElement("span");
-          name.className = "pkg-name";
-          name.textContent = pkg.name;
-          top.appendChild(name);
-          if (pkg.badge) {
-            var b = document.createElement("span");
-            b.className = "rel-badge";
-            b.textContent = pkg.badge;
-            top.appendChild(b);
-          }
-
-          var blurb = document.createElement("p");
-          blurb.className = "pkg-blurb";
-          blurb.textContent = pkg.blurb;
-
-          var meta = document.createElement("div");
-          meta.className = "pkg-meta";
-          var file = document.createElement("span");
-          file.className = "pkg-file";
-          file.textContent = pkg.primary ? pkg.primary.name : "Available on GitHub Releases";
-          var sub = document.createElement("span");
-          sub.className = "pkg-sub";
-          sub.textContent = pkg.primary
-            ? (sizeOf(pkg.primary) + " · " + Number(pkg.primary.download_count || 0).toLocaleString("en-GB") + " downloads")
-            : "Click to open latest release";
-          meta.appendChild(file);
-          meta.appendChild(sub);
-
-          var foot = document.createElement("div");
-          foot.className = "pkg-foot";
-          var dl = document.createElement("a");
-          dl.className = "pkg-dl-link press";
-          dl.href = pkg.primary ? pkg.primary.browser_download_url : fallbackUrl;
-          dl.textContent = pkg.primary ? "Download" : "View release";
-          foot.appendChild(dl);
-
-          if (pkg.alt) {
-            var alt = document.createElement("a");
-            alt.className = "pkg-alt-link";
-            alt.href = pkg.alt.browser_download_url;
-            alt.textContent = pkg.altLabel + " (" + sizeOf(pkg.alt) + ")";
-            foot.appendChild(alt);
-          }
-
-          card.appendChild(top);
-          card.appendChild(blurb);
-          card.appendChild(meta);
-          card.appendChild(foot);
-
-          function pickThis(e) {
-            if (e.target && e.target.closest("a")) return;
-            state.selectedIdx = idx;
-            renderOS();
-          }
-          card.addEventListener("click", pickThis);
-          card.addEventListener("keydown", function (e) {
-            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickThis(e); }
-          });
-
-          grid.appendChild(card);
-        });
+        info.packages.forEach(function (pkg) { grid.appendChild(buildCard(pkg, fallbackUrl)); });
       }
-
-      // OS-specific install notes & ffmpeg command
-      text("deskTipTitle", info.tipTitle);
-      text("deskTipBody", info.tipBody);
+      text("deskTipBody", info.tip);
       text("deskFfmpegCmd", info.ffmpeg);
     }
 
@@ -687,7 +524,6 @@
     tabs.forEach(function (tab) {
       tab.addEventListener("click", function () {
         state.os = tab.dataset.os || "macos";
-        state.selectedIdx = 0;
         renderOS();
       });
     });
@@ -705,10 +541,7 @@
       });
     }
 
-    // Paint OS-detected cards immediately on DOMContentLoaded (0ms LCP!)
-    text("deskStatVer", "Latest Alpha");
-    text("deskStatDate", "GitHub");
-    text("deskStatTotal", "Loading…");
+    // the cards for the detected system show at once, the numbers fill in when github answers
     renderOS();
 
     loadReleases("desktop").then(function (data) {
@@ -721,9 +554,7 @@
         text("deskStatTotal", total.toLocaleString("en-GB"));
         text("deskTotal", total.toLocaleString("en-GB") + " downloads across " + state.list.length + " Desktop releases");
       } else {
-        text("deskStatVer", "Latest Alpha");
-        text("deskStatDate", "GitHub");
-        text("deskStatTotal", "See GitHub");
+        text("deskStatDate", "On GitHub");
         text("deskTotal", "Download all Desktop releases directly from GitHub");
       }
 

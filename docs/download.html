@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20261204b">
-<link rel="stylesheet" href="assets/css/home.css?v=20261204b">
-<link rel="stylesheet" href="assets/css/releases.css?v=20261204b">
+<link rel="stylesheet" href="assets/css/site.css?v=20261204c">
+<link rel="stylesheet" href="assets/css/home.css?v=20261204c">
+<link rel="stylesheet" href="assets/css/releases.css?v=20261204c">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="dots home-page rel-page" data-page="download">
@@ -40,7 +40,7 @@
 </header>
 
 <main>
-  <div class="rel-watermark" aria-hidden="true">ANDROID</div>
+  <div class="watermark" aria-hidden="true"><div class="wm-row"><span>ANDROID</span><span>ANDROID</span><span>ANDROID</span><span>ANDROID</span></div></div>
 
   <div class="rel-wrap">
     <div class="rel-top-row">
@@ -57,172 +57,62 @@
     </div>
 
     <div id="dlContent">
-      <!-- Hero Download Card -->
-      <section class="dl-hero-card" aria-labelledby="dlTitle">
-        <div class="dl-hero-copy">
-          <span id="dlEyebrow" class="dl-eyebrow"><span class="dot" aria-hidden="true"></span><span id="dlEyebrowText">Android 8.0+ · TV Bundled</span></span>
-          <h1 id="dlTitle">Mochy for Android</h1>
-          <p id="dlIntro" class="dl-hero-lead">Free, open-source music player for Android &amp; Android TV. Pick arm64 for almost any modern phone, or Universal for any device.</p>
-
-          <div id="dlPre" class="dl-pre-banner" hidden>
-            <span class="rel-badge pre">Pre-release</span>
-            <span id="dlPreText"></span>
-            <a id="dlPreLink" href="https://github.com/realidkroo/Mochy-Music/releases" target="_blank" rel="noopener noreferrer">View on GitHub &rarr;</a>
-          </div>
-
-          <div class="dl-stats-strip">
-            <div class="dl-stat-item">
-              <small>Version</small>
-              <strong id="dlStatVer">—</strong>
-            </div>
-            <div class="dl-stat-item">
-              <small>Released</small>
-              <strong id="dlStatDate">—</strong>
-            </div>
-            <div class="dl-stat-item">
-              <small>Total Downloads</small>
-              <strong id="dlStatTotal">—</strong>
-            </div>
-          </div>
-
-          <div class="dl-hero-actions">
-            <a id="downloadBtn" class="dl-primary-btn press" href="https://github.com/realidkroo/Mochy-Music/releases/latest">
-              <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v11M7 11l5 5 5-5M5.5 19.5h13"/></svg></i>
-              <span id="downloadBtnLabel">Download arm64 APK</span>
-            </a>
-            <a class="dl-ghost-btn press" href="changelog.html">Changelog</a>
-            <a class="dl-ghost-btn press" href="https://github.com/realidkroo/Mochy-Music" target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.18-.02-2.14-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.98 10.98 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-              Sources
-            </a>
-          </div>
-          <div id="selectedMeta" class="dl-selected-meta">Loading release files…</div>
-        </div>
-
-        <div class="dl-hero-visual" aria-hidden="true">
-          <div class="dl-preview-phone">
-            <img src="assets/img/app-player.webp" alt="" width="450" height="1000" decoding="async">
-          </div>
+      <section class="dl-head" aria-labelledby="dlTitle">
+        <h1 id="dlTitle">Download for Android</h1>
+        <p class="dl-facts"><span id="dlStatVer">Latest</span><span id="dlStatDate">Loading…</span><span><b id="dlStatTotal">—</b> downloads</span></p>
+        <p id="nightlyNote" class="dl-note" hidden>Built from the newest code every day. Expect bugs, and back up your library first.</p>
+        <div id="dlPre" class="dl-pre-banner" hidden>
+          <span class="rel-badge pre">Pre-release</span>
+          <span id="dlPreText"></span>
+          <a id="dlPreLink" href="https://github.com/realidkroo/Mochy-Music/releases" target="_blank" rel="noopener noreferrer">View on GitHub &rarr;</a>
         </div>
       </section>
 
       <div id="dlFallbackNote" class="rel-error" hidden>
-        <p>Live GitHub API stats are temporarily rate-limited. You can still grab the latest official APK straight from GitHub Releases.</p>
+        <p>GitHub isn't answering right now, so the numbers are missing. The files are still on GitHub Releases.</p>
         <a class="dl-ghost-btn press" href="https://github.com/realidkroo/Mochy-Music/releases/latest" target="_blank" rel="noopener noreferrer">Open GitHub Releases</a>
       </div>
 
-      <!-- Choose APK Build Cards -->
-      <section class="pkg-section" aria-label="Choose an Android build">
-        <div class="pkg-section-head">
-          <h2>Choose your build</h2>
-          <p>Not sure? Pick <strong>arm64</strong> — it fits almost every phone from the last 8 years.</p>
-        </div>
-
-        <div class="pkg-grid">
-          <div id="variant-arm64" class="pkg-card picked press" role="button" tabindex="0" aria-pressed="true">
-            <div>
-              <div class="pkg-top">
-                <span class="pkg-name">arm64-v8a</span>
-                <span class="rel-badge">Recommended</span>
-              </div>
-              <p class="pkg-blurb">Smaller APK built for modern 64-bit Android phones and most Android TV boxes.</p>
-            </div>
-            <div>
-              <div class="pkg-meta">
-                <span id="file-arm64" class="pkg-file">Loading…</span>
-                <span id="meta-arm64" class="pkg-sub"></span>
-              </div>
-              <div class="pkg-foot">
-                <a id="direct-arm64" class="pkg-dl-link press" href="https://github.com/realidkroo/Mochy-Music/releases/latest">Download APK</a>
-              </div>
-            </div>
-          </div>
-
-          <div id="variant-universal" class="pkg-card press" role="button" tabindex="0" aria-pressed="false">
-            <div>
-              <div class="pkg-top">
-                <span class="pkg-name">Universal</span>
-                <span class="rel-badge quiet">All CPUs</span>
-              </div>
-              <p class="pkg-blurb">Larger APK containing all CPU ABIs — works on older 32-bit phones, x86 devices, and emulators.</p>
-            </div>
-            <div>
-              <div class="pkg-meta">
-                <span id="file-universal" class="pkg-file">Loading…</span>
-                <span id="meta-universal" class="pkg-sub"></span>
-              </div>
-              <div class="pkg-foot">
-                <a id="direct-universal" class="pkg-dl-link press" href="https://github.com/realidkroo/Mochy-Music/releases/latest">Download APK</a>
-              </div>
-            </div>
+      <div class="build-grid">
+        <div class="build-card">
+          <span class="build-tag">Recommended</span>
+          <span class="build-name">arm64</span>
+          <span id="file-arm64" class="build-file">Loading…</span>
+          <div class="build-row">
+            <span id="meta-arm64" class="build-sub"></span>
+            <a id="direct-arm64" class="build-dl press" href="https://github.com/realidkroo/Mochy-Music/releases/latest">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v11M7 11l5 5 5-5M5.5 19.5h13"/></svg>Download
+            </a>
           </div>
         </div>
-      </section>
 
-      <!-- Nightly-only guidance & Stable vs Nightly comparison -->
-      <div id="nightlyOnly" hidden>
-        <div class="info-grid">
-          <section class="info-card highlight">
-            <h3>What is a Nightly build?</h3>
-            <p>Built automatically from the newest code on <code>main</code>. You get upcoming features and fixes before a stable release.</p>
-            <p>Each nightly replaces the one before it. The commit hash above shows the exact revision you are installing.</p>
-          </section>
-          <section class="info-card">
-            <h3>Before you install</h3>
-            <ul>
-              <li>Expect occasional bugs or crashes — features may change before stable.</li>
-              <li>Make a library backup inside Mochy first.</li>
-              <li>Spot an issue? Report it on GitHub with your build date and commit hash.</li>
-              <li>Want fewer surprises? Switch back to <strong>Stable</strong> at the top.</li>
-            </ul>
-          </section>
-        </div>
-
-        <div class="rel-cmp" aria-label="Stable and Nightly compared">
-          <div class="cmp-grid">
-            <div></div>
-            <div class="cmp-head">Stable</div>
-            <div class="cmp-head nightly">Nightly</div>
-
-            <div class="cmp-row-label">Updates</div>
-            <div class="cmp-cell" data-label="Stable">When a release is tagged</div>
-            <div class="cmp-cell" data-label="Nightly">Every automated build</div>
-
-            <div class="cmp-row-label">Stability</div>
-            <div class="cmp-cell" data-label="Stable">Tested for daily listening</div>
-            <div class="cmp-cell" data-label="Nightly">Cutting edge, may have bugs</div>
-
-            <div class="cmp-row-label">Best for</div>
-            <div class="cmp-cell" data-label="Stable">Everyone</div>
-            <div class="cmp-cell" data-label="Nightly">Testers who want features first</div>
+        <div class="build-card">
+          <span class="build-tag">Older phones, x86 &amp; emulators</span>
+          <span class="build-name">Universal</span>
+          <span id="file-universal" class="build-file">Loading…</span>
+          <div class="build-row">
+            <span id="meta-universal" class="build-sub"></span>
+            <a id="direct-universal" class="build-dl press" href="https://github.com/realidkroo/Mochy-Music/releases/latest">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v11M7 11l5 5 5-5M5.5 19.5h13"/></svg>Download
+            </a>
           </div>
         </div>
       </div>
 
-      <!-- Install Guide & Good to know -->
-      <div class="info-grid">
-        <section class="info-card">
-          <h3>Install in four steps</h3>
-          <ol>
-            <li>Download the <strong>arm64</strong> (or Universal) APK above on your phone or Android TV.</li>
-            <li>Tap the downloaded file to open Android's package installer.</li>
-            <li>Allow installs from your browser or file manager when prompted.</li>
-            <li>Open Mochy — no account needed to start listening right away.</li>
-          </ol>
-          <p>Updating works the same way: install the newer APK over the old one and your library stays intact.</p>
-        </section>
-
-        <section class="info-card">
-          <h3>Good to know</h3>
-          <ul>
-            <li><strong>Android TV bundled:</strong> Installing the same APK on Android TV / Google TV launches the full remote-driven TV UI automatically.</li>
-            <li><strong>Android 8.0+</strong> officially supported (Android 7 works unofficially). Blur &amp; glass effects require Android 12+.</li>
-            <li><strong>FOSS builds:</strong> Clean open-source builds with no tracking. Only download from official GitHub releases — avoid unofficial mirrors or Telegram forwards.</li>
-          </ul>
-        </section>
+      <div class="dl-links">
+        <a href="changelog.html">Changelog</a>
+        <a href="https://github.com/realidkroo/Mochy-Music" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.18-.02-2.14-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.98 10.98 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          View Sources
+        </a>
       </div>
 
-      <!-- Older Versions Archive -->
+      <ol class="dl-steps">
+        <li>Download it on your phone or TV</li>
+        <li>Open the file and allow the install</li>
+        <li>Updates go over the old one, your library stays</li>
+      </ol>
+
       <section id="olderSection" class="rel-older" aria-labelledby="olderHeading">
         <div class="rel-older-head">
           <h2 id="olderHeading">Older versions</h2>
@@ -266,7 +156,7 @@
   </div>
 </footer>
 
-<script src="assets/js/site.js?v=20261204b" defer></script>
-<script src="assets/js/releases.js?v=20261204b" defer></script>
+<script src="assets/js/site.js?v=20261204c" defer></script>
+<script src="assets/js/releases.js?v=20261204c" defer></script>
 </body>
 </html>
