@@ -136,7 +136,7 @@ fun ModuleStoreScreen(navController: NavController, post: String, viewModel: Mod
         Modifier
             .fillMaxSize()
             // grows out of the card that was tapped, like a playlist out of its cover
-            .containerTransformTarget(moduleTransitionKey(post), sourceCornerRadius = 36.dp)
+            .containerTransformTarget(moduleTransitionKey(post), sourceCornerRadius = CardRadius)
             .background(Color.Black)
             .coverTintBackground(art, seed = post),
     ) {

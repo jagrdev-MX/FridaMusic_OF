@@ -193,7 +193,17 @@
     <string name="module_browser_fetch_failed">Couldn\'t download %1$s. Try again in a bit.</string>
     <string name="module_browser_locked_note">%1$s is a paid module. Get it on Mochy\'s Bar, then come back and add it.</string>
     <string name="module_browser_sign_out">Sign out of the browser</string>
-    <string name="module_store_best">Best from community</string>
+    <string name="module_store_best">Top picks</string>
+    <plurals name="module_updates_available">
+        <item quantity="one">%d module update available</item>
+        <item quantity="other">%d module updates available</item>
+    </plurals>
+    <string name="module_updates_body">Bring them up to date one by one, or all at once.</string>
+    <string name="module_updates_all">Update all</string>
+    <string name="module_updates_row_done">Updated</string>
+    <string name="module_updates_newer">A newer version is out</string>
+    <string name="module_updates_done">Your modules are up to date.</string>
+    <string name="module_updates_some_failed">Some updates didn\'t go through. Try those one by one.</string>
     <string name="module_store_categories">Categories</string>
     <string name="module_store_close_search">Close search</string>
     <string name="module_browser_get">Get</string>
