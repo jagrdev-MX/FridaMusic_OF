@@ -9,6 +9,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.exoplayer.offline.Download
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.mochyy.mochymusic.db.InternalDatabase
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.importer.transfer.snapshotDatabase
@@ -101,8 +102,8 @@ internal class PhoneLibraryRoutes(
         }
     }
 
-    // plays, likes and library adds made on the tv, folded into this phone's library so they count here too
-    fun applyChanges(changes: JSONObject) {
+    // plays, likes and library adds made on the tv or a computer, folded into this phone's library so they count here too
+    fun applyChanges(changes: JSONObject, fromDevice: String) {
         val db = database.openHelper.writableDatabase
         db.beginTransaction()
         try {
@@ -120,6 +121,7 @@ internal class PhoneLibraryRoutes(
             changes.optJSONArray("unliked").forEachId { db.execSQL("UPDATE song SET liked = 0, likedDate = NULL WHERE id = ?", arrayOf<Any?>(it)) }
             changes.optJSONArray("added").forEachId { db.execSQL("UPDATE song SET inLibrary = ? WHERE id = ? AND inLibrary IS NULL", arrayOf<Any?>(now, it)) }
             changes.optJSONArray("removed").forEachId { db.execSQL("UPDATE song SET inLibrary = NULL WHERE id = ?", arrayOf<Any?>(it)) }
+            changes.optJSONArray("playlists")?.let { mirrorPlaylists(db, it, fromDevice) }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -178,6 +180,44 @@ internal class PhoneLibraryRoutes(
             }
         }
         descriptor?.close()
+    }
+
+    // a computer's own playlists, kept here under ids of its own so they follow its renames and deletes; it always sends the whole list
+    private fun mirrorPlaylists(db: SupportSQLiteDatabase, lists: JSONArray, fromDevice: String) {
+        val prefix = "pc:$fromDevice:"
+        val now = System.currentTimeMillis()
+        val keep = HashSet<String>()
+        for (i in 0 until lists.length()) {
+            val list = lists.optJSONObject(i) ?: continue
+            val source = list.optString("id").takeIf { it.isNotBlank() } ?: continue
+            val id = prefix + source
+            keep += id
+            val name = list.optString("name").ifBlank { "Playlist" }
+            val created = list.optLong("createdAt", now)
+            db.execSQL(
+                "INSERT OR IGNORE INTO playlist (id, name, createdAt, lastUpdateTime, isEditable, bookmarkedAt, isLocal) VALUES (?, ?, ?, ?, 1, ?, 1)",
+                arrayOf<Any?>(id, name, created, now, created),
+            )
+            db.execSQL("UPDATE playlist SET name = ?, lastUpdateTime = ? WHERE id = ?", arrayOf<Any?>(name, now, id))
+            db.execSQL("DELETE FROM playlist_song_map WHERE playlistId = ?", arrayOf<Any?>(id))
+            val songs = list.optJSONArray("songIds") ?: JSONArray()
+            for (j in 0 until songs.length()) {
+                val songId = songs.optString(j).takeIf { it.isNotBlank() } ?: continue
+                // only songs this phone has a row for, so the map never points at nothing
+                db.execSQL(
+                    "INSERT INTO playlist_song_map (playlistId, songId, position) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM song WHERE id = ?)",
+                    arrayOf<Any?>(id, songId, j, songId),
+                )
+            }
+        }
+        val gone = ArrayList<String>()
+        db.query("SELECT id FROM playlist WHERE id LIKE ?", arrayOf<Any?>("$prefix%")).use { rows ->
+            while (rows.moveToNext()) rows.getString(0).takeIf { it.startsWith(prefix) && it !in keep }?.let(gone::add)
+        }
+        for (id in gone) {
+            db.execSQL("DELETE FROM playlist_song_map WHERE playlistId = ?", arrayOf<Any?>(id))
+            db.execSQL("DELETE FROM playlist WHERE id = ?", arrayOf<Any?>(id))
+        }
     }
 
     private inline fun JSONArray?.forEachId(action: (String) -> Unit) {
