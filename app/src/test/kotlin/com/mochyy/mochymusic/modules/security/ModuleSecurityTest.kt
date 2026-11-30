@@ -69,7 +69,9 @@ class ModuleSecurityTest {
         assertTrue(SecretGuard.containsSecret("payload=${Base64.encode(webdavPass.toByteArray())}"))
         assertTrue(SecretGuard.isBlockedHost("dav.myhome.example"))
         assertTrue(SecretGuard.isBlockedHost("sub.dav.myhome.example"))
+        assertTrue(SecretGuard.isBlockedHost("feed.mochy.fun"))
         assertTrue(SecretGuard.isBlockedHost("mochy-module-feed.mochyy.workers.dev"))
+        assertFalse(SecretGuard.isBlockedHost("cdn.mochy.fun"))
         assertFalse(SecretGuard.isBlockedHost("api.github.com"))
 
         assertTrue(SecretGuard.looksLikeSecretProbe("innerTubeCookie"))
@@ -99,6 +101,7 @@ class ModuleSecurityTest {
             "http://0x7f000001/",
             "http://0177.0.0.1/",
             "https://user:pass@example.com/api",
+            "https://feed.mochy.fun/modules",
             "https://mochy-module-feed.mochyy.workers.dev/modules",
         )
         bad.forEach { url ->

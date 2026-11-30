@@ -16,7 +16,7 @@ internal object SecretGuard {
     private val hostsBySlot = ConcurrentHashMap<String, String>()
 
     // mochy's own store backend is off-limits to modules
-    private val alwaysBlockedHosts = setOf("mochy-module-feed.mochyy.workers.dev")
+    private val alwaysBlockedHosts = setOf("feed.mochy.fun", "mochy-module-feed.mochyy.workers.dev")
 
     fun register(slot: String, vararg values: String?) {
         val needles = buildSet {
