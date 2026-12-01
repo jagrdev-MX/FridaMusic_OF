@@ -9,7 +9,6 @@ import com.music.directlyrics.Unison
 object LyricsProviderRegistry {
     private val providerMap = mapOf(
         "YouLyPlus"       to YouLyPlusLyricsProvider,
-        "Paxsenix"        to PaxSenixLyricsProvider,
         "BetterLyrics"    to BetterLyricsProvider,
         "Unison"          to UnisonLyricsProvider,
         "SimpMusic"       to SimpMusicLyricsProvider,
@@ -62,7 +61,6 @@ object LyricsProviderRegistry {
         "BetterLyrics",
         "Unison",
         "YouLyPlus",
-        "Paxsenix",
         "LrcRed",
         "SimpMusic",
         "LrcLib",
@@ -81,12 +79,10 @@ object LyricsProviderRegistry {
         PreferredLyricsProvider.BETTER_LYRICS -> "BetterLyrics"
         PreferredLyricsProvider.SIMPMUSIC     -> "SimpMusic"
         PreferredLyricsProvider.YOULYPLUS     -> "YouLyPlus"
-        PreferredLyricsProvider.PAXSENIX      -> "Paxsenix"
     }
 
     fun getDisplayName(name: String): String = when (name) {
         "YouLyPlus"       -> "YouLyPlus"
-        "Paxsenix"        -> "PaxSenix"
         "BetterLyrics"    -> "Apple Music"
         "Unison"          -> "Unison"
         "SimpMusic"       -> "SimpMusic"
@@ -105,7 +101,7 @@ object LyricsProviderRegistry {
     /**
      * The open-source project behind a source, for the lyrics page's "Star on GitHub" button.
      * Only sources whose code is public: KuGou, NetEase, QQ Music, Deezer and YouTube are the
-     * companies' own services, and Paxsenix hasn't published its server. SimpMusic's lyrics
+     * companies' own services. SimpMusic's lyrics
      * server has no public repo of its own, so its star goes to the SimpMusic app.
      */
     fun getProject(name: String): LyricsProject? = when (name) {

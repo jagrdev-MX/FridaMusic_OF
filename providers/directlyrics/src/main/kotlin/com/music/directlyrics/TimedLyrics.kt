@@ -49,7 +49,7 @@ internal fun List<TimedLine>.hasLyrics(): Boolean {
 // the word line is split on "|" and each word on ":" and ends at ">" so a word can't carry them
 private const val WordSeparators = ":|<>"
 
-/** lines in the app's lyrics format, a word-timed line is followed by its words as "<word:start:end|...>" in seconds like the paxsenix provider writes them, so the highlight lasts as long as the word is sung */
+/** lines in the app's lyrics format, a word-timed line is followed by its words as "<word:start:end|...>" in seconds, so the highlight lasts as long as the word is sung */
 internal fun List<TimedLine>.toLrc(): String = buildString {
     this@toLrc.forEach { line ->
         append(stamp(line.startMs)).append(line.text).append('\n')

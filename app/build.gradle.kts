@@ -523,7 +523,6 @@ dependencies {
     implementation(project(":providers:shazamkit"))
     implementation(project(":providers:artistvideo"))
     implementation(project(":providers:applecanvas"))
-    implementation(project(":providers:paxsenixlyrics"))
     implementation(project(":providers:directlyrics"))
     implementation(project(":providers:musixmatch"))
     implementation(project(":providers:genius"))
