@@ -48,6 +48,13 @@ class LinkResponse private constructor(
 
         fun status(status: Int, message: String = "") = bytes(message.toByteArray(Charsets.UTF_8), "text/plain; charset=utf-8", status)
 
+        // a call turned away, saying which device turned it away, why, and the time here
+        fun refused(by: String, reason: String): LinkResponse {
+            val message = "not paired".toByteArray(Charsets.UTF_8)
+            val headers = mapOf(LinkAuth.RefusedBy to by, LinkAuth.RefusedFor to reason, LinkAuth.RefusedAt to System.currentTimeMillis().toString())
+            return LinkResponse(401, "text/plain; charset=utf-8", headers, message.size.toLong()) { it.write(message) }
+        }
+
         // a body whose size isn't known up front (a zipped database): it runs until the connection closes
         fun stream(contentType: String, writer: (OutputStream) -> Unit) = LinkResponse(200, contentType, emptyMap(), -1L, writer)
 

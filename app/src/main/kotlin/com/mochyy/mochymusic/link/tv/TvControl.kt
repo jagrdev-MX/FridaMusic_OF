@@ -9,6 +9,7 @@ import androidx.core.content.edit
 import com.mochyy.mochymusic.link.LinkAuth
 import com.mochyy.mochymusic.link.LinkControlRoutes
 import com.mochyy.mochymusic.link.LinkHttpServer
+import com.mochyy.mochymusic.link.LinkIdentity
 import com.mochyy.mochymusic.link.LinkPlayer
 import com.mochyy.mochymusic.link.LinkRequest
 import com.mochyy.mochymusic.link.LinkResponse
@@ -83,7 +84,11 @@ object TvControl {
         val phone = TvProfiles.active()?.phone ?: return LinkResponse.status(409, "no phone linked")
         if (request.header(LinkWire.OldKeyHeader) != null) return LinkResponse.status(426, "update mochy on the phone")
         // signed by the linked phone's key, which never travels; anything else is turned away
-        verifier.verify(request) { id -> phone.key.takeIf { id == phone.id } } ?: return LinkResponse.status(401)
+        val verdict = verifier.check(request) { id -> phone.key.takeIf { id == phone.id } }
+        if (verdict.id == null) {
+            val me = appContext?.let(LinkIdentity::id) ?: return LinkResponse.status(401)
+            return LinkResponse.refused(me, verdict.reason ?: "unknown")
+        }
         if (!_allowed.value) return LinkResponse.status(403, "control is off on the tv")
         val connection = LinkPlayer.connection ?: return LinkResponse.status(409, "mochy isn't open on the tv")
         val handler = routes ?: return LinkResponse.status(409)

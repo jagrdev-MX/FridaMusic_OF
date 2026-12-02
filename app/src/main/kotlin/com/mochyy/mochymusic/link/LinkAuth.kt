@@ -11,17 +11,38 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.X509EncodedKeySpec
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.KeyAgreement
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.math.abs
 
 // a device's own id and the key it shares with the one it's talking to; the key signs each call and never goes over the wi-fi itself
-class LinkCredentials(val id: String, val key: String)
+// skewMs is how far the other device's clock runs ahead of this one's, so a call is signed on its clock
+class LinkCredentials(val id: String, val key: String, val skewMs: Long = 0)
+
+// how far each paired device's clock runs ahead of this one's, learned when it turned a call away for the time
+object LinkSkews {
+    private val skews = ConcurrentHashMap<String, Long>()
+
+    fun of(peerId: String): Long = skews[peerId] ?: 0L
+
+    fun learn(peerId: String, thereMs: Long) {
+        skews[peerId] = thereMs - System.currentTimeMillis()
+    }
+}
+
+// why a call was turned away; only unknown means the caller isn't paired here any more
+class LinkVerdict(val id: String?, val reason: String?)
 
 // how paired devices prove a call is theirs: an hmac over the call with the time and a nonce, so a copied call is no good to anyone listening on the wi-fi
 object LinkAuth {
     const val Header = "X-Mochy-Auth"
+
+    // a turned away call says who turned it away, why, and the time there, so the caller only unpairs when its own partner says it doesn't know it
+    const val RefusedBy = "X-Mochy-Id"
+    const val RefusedFor = "X-Mochy-Reason"
+    const val RefusedAt = "X-Mochy-Time"
     private const val Scheme = "v2"
     private const val MacName = "HmacSHA256"
 
@@ -42,7 +63,7 @@ object LinkAuth {
 
     // the header for one call, made fresh each time
     fun header(credentials: LinkCredentials, method: String, path: String, query: Map<String, String>, body: ByteArray?): String {
-        val time = System.currentTimeMillis()
+        val time = System.currentTimeMillis() + credentials.skewMs
         val nonce = hex(ByteArray(12).also(random::nextBytes))
         val mac = sign(credentials.key, canonical(method, path, query, time, nonce, body ?: NoBody))
         return "$Scheme ${credentials.id} $time $nonce $mac"
@@ -69,21 +90,24 @@ object LinkAuth {
         }
 
         // the sender's id when the call checks out against the key [keyOf] gives for that id, null otherwise
+        fun verify(request: LinkRequest, keyOf: (id: String) -> String?): String? = check(request, keyOf).id
+
+        // the same check, saying why when the call is turned away
         @Synchronized
-        fun verify(request: LinkRequest, keyOf: (id: String) -> String?): String? {
-            if (request.query.containsKey(Signature)) return verifyLink(request, keyOf)
-            val parts = request.header(Header)?.split(' ') ?: return null
-            if (parts.size != 5 || parts[0] != Scheme) return null
+        fun check(request: LinkRequest, keyOf: (id: String) -> String?): LinkVerdict {
+            if (request.query.containsKey(Signature)) return verifyLink(request, keyOf)?.let { LinkVerdict(it, null) } ?: LinkVerdict(null, "signature")
+            val parts = request.header(Header)?.split(' ') ?: return LinkVerdict(null, "unsigned")
+            if (parts.size != 5 || parts[0] != Scheme) return LinkVerdict(null, "unsigned")
             val id = parts[1]
-            val time = parts[2].toLongOrNull() ?: return null
+            val key = keyOf(id) ?: return LinkVerdict(null, "unknown")
+            val time = parts[2].toLongOrNull() ?: return LinkVerdict(null, "unsigned")
             val nonce = parts[3]
-            if (abs(System.currentTimeMillis() - time) > WindowMs) return null
-            val key = keyOf(id) ?: return null
+            if (abs(System.currentTimeMillis() - time) > WindowMs) return LinkVerdict(null, "clock")
             val expected = sign(key, canonical(request.method, request.path, request.query, time, nonce, request.body))
-            if (!same(expected, parts[4])) return null
+            if (!same(expected, parts[4])) return LinkVerdict(null, "signature")
             // the same call twice is a copy, the first one already ran
-            if (seen.put("$id:$nonce", time) != null) return null
-            return id
+            if (seen.put("$id:$nonce", time) != null) return LinkVerdict(null, "replay")
+            return LinkVerdict(id, null)
         }
 
         private fun verifyLink(request: LinkRequest, keyOf: (id: String) -> String?): String? {

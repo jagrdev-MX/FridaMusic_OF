@@ -11,8 +11,10 @@ import androidx.media3.exoplayer.offline.DownloadService
 import com.mochyy.mochymusic.db.InternalDatabase
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.link.LinkRows
+import com.mochyy.mochymusic.link.LinkAuth
 import com.mochyy.mochymusic.link.LinkCredentials
 import com.mochyy.mochymusic.link.LinkIdentity
+import com.mochyy.mochymusic.link.LinkSkews
 import com.mochyy.mochymusic.link.LinkWire
 import com.mochyy.mochymusic.link.PhoneFile
 import com.mochyy.mochymusic.link.PhoneFiles
@@ -186,6 +188,13 @@ class TvPhoneSync @Inject constructor(
                 when (response.code) {
                     200 -> JSONObject(response.body.string()).also { PhoneFiles.reachedAt(base, credentials(phone)) }
                     401 -> {
+                        val by = response.header(LinkAuth.RefusedBy)
+                        val reason = response.header(LinkAuth.RefusedFor)
+                        // another device has the phone's old address now, or the phone turned the call away for something passing, so nothing is unlinked
+                        if (by != null && (by != phone.id || reason != "unknown")) {
+                            if (by == phone.id && reason == "clock") response.header(LinkAuth.RefusedAt)?.toLongOrNull()?.let { LinkSkews.learn(phone.id, it) }
+                            return@use null
+                        }
                         // the phone unlinked this tv on its side; the library stays here as the profile's own
                         TvProfiles.active()?.let { profile -> TvProfiles.update(context, profile.id) { it.copy(phone = null) } }
                         PhoneFiles.clear()
@@ -251,7 +260,7 @@ class TvPhoneSync @Inject constructor(
     }
 
     // this tv's id and the key it shares with the phone, for signing every call to it
-    private fun credentials(phone: LinkedPhone) = LinkCredentials(LinkIdentity.id(context), phone.key)
+    private fun credentials(phone: LinkedPhone) = LinkCredentials(LinkIdentity.id(context), phone.key, LinkSkews.of(phone.id))
 
     // plays since the last sync, and likes or library changes made on the tv, so the phone's own copy has them too
     private fun pushChanges(profileId: String, base: String, auth: LinkCredentials) {
