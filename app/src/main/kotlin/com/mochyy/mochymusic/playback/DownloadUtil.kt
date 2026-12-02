@@ -150,6 +150,9 @@ constructor(
             // a tv copying a song its linked phone already has takes the phone's file, the very same song and much quicker
             com.mochyy.mochymusic.link.PhoneFiles.streamUrl(mediaId)?.let { return@Factory dataSpec.withUri(it.toUri()) }
 
+            // a song a paired computer shares is saved from the computer's own file
+            com.mochyy.mochymusic.link.phone.ComputerFiles.streamUrl(mediaId)?.let { return@Factory dataSpec.withUri(it.toUri()) }
+
             moduleDownload(mediaId)?.let { found ->
                 return@Factory dataSpec.buildUpon()
                     .setUri(found.url.toUri())

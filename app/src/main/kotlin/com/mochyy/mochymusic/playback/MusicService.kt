@@ -5465,7 +5465,8 @@ class MusicService :
 
     // an imported file, a download or a song on the linked phone: it starts at once with nothing to fetch
     private fun onThePhone(mediaId: String): Boolean =
-        mediaId.startsWith("LOCAL_") || isFullyDownloaded(mediaId) || com.mochyy.mochymusic.link.PhoneFiles.has(mediaId)
+        mediaId.startsWith("LOCAL_") || isFullyDownloaded(mediaId) || com.mochyy.mochymusic.link.PhoneFiles.has(mediaId) ||
+            com.mochyy.mochymusic.link.phone.ComputerFiles.has(mediaId)
 
     // a picked song's stream found and its first seconds cached; the fetch runs on its own, so a pick that stops waiting still leaves it to the player
     private suspend fun warmPick(mediaId: String) {
@@ -5841,6 +5842,16 @@ class MusicService :
                 streamUrl = url,
                 source = "your phone",
                 cacheKey = com.mochyy.mochymusic.link.PhoneFiles.cacheKeyOf(mediaId),
+            )
+        }
+        // a song a paired computer shares streams from the computer over the wi-fi
+        com.mochyy.mochymusic.link.phone.ComputerFiles.streamUrl(mediaId)?.let { url ->
+            forgetModuleFacts(mediaId)
+            notePlayingFrom(mediaId, PlayingFrom(PlayingFrom.Device, "Your computer"))
+            return com.mochyy.mochymusic.playback.custom.CustomStreamResult(
+                streamUrl = url,
+                source = "your computer",
+                cacheKey = com.mochyy.mochymusic.link.phone.ComputerFiles.cacheKeyOf(mediaId),
             )
         }
         return null

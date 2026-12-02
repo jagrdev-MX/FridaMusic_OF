@@ -40,7 +40,9 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.link.DeviceKind
+import com.mochyy.mochymusic.link.phone.ComputerFiles
 import com.mochyy.mochymusic.link.phone.PairedDevice
+import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.component.DefaultDialog
 import com.mochyy.mochymusic.ui.component.PopupSheetHandle
 import com.mochyy.mochymusic.ui.component.PopupSheetState
@@ -72,6 +74,8 @@ private fun ColumnScope.DeviceSheetContent(link: DevicesLink, deviceId: String, 
         return
     }
     val around = remember(live) { link.host.liveDevice(deviceId) }
+    val shared by ComputerFiles.songs.collectAsState()
+    val sheets = LocalZoomOutOverlayState.current
     var unlinking by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -140,6 +144,14 @@ private fun ColumnScope.DeviceSheetContent(link: DevicesLink, deviceId: String, 
             }
         }
         Spacer(Modifier.height(12.dp))
+        // a computer's shared songs play from it and save onto this phone
+        if (device.kind == DeviceKind.Desktop) {
+            val count = remember(shared) { shared.values.count { it.deviceId == device.id } }
+            Card {
+                ActionRow("${stringResource(R.string.computer_songs_title, device.name)} ($count)") { sheets.showComputerSongs(device.id, device.name) }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
         Card {
             if (device.kind.isTv && device.mirrorLibrary) {
                 ActionRow(stringResource(R.string.devices_sync_now), enabled = around != null) {

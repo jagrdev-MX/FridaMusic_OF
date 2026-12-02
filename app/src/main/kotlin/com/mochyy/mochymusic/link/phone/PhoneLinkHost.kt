@@ -22,6 +22,7 @@ import com.mochyy.mochymusic.link.LinkPeer
 import com.mochyy.mochymusic.link.LinkPlayer
 import com.mochyy.mochymusic.link.LinkRequest
 import com.mochyy.mochymusic.link.LinkResponse
+import com.mochyy.mochymusic.link.LinkSkews
 import com.mochyy.mochymusic.link.LinkWire
 import com.mochyy.mochymusic.playback.DownloadUtil
 import com.mochyy.mochymusic.utils.dataStore
@@ -345,13 +346,13 @@ class PhoneLinkHost @Inject constructor(
     }
 
     // this phone's id and the key it shares with one device, for signing a call to it
-    private fun credentials(key: String) = LinkCredentials(LinkIdentity.id(context), key)
+    private fun credentials(device: LiveDevice) = LinkCredentials(LinkIdentity.id(context), device.key, LinkSkews.of(device.id))
 
     // sends one call to a device that's around: a get without a body, a post with one; null when it couldn't be reached or said no
     suspend fun tell(device: LiveDevice, path: String, body: JSONObject? = null): JSONObject? = withContext(Dispatchers.IO) {
         runCatching {
             val url = "${LinkWire.baseUrl(device.host, device.port)}$path"
-            val response = if (body == null) LinkWire.get(url, credentials(device.key)) else LinkWire.postJson(url, credentials(device.key), body.toString())
+            val response = if (body == null) LinkWire.get(url, credentials(device)) else LinkWire.postJson(url, credentials(device), body.toString())
             response.use { if (it.isSuccessful) JSONObject(it.body.string().ifBlank { "{}" }) else null }
         }.getOrNull()
     }
@@ -362,7 +363,7 @@ class PhoneLinkHost @Inject constructor(
         forget(id)
         if (live != null && !live.kind.isTv) {
             scope.launch(Dispatchers.IO) {
-                runCatching { LinkWire.postJson("${LinkWire.baseUrl(live.host, live.port)}/unlink", credentials(live.key), "{}").close() }
+                runCatching { LinkWire.postJson("${LinkWire.baseUrl(live.host, live.port)}/unlink", credentials(live), "{}").close() }
             }
         }
     }
@@ -370,6 +371,7 @@ class PhoneLinkHost @Inject constructor(
     // drops a device on this side only, when it unlinked this phone or the person unlinked it here
     internal fun forget(id: String) {
         _live.update { it - id }
+        ComputerFiles.forget(id)
         change { list -> list.filterNot { it.id == id } }
         refresh()
         syncBackgroundService()
@@ -386,6 +388,10 @@ class PhoneLinkHost @Inject constructor(
         val live = LiveDevice(device.id, device.name, device.kind, host, port, device.key, now)
         _live.update { it + (device.id to live) }
         if (!device.kind.isTv && (device.host != host || device.port != port)) update(device.id) { it.copy(host = host, port = port) }
+        // a computer's shared songs are asked for when it turns up, and again once the list has gone stale
+        if (device.kind == DeviceKind.Desktop && (!wasAround || ComputerFiles.stale(device.id, now))) {
+            scope.launch(Dispatchers.IO) { ComputerFiles.fetch(device.id, LinkWire.baseUrl(host, port), credentials(live)) }
+        }
         if (wasAround) return
         _arrivals.tryEmit(live)
         if (device.kind.isTv && notifySync) PhoneLinkNotices.connected(context, device.name)
@@ -408,9 +414,9 @@ class PhoneLinkHost @Inject constructor(
         // a device still on the old protocol sends its key in a header; told to update rather than turned away as unpaired, which made it forget this phone
         if (request.header(LinkWire.OldKeyHeader) != null) return LinkResponse.status(426, "update mochy on that device")
         // the call must be signed by a paired device's key; the key itself is never in the call
-        val from = verifier.verify(request) { id -> _devices.value.firstOrNull { it.id == id }?.key }
-        val device = from?.let { id -> _devices.value.firstOrNull { it.id == id } }
-            ?: return LinkResponse.status(401, "not paired")
+        val verdict = verifier.check(request) { id -> _devices.value.firstOrNull { it.id == id }?.key }
+        val device = verdict.id?.let { id -> _devices.value.firstOrNull { it.id == id } }
+            ?: return LinkResponse.refused(LinkIdentity.id(context), verdict.reason ?: "unknown")
         seen(device)
         return when {
             request.path == "/hello" -> hello(request, device)
@@ -433,7 +439,7 @@ class PhoneLinkHost @Inject constructor(
             }
             request.path == "/changes" && request.method == "POST" -> {
                 if (device.mirrorLibrary) {
-                    library.applyChanges(JSONObject(request.bodyText()))
+                    library.applyChanges(JSONObject(request.bodyText()), device.id)
                     revision.incrementAndGet()
                 }
                 LinkResponse.json("{}")
