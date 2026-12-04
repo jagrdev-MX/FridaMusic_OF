@@ -1,14 +1,15 @@
 name: Release
 
-# a tag like mochy-10.0.0 builds the signed release and leaves it as a draft, so the notes get written before anyone sees it
+# a tag like mochy-10.0.0 builds the signed release and leaves it as a draft; started by hand without a tag it only builds a signed arm64 apk to download
 on:
   push:
     tags: [ 'mochy-*' ]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to build, like mochy-10.0.0'
-        required: true
+        description: 'Tag to release, like mochy-10.0.0. Leave empty to only build an arm64 apk to download'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -20,7 +21,7 @@ jobs:
     # forks never get the key, and a release built without it would be signed with a throwaway one
     if: github.repository == 'realidkroo/Mochy-Music'
     env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      TAG: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
       # sha-256 of mochy's release certificate; the 8.5.x updater only hands over to an apk signed with exactly this
       RELEASE_CERT_SHA256: 76660fe9afde54a5850c1ea32753d3d49e9f5667dc7af09feaa1fd823de7da6a
     steps:
@@ -31,11 +32,16 @@ jobs:
       - name: Check the tag matches the app version
         run: |
           version=$(grep 'versionName =' app/build.gradle.kts | head -n 1 | sed 's/.*versionName = "\(.*\)".*/\1/; s/ build#.*//')
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ -z "$TAG" ]; then
+            echo "ABIS=arm64" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [ "$TAG" != "mochy-$version" ]; then
             echo "::error::tag $TAG doesn't match versionName $version in app/build.gradle.kts"
             exit 1
           fi
-          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "ABIS=arm64 universal" >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -92,13 +98,15 @@ jobs:
           ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleArm64FossRelease :app:assembleUniversalFossRelease --no-configuration-cache --console=plain --warning-mode summary
+          tasks=":app:assembleArm64FossRelease"
+          case " $ABIS " in *" universal "*) tasks="$tasks :app:assembleUniversalFossRelease" ;; esac
+          ./gradlew $tasks --no-configuration-cache --console=plain --warning-mode summary
 
       - name: Check the APKs carry the release key
         run: |
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner
           mkdir -p out
-          for abi in arm64 universal; do
+          for abi in $ABIS; do
             apk=$(find app/build/outputs/apk -name "app-$abi-foss-release.apk" | head -n 1)
             if [ -z "$apk" ]; then
               echo "::error::no $abi release apk was built"
@@ -112,7 +120,16 @@ jobs:
             cp "$apk" out/
           done
 
+      - name: Keep the apk on the run to download
+        if: env.TAG == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: mochy-${{ env.VERSION }}-arm64
+          path: out/*.apk
+          retention-days: 14
+
       - name: Make the draft release
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
