@@ -9,10 +9,7 @@ import com.mochyy.mochymusic.constants.PlayerCoverStyle
 
 const val CoverRegionFraction = 0.63f
 
-/**
- * How small and how big the cover's region can get when the controls under it are moved (held and
- * dragged in the player editor, or pushed up by a taller card).
- */
+// how small and how big the cover's region can get when the controls under it are moved, held and dragged in the player editor or pushed up by a taller card
 const val MinCoverRegionFraction = 0.42f
 const val MaxCoverRegionFraction = 0.74f
 
@@ -27,14 +24,7 @@ data class CoverArtBox(val x: Dp, val y: Dp, val width: Dp, val height: Dp)
 /** [CoverArtBox] in plain numbers, in whatever unit it was worked out in. */
 class CoverBoxF(val x: Float, val y: Float, val width: Float, val height: Float)
 
-/**
- * The cover's box, its region's bottom moved [offset] down (up when negative) from where it
- * usually is. Every size is in one unit, px or dp, and [unit] is 1dp in it.
- *
- * The edge-to-edge cover is the region itself, so it zooms the picture in and out. A boxed cover
- * scales with the region, from half its size up to a 12dp margin, and always fits under the
- * status bar. At offset 0 this is exactly the player's usual cover.
- */
+// the cover's box with its region's bottom moved by the offset from where it usually is, every size in one unit with the unit being 1dp in it, the edge to edge cover is the region itself so it zooms the picture in and out, a boxed cover scales with the region from half its size up to a 12dp margin and always fits under the status bar, and at offset 0 this is exactly the player's usual cover
 fun coverArtBoxF(
     boxed: Boolean,
     width: Float,

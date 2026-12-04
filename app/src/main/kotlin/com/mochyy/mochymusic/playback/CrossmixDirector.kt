@@ -35,18 +35,7 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * Runs Crossmix transitions: analyses the song and the next one, plans the hand-over, then plays
- * it on two players.
- *
- * The rule throughout is that a transition either happens properly or not at all. The next song
- * is prepared silently well ahead; only once it's actually ready is the outgoing side touched, and
- * if it isn't ready in time the song simply ends and the next one starts as it always did. The
- * next player starts slightly early by a measured amount and its beat is then locked to the
- * outgoing one by a small delay inside its renderer, mostly while it's still silent. Tempo is set
- * once before it starts and eased back after the overlap, never moved while both are playing,
- * because Media3 drains and resets the whole audio chain on every speed change.
- */
+// runs crossmix transitions by analysing both songs, planning the hand over and playing it on two players, and if the next song isn't ready in time the sogn just ends as it always did
 @UnstableApi
 class CrossmixDirector(
     private val scope: CoroutineScope,
@@ -128,10 +117,7 @@ class CrossmixDirector(
         wakeSignal.tryEmit(Unit)
     }
 
-    /**
-     * every decision, as a line for the settings screen and for logcat. android.util.Log at info
-     * level is kept in release builds (Timber is debug-only), so it can be read off a real phone.
-     */
+    // every decision as a line for the settings screen and logcat, info level logs stay in release builds so it can be read off a real phone
     private fun report(status: String, quietWhileMixing: Boolean = false) {
         android.util.Log.i(Tag, status)
         if (quietWhileMixing && running != null && running?.released == false) return
@@ -183,10 +169,7 @@ class CrossmixDirector(
         }
         val next = player.getMediaItemAt(nextIndex)
         val custom = host.customTransition(item.mediaId, next.mediaId)
-        // While a previous transition is still finishing on [player] (its incoming side), still
-        // plan & pre-prepare the next track immediately for custom Mix It transitions (or for any
-        // track once the old outgoing side has been released), so short chained transitions like
-        // T1 (2:23 -> 3:32) -> T2 (3:36 -> 1:21) are ready before T2's cue point arrives.
+        // while a previous transition still finishes on the player, plan and pre prepare the next track right away for custom mix it transitions so short chained ones are ready befor the cue point
         if (activeRunning != null) {
             if (activeRunning.incoming !== player) return
             if (custom == null && !activeRunning.released) return
@@ -203,8 +186,7 @@ class CrossmixDirector(
         val key = "${item.mediaId}→${next.mediaId}@$nextIndex#${custom?.updatedAt ?: 0L}"
         // wait until playback actually starts so opening the app paused doesn't decode audio and fetch lyrics
         if (!player.isPlaying && !player.playWhenReady && !testJump && activeRunning == null) return
-        // decided already (planned, armed, or found it can't be mixed): only a seek or a new song
-        // asks again, not every pause or buffering blip
+        // decided already, planned or armed or found unmixable, so only a seek or a new song asks again, not every pause or buffering blip
         if (key == planningKey) return
         cancelPending()
         planningKey = key
@@ -219,10 +201,7 @@ class CrossmixDirector(
         if (running != null) abortRunning("seek") else { cancelPending(); schedule() }
     }
 
-    /**
-     * for trying a mix out without sitting through the song: plans this song's hand-over as
-     * usual, then jumps to a few seconds before the next song gets ready for it
-     */
+    // for trying a mix out without sitting through the song, plans the hand over as usual then jumps to a few seconds before the next song gets ready
     fun testMix() {
         if (running != null) abortRunning("test")
         // a test always says what it found, even when it's the same line as last time
@@ -265,8 +244,7 @@ class CrossmixDirector(
             host.discard(incoming)
         }
         armed = null
-        // the outgoing side is only ever armed right before the hand-over starts; if a transition
-        // was called off after that, the song must play on untouched
+        // the outgoing side is only armed right before the hand over, so if a transition was called off after that the song plays on untouched
         if (clearCurrentProcessor && running == null) {
             host.processorFor(host.currentPlayer)?.clear()
         }
@@ -286,8 +264,7 @@ class CrossmixDirector(
             if (custom != null) "Preparing Mix It transition…" else "Listening to this song and the next one…",
             quietWhileMixing = true,
         )
-        // If the track AFTER [next] also has a nearby custom transition (e.g. T1 -> T2 4 s later),
-        // pre-warm its analysis in the background now so T2 never stalls on decoding when T1 promotes.
+        // if the track after the next also has a nearby custom transition, pre warm its analysis now so it never stalls on decoding when the first promotes
         if (custom != null) {
             val thirdIndex = host.nextIndexAfter(nextIndex)
             if (thirdIndex != C.INDEX_UNSET && thirdIndex in 0 until outgoing.mediaItemCount) {
@@ -308,8 +285,7 @@ class CrossmixDirector(
         var plan = try {
             val inNeedsWholeTrack = custom != null && custom.inStartMs > 110_000L
             val (outAnalysis, inAnalysis) = if (custom != null) {
-                // Custom transitions must never blow past outStartMs waiting on slow network decoding:
-                // read disk cache fast or bound the analysis wait by the remaining runway before outStartMs.
+                // custom transitions must never blow past the start waiting on slow network decoding, so read the disk cache fast or bound the wait by the runway left
                 val budgetMs = customAnalysisBudgetMs(
                     outStartMs = custom.outStartMs,
                     currentPositionMs = outgoing.currentPosition,
@@ -363,8 +339,7 @@ class CrossmixDirector(
                     )
                 }
             } else {
-                // an album that runs straight from one track into the next is already continuous: any
-                // mix would only break it, so it plays gapless as recorded
+                // an album that runs straight from one track into the next is alredy continuous, any mix would only break it so it plays gapless as recorded
                 val album = host.albumOf(outgoing.currentMediaItemIndex)
                 if (album != null && album == host.albumOf(nextIndex) && outAnalysis != null && inAnalysis != null &&
                     outAnalysis.complete && outAnalysis.trailingSilenceStartMs >= durationMs - SeamlessMs &&
@@ -394,8 +369,7 @@ class CrossmixDirector(
             outLyrics?.cancel()
             inLyrics?.cancel()
         }
-        // Preserve the listener's true speed/pitch across chained transitions (T1 -> T2 -> ...)
-        // instead of reading T1's temporarily beat-matched incoming speed as the user's base.
+        // keep the listener's true speed and pitch across chained transitions instead of reading the first one's beat matched incoming speed as their base
         val base = running?.base ?: userBaseParameters ?: host.baseParameters().also { userBaseParameters = it }
         if (custom != null && !testJump) {
             val prevEnd = running?.takeIf { it.incoming === outgoing }?.let { it.plan.inMediaAt(it.plan.effectiveLengthBeats) }
@@ -418,8 +392,7 @@ class CrossmixDirector(
             ),
         )
 
-        // the earliest moment either side does anything: the outgoing effects start at beat 0, the
-        // next player may start a little before that on a silent run-up
+        // the earliest moment either side does anything, the outgoing effects strat at beat 0 and the next player may start a little before on a silent run up
         val firstMoveMs = plan.outMediaAt(min(plan.inStartBeat, 0f))
         // outgoing song adapts gently to Song 2's tempo over a few beats, before the next one is even prepared
         val rampMs = if (abs(plan.outSpeed - 1f) > 0.0005f) ceil(abs(plan.outSpeed - 1f) / RampStep) * plan.outBeatMs else 0.0
@@ -448,8 +421,7 @@ class CrossmixDirector(
             if (rampMs > 0.0) {
                 if (!waitForOutgoing(outgoing, item, (firstMoveMs - ArmLeadMs - rampMs).coerceAtLeast(0.0))) return
                 host.crossmixBlocker(hasCustomTransition = custom != null)?.let { report(it, quietWhileMixing = true); return }
-                // Only ramp ahead of time once any previous transition's outgoing player is gone;
-                // if an earlier transition is still only idling in relaxTempo, stop its relax job first.
+                // only ramp ahead of time once any previous transition's outgoing player is gone, and stop an earlier relax job first if it's stil idling
                 val prev = running?.takeIf { it.incoming === outgoing }
                 if (prev == null || prev.released) {
                     if (prev != null) {
@@ -550,8 +522,7 @@ class CrossmixDirector(
         }
         val effectiveFirstMoveMs = effectivePlan.outMediaAt(min(effectivePlan.inStartBeat, 0f))
 
-        // the incoming side starts on a delay with room to move both ways, plus room for any drift
-        // the delay will have to absorb when the tempos are a hair apart but not stretched
+        // the incoming side starts on a delay with room to move both ways plus room for drift the delay will absorb when tempos are a hair apart
         val overlapMediaMs = (effectivePlan.effectiveLengthBeats + 8) * effectivePlan.outBeatMs
         val inRate = effectivePlan.inMediaPerBeat / effectivePlan.outBeatMs
         val drift = (inRate - effectivePlan.inSpeed / effectivePlan.outSpeed) * overlapMediaMs
@@ -565,9 +536,7 @@ class CrossmixDirector(
         }
         armed = incoming
         val inProcessor = host.processorFor(incoming) ?: return giveUp(incoming)
-        // armed before it has decoded a thing: a paused player still fills its audio buffer, and
-        // that audio is the first heard on play(), so it must already be the transition's (silent
-        // before the next song's entry), never a blip of the next song at full volume
+        // armed before it has decoded a thing, a paused player still fills its audio buffer and that is the first audio heard on play, so it must already be the transition's and never a blip of the next song at full volume
         inProcessor.arm(script(effectivePlan, CrossmixRole.Incoming, effectivePlan.inStartMs.toDouble(), 0L))
         inProcessor.setBeatLockDelay(initialDelayMs)
         var failed = false
@@ -577,8 +546,7 @@ class CrossmixDirector(
         incoming.addListener(errorListener)
         incoming.prepare()
 
-        // go or no-go, decided before the outgoing side is touched. READY isn't enough: a paused
-        // player can be READY before its renderer has decoded anything and been set up for it
+        // go or no go decided before the outgoing side is touched, ready isn't enough since a paused player can be ready before its renderer has decoded anything
         val goDeadline = if (hasCustom) effectivePlan.outStartMs + CustomCatchUpMs else effectiveFirstMoveMs - GoMarginMs
         while (incoming.playbackState != Player.STATE_READY || !inProcessor.configured) {
             if (failed || !stillCurrent(outgoing, item) || outgoing.currentPosition > goDeadline) {
@@ -620,9 +588,7 @@ class CrossmixDirector(
             return
         }
 
-        // Wait until close to launch (and actively playing) BEFORE touching outProcessor or handing
-        // off any previous transition T1: keeps T1 undisturbed up to T2's exact boundary and stops
-        // pausing while armed from shifting outProcessor's calibration clock.
+        // wait until close to launch and actively playing before touching the processor or handing off a previous transition, which keeps it undisturbed up to the exact boundary
         val estimatedPlayAt = computePlayAtMs(effectivePlan, initialDelayMs, startLatencyMs, base.speed, outProcessor.currentDelayMs)
         if (!waitForOutgoing(outgoing, item, estimatedPlayAt - ArmOutBeforePlayMs, requirePlaying = true)) {
             return giveUp(incoming)
@@ -723,11 +689,7 @@ class CrossmixDirector(
         host.discard(incoming)
     }
 
-    /**
-     * keeps the next song's beat on the outgoing one for as long as they overlap: reads both
-     * positions a few times a second and moves the incoming side's delay by the median error.
-     * the first readings come while the next song is still silent, so the lock is in before it's heard.
-     */
+    // keeps the next song's beat on the outgoing one while they overlap, reads both positions a few times a second and moves the incoming delay by the median error, the first readings come while its still silent
     private suspend fun lockBeat(session: Running) {
         val plan = session.plan
         val errors = ArrayList<Double>()
@@ -778,8 +740,7 @@ class CrossmixDirector(
     private suspend fun relaxTempo(session: Running) {
         val incoming = session.incoming
         val base = session.base
-        // the renderer goes idle once its delay has eased back to nothing; it can't take longer
-        // than this, but if it somehow does, step it out rather than hold up every later transition
+        // the renderer goes idle once its delay has eased back to nothing and can't take longer than this, but if it does step it out rather than hold up evry later transition
         val deadline = System.currentTimeMillis() + 90_000L
         while (scope.isActive && !session.inProcessor.idle) {
             if (incoming.currentMediaItemIndex == C.INDEX_UNSET) return
@@ -895,11 +856,7 @@ class CrossmixDirector(
     private fun stillCurrent(player: ExoPlayer, item: MediaItem): Boolean =
         host.currentPlayer === player && player.currentMediaItem?.mediaId == item.mediaId
 
-    /**
-     * waits until the outgoing song reaches [targetMs] (its own clock, so pauses just wait longer).
-     * false if the song changed or moved away meanwhile. [precise]: the last stretch is polled
-     * every couple of ms, for the moment the next player starts.
-     */
+    // waits until the outgoing song reaches the target on its own clock so pauses just wait longer, false if the song changed meanwhile, precise polls the last stretch every couple of ms
     private suspend fun waitForOutgoing(
         player: ExoPlayer,
         item: MediaItem,
@@ -967,10 +924,7 @@ class CrossmixDirector(
         /** the test jump lands this long before the next song is prepared */
         const val TestRunUpMs = 4_000.0
 
-        /**
-         * Shrinks a custom transition's silent pre-roll so it never starts behind [currentPositionMs]
-         * and never cuts into a running previous transition's active blend window ([prevIncomingEndMs]).
-         */
+        // shrinks a custom transition's silent pre roll so it never starts behind the current position or cuts into a running previous transition's blend window
         fun fitCustomPreRoll(
             plan: CrossmixPlan,
             currentPositionMs: Long,

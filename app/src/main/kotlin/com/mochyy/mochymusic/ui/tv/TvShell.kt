@@ -120,8 +120,7 @@ internal fun TvShell(
                 scope.launchOpen { sheet.expandSoft() }
             }
         }
-        // the pill's own spot, so the full player can grow out of exactly where it was sitting; only
-        // caught while the pill is actually at rest, never mid fade or mid swipe
+        // the pill's own spot so the full player can grow out of exactly where it was sitting, only caught while the pill is really at rest and never mid fade or mid swipe
         var pillBounds by remember { mutableStateOf<Rect?>(null) }
         var menuFor by remember { mutableStateOf<TvSongRef?>(null) }
         val actions = remember(navController, player) {
@@ -322,8 +321,7 @@ private fun handleMediaKey(key: Key, type: KeyEventType, player: PlayerConnectio
 // how much of the grow the content spends fading in, so it never shows squashed inside the tiny starting pill
 private const val PillGrowFadeShare = 0.35f
 
-// the full player scales and clips down to exactly the pill's own rect at rest, and grows back out to the
-// whole screen as [progress] goes from 0 to 1 - the same pill the remote just pressed, not a generic slide-up
+// the full player scales and clips down to exactly the pill's own rect at rest and grows back out to the whole screen as progress goes from 0 to 1, the same pill the remote just pressed and not a generic slide up
 private fun Modifier.growFromPill(progress: () -> Float, pill: () -> Rect?): Modifier = graphicsLayer {
     val source = pill() ?: return@graphicsLayer
     val t = progress().coerceIn(0f, 1f)

@@ -1,7 +1,4 @@
-// RecapData.kt
-//
-// Everything the monthly recap and the Stats page show, worked out from the play history alone
-// (the `event` table: one row per play of 30 s or more). Nothing here leaves the device.
+// everything the monthly recap and the stats page show, worked out from the play history alone, one row per play of 30 s or more, and nothing here leaves the device
 
 package com.mochyy.mochymusic.ui.screens.recap
 
@@ -161,10 +158,7 @@ internal object RecapRepository {
         stats to RecapPlays(events, songs)
     }
 
-    /**
-     * The month the recap is about today, or why there isn't one yet. [force] (Experimental) opens
-     * it anyway with whatever has been played: this month, else last month, else this year.
-     */
+    // the month the recap is about today or why there isn't one yet, force opens it anyway with whatever has been played, this month then last month then this year
     suspend fun recapFor(db: MusicDatabase, today: LocalDate, force: Boolean = false): RecapAvailability {
         val normal = recapByTheRules(db, today)
         if (!force || normal is RecapAvailability.Ready) return normal
@@ -270,8 +264,7 @@ internal object RecapRepository {
         val songOrder = compareByDescending<RecapSong> { it.plays }.thenByDescending { it.playTimeMs }
         val allSongs = perSong.mapNotNull { (id, acc) -> recapSong(id, acc) }.sortedWith(songOrder)
 
-        // one artist can come back under a few ids (a channel, a topic channel, a local tag), so
-        // they're merged by name - otherwise the same person could take two places in the top 10
+        // one artist can come back under a few ids like a channel, a topic channel or a local tag, so they're merged by name or the same person could take two places in the top 10
         class ArtistAcc(val id: String, val name: String, var thumb: String?) {
             var ms = 0L
             var plays = 0
@@ -429,8 +422,7 @@ private fun ListeningStats.habitsOf(sorted: List<RecapEventRow>, dayMs: Map<Loca
     )
 }
 
-// The event table stores LocalDateTime.now() as if it were UTC (see Converters), so the wall clock
-// of a play comes back by reading the millis as UTC - never through the device's zone.
+// the event table stores the local time as if it were utc, so the wall clock of a play comes back by reading the millis as utc and never through the device's zone
 internal fun LocalDate.toStoredMillis(): Long = atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
 
 internal fun storedMillisToDateTime(millis: Long): LocalDateTime =

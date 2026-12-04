@@ -49,8 +49,7 @@ class TransferImporter @Inject constructor(
     private fun unpackAndConvert(source: Uri, onProgress: (Float) -> Unit): TransferManifest {
         val manifest = readManifest(source)
         val needed = manifest.bytes + SpareBytes
-        // if downloads are already kept on an SD card (or phone storage lacks room while a mounted SD card has plenty),
-        // stage downloaded songs directly onto that SD card instead of forcing everything through internal storage
+        // if downloads are already kept on an sd card or phone storage lacks room while a mounted sd card has plenty, stage downloaded songs directly onto that sd card instead of forcing everything through internal storage
         val externalDownloadsRoot = chooseDownloadsRoot(needed)
         val downloadsStage = externalDownloadsRoot?.let { File(it, TransferRestore.DownloadsStagingName) }
         if (externalDownloadsRoot == null && context.dataDir.usableSpace < needed) {

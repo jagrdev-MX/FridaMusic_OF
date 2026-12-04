@@ -10,10 +10,7 @@ import com.mochyy.mochymusic.constants.PlayerMenuSlotsKey
 import com.mochyy.mochymusic.constants.PlayerSideButtonKey
 import com.mochyy.mochymusic.utils.rememberPreference
 
-/**
- * Everything the player's round buttons can do: the button beside the chevron and the four in the
- * menu the chevron opens are each set to one of these in the editor ("Edit menu").
- */
+// everything the player's round buttons can do, the button beside the chevron and the four in the menu the chevron opens are each set to one of these in the editor
 /** [label] is the plain English name; the UI shows [labelRes], which follows the app language. */
 enum class PlayerMenuAction(val label: String, @param:StringRes val labelRes: Int, @param:DrawableRes val icon: Int) {
     LIKE("Like", R.string.ps_action_like, R.drawable.ic_untitled_heart_unfill),
@@ -60,10 +57,7 @@ class PlayerMenuLayout(
     private val writeSlots: (String) -> Unit,
     private val writeSide: (String) -> Unit,
 ) {
-    /**
-     * puts [action] at [slot] (0..3, or [SideSlot] for the side button). an action can only be in
-     * one place: if it was already somewhere else, whatever was at [slot] moves there instead
-     */
+    // puts the action at a slot, 0 to 3 or the side slot for the side button, an action can only be in one place so if it was already somewhere else whatever was at the slot moves there instead
     fun assign(slot: Int, action: PlayerMenuAction) {
         val all = slots + side
         val previous = all[slot]

@@ -1,7 +1,4 @@
-// ProfileStore.kt
-//
-// Saving the profile's name and picture. The picture is copied into the app's own files, because
-// the one the picker hands over can vanish (a cropped copy in the cache, a deleted gallery photo).
+// saving the profile's name and picture, the picture is copied into the app's own files because the one the picker hands over can vanish like a cropped copy in the cache or a deleted gallery photo
 
 package com.mochyy.mochymusic.ui.screens.profile
 
@@ -31,10 +28,7 @@ object ProfileStore {
         file.absolutePath
     }.onFailure { Timber.w(it, "Couldn't copy the profile picture") }.getOrNull()
 
-    /**
-     * Saves [name], and [photo] if a new one was picked. It finishes even if the screen that asked
-     * goes away halfway, so a closed sheet never leaves a picture copied but not saved.
-     */
+    // saves the name and the photo if a new one was picked, it finishes even if the screen that asked goes away halfway so a closed sheet never leaves a picture copied but not saved
     suspend fun save(context: Context, name: String, photo: Uri?) = withContext(NonCancellable + Dispatchers.IO) {
         val app = context.applicationContext
         val newPath = photo?.let { copyPhoto(app, it) }

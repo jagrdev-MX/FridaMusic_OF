@@ -1,16 +1,4 @@
-// GoogleTranslateEngine.kt
-// Translation that needs no API key and no account.
-//
-// The existing translation path requires an OpenRouter or DeepL key pasted into settings, which
-// means the translate toggle does nothing at all until the user has gone and signed up for
-// something. This uses the endpoint the Google Translate web widget itself calls
-// (`client=gtx`), which is unauthenticated, so translation works out of the box.
-//
-// Caveats worth knowing, since they shape the code below:
-//   - It is an undocumented endpoint. It can change shape or rate-limit without notice, so every
-//     failure path here degrades to "no translation" rather than throwing into the UI.
-//   - The response is a deeply nested JSON array, not an object. It is parsed positionally.
-//   - Long requests get truncated, so lines are sent in batches rather than one giant blob.
+// translation that needs no api key and no account, using the endpoint the google translate web widget calls, it's undocumented so every failure degrades to no translation, the response is a nested array parsed by position and long requests get truncated so lines are sent in batches
 
 package com.mochyy.mochymusic.lyrics
 
@@ -34,14 +22,7 @@ import kotlinx.serialization.json.jsonArray
 
 object GoogleTranslateEngine {
 
-    /**
-     * Lines are joined with this before being sent, so one request covers many lines.
-     *
-     * A plain newline is not safe: the translator collapses and re-flows them, and the reply comes
-     * back with a different number of lines than went out, which silently shifts every translation
-     * onto the wrong lyric. This marker survives the round trip because it reads as ordinary
-     * punctuation the translator has no reason to merge across.
-     */
+    // lines are joined with this before being sent so one request covers many lines, a plain newline isn't safe because the translator re-flows it and every translation lands on the wrong lyric, this marker reads as ordinary punctuation and survives the round trip
     private const val LineMarker = "\n@@@\n"
 
     /** Kept well under the point where the endpoint starts truncating. */
@@ -60,13 +41,7 @@ object GoogleTranslateEngine {
         }
     }
 
-    /**
-     * Translates [lines] into [targetLanguage], preserving order and count.
-     *
-     * Returns null if anything at all goes wrong. The caller should treat that as "leave the
-     * lyrics untranslated" — a partial or misaligned translation is worse than none, because it
-     * puts the wrong words under the wrong line and the user cannot tell.
-     */
+    // translates the lines into the target language keeping order and count, null if anything goes wrong so the caller leaves lyrics untranslated, since a misaligned translation puts the wrong words under the wrong line
     suspend fun translate(
         lines: List<String>,
         targetLanguage: String,
@@ -80,9 +55,7 @@ object GoogleTranslateEngine {
 
         suspend fun flush(): Boolean {
             if (batch.isEmpty()) return true
-            // A batch can come back with the markers mangled ("@@ @", merged lines), which used to
-            // throw away the whole song's translation. Fall back to asking line by line for that
-            // batch only: slower, but it cannot misalign.
+            // a batch can come back with the markers mangled which used to throw away the whole song's translation, so fall back to asking line by line for that batch only, slower but it can't misalign
             val translated = translateBatch(batch, targetLanguage, sourceLanguage)
                 ?: translateLineByLine(batch, targetLanguage, sourceLanguage)
                 ?: return false
@@ -101,8 +74,7 @@ object GoogleTranslateEngine {
         }
         if (!flush()) return@withContext null
 
-        // Only hand back a result that lines up one-for-one with what went in. Anything else would
-        // mis-attribute translations to the wrong lyrics.
+        // only hand back a result that lines up one for one with what went in, anything else would put translations under the wrong lyrics
         if (out.size == lines.size) out else null
     }
 
@@ -141,9 +113,7 @@ object GoogleTranslateEngine {
             response.bodyAsText()
         }.getOrNull() ?: return null
 
-        // Shape: [[["translated","original",...], ...], ...] — the pieces of the translation are
-        // split arbitrarily, so they are concatenated back together before being re-split on the
-        // marker rather than assumed to be one segment per line.
+        // the pieces of the translation are split arbitrarily so they're joined back together before being re-split on the marker, not assumed to be one segment per line
         val joined = runCatching {
             val root = json.parseToJsonElement(body).jsonArray
             val segments = root.getOrNull(0) as? JsonArray ?: return null

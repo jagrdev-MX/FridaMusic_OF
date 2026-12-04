@@ -880,8 +880,7 @@ fun LocalPlaylistScreen(
                 Column(modifier = Modifier.animateItem()) {
                     SongSwipeBox(
                         enabled = !inSelectMode && !isMixItMode,
-                        // in your own playlist the library action takes the song out; a saved one you
-                        // can't edit adds it to your library instead. Settings > Gesture sets the side.
+                        // in your own playlist the library action takes the song out, a saved one you can't edit adds it to your library instead, and settings gesture sets the side
                         library = {
                             if (editable) {
                                 removeFromPlaylistSwipeAction { removeWithUndo() }
@@ -988,8 +987,7 @@ fun LocalPlaylistScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             items(relatedPlaylists, key = { it.id }) { related ->
-                                // no clip on the whole card: its rounded corner cut into the song count
-                                // under the cover. The press shows Home's highlight around it instead.
+                                // no clip on the whole card since its rounded corner cut into the song count under the cover, the press shows home's highlight around it instead
                                 Column(
                                     modifier = Modifier
                                         .width(137.dp)

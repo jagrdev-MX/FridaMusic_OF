@@ -74,11 +74,7 @@ data class DiscGeometry(
 
     val albumCard: AlbumCard? = null,
 
-    /**
-     * the centre's height as a fraction of the box's width instead of [centerY]'s height. Such a
-     * record is laid out entirely in the box's width - its size too - and exactly where it says,
-     * even where it runs past the box's edges (the Turntable's arm is placed the same way).
-     */
+    // the centre's height as a fraction of the box's width insted of its own height, so the record is laid out entirely in the box's width and exactly where it says even past the box's edges like the turntable's arm
     val centerYByWidth: Float? = null,
 ) {
     val byWidth: Boolean get() = centerYByWidth != null
@@ -133,8 +129,7 @@ fun discGeometryFor(style: PlayerCoverStyle): DiscGeometry = when (style) {
         plateRotation = -8f,
     )
 
-    // the disc and the album both inside the box: the disc used to start left of it, and the
-    // parent clipped its left edge flat
+    // the disc and the album both inside the box, the disc used to start left of it and the parent clipped its left edge flat
     PlayerCoverStyle.DISC_ALBUM -> DiscGeometry(
         diameter = 0.82f,
         centerX = 0.43f,
@@ -148,9 +143,7 @@ fun discGeometryFor(style: PlayerCoverStyle): DiscGeometry = when (style) {
         albumCard = DiscGeometry.AlbumCard(centerX = 0.665f, centerY = 0.5f, side = 0.64f),
     )
 
-    // the record on its player: big, running off the left edge, its top up at the screen's, the
-    // arm reaching in from the top right corner (a size up and a step up-left from the frame, as
-    // the user drew it)
+    // the record on its player, big and running off the left edge with its top at the screen's and the arm reaching in from the top right corner, as the user drew it
     PlayerCoverStyle.TURNTABLE -> DiscGeometry(
         diameter = 1.406f,
         centerX = 0.162f,
@@ -193,18 +186,11 @@ fun DiscCover(
     editMode: Boolean,
     rotationProvider: () -> Float,
     modifier: Modifier = Modifier,
-    /**
-     * keeps the record's surface in a layer of its own, drawn once. Every record in the row keeps
-     * one: drawn fresh each frame of a slide, the surface's gradients cost a weak GPU a frame.
-     */
+    // keeps the record's surface in a layer of its own drawn once, every record in the row keeps one since drawing the gradients fresh each frame of a slide cost a weak gpu a frame
     cacheSurface: Boolean = true,
     /** shared by a row of records, so the letters of their names are laid out once between them */
     textMeasurer: androidx.compose.ui.text.TextMeasurer? = null,
-    /**
-     * how much colour the pictures keep (1 all, lower greyer while paused). Only the pictures take
-     * it: greyed as a whole, the record's layer went offscreen, and a layer drawn offscreen keeps
-     * nothing outside its box - the big records and their shadows were cut flat at the bottom.
-     */
+    // how much colour the pictures keep, 1 all and lower greyer while paused, only the pictures take it since greying the whole record put its layer offscreen and cut the big records and shadows flat at the bottom
     saturationProvider: () -> Float = { 1f },
 ) {
     val context = LocalContext.current
@@ -246,9 +232,7 @@ fun DiscCover(
             }
         }
 
-        // The record, still: its grooves are circles and its light doesn't move, so only the
-        // label (and what's printed round it) turns. It's drawn at the screen's resolution into a
-        // layer of its own, once; the label turning over it never redraws it.
+        // the record still, its grooves are circles and its light doesn't move so only the label turns, drawn at the screen's resolution into a layer of its own once and the turning label never redraws it
         Canvas(
             modifier = platterModifier.then(
                 if (realistic && cacheSurface) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier
@@ -374,16 +358,7 @@ private fun pausedFilter(saturation: Float): androidx.compose.ui.graphics.ColorF
         )
     } else null
 
-/**
- * The disc's label, printed the way a CD's is: in capitals, spaced out, all the way round the
- * ring between the artwork and the rim, repeated to close the circle. It sits inside the platter's
- * turning layer, so it spins with the disc and is drawn once, not every frame. Nothing is cut off:
- * a long name just takes more of the ring.
- *
- * It's printed into the record rather than laid over it: a faint plain pass, then the letters
- * blended as an overlay with what's under them, so they take the record's light where the sheen
- * runs, go dim where it doesn't, and show its grooves through them.
- */
+// the disc's label printed the way a cd's is in spaced capitals all the way round the ring between the artwork and the rim, inside the platter's turning layer so it spins with the disc and draws once, printed into the record as an overlay so it takes the record's light and shows its grooves
 @Composable
 private fun BoxScope.DiscNamePlate(
     discName: String,
@@ -446,11 +421,7 @@ private fun BoxScope.DiscNamePlate(
 private val PrintBase = Color.White.copy(alpha = 0.18f)
 private val PrintInk = Color.White.copy(alpha = 0.7f)
 
-/**
- * Where [style]'s record sits in a box [size] (centre and radius, in pixels), exactly as
- * DiscCover lays it out - including a record wider than the box being centred on it, for the
- * styles laid out by the box's shorter side.
- */
+// where a style's record sits in a box as centre and radius in pixels exactly as the disc cover lays it out, including a record wider than the box being centred on it
 internal fun discCircleIn(style: PlayerCoverStyle, size: Size): Pair<Offset, Float> {
     val g = discGeometryFor(style)
     val unit = if (g.byWidth) size.width else min(size.width, size.height)

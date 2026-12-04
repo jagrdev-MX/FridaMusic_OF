@@ -30,11 +30,7 @@ import com.mochyy.mochymusic.constants.DisableBlurKey
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
 
-/*
- * The floating chrome, the nav bar and the mini player, drawn to the Figma: #131313 at 78% over
- * the blurred app, a 2px white hairline at 5% just inside the edge, and a faint shadow under it.
- * Both bars use what's here, so they can't drift apart.
- */
+// the floating chrome, the nav bar and the mini player, drawn to the figma with 131313 at 78% over the blurred app, a 2px white hairline at 5% just inside the edge and a faint shadow under it, both bars use what's here so they can't drift apart
 
 /** How much of the chrome colour covers the blurred app. */
 private const val FrostTintAlpha = 0.78f
@@ -50,10 +46,7 @@ val ChromeShadow = Shadow(radius = 6.3.dp, color = Color.Black.copy(alpha = 0.12
 /** The lit tab's pill in the nav bar, and the round press behind the mini player's buttons. */
 val ChromeHighlightColor = Color.White.copy(alpha = 0.1f)
 
-/**
- * A faint grain over the glass. A dark blur only has a few shades to work with, so without it the
- * glass shows bands; this breaks them up and is too faint to see as grain.
- */
+// a faint grain over the glass, a dark blur only has a few shades to work with so without it the glass shows bands, this breaks them up and is too faint to see as grain
 private const val FrostGrainAlpha = 0.035f
 private const val FrostGrainTileSize = 64
 
@@ -70,14 +63,7 @@ private val FrostGrainBrush: ShaderBrush by lazy {
     ShaderBrush(ImageShader(tile.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
 }
 
-/**
- * The frosted glass behind the nav bar and the mini player.
- *
- * The blur reads a margin of the app around the glass (see `bleed` on [GlassPillBackground]). It
- * used to see only what was right under the glass and repeat the edge row past it, so anything
- * bright touching an edge was smeared across the whole bar: streaks while scrolling, and a flash
- * of glow each time a cover or a title crossed in. The parent has to clip it to its shape.
- */
+// the frosted glass behind the nav bar and the mini player, the blur reads a margin of the app around the glass becuase it used to repeat the edge row and smear anything bright touching an edge across the whole bar, the parent has to clip it to its shape
 @Composable
 fun FrostedChromeGlass(
     state: GlassState,
@@ -162,10 +148,7 @@ internal fun rememberChromeModuleGlass(): com.mochyy.mochymusic.modules.skin.Act
 /** the bars that share the chrome glass; [kind] is the number a look's glass shader gets for each */
 enum class ChromeSurface(val kind: Float) { NavBar(0f), MiniPlayer(1f), WideBar(2f) }
 
-/**
- * The chrome's hairline round a rounded rect, kept just inside it so the parent's clip can't
- * shave half of it off. [alpha] fades it, for the mini player as it opens.
- */
+// the chrome's hairline round a rounded rect kept just inside it so the parent's clip can't shave half of it off, alpha fades it for the mini player as it opens
 fun DrawScope.drawChromeOutline(
     topLeft: Offset,
     size: Size,

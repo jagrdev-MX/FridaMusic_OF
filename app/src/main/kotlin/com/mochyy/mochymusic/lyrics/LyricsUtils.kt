@@ -456,21 +456,7 @@ object LyricsUtils {
         lineWarmer?.invoke(parsed)
     }
 
-    /**
-     * Repairs the two ways a line's word timings and its text come apart, so every lyrics style
-     * shows the same words:
-     *
-     *  - **Syllables timed as words** ("a" "gain", "lo" "ve"). The line text is right, but the
-     *    styles that lay out one timed word after another with a space between showed "let down a
-     *    gain you will not.. I thin k I lo ve yo u". Pieces with no space between them in the
-     *    line are one word, and are merged into it. The pieces themselves stay in
-     *    [LyricsEntry.syllables] for the main style, which sweeps syllable by syllable.
-     *  - **No spaces at all** ("<t>I<t>love<t>you" reads "Iloveyou"). When nearly every
-     *    multi-word line of a song has no space in it, the source dropped them: its timed pieces
-     *    are the words, and the text is rebuilt with spaces between them.
-     *
-     * Neither touches Chinese, Japanese or Thai, which are written without spaces.
-     */
+    // repairs the two ways word timings and text come apart, syllables timed as words get merged and a source that dropped all spaces gets them rebuilt from the timed pieces, never for chinese, japanese or thai
     private fun fixWordSpacing(entries: List<LyricsEntry>): List<LyricsEntry> {
         if (entries.none { (it.words?.size ?: 0) > 1 }) return entries
         val spacesDropped = spacesDropped(entries)
@@ -495,12 +481,7 @@ object LyricsUtils {
             text.none(Char::isWhitespace) &&
             dominantScript(text).let { it !in UnspacedScripts && it != Script.UNKNOWN }
 
-    /**
-     * Whether the source left out the spaces between words: at least three multi-piece lines in a
-     * spaced script, four in five of them with no space at all, and those split into three or more
-     * pieces on average. Lyrics timed in syllables still have spaces between their words on most
-     * lines, so they never get this far, and neither do a few glued "oh-oh"s.
-     */
+    // whether the source left out the spaces between words, needs at least three multi piece lines in a spaced script and most of them with no space at all
     private fun spacesDropped(entries: List<LyricsEntry>): Boolean {
         val lines = entries.filter { entry ->
             val words = entry.words ?: return@filter false
@@ -527,11 +508,7 @@ object LyricsUtils {
         }
     }
 
-    /**
-     * [words] as whole words of [text]: consecutive pieces with nothing between them in the text
-     * become one word, timed from the first piece's start to the last one's end. Blank pieces (a
-     * timed space) drop out. A piece that can't be found in the text is left as it is.
-     */
+    // the pieces as whole words of the text, pieces with nothing between them become one word timed first start to last end, blank pieces drop out
     private fun mergeWordPieces(text: String, words: List<WordTimestamp>): List<WordTimestamp> {
         val pieces = words.filter { it.text.isNotBlank() }
         val ranges = wordCharRanges(text, pieces)
@@ -585,10 +562,7 @@ object LyricsUtils {
 
                 val wordTimings = parseRichSyncWords(content, index, lines)
 
-                // Strip the word tags and nothing else. The old pattern also ate the whitespace
-                // after each tag, and some sources carry the gap between words as its own timed
-                // piece ("<t>I<t> <t>love<t> <t>you") or put it after the tag ("<t> love"), so the
-                // spaces went with the tags and the line read "Iloveyou".
+                // strip the word tags and nothing else, the old pattern ate the whitespace after each tag and the line read iloveyou
                 val plainText = repairRichSyncPlainText(
                     content.replace(RICH_SYNC_TAG_REGEX, "").trim()
                 )
@@ -602,15 +576,7 @@ object LyricsUtils {
         return result.sorted()
     }
 
-    /**
-     * Undoes the old syllable-split cache format ("wa nt  yo u": syllables single-spaced, words
-     * double-spaced) and otherwise only normalises whitespace.
-     *
-     * The rejoin used to fire on ANY double space in a line, and it glues together every run of
-     * short words, so one stray double space turned "I love you  baby" into "Iloveyou baby". It
-     * now needs the line to actually look syllable-split: most double-spaced groups have to be
-     * made of several pieces. Real text with an odd double space has mostly single-word groups.
-     */
+    // undoes the old syllable split cache format and otherwise only normalises whitespace, it needs the line to realy look syllable split or one stray double space turned i love you baby into iloveyou baby
     internal fun repairRichSyncPlainText(text: String): String {
         val compacted = text.replace(Regex("[\\t\\u00A0]+"), " ").trim()
         if (compacted.isBlank()) return compacted
@@ -769,20 +735,10 @@ object LyricsUtils {
             }.toList()
     }
 
-    /**
-     * How early a line lights up before its own timestamp. Singers anticipate the beat and the
-     * scroll needs a head start, but this is also why a line can look "wrong" at the boundary, so
-     * it is a named constant rather than a literal buried in the loop.
-     */
+    // how early a lien lights up before its own timestamp, singers anticipate the beat and the scroll needs a head start, named so it isn't buried in the loop
     const val LineLeadInMs = 300L
 
-    /**
-     * Index of the line that should read as ACTIVE at [position], or -1 before the first line.
-     *
-     * Returns [lines].size — one past the end — once playback has run past the final line's own
-     * end, so callers can tell "the last line is being sung" apart from "the lyrics are over".
-     * Without that distinction the last line stayed lit through the entire outro.
-     */
+    // index of the line that reads as active at the position or -1 before the first, the line count once playback is past the last line so the outro isn't lit
     fun findCurrentLineIndex(
         lines: List<LyricsEntry>,
         position: Long,
@@ -797,10 +753,7 @@ object LyricsUtils {
         return lines.lastIndex
     }
 
-    /**
-     * When a line stops being sung: the end of its last word if the line is word-synced, otherwise
-     * the start of the next line, otherwise a plain-LRC guess.
-     */
+    // when a line stops being sung, the end of its last word if word synced, else the next line's start, else a guess
     fun lineEndMs(lines: List<LyricsEntry>, index: Int): Long {
         val entry = lines.getOrNull(index) ?: return 0L
         entry.words?.lastOrNull()?.let { return (it.endTime * 1000).toLong() }
@@ -817,21 +770,9 @@ object LyricsUtils {
     /** Fallback duration for a line with no word timings and no successor. */
     private const val UntimedLineDurationMs = 5_000L
 
-    // ---------------------------------------------------------------------------------------
-    // Provider result grading
-    //
-    // These exist because provider selection used to accept a result on
-    // `contains("<") && contains(">") && contains(":")`, which is true of any LRC file with an
-    // emoticon in it and false of several genuinely word-synced formats. Grading a result means
-    // parsing it once and looking at what actually came out.
-    // ---------------------------------------------------------------------------------------
+    // provider results are graded by parsing them once and looking at what came out, because checking for angle brackets and a colon matched any lrc with an emoticon
 
-    /**
-     * Whether parsed [lines] carry no usable timing: several lines, no word timings, and every
-     * line on the same timestamp. Some providers hand back unsynced lyrics as LRC with each line
-     * stamped [00:00.00]; played as synced, the whole song counted as "already sung" a few seconds
-     * in and every line sat blurred and dimmed.
-     */
+    // whether parsed lines carry no usable timing, several lines on the same stamp, some providers send unsynced lyrics as lrc and played as synced the whole song went blurred
     fun isUnsynced(lines: List<LyricsEntry>): Boolean {
         if (lines.size < 2) return false
         if (lines.any { !it.words.isNullOrEmpty() }) return false
@@ -842,10 +783,7 @@ object LyricsUtils {
     private val LRC_TIME_TAG_REGEX = "\\[\\d{1,2}:\\d{2}(?:[.:]\\d{1,3})?\\]".toRegex()
     private val LRC_META_LINE_REGEX = "^\\[[a-zA-Z#]+:.*\\]$".toRegex()
 
-    /**
-     * Plain lyrics with no timing at all, one entry per non-blank line, all at time 0. Used for
-     * display only, where [parseLyrics] would drop every line for lacking a timestamp.
-     */
+    // plain lyrics with no timing, one entry per non blank line at time 0, for display only where the parser would drop every line
     fun parsePlainLyrics(lyrics: String): List<LyricsEntry> =
         decodeHtmlEntities(lyrics.trim().replace("\\n", "\n").replace("\\r", "\r"))
             .lines()
@@ -869,22 +807,15 @@ object LyricsUtils {
             // Parsed to nothing but has text in it — unsynced plain lyrics.
             return if (rawLyrics.any(Char::isLetter)) SyncKind.PLAIN else SyncKind.NONE
         }
-        // Every line on the same stamp (usually [00:00.00]) is plain text wearing LRC syntax.
-        // Grading it as line-synced let it beat genuinely timed lyrics.
+        // every line on the same stamp is plain text wearing lrc syntax, grading it as line synced let it beat genuinely timed lyrics
         if (isUnsynced(entries)) return SyncKind.PLAIN
-        // One word timing on one line is noise; a genuinely word-synced payload has them
-        // throughout. Requiring half the lines keeps a stray <00:12.34> from promoting a
-        // line-synced file.
-        // counted on the pieces as sent: a one-word line sung in two syllables is still word-timed
+        // one word timing on one line is noise so it takes half the lines to count as word synced, counted on the pieces as sent
         val wordSynced = entries.count { ((it.syllables ?: it.words)?.size ?: 0) > 1 }
         if (wordSynced * 2 >= entries.size && wordSynced > 0) return SyncKind.WORD
         return SyncKind.LINE
     }
 
-    /**
-     * Writing systems we care about telling apart when deciding whether a provider handed back
-     * the song or handed back a translation of it.
-     */
+    // writing systems we tell apart when deciding whether a provider gave the song or a translation of it
     enum class Script { LATIN, HAN, KANA, HANGUL, CYRILLIC, ARABIC, DEVANAGARI, THAI, GREEK, HEBREW, UNKNOWN }
 
     private fun scriptOf(ch: Char): Script? {
@@ -904,13 +835,7 @@ object LyricsUtils {
         }
     }
 
-    /**
-     * The script most of [text] is written in.
-     *
-     * Kana wins over Han whenever any kana is present: Japanese is mostly kanji by character count
-     * but the presence of kana is decisive, and calling a Japanese song "Chinese" sends it to the
-     * pinyin romanizer, which is exactly the "why is this in Chinese" symptom.
-     */
+    // the script most of the text is written in, kana wins over han whenever any kana is there or a japanese song gets called chinese and sent to the pinyin romanizer
     fun dominantScript(text: String): Script {
         val counts = HashMap<Script, Int>()
         var total = 0
@@ -1013,11 +938,7 @@ object LyricsUtils {
     // lines tagged {bg} are the backing vocals the lyrics page draws small under the lead line
     fun hasBackgroundVocals(rawLyrics: String): Boolean = rawLyrics.contains("{bg}")
 
-    /**
-     * Whether a payload would actually lay out on both sides: two or more voices among its lead
-     * lines, counting untagged lines as the lead voice. Same rule as the lyrics screen. A provider
-     * that tags every line {agent:v1} has voice tags but nothing to put on the right.
-     */
+    // whether a payload would lay out on both sides, two or more voices among the lead lines with untagged lines counted as lead, same rule as the lyrics screen
     fun hasDistinctVoices(rawLyrics: String): Boolean {
         if (!hasVoiceTags(rawLyrics)) return false
         val lines = try {
@@ -1028,14 +949,7 @@ object LyricsUtils {
         return lines.filter { !it.isBackground }.map { it.agent ?: "v1" }.distinct().size > 1
     }
 
-    /**
-     * Character range each timed word occupies inside [text].
-     *
-     * Word timings arrive as bare strings with no offsets, so the position has to be recovered by
-     * walking the line. Mirrors the same walk [com.mochyy.mochymusic.ui.player.LyricsGlowLine] does
-     * to build its karaoke mask, so the romanisation lines up with the sweep rather than drifting
-     * out of step with it. A word that cannot be located yields an empty range and is skipped.
-     */
+    // character range each timed word takes inside the text, found by walking the line the same way the glow line builds its karaoke mask so readings stay in step
     fun wordCharRanges(text: String, words: List<WordTimestamp>): List<IntRange> {
         var searchFrom = 0
         return words.map { word ->
@@ -1048,16 +962,7 @@ object LyricsUtils {
         }
     }
 
-    /**
-     * Romanises Japanese [text] **once, with full sentence context**, returning each token's
-     * reading tagged with the character range it came from.
-     *
-     * The context matters: kuromoji picks a kanji's reading from its neighbours, so feeding it one
-     * word at a time gets measurably worse readings than feeding it the line. But rendering wants
-     * per-word readings, so the answer is not "romanise per word" — it is "romanise the line and
-     * keep the offsets", which is what this returns. Callers regroup the tokens onto whatever word
-     * boundaries they care about via [wordCharRanges].
-     */
+    // romanises japanese text once with the whole sentence for context, since kuromoji picks a kanji's reading from its neighbours, and keeps each token's character range for regrouping
     suspend fun romanizeJapaneseAligned(text: String): List<Pair<IntRange, String>> =
         withContext(Dispatchers.Default) {
             val tokens = kuromojiTokenizer.tokenize(text)
@@ -1069,23 +974,12 @@ object LyricsUtils {
             }
         }
 
-    /**
-     * Per-word readings for [text], positioned over the characters they belong to.
-     *
-     * Returns kuromoji's own tokens rather than regrouping them onto the provider's syllable
-     * timings. An earlier version did regroup, and it was wrong twice over: Apple's Japanese
-     * timings are per *syllable* (13-22 per line), and a single kuromoji token spans several of
-     * them — so every syllable in a token got that token's whole reading and the output repeated
-     * itself. Kuromoji's tokens already are the word boundaries a reader wants a reading over.
-     *
-     * Returns null when there is nothing useful to show, so callers can skip the ruby row.
-     */
+    // per word readings placed over the characters they belong to, using kuromoji's own tokens because regrouping onto apple's syllable timings repeated readings, null when there's nothing to show
     suspend fun rubyFor(text: String, script: Script): List<RubyToken>? = when (script) {
         Script.KANA -> romanizeJapaneseAligned(text)
             .mapNotNull { (range, reading) ->
                 val clean = reading.trim()
-                // Latin runs inside Japanese lyrics ("pool", "JANE DOE") are already readable;
-                // a reading over them is noise.
+                // latin runs inside japanese lyrics are already readable so a reading over them is noise
                 if (clean.isEmpty() || range.isEmpty()) return@mapNotNull null
                 val surface = text.substring(range.first, (range.last + 1).coerceAtMost(text.length))
                 if (surface.none { scriptOf(it) == Script.KANA || scriptOf(it) == Script.HAN }) {
@@ -1106,12 +1000,7 @@ object LyricsUtils {
         else -> null
     }
 
-    /**
-     * Which language Latin-script lyrics are in, told by how often each language's commonest small
-     * words turn up ("the", "yang", "que"...): script alone can't tell an Indonesian song from its
-     * English translation. An ISO-style code ("en", "id"; "ja-Latn" for romanised Japanese), or
-     * null for another script, too few words, or no clear winner.
-     */
+    // which language latin script lyrics are in, told by how often each language's commonest small words show up, null for another script, too few words or no clear winner
     fun latinLanguage(rawLyrics: String): String? {
         if (lyricsScript(rawLyrics) != Script.LATIN) return null
         val tokens = rawLyrics
@@ -1130,19 +1019,11 @@ object LyricsUtils {
         return best.takeIf { hits * 10 >= tokens.size && hits * 2 >= runnerUp * 3 }
     }
 
-    /**
-     * Timestamps, word timings, voice tags: everything in a payload that isn't the words. Every
-     * closing bracket and brace is escaped: Android's regex engine (ICU) rejects a bare "}" that
-     * desktop Java accepts, and this is compiled when LyricsUtils first loads - a bare one made
-     * every lyrics screen, the player's included, crash on opening.
-     */
+    // everything in a payload that isn't the words, every closing bracket and brace is escaped because android's regex rejects a bare brace and it crashed every lyrics screen on opening
     private val MarkupRegex = Regex("""\[[^\]]*\]|<[^>]*>|\{[^}]*\}""")
     private val NonWordRegex = Regex("""[^\p{L}'’]+""")
 
-    /**
-     * Small words that mark a language, chosen to be told apart: words common to several
-     * languages ("a", "de", "la", "no") are left out, since they would count for all of them.
-     */
+    // small words that mark a language, chosen to be told apart, words shared by several languages are left out since they'd count for all of them
     private val LanguageMarkers: Map<String, Set<String>> = mapOf(
         "en" to setOf(
             "the", "and", "you", "i", "i'm", "my", "it's", "don't", "your", "that", "what", "with",

@@ -129,9 +129,7 @@ constructor(
             }
         }
 
-        // A generated cover takes its colours from the playlist's top song and carries its title:
-        // when either changes it is drawn again. Any other cover - a picture the user chose, a
-        // remote playlist's own image, the collage of songs - is left exactly as it is.
+        // a generated cover takes its colours from the playlist's top song and carries its title so when either changes it is drawn again, and any other cover like a picture the user chose, a remote playlist's own image or the collage of songs is left exactly as it is
         viewModelScope.launch {
             combine(playlist.filterNotNull(), database.playlistSongs(playlistId)) { entity, songs ->
                 val top = songs.minWithOrNull(compareBy({ it.map.position }, { it.map.id }))?.song

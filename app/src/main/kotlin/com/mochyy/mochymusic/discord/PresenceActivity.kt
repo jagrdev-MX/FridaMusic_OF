@@ -12,10 +12,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import kotlin.math.abs
 
-/**
- * One Discord status, worked out from the song and the user's settings. The Discord page draws
- * its preview from this same object, so what the user sees there is what their friends see.
- */
+// one discord status worked out from the song and the user's settings, the discord page draws its preview from this same object so what the user sees there is what their friends see
 data class PresenceActivity(
     val kind: PresenceKind,
     val name: String,
@@ -33,10 +30,7 @@ data class PresenceActivity(
 ) {
     data class Link(val label: String, val url: String)
 
-    /**
-     * Whether sending this instead of [other] would change anything people can see. The times
-     * drift a little with every read of the player, so only a jump (a seek) counts.
-     */
+    // whether sending this instead of the other would change anythign people can see, the times drift a little with every read of the player so only a jump like a seek counts
     fun looksLike(other: PresenceActivity?): Boolean {
         if (other == null) return false
         fun near(a: Long?, b: Long?) = (a == null && b == null) || (a != null && b != null && abs(a - b) < TimeSlackMs)
@@ -102,10 +96,7 @@ data class PresenceActivity(
             )
         }
 
-        /**
-         * Listening gets a bar from start to end; Playing counts up, like a game. A paused song
-         * gets neither, or Discord would carry on moving the bar.
-         */
+        // listening gets a bar from start to end and playing counts up like a game, a paused song gets neither or discord would carry on moving the bar
         private fun timesOf(track: NowPlaying, kind: PresenceKind, nowMs: Long): Pair<Long?, Long?> {
             if (!track.isPlaying || track.durationMs <= 0) return null to null
             val speed = track.speed.coerceAtLeast(0.1f)

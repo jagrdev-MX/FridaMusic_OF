@@ -30,10 +30,7 @@ private const val MaxDescriptionLength = 300
 /** How far the carousel overflows the sheet's side padding - the sheet pads its content by 20dp. */
 private val SheetSidePadding = 20.dp
 
-/**
- * What the create and edit sheets are editing. Plain state held outside the composition: the sheet
- * body and its pinned button bar are composed separately by the popup host, and both read it.
- */
+// what the create and edit sheets are editing, plain state held outside the composition since the sheet body and its pinned button bar are composed separately by the popup host and both read it
 @Stable
 internal class PlaylistFormState(name: String, description: String) {
     var name by mutableStateOf(name)
@@ -49,14 +46,7 @@ internal class PlaylistFormState(name: String, description: String) {
     var busy by mutableStateOf(false)
 }
 
-/**
- * The body of the create and edit sheets, as in the reference mocks: the cover carousel, then
- * "Playlist title" and "Playlist desc". Scrolls when the screen is short or the text large; the
- * sheet's own button bar stays pinned underneath.
- *
- * @param seed what a playlist with no top song yet takes its colours from.
- * @param extra anything the caller wants below the fields (the create sheet's sync switch).
- */
+// the body of the create and edit sheets as in the reference mocks, the cover carousel then the playlist title and desc, it scrolls when the screen is short or the text large while the sheet's own button bar stays pinned, seed is what a playlist with no top song takes its colours from and extra is anythign the caller wants below the fields
 @Composable
 internal fun PlaylistFormContent(
     form: PlaylistFormState,

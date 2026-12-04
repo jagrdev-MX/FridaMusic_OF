@@ -101,8 +101,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.max
 
-// ---------------------------------------------------------------------------------------------
-// What the story is about, and where it grows from
+// what the story is about and where it grows from
 
 @Immutable
 internal class RecapStoryData(
@@ -159,14 +158,9 @@ internal val DateLong: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(For
 
 private const val RecapTag = "Recap"
 
-// ---------------------------------------------------------------------------------------------
-// The window
+// the window
 
-/**
- * Shows the recap over everything. [onCovered]: the story now hides the page completely, so the
- * page may reset itself underneath. [onReturned]: the story is drawing exactly the collapsed header,
- * so the page should show its own card again. [onClosed]: the window is going away.
- */
+// shows the recap over everything, oncovered means the story now hides the page so it may reset underneath, onreturned means the story draws exactly the collapsed header so the page shows its own card again, onclosed means the window is going away
 @Composable
 internal fun RecapStoryHost(
     data: RecapStoryData,
@@ -195,8 +189,7 @@ internal fun RecapStoryHost(
                 clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
                 setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
-                // without this flag the system paints both bars solid black behind a dialog, whatever
-                // their colour is set to; with it (and the translucent flags off) they show the story
+                // without this flag the system paints both bars solid black behind a dialog whatever their colour is set to, with it and the translucent flags off they show the story
                 @Suppress("DEPRECATION")
                 clearFlags(
                     WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
@@ -214,8 +207,7 @@ internal fun RecapStoryHost(
                     }
                 }
                 if (Build.VERSION.SDK_INT >= 29) isNavigationBarContrastEnforced = false
-                // a dialog's window is laid out between the status and navigation bars by default,
-                // which left both bars black over the story; this takes it to the screen's edges
+                // a dialog's window is laid out between the status and navigation bars by default which left both bars black over the story, so this takes it to the screen's edges
                 if (Build.VERSION.SDK_INT >= 30) {
                     attributes = attributes.also { it.fitInsetsTypes = 0 }
                 } else {
@@ -272,8 +264,7 @@ private fun RecapStory(
     var origin by remember { mutableStateOf<Offset?>(null) }
     var windowSize by remember { mutableStateOf(IntSize.Zero) }
     var settled by remember { mutableStateOf(false) }
-    // the window reaches the screen's edges a frame or two after it opens (see RecapStoryHost);
-    // the story is laid out against where it ends up, once it has stopped moving
+    // the window reaches the screen's edges a frame or two affter it opens, so the story is laid out against where it ends up once it has stopped moving
     LaunchedEffect(Unit) {
         var steady = 0
         var frames = 0
@@ -982,7 +973,6 @@ private fun Modifier.storyGestures(
         ) { _, dragAmount -> total += dragAmount }
     }
 
-// ---------------------------------------------------------------------------------------------
 // genres
 
 private fun genreShares(artists: List<RecapArtist>, known: Map<String, String>): List<GenreShare> {

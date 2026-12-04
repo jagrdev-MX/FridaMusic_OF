@@ -88,8 +88,7 @@ constructor(
     var toggleStartRadio: () -> Unit = {}
     var toggleLibrary: () -> Unit = {}
 
-    // vivo's music card while it's connected (OriginCard.kt). it connects as a browser and again as a controller, and media3 lets
-    // an idle controller go after a few minutes, so the link stays up until the last of them has gone
+    // vivo's music card while it's connected, it connects as a browser and again as a controller and media3 lets an idle controller go after a few minutes, so the link stays up untill the last of them has gone
     private var originCard: OriginCardLink? = null
     private val originCardConnections = mutableSetOf<MediaSession.ControllerInfo>()
 
@@ -675,8 +674,7 @@ constructor(
         }
     }
 
-    // a song tapped in the card's queue plays where it already is in the queue instead of a new queue being built round it, and
-    // the card's "nothing here" entry does nothing; both answer cancelled so media3 leaves the player be. null for anything else
+    // a song tapped in the card's queue plays where it already is in the queue instead of a new queue being built round it, and the card's nothing here entry does nothing, both answer cancelled so media3 leaves the player be, null for anything else
     private fun playFromOriginCard(session: MediaSession, mediaId: String): ListenableFuture<MediaItemsWithStartPosition>? {
         val player = session.player
         if (mediaId != OriginCard.EmptyId) {

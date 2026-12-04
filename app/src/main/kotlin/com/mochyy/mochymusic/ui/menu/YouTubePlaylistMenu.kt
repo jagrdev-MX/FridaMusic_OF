@@ -91,10 +91,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.Color
 
-/**
- * add a YouTube playlist to the library, or take it out again. the first save imports it, songs
- * included; after that it only flips the saved flag (and keeps the stored copy in sync).
- */
+// add a youtube playlist to the library or take it out again, the first save imports it songs included and after that it only flips the saved flag and keeps the stored copy in sync
 fun MusicDatabase.toggleSavedPlaylist(
     playlist: PlaylistItem,
     dbPlaylist: Playlist?,

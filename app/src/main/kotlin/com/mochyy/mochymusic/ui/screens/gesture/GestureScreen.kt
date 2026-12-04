@@ -533,11 +533,7 @@ private fun ActionOptionBadge(action: SongSwipeAction) {
     }
 }
 
-/**
- * The open player's own gestures. Out of the box only its top strip and its cover close it with a
- * swipe down, so a crooked swipe over the controls can't throw it away; this brings back closing
- * it from anywhere for those who'd rather not reach for the top of a tall phone (#121).
- */
+// the open player's own gestures, out of the box only its top strip and its cover close it with a swipe down so a crooked swipe over the controls cant throw it away, and this brings back closing it from anywhere for those who'd rather not reach for the top of a tall phone
 @Composable
 private fun PlayerGestureCard() {
     val (anywhere, setAnywhere) = rememberPreference(PlayerSwipeDownAnywhereKey, defaultValue = false)

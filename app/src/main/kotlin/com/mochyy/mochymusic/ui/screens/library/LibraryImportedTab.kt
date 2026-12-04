@@ -1,8 +1,4 @@
-// LibraryImportedTab.kt
-//
-// The Library's Imported tab: the import banner, then what each service brought in, as songs
-// (All music), as playlists and as albums, and Manage imports at the bottom. Songs YouTube sync keeps up to
-// date count under YouTube here, apart from the songs liked in Mochy itself.
+// the library's imported tab, the import banner then what each service brought in as songs, playlists and albums and manage imports at the bottom, songs youtube sync keeps up to date count under youtube here apart from the songs liked in mochy itself
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -34,10 +30,7 @@ class ImportedService(
     val isEmpty: Boolean get() = songCount == 0 && playlists.isEmpty()
 }
 
-/**
- * The four services the mock lists, always, then any other one that has brought something in.
- * A service with nothing yet still gets its cards: they read 0 and open the import sheet.
- */
+// the four services the mock lists always then any other one that has brought something in, a service with nothing yet still gets its cards which read 0 and open the import sheet
 internal fun importedServices(
     songSources: List<ImportedSourceCard>,
     playlists: List<Playlist>,

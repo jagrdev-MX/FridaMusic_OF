@@ -20,10 +20,7 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 import java.util.Base64
 
-/**
- * The module against Apple's real catalog search (captured 2026-10-12) and a web-playback
- * exchange shaped like Apple's, served by a fake host.
- */
+// the module against apple's real catalog search and a web playback exchange shaped like apple's served by a fake host
 class AppleMusicModuleTest {
 
     private fun resource(name: String): String =

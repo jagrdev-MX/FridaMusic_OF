@@ -74,10 +74,7 @@ import com.mochyy.mochymusic.ui.utils.resize
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/**
- * Stacked Effects Picker Sheet (matching Screen 1 of the Mix It concept).
- * Pushes cleanly over the Transition Editor via Mochy's [PopupSheetState].
- */
+// the stacked effects picker sheet from the mix it concept, pushed cleanly over the transition editor through the popup sheet state
 internal fun PopupSheetState.showMixItEffectsPicker(
     isOutgoing: Boolean,
     songTitle: String,
@@ -171,10 +168,7 @@ internal fun PopupSheetState.showMixItEffectsPicker(
     }
 }
 
-/**
- * Yellow "Mix" Sound Stems Sheet — tactile sliders for reducing/shaping Voice, Bass & Drums, and
- * Instruments independently on Song 1 and Song 2 during the transition.
- */
+// the yellow mix sound stems sheet, tactile sliders for reducing and shaping voice, bass and drums, and instruments independently on song 1 and song 2 during the transition
 internal fun PopupSheetState.showMixItStemMixer(
     initialDraft: PlaylistTransition,
     outSong: Song,
@@ -559,10 +553,7 @@ internal fun PopupSheetState.showMixItPresetsPicker(
     }
 }
 
-/**
- * Visual Beat-Matching Customizer — shows a live visual BPM sync diagram between Song 1 and Song 2
- * (direction arrow + animated dual beat-grid lock) with zero nasty verbose descriptions.
- */
+// the visual beat matching customizer, a live bpm sync diagram between song 1 and song 2 with a direction arrow and an animated dual beat grid lock
 internal fun PopupSheetState.showMixItBeatMatchCustomizer(
     initialDraft: PlaylistTransition,
     outSong: Song,
@@ -872,10 +863,7 @@ internal fun PopupSheetState.showMixItBeatMatchCustomizer(
     }
 }
 
-/**
- * Visual Song 1 ⇄ Song 2 Beat-Match Stage showing artwork, BPM, directional sync arrow, and
- * animated dual-track beat grid pulses that visually lock together when beat-matching is active.
- */
+// the visual song 1 to song 2 beat match stage, artwork, bpm, a directional sync arrow and animated dual track beat grid pulses that lock together when beat matching is on
 @Composable
 private fun VisualBeatMatchStage(
     outSong: Song,
@@ -1109,9 +1097,7 @@ private fun VisualTrackSyncTile(
     }
 }
 
-/**
- * Playlist-level Mix It Settings Sheet: toggle Mix It on/off, pick unconfigured fallback, or reset all.
- */
+// playlist level mix it settings sheet, toggle mix it on or off, pick the unconfigured fallback or reset all
 internal fun PopupSheetState.showMixItPlaylistOptions(
     mixItEnabled: Boolean,
     currentFallback: MixItFallbackMode,

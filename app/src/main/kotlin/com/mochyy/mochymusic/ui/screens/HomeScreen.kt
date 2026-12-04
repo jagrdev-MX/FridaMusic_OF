@@ -499,11 +499,7 @@ private val HomeMarkWidth = 31.dp
 private val HomeMarkHeight = 34.dp
 private val HomeTopBarRise = 16.dp
 
-/**
- * Home before the player service is up: the top bar, hero and bones the real Home shows while it
- * loads, in exactly the same places, so the swap to the real thing can't be seen. On a launch the
- * intro lands on this logo when it's the first one laid out.
- */
+// home before the player service is up, the top bar, hero and bones in exactly the same places so the swap to the real thing can't be seen
 @Composable
 private fun HomeShell() {
     val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.MOCHYY)
@@ -605,9 +601,7 @@ fun HomeScreen(
     }
     val haptic = LocalHapticFeedback.current
 
-    // read only where they're used - inside each card, track row and the hero - never out here: a
-    // play/pause or a new song used to recompose the whole of Home, every row and card on screen,
-    // which landed as a hitch whenever the track changed mid-scroll
+    // read only where they're used inside each card, track row and the hero, never out here, a play or pause used to recompose the whole of home and hitched mid scroll
     val isPlayingState = playerConnection.isEffectivelyPlaying.collectAsState()
     val mediaMetadataState = playerConnection.mediaMetadata.collectAsState()
     // handed to the cards as a lambda so only the active cover's indicator reads it
@@ -650,8 +644,7 @@ fun HomeScreen(
                 }
             }
     }
-    // a new install's hero: what was just imported, or else a song from each artist picked in
-    // onboarding (the artists themselves if their songs couldn't be fetched)
+    // a new install's hero, what was just imported or else a song from each artist picked in onboarding, or the artists themselves if their songs couldn't be fetched
     val starterSongs by viewModel.starterSongs.collectAsState()
     val starterItems = remember(localPlaylists, libraryArtists, starterSongs) {
         val imported = localPlaylists.orEmpty()
@@ -708,16 +701,13 @@ fun HomeScreen(
     val isLoading: Boolean by viewModel.isLoading.collectAsState()
     val isLoadingMore by viewModel.isLoadingMore.collectAsState()
     val catalogAvailable by com.mochyy.mochymusic.backend.CatalogBackend.isAvailable.collectAsState()
-    // keepListening stays null until the first local load lands, which also covers the moment
-    // before load() has flipped isLoading on
-    // right after a launch Home shows its bones through the intro and reveals its content after
+    // keeplistening stays null until the first local load lands, and right after a launch home shows its bones through the intro and reveals its content after
     val launchHold = rememberLaunchHold()
     ReportLaunchHomeComposed()
     val isFirstLoad = isLoading || keepListening == null || launchHold
     val revealSeen = rememberRevealSeenState()
 
-    // the gacha's reel: songs you play most, favourites you've drifted from, recommendations and
-    // recent plays, all mixed together (only ones with a cover, so the reel never shows a blank)
+    // the gacha's reel, songs you play most, favourites you've drifted from, recommendations and recent plays mixed together, only ones with a cover so the reel nevr shows a blank
     val gachaPool = remember(mostPlayedSongsForHome, forgottenFavorites, dailyDiscover, recentHistorySongs, keepListening) {
         buildList {
             mostPlayedSongsForHome?.forEach { add(it.toMediaMetadata()) }
@@ -807,9 +797,7 @@ fun HomeScreen(
     // the glass layer only switches on or off once, so reading the raw progress would redraw the list on every scroll frame
     val heroGlassActive = remember { derivedStateOf { heroScrollProgress > 0f } }
 
-    // Home's own entry, the one a tap on its tab flags (onTabTapped only does that while Home is the
-    // current page). Following the current entry instead recomposed all of Home on every navigation,
-    // right in the heavy first frame of each page opening over it
+    // home's own entry, the one a tap on its tab flags, following the current entry recomposed all of home on every navigation in the heavy first frame of a page opening
     val backStackEntry = androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current
         as? androidx.navigation.NavBackStackEntry
     val scrollToTop = remember(backStackEntry) {
@@ -824,9 +812,7 @@ fun HomeScreen(
     }
 
     LaunchedEffect(Unit) {
-        // keyed on the page token as well as the scroll position: a short feed never scrolls, so
-        // when the fresh token replaced the stale cached one nothing asked for the next page and
-        // Home stopped after a section or two
+        // keyed on the page token as well as the scroll position, a short feed never scrolls so when a fresh token replaced the stale one nothing asked for the next page and home stopped affter a section or two
         snapshotFlow {
             val layoutInfo = lazylistState.layoutInfo
             val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
@@ -842,9 +828,7 @@ fun HomeScreen(
         onReload = viewModel::refresh
     )
 
-    // no pull to refresh: Home refreshes itself from what you play. the view model follows the
-    // player for skips, and decides whether a refresh is due when the player is closed or Home
-    // comes back into view
+    // no pull to refresh, home refreshes itself from what you play, the view model follows the player for skips and decides whether a refresh is due when the player is closed or home comes back
     LaunchedEffect(playerConnection) { viewModel.attachPlayer(playerConnection) }
     LaunchedEffect(playerBottomSheetState) {
         val sheet = playerBottomSheetState ?: return@LaunchedEffect
@@ -952,8 +936,7 @@ fun HomeScreen(
         )
     }
 
-    // the same card for anything that came from YouTube
-    // shown over whatever sheet is up, so a speed dial tile's menu goes back to the speed dial
+    // the same card for anything that came from youtube, shown over whatever sheet is up so a speed dial tile's menu goes back to the speed dial
     val showYtItemMenu: (CatalogItem) -> Unit = { item ->
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         menuState.show {
@@ -1054,8 +1037,7 @@ fun HomeScreen(
         )
     }
 
-    // the wide banner for every video row: Live Shows, Music Videos and YouTube's other video shelves.
-    // a video plays as a video; the player shows it unless that's switched off in General settings
+    // the wide banner for every video row, a video plays as a video and the player shows it unless that's switched off in general settings
     val videoCard: @Composable (HomeVideo, Dp) -> Unit = { video, width ->
         HomeVideoCard(
             title = video.title,
@@ -1091,8 +1073,7 @@ fun HomeScreen(
         )
     }
 
-    // each row's card is written once up here and passed straight in: a fresh lambda at the call site
-    // makes every composed card recompose whenever the feed list updates, e.g. while loading more
+    // each row's card is written once up here and passed straight in, a fresh lambda at the call site makes evry composed card recompose whenever the feed list updates
     val communityCard: @Composable (CommunityPlaylistItem) -> Unit = { item ->
         CommunityPlaylistCard(
             item = item,
@@ -1179,8 +1160,7 @@ fun HomeScreen(
         derivedStateOf {
             val list = mutableListOf<HomeSection>()
 
-            // the recommendation rows are dealt out between Home's own rows, the way Apple Music
-            // and Spotify mix "because you like" shelves in with your history
+            // the recommendation rows are dealt out between home's own rows the way apple music and spotify mix because you like shelves in with your history
             val categories = homeCategories.orEmpty()
             var nextCategory = 0
             fun addCategories(count: Int = 1) = repeat(count) {
@@ -1769,8 +1749,7 @@ fun HomeScreen(
                     }
                 }
 
-                // only while something is really on its way; a page token alone used to leave
-                // these bones up forever when the next page couldn't load
+                // only while something is really on its way, a page token alone used to leave these bones up forever when the next page couldn't load
                 if (launchHold || (isFirstLoad && speedDialItems.isEmpty() && keepListening.isNullOrEmpty()) || isLoadingMore) {
                     item(key = "loading_bones", contentType = "bones") {
                         BonesHost(
@@ -1863,8 +1842,7 @@ fun HomeScreen(
                         label = "topBarProgress"
                     )
 
-                    // the brand mark over the hero, swapped for a bold "Home" once the hero scrolls away.
-                    // it's also where the launch intro lands the splash mark
+                    // the brand mark over the hero, swapped for a bold home once the hero scrolls away, and it's where the launch intro lands the splash mark
                     Box(contentAlignment = Alignment.CenterStart) {
                         Icon(
                             painter = painterResource(R.drawable.ic_mochy_mark),

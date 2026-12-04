@@ -175,8 +175,7 @@ fun ArtistScreen(
     val coroutineScope = rememberCoroutineScope()
     val playerConnection = LocalPlayerConnection.current ?: return
 
-    // kept as State and read inside the rows that show them: read up here, every track change or
-    // play/pause recomposed the whole page
+    // kept as state and read inside the rows that show them, read up here every track change or play and pause recomposed the whole page
     val isPlayingState = playerConnection.isEffectivelyPlaying.collectAsState()
     val mediaMetadataState = playerConnection.mediaMetadata.collectAsState()
     val queueTitleState = playerConnection.queueTitle.collectAsState()
@@ -255,8 +254,7 @@ fun ArtistScreen(
     }
     val glassState = remember { GlassState() }
 
-    // the loop is only built once the page has finished opening, and only runs while the banner
-    // is at rest and on screen: it repaints the banner and both blur bands every frame it plays
+    // the loop is only built once the page has finished opening and only runs while the banner is at rest and on screen, since it repaints the banner and both blur bands every frame it plays
     var opened by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(420)

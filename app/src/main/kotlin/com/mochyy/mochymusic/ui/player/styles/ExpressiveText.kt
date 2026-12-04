@@ -81,11 +81,7 @@ internal fun posterType(size: TextUnit, weight: FontWeight = FontWeight.Bold) = 
 internal fun isRtlText(text: CharSequence): Boolean =
     androidx.core.text.TextDirectionHeuristicsCompat.FIRSTSTRONG_LTR.isRtl(text, 0, text.length)
 
-/**
- * How big each word of a title or line is set: one short word (three letters or more, the first
- * shortest) is set much larger than the rest, the way a poster picks the word to shout, and very
- * long words step down so they still fit.
- */
+// how big each word is set, one short word is set much larger like a poster shouting it and very long words step down to fit
 internal fun wordScales(words: List<String>): FloatArray {
     val emphasised = words.withIndex()
         .filter { it.value.length >= 3 }
@@ -101,10 +97,7 @@ internal fun wordScales(words: List<String>): FloatArray {
     }
 }
 
-/**
- * A song title as a poster: mixed sizes ([wordScales]), tight lines, and on every new song the
- * words rise into place one after another. A right-to-left title runs its words from the right.
- */
+// a song title as a poster with mixed sizes and tight lines, words rise into place one after another on each new song and a right to left title runs from the right
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExpressiveTitle(
@@ -179,11 +172,7 @@ private val TitleFits = android.util.LruCache<TitleFitKey, TextUnit>(48)
 private fun titleWordStyle(size: TextUnit, scale: Float) =
     posterType(size * scale, if (scale > 1f) FontWeight.Black else FontWeight.Bold)
 
-/**
- * The size a title is set at. Long titles start smaller, the way a poster sets them, then step
- * down until no word runs past [maxWidth] and the rows fit in [maxHeight]. Without this a long
- * title ran off the side or down over the credits.
- */
+// the size a title is set at, long titles start smaller then step down until no word runs past the width and the rows fit, or a long title ran off the side or over the credits
 private fun fitTitle(
     measurer: TextMeasurer,
     words: List<String>,
@@ -239,11 +228,7 @@ private class TimedWord(val text: String, val startMs: Long, val endMs: Long) {
     val sungLength = com.mochyy.mochymusic.ui.player.sungLength(text)
 }
 
-/**
- * The words of [entry] with their timings: the line's own word timings when it has them, or the
- * time until [nextStartMs] shared out across the words by length (with a little held back at the
- * end, where a singer breathes).
- */
+// the words of an entry with their timings, the line's own or the time until the next line shared out by word length with a little held back where a singer breathes
 private fun timedWords(entry: LyricsEntry, nextStartMs: Long?): List<TimedWord> {
     val synced = entry.words?.filter { it.text.isNotBlank() }
     if (!synced.isNullOrEmpty()) {
@@ -272,10 +257,7 @@ private const val ExitMs = 460f
 private const val ExitStaggerMs = 40f
 /** how much of a letter's rise is its own rather than its word's (the flagship's mix) */
 private const val RiseShare = 0.55f
-/**
- * A letter starts rising this many letters before the singing reaches it and is fully up this
- * many further on: a long, soft slope, so neighbouring letters rise together as one wave.
- */
+// a letter starts rising this many letters before the singing reaches it and is fully up this many further on, a long soft slope so neighbours rise as one wave
 private const val RiseLeadChars = 0.8f
 private const val RiseSpanChars = 3.2f
 /** after its last word a line flies off this soon when a long instrumental gap follows */
@@ -294,11 +276,7 @@ private const val GlowRes = 0.5f
 /** fainter than this a letter doesn't glow at all */
 private const val GlowCutoff = 0.04f
 
-/**
- * Which side a line sits on. The lead voice takes the side the song's words start from (the left,
- * or the right for a right-to-left song), the answering voice the other side, both together the
- * middle.
- */
+// which side a line sits on, the lead voice takes the side the song starts from, the answering voice the other side and both together the middle
 private enum class LineSide { LEFT, CENTER, RIGHT }
 
 private fun sideOf(entry: LyricsEntry, duet: Boolean, rtl: Boolean): LineSide {
@@ -311,10 +289,7 @@ private fun sideOf(entry: LyricsEntry, duet: Boolean, rtl: Boolean): LineSide {
 private fun readsRightToLeft(lines: List<LyricsEntry>): Boolean =
     lines.count { isRtlText(it.text) } * 2 > lines.size
 
-/**
- * One word of a line, measured once at the size it peaks at: an emphasised word is measured big
- * and drawn at [rest] of that until it's sung, every other word sits at its own size throughout.
- */
+// one word of a line measured once at the size it peaks at, an emphasised word is drawn smaller until it's sung and every other word keeps its own size
 private class WordCell(
     val word: TimedWord,
     val letters: Array<TextLayoutResult>,
@@ -343,11 +318,7 @@ private class WordCell(
 /** where a word is in its singing: before it and after it, it looks the same every frame */
 private enum class WordStage { Waiting, Live, Done }
 
-/**
- * Where [word] can be pulled apart into letters that move on their own: between its grapheme
- * clusters (so an accent or an emoji stays whole), or nowhere for a joined or right-to-left
- * script. Drawn one at a time, Arabic letters lost their joins and came out as loose shapes.
- */
+// where a word can be pulled apart into letters, between grapheme clusters or nowhere for joined and right to left scripts, drawn one at a time arabic letters lost their joins
 private fun letterBounds(word: String, graphemes: java.text.BreakIterator): IntArray {
     if (word.isEmpty() || !com.mochyy.mochymusic.ui.player.splitsIntoLetters(word, 0, word.length)) {
         return intArrayOf(0, word.length)
@@ -362,11 +333,7 @@ private fun letterBounds(word: String, graphemes: java.text.BreakIterator): IntA
     return bounds.toIntArray()
 }
 
-/**
- * The order a line's words sit in from left to right, row by row, as indexes into [words]. A
- * right-to-left line puts its first word on the right; a run in the other direction inside it (a
- * Latin name in an Arabic line, say) still reads its own way.
- */
+// the order a line's words sit in from left to right row by row as indexes, a right to left line puts its first word on the right and a run in the other direction still reads its own way
 private fun visualOrder(words: List<TimedWord>, rows: IntArray): IntArray {
     val order = IntArray(words.size) { it }
     val joined = words.joinToString(" ") { it.text }
@@ -392,13 +359,7 @@ private fun visualOrder(words: List<TimedWord>, rows: IntArray): IntArray {
 /** a line under the sung one: how it's said (romanised), or what it means (translated) */
 private class SubCell(val layout: TextLayoutResult, val alpha: Float, val bleed: Float)
 
-/**
- * A line, measured: its words in rows, set to its [side], and the sub lines under them. Where each
- * word sits moves every frame - an emphasised word growing as it's sung pushes the words after it
- * along (or, on a right-hand line, the words before it back) and the rows and sub lines below it
- * down - and is worked out once per frame from the playback time ([frameAt]), so every piece of
- * the line moves from the same numbers.
- */
+// a line measured with its words in rows set to its side and the sub lines under them, positions are worked out once per frame from the playback time so every piece moves from the same numbers
 private class LineCells(
     val words: List<WordCell>,
     val spacePx: Float,
@@ -494,10 +455,7 @@ private class LineCells(
         totalHeight = subTop
     }
 
-    /**
-     * Where the singing is, in letters along the line: it runs through each word over the word's
-     * time and waits at the end of a word until the next one starts, so it never jumps.
-     */
+    // where the singing is in letters along the line, it runs through each word over the word's time and waits at its end until the next starts so it never jumps
     fun headAt(t: Long): Float {
         for (w in words) {
             val n = w.letters.size
@@ -533,11 +491,7 @@ private fun easeOutCubic(x: Float): Float {
     return 1f - u * u * u
 }
 
-/**
- * Measures [entry] to fit [maxWidth] x [maxHeight] with every word at its peak at once and its
- * [reading] and [translation] under it, so the line can never grow past its block - no word is
- * wider than the block and no row runs off it.
- */
+// measures an entry to fit the width and height with every word at its peak at once and its reading and translation under it, so the line can never grow past its block
 private fun measureLine(
     measurer: TextMeasurer,
     entry: LyricsEntry,
@@ -557,8 +511,7 @@ private fun measureLine(
 
     // the sub lines first: whatever room they take, the sung line has the rest
     val subPx = (basePx * 0.3f).coerceIn(with(density) { 13.sp.toPx() }, with(density) { 19.sp.toPx() })
-    // by the side the line is on, not by the sub line's own direction: an English translation
-    // under an Arabic line sits on the right with it
+    // by the side the line is on, not the sub line's own direction, so an english translation under an arabic line sits on the right with it
     val align = when (side) {
         LineSide.LEFT -> TextAlign.Left
         LineSide.CENTER -> TextAlign.Center
@@ -655,10 +608,7 @@ private fun measureLine(
     }
 }
 
-/**
- * When each line starts coming in: [EnterLeadMs] before it's sung. The first line comes in at the
- * start when it's sung soon after; a longer intro is counted down by the dots first.
- */
+// when each line starts coming in, a lead before it's sung, the first line comes in at the start when sung soon affter and a longer intro is counted down by the dots
 private fun enterTimes(lines: List<LyricsEntry>): LongArray = LongArray(lines.size) { i ->
     val start = lines[i].time
     if (i == 0) (if (start < MinInterludeGapMs) 0L else start - EnterLeadMs)
@@ -730,25 +680,7 @@ private fun readingOf(roman: String?, ruby: List<com.mochyy.mochymusic.lyrics.Ru
     roman?.takeIf { it.isNotBlank() && it != text }
         ?: ruby?.joinToString(" ") { it.text.trim() }?.takeIf { it.isNotBlank() && it != text }
 
-/**
- * The current lyric line, set big and performed the way the flagship's lyrics move: the singing
- * runs through each word letter by letter, the letters rising in one soft wave as it reaches them
- * and lighting with a gradient that flows across the letters rather than switching them on one by
- * one. Words still to come wait greyed out. One word of the line is the shout: it sits at the size
- * of the rest until it's sung, then grows, nudging the words around it along. A held note swells
- * and glows.
- *
- * Like the lyrics page: in a duet the lead voice's lines sit on the left and the answering voice's
- * on the right; the pronunciation and the translation sit under the line when there are any; and a
- * long instrumental gap (or intro) is counted down by the three dots. A right-to-left song (Arabic,
- * Hebrew) is mirrored: its lines sit on the right, words run from the right, and joined words are
- * kept whole so their letters stay connected.
- *
- * A new line comes in word after word - fading in, sharpening out of a blur, rising into place -
- * while the line before it flies up and blurs away. All of it is worked out from the playback time
- * once per frame, so seeking, pausing and skipping lines can never put it out of step, and nothing
- * moves by steps.
- */
+// the current lyric line set big and performed like the flagship's lyrics, with one shout word that grows when sung, duets by side, readings and translations under, dots for long gaps, mirrored for right to left, all worked out from the playback time once per frame so seeking can never put it out of step
 @Composable
 fun ExpressiveLyrics(
     lines: List<LyricsEntry>,
@@ -793,8 +725,7 @@ fun ExpressiveLyrics(
     val shown by remember(lines, position) {
         derivedStateOf { lastAtOrBefore(enterAts, position.positionMs()) }
     }
-    // the first line still on screen: the one before the newest while it flies off, or further back
-    // while overlapping lines are still being sung above it
+    // the first line still on screen, the one before the newest while it flies off or further back while overlapping lines are still sung above it
     val first by remember(lines, position, exitAts) {
         derivedStateOf {
             val t = position.positionMs()
@@ -855,9 +786,7 @@ fun ExpressiveLyrics(
         }
 
         if (shown in lines.indices) {
-            // each line on screen, top first, and how far down the lines still above it push it:
-            // an overlapping line above holds its place while it's sung, then gives it back as it
-            // flies off, so the line under it glides up into the top spot
+            // each line on screen top first and how far the lines above push it down, an overlapping line holds its place while sung then gives it back as it flies off so the line under glides up
             val above = ArrayList<LineCells>()
             val aboveExits = ArrayList<Long>()
             for (index in first.coerceAtLeast(0)..shown) {
@@ -909,10 +838,7 @@ fun ExpressiveLyrics(
     }
 }
 
-/**
- * The lyrics page's three dots, counting an instrumental gap down at the top of the block, on the
- * side of the voice that sings next and sized up to sit with the big type.
- */
+// the lyrics page's three dots counting an instrumental gap down at the top of the block, on the side of the next singer and sized up to sit with the big type
 @Composable
 private fun InterludeRow(gap: Interlude, position: LivePosition, baseSize: TextUnit) {
     val visible by remember(gap, position) {
@@ -1078,11 +1004,7 @@ private fun LyricLine(
 /** under this a piece isn't blurred at all */
 private const val BlurShownPx = 0.5f
 
-/**
- * [content] blurred by [radius] in a layer of its own, drawn at half size once the blur is wide
- * enough to hide it: every word of a line blurred at full size, every frame of a line change, was
- * most of the gpu's frame on the poster.
- */
+// content blurred by the radius in a layer of its own and drawn at half size once the blur is wide enough to hide it, full size blurs of every word were most of the gpu's frame
 private fun DrawScope.drawBlurred(layer: GraphicsLayer, radius: Float, content: DrawScope.() -> Unit) {
     val res = if (radius >= 12f) 0.5f else 1f
     layer.renderEffect = BlurEffectCache.get(radius * res, Shader.TileMode.DECAL)
@@ -1099,8 +1021,7 @@ private fun DrawScope.drawWord(cell: WordCell, scale: Float, head: Float, t: Lon
     val k = (head - cell.charStart).coerceIn(0f, n.toFloat())
     val through = k / n
     val wordRise = smootherstep(through / 0.85f)
-    // the lit edge: a soft gradient a letter and a bit wide, running just behind the singing and
-    // carried past the last letter as the word finishes, so the whole word ends lit
+    // the lit edge is a soft gradient a letter and a bit wide just behind the singing and carried past the last letter so the whole word ends lit
     val soft = cell.width / n * 1.15f
     // at an even pace across the word: letter by letter, a narrow i and a wide m took the same time and the edge sped up and slowed down
     val frontAtHead = cell.width * through

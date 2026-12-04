@@ -63,11 +63,7 @@ import kotlin.math.sqrt
 @Immutable
 data class RingCircle(val center: Offset, val radius: Float)
 
-/**
- * The ring round a round cover: what the seek bar on it is doing ([expand]: 0 a thin line on the
- * cover's edge, 1 the full bar just outside it with the times at its ends), and the time a held
- * bar has been dragged to. Shared with whatever the bar pushes aside (the Poster's lyrics).
- */
+// the ring round a round cover, what the seek bar on it is doing from a thin line on the cover's edge to the full bar just outside with times at its ends, and the time a held bar has been dragged to, shared with whatever the bar pushes aside like the poster's lyrics
 @Stable
 class CoverRingState internal constructor(private val scope: CoroutineScope) {
     val expand = Animatable(0f)
@@ -111,16 +107,7 @@ private const val StartPeekMs = 3_000L
 /** and after a touch lets go */
 private const val ReleasePeekMs = 1_400L
 
-/**
- * The seek bar and the visualizer round [circle], over the lower edge of a cover that runs off the
- * screen's sides (the Poster's). The bar lies thin on the cover's rim; touched, it moves out past
- * the rim and thickens, the elapsed time and the song's length riding its ends, and pushes the
- * visualizer's bars further out - drag along it to scrub, let go to play from there. It also comes
- * out on its own for a few seconds when the music starts.
- *
- * The visualizer's bars stand out from the rim, low notes at the left, a little see-through. They
- * follow the sound actually heard: the spectrum is read at the player's position every frame.
- */
+// the seek bar and the visualizer round the circle over the lower edge of a cover that runs off the screen's sides, the bar lies thin on the rim and when touched moves out past it and thickens with the times at its ends and pushes the visualizer's bars further out, drag along it to scrub, it also comes out for a few seconds when the music starts, and the bars follow the sound actually heard
 @Composable
 fun CoverRing(
     state: CoverRingState,
@@ -144,8 +131,7 @@ fun CoverRing(
     val showing = rememberStyleShowing()
     val interactive = LocalStyleInteractive.current
 
-    // out for a few seconds whenever the music starts: play pressed, or the next song begun. Not
-    // while the player is collapsed, where nobody would see it.
+    // out for a few seconds whenever the music starts, play pressed or the next song begun, not while the player is collapsed where nobody would see it
     LaunchedEffect(connection, live) {
         if (!live || connection == null) return@LaunchedEffect
         var wasPlaying = connection.isPlaying.value
@@ -169,9 +155,7 @@ fun CoverRing(
             frame.longValue++
             return@LaunchedEffect
         }
-        // They run while any of the player is on screen, the close included: stopped the moment a
-        // close began, they vanished with the poster still in view. Collapsed, they stop, and rise
-        // from nothing at the next open.
+        // they run while any of the player is on screen the close included, stopped the moment a close began they vanished with the poster still in view, collapsed they stop and rise from nothing at the next open
         snapshotFlow { showing() }.collectLatest { shown ->
             if (!shown) {
                 bars.clear()
@@ -273,11 +257,7 @@ fun CoverRing(
 /** which part of the cover's rim is on screen: its bottom (upright) or its right side (sideways) */
 enum class RingSide { Bottom, Right }
 
-/**
- * Where everything on the ring sits. The bar runs along the rim that's on screen, from the left
- * (upright) or the top (sideways), its ends kept a margin in from the screen's edges (wider when
- * expanded, for the times beyond them); the visualizer covers that whole rim.
- */
+// where everything on the ring sits, the bar runs along the rim that's on screen from the left or the top when sideways with its ends kept a margin in from the screen's edges, wider when expanded for the times beyond them, and the visualizer covers that whole rim
 private class RingGeometry(val circle: RingCircle, val size: Size, density: Float, val side: RingSide) {
     private val dp = density
     val center get() = circle.center

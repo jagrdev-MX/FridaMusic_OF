@@ -11,11 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.min
 
-/**
- * Decides when a play counts, by Last.fm's rule: a song longer than 30 seconds, once it has played
- * for half its length or four minutes, whichever comes first. Only time spent playing counts, so a
- * pause holds the clock. MusicService says when songs start, pause, resume and stop.
- */
+// decides when a play counts by last.fm's rule, a song longer than 30 seconds once it has played for half its length or four minutes whichever comes first, only time spent playing counts so a pause holds the clock, and the music service says when songs start, pause, resume and stop
 class ScrobbleTimer(
     // read fresh each time, the service swaps in a new scope after its old one ends and a kept one would drop every scrobble
     private val scope: () -> CoroutineScope,
@@ -100,10 +96,7 @@ class ScrobbleTimer(
     }
 }
 
-/**
- * The first artist only: services keep one artist per play, and "A, B" would show up there as
- * an artist of its own. Null for a song with no title or artist, which no service takes.
- */
+// the first artist only since services keep one artist per play and a b would show up there as an artist of its own, null for a song with no title or artist which no service takes
 private fun MediaMetadata.toScrobbleTrack(): ScrobbleTrack? {
     val artist = artists.firstOrNull()?.name?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     val title = title.trim().takeIf { it.isNotEmpty() } ?: return null

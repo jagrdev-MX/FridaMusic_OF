@@ -28,13 +28,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/**
- * Pure, zero-allocation DSP evaluator for user-crafted Mix It transitions.
- *
- * Called per 32-sample block on the audio thread inside [com.mochyy.mochymusic.playback.audio.CrossmixTransitionAudioProcessor].
- * Guarantees every song is untouched before beat 0, silent before entry (Incoming), cleanly quiet
- * after length + tailBeats (Outgoing), and back to untouched dry signal once settled (Incoming).
- */
+// pure zero allocation dsp evaluator for user crafted mix it transitions, called per 32 sample block on the audio thread, every song is untouched before beat 0, silent before its entry, quiet after its length and tail beats, and back to dry once settled
 object MixItScriptEvaluator {
     private const val OpenHz = FxParams.OpenHz
 
@@ -354,18 +348,11 @@ data class TempoMatchSummary(
     val syncedBpm: Float? = null,
 )
 
-/**
- * Turns a user-crafted [PlaylistTransition] into an executable beat-locked [CrossmixPlan], and
- * provides smart beat snapping, beat alignment, and default drafts for the editor.
- */
+// turns a user crafted transition into an executable beat locked crossmix plan and provides smart beat snapping, beat alignment and default drafts for the editor
 object MixItPlanner {
     private const val DefaultBeatMs = 500.0 // 120 BPM fallback when track has no steady beat
 
-    /**
-     * Builds an executable [CrossmixPlan] starting at the exact positions the user dragged on
-     * Song 1 ([transition.outStartMs]) and Song 2 ([transition.inStartMs]) — works at start,
-     * middle, or end of either song.
-     */
+    // builds an executable plan starting at the exact positions the user dragged on song 1 and song 2, working at the start, middle or end of either song
     fun buildPlan(
         transition: PlaylistTransition,
         outDurationMs: Long,
@@ -403,8 +390,7 @@ object MixItPlanner {
             customSpeedRatio = transition.customSpeedRatio,
         )
 
-        // True beat-phase locking: when beat-matched, shift Song 2 by at most ±0.5 beat so Song 2's
-        // kicks hit on the EXACT same millisecond as Song 1's kicks at this transition region!
+        // true beat phase locking, when beat matched song 2 shifts by at most half a beat so its kicks hit on the exact same millisecond as song 1's
         val phaseAlignedInStart = if (speeds.beatMatched && outGrid != null && inGrid != null && transition.customSpeedRatio == 0f) {
             val outPhase = positiveMod((outStartMs - outGrid.firstBeatMs) / outGrid.periodMs, 1.0)
             val inPeriod = speeds.inMediaPerBeat
@@ -553,10 +539,7 @@ object MixItPlanner {
         }
     }
 
-    /**
-     * Generates a smart starting draft when the user opens an unconfigured pair in the Transition
-     * Editor, seeded from Crossmix's musical analysis so it already sounds good out of the box.
-     */
+    // generates a smart starting draft when the user opens an unconfigured pair in the transition editor, seeded from crossmix's musical analysis so it already sounds good
     fun defaultDraft(
         playlistId: String,
         fromSongId: String,
@@ -640,10 +623,7 @@ object MixItPlanner {
         return (grid?.snap(ms) ?: ms).coerceAtLeast(0L)
     }
 
-    /**
-     * Aligns both tracks right where the user is currently hovering so Song 1's transition start
-     * and Song 2's entry point both land cleanly on downbeats/beats!
-     */
+    // aligns both tracks right where the user is hovering so song 1's transition start and sogn 2's entry point both land cleanly on beats
     fun autoAlignAtRegion(
         outStartMs: Long,
         inStartMs: Long,

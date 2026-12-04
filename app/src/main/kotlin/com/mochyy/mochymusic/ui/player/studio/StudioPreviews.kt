@@ -138,12 +138,7 @@ private fun Modifier.bottomEdgeFade(): Modifier = this
         }
     }
 
-/**
- * The flagship player put together from its real parts - its background, the cover in the cover
- * style it's set to, the title row, the seek bar, the transport and the card - for its selector
- * card when another style is the live one. Laid out with the live player's own sums, in its
- * no-blur look, since a card can't blur the live player under it.
- */
+// the flagship player put together from its real parts, its background, the cover in the cover style it's set to, the title row, the seek bar, the transport and the card, for its selector card when another style is the live one, laid out with the live player's own sums in its no blur look since a card can't blur the live player under it
 @Composable
 internal fun FlagshipPreview(
     modifier: Modifier = Modifier,

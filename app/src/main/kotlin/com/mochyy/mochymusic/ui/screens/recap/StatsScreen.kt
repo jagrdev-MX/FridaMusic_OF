@@ -1,10 +1,4 @@
-// StatsScreen.kt
-//
-// Stats: everything the play history says about one month or one year. A ruler of months (each
-// tick a day, as tall as that day's listening) picks the period; "Re'cap >" opens the Show by /
-// year / month picker. Cards open into the detail behind them: a line of every day, the top ten,
-// the genre split, new finds, the week and the clock, with the song on repeat and your habits
-// around them. Nothing here is sent anywhere.
+// everything the play history says about one month or one year, a ruler of months where each tick is a day as tall as that day's listening picks the period, cards open into the detail behind them, and nothing here is sent anywhere
 
 package com.mochyy.mochymusic.ui.screens.recap
 
@@ -356,8 +350,7 @@ fun StatsScreen(navController: NavController) {
             )
         }
 
-        // top row: the logo, which turns into "Stats" once the title scrolls away (one element
-        // morphing, like Home's), and the avatar
+        // top row, the logo which turns into stats once the title scrolls away like home's one element morphing, and the avatar
         val titleGone by remember { derivedStateOf { collapse > 0.5f } }
         val morph by animateFloatAsState(
             targetValue = if (titleGone) 1f else 0f,
@@ -435,8 +428,7 @@ internal sealed interface GenreState {
     ) : GenreState
 }
 
-// ---------------------------------------------------------------------------------------------
-// Cards
+// cards
 
 @Composable
 private fun StatsCardBox(
@@ -1023,8 +1015,7 @@ private fun hourLabel(h: Int): String =
                 .ofLocalizedTime(java.time.format.FormatStyle.SHORT),
         )
 
-// ---------------------------------------------------------------------------------------------
-// The picker sheet
+// the picker sheet
 
 // what the picker has landed on, shared by its wheels and the done button pinned under them
 @Stable

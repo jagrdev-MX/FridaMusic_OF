@@ -46,13 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mochyy.mochymusic.R
 
-/**
- * Transport control appearance.
- *
- * [DEFAULT] keeps the existing oversized glyphs; the rest are drawn here. The Material 3 variants
- * take their colours from the caller so they can follow the artwork palette rather than the
- * device theme.
- */
+// transport control appearance, the default keeps the existing oversized glyphs and the rest are drawn here, the material 3 variants take their colours from the caller so they can follow the artwork palette instead of the device theme
 /** [displayName] is the plain English name; the UI shows [labelRes], which follows the app language. */
 enum class ButtonStyle(val displayName: String, @StringRes val labelRes: Int) {
     DEFAULT("Default", R.string.pc_style_default),
@@ -62,12 +56,7 @@ enum class ButtonStyle(val displayName: String, @StringRes val labelRes: Int) {
     LEGACY("Android legacy", R.string.pc_button_legacy),
 }
 
-/**
- * Colours for the drawn button styles.
- *
- * Defaults are the neutral white-on-glass look; the player passes an artwork-derived palette in
- * so Material 3 styles pick up the cover instead of the wallpaper.
- */
+// colours for the drawn button styles, the defaults are the neutral white on glass look and the player passes an artwork derived palette so material 3 styles pick up the cover instead of the wallpaper
 data class TransportColors(
     val accent: Color = Color.White,
     val onAccent: Color = Color.Black,
@@ -75,14 +64,7 @@ data class TransportColors(
     val onContainer: Color = Color.White,
 )
 
-/**
- * A button that taps, or - held - does something for as long as it's held: [onHoldStart] when the
- * long press lands, [onHoldEnd] when the finger lifts (or the gesture is cancelled). A tap never
- * fires after a hold. Without [onHoldStart] a long press is just a tap, like `clickable`.
- *
- * Feeds [interactionSource] the same press/release a `clickable` would, so press scaling keeps
- * working, and keeps the button's semantics.
- */
+// a button that taps or when held does something for as long as it's held, hold start fires when the long press lands and hold end when the finger lifts or the gesture is cancelled, a tap never fires after a hold, without hold start a long press is just a tap, and it feeds the interaction source the same press and release a clickable would
 @Composable
 fun Modifier.tapOrHold(
     enabled: Boolean,
@@ -222,8 +204,7 @@ private fun M3Transport(
             onHoldEnd = hold?.onHoldEnd,
         )
 
-        // The play control is a pill rather than a circle - the shape difference is what makes it
-        // read as primary without needing to be larger than everything else.
+        // the play control is a pill rather than a circle, the shape difference is what makes it read as primary without needing to be larger than everything else
         val interaction = remember { MutableInteractionSource() }
         val pressed by interaction.collectIsPressedAsState()
         val pillWidth by animateDpAsState(

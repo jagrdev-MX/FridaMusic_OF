@@ -20,10 +20,7 @@ import com.mochyy.mochymusic.ui.menu.PlaylistMenu
 import com.mochyy.mochymusic.viewmodels.LibraryHomeViewModel
 import com.mochyy.mochymusic.viewmodels.LibraryShelfKind
 
-/**
- * The library's playlists, or with a [shelf] the Local or Cached tab's: only the playlists that
- * have one of that tab's songs in them. With [source], only the playlists imported from that service.
- */
+// the library's playlists or with a shelf the local or cached tab's, only the playlists that have one of that tab's sogns in them, and with a source only the playlists imported from that service
 @Composable
 fun LibraryPlaylistsScreen(
     navController: NavController,

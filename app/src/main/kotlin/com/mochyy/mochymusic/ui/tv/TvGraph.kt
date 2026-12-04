@@ -22,8 +22,7 @@ internal object TvRoutes {
     const val Grid = "tv_grid"
 }
 
-// the tv's own pages; album, artist and playlist take the phone's route names so links from the player land here.
-// every destination hands its own slot of the nav transition down, so a card on one page can grow into another
+// the tv's own pages, album, artist and playlist take the phone's route names so links from the player land here, and every destination hands its own slot of the nav transition down so a card on one page can grow into another
 internal fun NavGraphBuilder.tvGraph(profile: TvProfile) {
     composable(TvRoutes.Home) { CompositionLocalProvider(LocalNavAnimatedContentScope provides this) { TvHomeScreen(profile) } }
     composable(

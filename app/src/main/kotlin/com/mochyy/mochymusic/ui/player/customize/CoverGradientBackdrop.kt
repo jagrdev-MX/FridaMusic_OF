@@ -63,10 +63,7 @@ fun CoverGradientBackdrop(
     modifier: Modifier = Modifier,
     shader: Any? = rememberWarpShader(),
     timeProvider: (() -> Float)? = null,
-    /**
-     * Called once the picture has loaded - or has failed to, either way there is nothing more to
-     * wait for. A caller fading this backdrop in waits for it: until then it draws nothing.
-     */
+    // called once the picture has loaded or has failed to, either way there's nothing more to wait for, a caller fading this backdrop in waits for it and until then it draws nothing
     onLoaded: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -167,11 +164,7 @@ fun CoverGradientBackdrop(
 /** How far the backdrop is zoomed past its box, so the warp's edges stay off screen. */
 private const val BackdropZoom = 1.6f
 
-/**
- * The liquid warp, drawn straight onto the screen: [image] is the picture
- * stretched over [resolution], and [zoom] (about the centre) is the scale the layer version applied
- * after warping. Every visible pixel samples inside the picture, so its edges never come into it.
- */
+// the liquid warp drawn straight onto the screen, the image is the picture stretched over the resolution and the zoom about the centre is the scale the layer version applied after warping, every visible pixel samples inside the picture so its edges never come into it
 private const val DirectWarpShaderSource = """
 uniform float2 resolution;
 uniform float time;

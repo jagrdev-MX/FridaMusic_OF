@@ -1,7 +1,4 @@
-// UserProfileViewModel.kt
-//
-// What the profile page shows: listening totals, what you've been playing, your playlists and the
-// artists you play most. All of it comes from the local library and play history.
+// what the profile page shows, listening totals, what you've been playing, your playlists and the artists you play most, all of it comes from the local library and play history
 
 package com.mochyy.mochymusic.viewmodels
 
@@ -64,10 +61,7 @@ class UserProfileViewModel @Inject constructor(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /**
-     * Keeps every list above loaded for as long as the caller stays collecting, so the profile page
-     * has them the moment it opens instead of filling in while it animates.
-     */
+    // keeps every list above loaded for as long as the caller stays collecting so the profile page has them the moment it opens instead of filling in while it animates
     suspend fun keepWarm() {
         merge(recentSongs, playlists, likedCount, topArtists, listens).collect { }
     }

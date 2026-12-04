@@ -120,8 +120,7 @@ private val CoverRoutes = listOf("album/", "local_playlist/", "online_playlist/"
 
 private fun String?.opensFromCover(): Boolean = this != null && CoverRoutes.any { startsWith(it) }
 
-// Home moves on the card's clocks: the open spring going out, the close ease coming back. the
-// tiny threshold keeps the spring from snapping the last 1% of the scale at the end.
+// home moves on the card's clocks, the open spring going out and the close ease coming back, the tiny threshold keeps the spring from snapping the last 1% of the scale at the end
 private val HomeRecedeSpring = spring(
     dampingRatio = ContainerOpenDamping,
     stiffness = ContainerOpenStiffness,
@@ -145,11 +144,7 @@ private fun coverReturnFrom(route: String?): androidx.compose.animation.EnterTra
         null
     }
 
-/**
- * a screen an album or playlist can be opened from (the Library's pages, Search, an artist,
- * Home's section pages): it hands its transition scope to its covers, so the page grows out of
- * the one tapped, and it sinks back while the page is open, exactly as Home does
- */
+// a screen an album or playlist can be opened from, like the library's pages, search, an artist or home's section pages, it hands its transition scope to its covers so the page grows out of the tapped one and sinks back while the page is open like home does
 private fun NavGraphBuilder.coverSourceComposable(
     route: String,
     arguments: List<androidx.navigation.NamedNavArgument> = emptyList(),
@@ -177,12 +172,7 @@ private typealias NavEnter =
 private typealias NavExit =
     androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.ExitTransition?
 
-/**
- * Every page of this graph goes through here rather than straight to navigation's composable(), so
- * its own transitions answer Settings > Appearance > Animation (#10): off, the page swaps in place.
- * Same parameters and defaults as navigation's (a pop transition falls back to the push one, and a
- * transition that isn't given, or gives null, falls back to the NavHost's).
- */
+// every page of this graph goes through here instead of straight to the composable so its own transitions answer settings appearance animation, off means the page swaps in place, with the same defaults as navigation's
 private fun NavGraphBuilder.composable(
     route: String,
     arguments: List<androidx.navigation.NamedNavArgument> = emptyList(),
@@ -214,8 +204,7 @@ fun NavGraphBuilder.navigationBuilder(
 ) {
     composable(
         route = Screens.Home.route,
-        // opening a cover: Home sinks back and dims while the card grows toward you, then comes
-        // forward again on the way back, in step with the card so a back swipe scrubs both
+        // opening a cover, home sinks back and dims while the card grows toward you then comes forward again on the way back in step with the card so a back swipe scrubs both
         exitTransition = {
             if (targetState.destination.route.opensFromCover()) {
                 scaleOut(HomeRecedeSpring, targetScale = 0.92f) + fadeOut(HomeRecedeSpring, targetAlpha = 0.45f)
@@ -326,8 +315,7 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.library.LibraryGenreScreen(navController = navController)
     }
 
-    // The Library's Local and Cached tabs open these: the same pages again, counting only that
-    // tab's songs. "library/local/albums", "library/cached/albums" and so on.
+    // the library's local and cached tabs open these, the same pages again counting only that tab's songs
     com.mochyy.mochymusic.viewmodels.LibraryShelfKind.entries.forEach { shelf ->
         coverSourceComposable("library/${shelf.key}/added") {
             com.mochyy.mochymusic.ui.screens.library.LibraryRecentlyAddedScreen(navController = navController, shelf = shelf)

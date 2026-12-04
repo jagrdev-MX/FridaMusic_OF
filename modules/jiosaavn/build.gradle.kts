@@ -1,5 +1,4 @@
-// The JioSaavn source module: JioSaavn's catalog in AAC up to 320 kbps. Built into Mochy for now;
-// written against :modules:api only, so it can later ship as its own APK.
+// the jiosaavn source module with jiosaavn's catalog in aac up to 320 kbps, built into mochy for now and written against the modules api only so it can later ship as its own apk
 plugins {
     alias(libs.plugins.kotlin.serialization)
     id("kotlin")

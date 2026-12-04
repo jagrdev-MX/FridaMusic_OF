@@ -17,10 +17,7 @@ import com.mochyy.mochymusic.ui.menu.ArtistMenu
 import com.mochyy.mochymusic.viewmodels.LibraryHomeViewModel
 import com.mochyy.mochymusic.viewmodels.LibraryShelfKind
 
-/**
- * The library's artists, or with a [shelf] the Local or Cached tab's: only the artists of that
- * tab's songs, each with how many of its songs are there.
- */
+// the library's artists or with a shelf the local or cached tab's, only the artists of that tab's songs each with how many of its songs are ther
 @Composable
 fun LibraryArtistsScreen(
     navController: NavController,

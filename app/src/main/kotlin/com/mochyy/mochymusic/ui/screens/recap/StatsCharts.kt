@@ -1,9 +1,4 @@
-// StatsCharts.kt
-//
-// The Stats page's charts, drawn on Canvas: a line (listening over days, months or hours), weekday
-// bars, the genre donut and a ranked list. One series each, so no legend boxes - the card title
-// names it. Marks stay thin, the grid recedes, text keeps text colours, and the one accent colour
-// marks the peak. Press and drag to read any point.
+// the stats page's charts drawn on canvas, a line for listening over days, months or hours, weekday bars, the genre donut and a ranked list, one series each so no legend boxes and the card title names it, marks stay thin, the grid recedes, text keeps text colours and the one accent colour marks the peak, press and drag to read any point
 
 package com.mochyy.mochymusic.ui.screens.recap
 
@@ -102,10 +97,7 @@ private fun rememberGrowIn(key: Any?): Animatable<Float, *> {
     return a
 }
 
-/**
- * Listening over time as a line with a soft area under it. [labelAt] names the ticks it returns
- * non-null for; [nameOf] titles a point in the scrub tooltip.
- */
+// listening over time as a line with a soft area under it, label at names the ticks it returns non null for and name of titles a point in the scrub tooltip
 @Composable
 internal fun ListeningLine(
     values: List<Long>,

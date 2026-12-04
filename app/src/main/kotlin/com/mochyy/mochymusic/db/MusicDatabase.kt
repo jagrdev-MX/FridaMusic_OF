@@ -61,15 +61,7 @@ class MusicDatabase(
     val speedDialDao: SpeedDialDao
         get() = delegate.speedDialDao
 
-    /**
-     * Pins [item], evicting the oldest pin first if that would push the count past
-     * [com.mochyy.mochymusic.db.daos.SpeedDialDao.Companion.MaxPinned].
-     *
-     * The one place pins are created. Every menu that offers "Pin to Speed dial" should call this
-     * instead of `speedDialDao.insert` directly — the cap only holds if there's a single entry
-     * point enforcing it, and scattering the limit check across each menu's onClick would drift
-     * the moment one of them was written (or edited) without it.
-     */
+    // pins an item and evicts the oldest pin first if that would pass the cap, the one place pins are created since the cap only holds with a single entry point
     suspend fun pinToSpeedDial(item: com.mochyy.mochymusic.db.entities.SpeedDialItem) {
         if (speedDialDao.count() >= SpeedDialDao.MaxPinned) {
             speedDialDao.oldest()?.let { speedDialDao.delete(it.id) }
@@ -195,12 +187,7 @@ abstract class InternalDatabase : RoomDatabase() {
     }
 }
 
-/**
- * Every hand-written migration, for every place the database is built (here and the Hilt module).
- * The app opens it through the Hilt module; when that copy of the list fell behind this one, an
- * upgrade found no path to the new version and `fallbackToDestructiveMigration` emptied the whole
- * library. Add new migrations here and nowhere else.
- */
+// every hand written migration for every place the database is built, when the hilt module's copy fell behind an upgrade found no path and the destructive fallback emptied the whole library, so add new migrations here and nowhere else
 val AllMigrations: Array<Migration>
     get() = arrayOf(
         MIGRATION_1_2,
@@ -770,8 +757,7 @@ val MIGRATION_36_37 =
 val MIGRATION_37_38 =
     object : Migration(37, 38) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            // Guarded like the migrations before it: a device that already has the column (a build
-            // from another branch) must not fail the upgrade and fall into the destructive reset.
+            // guarded like the migrations before it, a device that alredy has the column from another branch must not fail the upgrade and fall into the destructive reset
             var columnExists = false
             db.query("PRAGMA table_info(playlist)").use { cursor ->
                 val nameIndex = cursor.getColumnIndex("name")
@@ -791,8 +777,7 @@ val MIGRATION_37_38 =
 val MIGRATION_38_39 =
     object : Migration(38, 39) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            // IF NOT EXISTS, like the playlist_event migration: a device that already has the
-            // table must not fail the upgrade into the destructive reset.
+            // if not exists like the playlist event migration, a device that already has the table must not fail the upgrade into the destructive reset
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `imported_song` (`songId` TEXT NOT NULL, `source` TEXT NOT NULL, `importedAt` INTEGER NOT NULL, PRIMARY KEY(`songId`, `source`))",
             )
@@ -803,8 +788,7 @@ val MIGRATION_38_39 =
 val MIGRATION_39_40 =
     object : Migration(39, 40) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            // IF NOT EXISTS for the same reason as 38 -> 39: a device that already has the tables
-            // must not fail the upgrade and fall into the destructive reset.
+            // if not exists for the same reason as 38 to 39, a device that already has the tables must not fail the upgrade and fall into the destructive reset
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `import_session` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `source` TEXT NOT NULL, `startedAt` INTEGER NOT NULL)",
             )
@@ -817,10 +801,7 @@ val MIGRATION_39_40 =
             )
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_imported_playlist_source` ON `imported_playlist` (`source`)")
 
-            // Imports made before sessions existed become one session per service, so "Delete
-            // Spotify imports" still reaches them. What each one changed wasn't recorded, so the
-            // best guess is used: the import put its songs in the library, and a liked one was
-            // liked by it. That is also how Liked songs already groups them.
+            // imports made before sessions existed become one session per service so delete imports still reaches them, what each changed wasn't recorded so the import put its songs in the library and a liked one was liked by it
             db.execSQL(
                 "INSERT INTO `import_session` (`source`, `startedAt`) " +
                     "SELECT `source`, MIN(`importedAt`) FROM `imported_song` " +
@@ -835,9 +816,7 @@ val MIGRATION_39_40 =
                     "JOIN `import_session` ON `import_session`.`source` = `imported_song`.`source` " +
                     "JOIN `song` ON `song`.`id` = `imported_song`.`songId`",
             )
-            // A playlist counts as imported when every song in it came from that one service and
-            // its cover is the service's own picture (or none). Playlists made in the app get a
-            // generated cover saved on the phone, so they never match.
+            // a playlist counts as imported when every song in it came from that one service and its cover is the service's own picture or none, playlists made in the app get a generated cover saved on the phone so they never match
             db.execSQL(
                 "INSERT OR IGNORE INTO `imported_playlist` (`playlistId`, `source`, `sessionId`, `importedAt`) " +
                     "SELECT `m`.`playlistId`, `i`.`source`, `s`.`id`, `s`.`startedAt` " +
@@ -856,9 +835,7 @@ val MIGRATION_39_40 =
 val MIGRATION_40_41 =
     object : Migration(40, 41) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            // Where each imported playlist lives on its service, for Re-sync. Columns are checked
-            // first, the way the tables above use IF NOT EXISTS: adding one that's already there
-            // fails the upgrade, and a failed upgrade falls into the destructive reset.
+            // where each imported playlist lives on its service for re-sync, columns are checked first since adding one that's already there fails the upgrade into the destructive reset
             val columns = db.query("PRAGMA table_info(`imported_playlist`)").use { cursor ->
                 val name = cursor.getColumnIndex("name")
                 buildSet { while (cursor.moveToNext()) add(cursor.getString(name)) }

@@ -1,12 +1,4 @@
-// LibraryDesign.kt
-//
-// Building blocks for the Library tab and its sub-screens (Songs, Artists, Playlists, Albums,
-// Recently added, Downloaded).
-//
-// Reuses SearchColors / SearchField / SearchGlassTopBar from the Search rebuild rather than
-// introducing a second palette and a second collapsing header. The two tabs sit one press apart in
-// the nav bar; a near-identical-but-not-quite header would read as a bug, and sharing the actual
-// implementation is the only way to guarantee the collapse feels the same in both places.
+// building blocks for the library tab and its sub screens, reusing the search rebuild's colors, field and glass top bar so the two tabs' headers collapse the same way
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -79,9 +71,7 @@ import com.mochyy.mochymusic.ui.component.RemoteFocus
 /** Title + subtitle block height, for the collapsing header on Library screens. */
 val LibraryTitleBlockHeight: Dp = SearchTitleBlockHeight + 16.dp
 
-// ---------------------------------------------------------------------------------------------
-// Small shared pieces
-// ---------------------------------------------------------------------------------------------
+// small shared pieces
 
 @Composable
 fun LibraryRule(modifier: Modifier = Modifier) {
@@ -105,18 +95,7 @@ fun LibrarySectionTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/**
- * Artwork whose size comes entirely from the caller's modifier, for grid cells whose width isn't
- * known ahead of time.
- *
- * Not a wrapper around SearchArtwork: that one always ends its own chain with `.size(size)`, which
- * chained after a `fillMaxWidth().aspectRatio(1f)` collapses the cell — passing `0.dp` there
- * doesn't opt out of sizing, it forces the artwork to zero.
- *
- * Always a rounded square. The Library deliberately has no circular artwork anywhere, including
- * artists: one shape throughout means rows and grids line up on a single edge, and mixed shapes in
- * the same column read as inconsistency rather than as a category cue.
- */
+// artwork whose size comes entirely from the caller's modifier for grid cells of unknown width, not a wrapper around search artwork because its own size call collapses the cell, and always a rounded square since the library has no circular artwork anywhere
 @Composable
 fun LibraryGridArtwork(
     url: String?,
@@ -148,14 +127,9 @@ fun LibraryGridArtwork(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Pinned
-// ---------------------------------------------------------------------------------------------
+// pinned
 
-/**
- * A pinned item: artwork only, no label. With a 3-wide grid and a 9-item cap the art alone
- * identifies what's pinned, and a caption under every tile would be nine repetitions of noise.
- */
+// a pinned item is artwork only with no label, with a 3 wide grid and a 9 item cap the art alone identifies it and nine captions would be noise
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LibraryPinnedTile(
@@ -198,23 +172,9 @@ fun LibraryPinnedTile(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Category + wide cards
-// ---------------------------------------------------------------------------------------------
+// category and wide cards
 
-/**
- * Two real covers, fanned and tucked into the bottom-right corner of a card.
- *
- * This is what makes the cards specific rather than decorative: each shows two of that category's
- * actual contents. The back tile is dimmed and turned the other way so the pair reads as a stack
- * rather than two unrelated thumbnails side by side.
- *
- * Fills from the right, because the stack sits in the bottom-right corner — the rightmost tile is
- * the one fully on screen, so the first cover belongs there and the second tucks in behind it.
- * Draws nothing at all when there are no covers: an empty category should leave the corner bare,
- * not show placeholder squares implying content that isn't there. [front] replaces the first
- * cover with art of the list's own (Liked songs).
- */
+// two real covers fanned and tucked into the bottom right corner of a card so it shows what's really in that category, filled from the right and drawing nothign when there are no covers, front replaces the first cover with art of the list's own
 @Composable
 private fun LibraryCoverStack(
     covers: List<String?>,
@@ -303,11 +263,7 @@ fun LibraryEmptyState(modifier: Modifier = Modifier, text: String = stringResour
     }
 }
 
-/**
- * One of the half-width cards: Songs / Playlist / Albums / Artist, and one per service music was
- * imported from, which carries that service's [icon] before its name. The name sits on top and
- * the count reads big under it, so the numbers line up down the grid.
- */
+// one of the half width cards for songs, playlists, albums, artists and one per service music was imported from, the name sits on top and the count reads big under it so the numbers lien up down the grid
 @Composable
 fun LibraryCategoryCard(
     title: String,
@@ -326,9 +282,7 @@ fun LibraryCategoryCard(
             .background(SearchColors.Tile)
             .clickable(onClick = onClick),
     ) {
-        // The covers sit flush in the corner and are allowed to run past the card's edge — the
-        // clip above crops them, which is what gives the "tucked in" look rather than a floating
-        // thumbnail with padding around it.
+        // the covers sit flush in the corner and run past the card's edge, the clip above crops them which gives the tucked in look instead of a floating thumbnail
         LibraryCoverStack(
             covers = covers,
             round = roundCovers,
@@ -401,15 +355,9 @@ fun LibraryWideCard(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// List rows
-// ---------------------------------------------------------------------------------------------
+// list rows
 
-/**
- * A row in the A-Z lists, drawn exactly like Home's track rows: the same 54dp cover and corners,
- * the same type, no pill behind it - only the soft highlight while pressed - and no "more" button,
- * since a long press already opens the menu. The playing song gets Home's playing indicator.
- */
+// a row in the a to z lists drawn exactly like home's track rows with a soft highlight while pressed and no more button since a long press opens the menu, the playing song gets home's playing indicator
 @Composable
 fun LibraryListRow(
     title: String,

@@ -48,12 +48,7 @@ internal fun ease(t: Float): Float {
     return x * x * (3f - 2f * x)
 }
 
-/**
- * The editor's hold on the live flagship's parts. In the tiles they stay exactly where they are on
- * the player; opening a tile moves them: the cover editor slides the rest away, and the middle part
- * is a camera move - a dolly in on the middle part, everything else moving by its depth (the cover
- * behind drifts up and away slower, the transport in front flies out faster).
- */
+// the editor's hold on the live flagship's parts, in the tiles they stay where they are on the player and opening a tile moves them, the cover editor slides the rest away and the middle part is a camera move with everything else moving by its depth
 @Stable
 class StudioParts(
     val studio: PlayerStudioState,
@@ -74,19 +69,13 @@ class StudioParts(
     /** where holding a tile has moved the controls and how tall it's pulled the card */
     internal var tweaks: PlayerLayoutTweaks? = null
 
-    /**
-     * The middle part is a camera move over a still of the player (the editor draws it), so the
-     * live parts don't move for it; only the cover editor moves them.
-     */
+    // the middle part is a camera move over a still of the player so the live parts don't move for it, only the cover editor moves them
     internal fun zoom(): Float = 0f
 
     /** where the middle part is brought to, as the camera closes in */
     private fun zoomTarget() = Offset(width / 2f, height * 0.5f)
 
-    /**
-     * the middle part as a whole: the camera only closes in a little, so it keeps its place and
-     * comes slightly forward (and toward the middle). slid away for the cover editor
-     */
+    // the middle part as a whole, the camera only closes in a little so it keeps its place and comes slightly forward, slid away for the cover editor
     internal fun middleTransform(): PartTransform {
         val z = zoom()
         val g = anchors.middle
@@ -130,10 +119,7 @@ class StudioParts(
 fun rememberStudioParts(studio: PlayerStudioState, anchors: StudioAnchors): StudioParts =
     remember(studio, anchors) { StudioParts(studio, anchors) }
 
-/**
- * The layer on the cover art. In the tiles it stays put; in the cover editor it slides aside as
- * the styles are swiped through; for the middle part it drifts back with the camera.
- */
+// the layer on the cover art, in the tiles it stays put, in the cover editor it slides aside as styles are swiped and for the middle part it drifts back with the camera
 fun Modifier.studioCoverLayer(parts: StudioParts?): Modifier {
     if (parts == null) return this
     return graphicsLayer {
@@ -183,14 +169,7 @@ fun Modifier.studioBarLayer(parts: StudioParts?, slot: (StudioAnchors) -> Mutabl
     }
 }
 
-/**
- * The tiles' outlines and their tap targets, drawn inside the player sheet so they shrink and grow
- * with it on the way between the selector and the editor. While the editor is up nothing else on
- * the player takes a touch.
- *
- * A tap opens a tile. Holding one picks its part up: the controls then follow the finger up and
- * down (the cover zooming with them), and the card is pulled taller or shorter.
- */
+// the tiles' outlines and tap targets drawn inside the player sheet so they shrink and grow with it, a tap opens a tile and holding one picks its part up so the controls follow the finger and the card is pulled taller or shorter, and nothing else on the player takes a touch while the editor is up
 @Composable
 fun EditTiles(parts: StudioParts, modifier: Modifier = Modifier) {
     val studio = parts.studio
@@ -233,10 +212,7 @@ fun EditTiles(parts: StudioParts, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * What holding a tile does: picks its part up, moves it with the finger, and puts it down where
- * it's let go. A tick as it meets an end, and as the controls pass where they usually sit.
- */
+// what holding a tile does, picks its part up, moves it with the finger and puts it down where it's let go, with a tick at an end and where the controls usually sit
 private class TileHold(
     private val tweaks: PlayerLayoutTweaks,
     private val part: HeldPart,
@@ -283,10 +259,7 @@ private class TileHold(
 private const val Tapped = 1
 private const val Cancelled = 2
 
-/**
- * A tile's touch target, at [rect] (read while placing, so it follows a part being dragged without
- * recomposing). A tap opens it; with a [hold], holding it picks its part up instead.
- */
+// a tile's touch target at the rect, read while placing so it follows a dragged part without recomposing, a tap opens it and a hold picks its part up instead
 @Composable
 private fun TileTarget(rect: () -> Rect, hold: TileHold? = null, onClick: () -> Unit) {
     val currentOnClick by rememberUpdatedState(onClick)
@@ -305,8 +278,7 @@ private fun TileTarget(rect: () -> Rect, hold: TileHold? = null, onClick: () -> 
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val holds = hold != null && hold.available()
-                    // let go first: a tap. moved away first: a swipe, nothing to do here. Without a
-                    // hold to pick up, a long press is still a tap.
+                    // let go first is a tap and moved away first is a swipe with nothing to do here, without a hold to pick up a long press is still a tap
                     val early = withTimeoutOrNull(if (holds) viewConfiguration.longPressTimeoutMillis else Long.MAX_VALUE) {
                         var outcome = 0
                         while (outcome == 0) {
@@ -409,10 +381,7 @@ private val ChevronWidth = 16.dp
 private val ChevronHeight = 6.dp
 private val ChevronGap = 16.dp
 
-/**
- * While a part is held: its tiles brighten, and chevrons say which way it can still go (dimmed at
- * an end). The controls get them above and below the whole block, the card above and inside its top.
- */
+// while a part is held its tiles brighten and chevrons say which way it can still go, dimmed at an end, the controls get them above and below the block and the card above and inside its top
 private fun DrawScope.drawHoldMarks(parts: StudioParts, glow: Float) {
     val tweaks = parts.tweaks ?: return
     val a = glow * parts.studio.edit.value

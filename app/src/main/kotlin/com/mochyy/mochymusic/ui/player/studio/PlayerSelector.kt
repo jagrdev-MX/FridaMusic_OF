@@ -102,11 +102,7 @@ private fun cachedCornerShape(radiusPx: Float): RoundedCornerShape {
     return SelectorCornerShapes.get(key) ?: RoundedCornerShape(key / 2f).also { SelectorCornerShapes.put(key, it) }
 }
 
-/**
- * Applies the selector card transform to the live player sheet: the player shrinks into the card
- * of the style it's showing, which follows the selector's scroll. The backgrounds box (the cover
- * editor scrolled down) shrinks it the same way, into a box higher up.
- */
+// applies the selector card transform to the live player sheet, the player shrinks into the card of the style it's showing which follows the selector's scroll, and the backgrounds box shrinks it the same way into a box higher up
 fun Modifier.studioSheetLayer(studio: PlayerStudioState): Modifier = graphicsLayer {
     // under the middle part's still, nothing of the live player needs drawing
     if (studio.sheetCovered) {
@@ -323,9 +319,7 @@ fun PlayerSelectorOverlay(
                     }
                 ),
         ) {
-            // Only mount cards within a 1-column lookahead around the viewport (and the live card
-            // only during a style handoff), instead of inflating all 10+ full-screen player styles
-            // at once — eliminates the opening freeze and swipe stutter.
+            // only mount cards within a one column lookahead around the viewport and the live card only during a style handoff instead of inflating all 10 plus full screen player styles at once, which removes the opening freeze and swipe stutter
             val mountedIndices by remember(studio, styles, lastColumn) {
                 derivedStateOf {
                     val pos = studio.page.value
@@ -372,9 +366,7 @@ fun PlayerSelectorOverlay(
                                 val g = geometry()
                                 val position = studio.page.value
                                 val rowPosition = studio.rows(column).value
-                                // the live card is the player itself, except while a newly picked
-                                // style is being built behind it: then its card covers it, and
-                                // fades into it as it grows
+                                // the live card is the player itself except while a newly picked style is being built behind it, then its card covers it and fades into it as it grows
                                 val live = index == studio.livePage
                                 val leaving = rowLeaving(row, rowPosition) * variantFade(column, row, studio, g.e)
                                 val visible = g.visible(column, position) && g.visibleY(row, rowPosition) && leaving > 0f &&

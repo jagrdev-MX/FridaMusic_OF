@@ -53,23 +53,7 @@ private data class NavItemState(
     val iconRes: Int
 )
 
-/**
- * Navigates to a top-level tab exactly the way the navigation bar does.
- *
- * Anything that jumps to a tab from inside another tab MUST use this rather than a plain
- * `navigate(route)`, and the reason is subtle enough to be worth spelling out.
- *
- * A plain `navigate("settings")` from the profile menu pushes Settings on top of the *Home* tab's
- * stack, because that is where you were standing. Tapping Home in the bar then runs
- * `popUpTo(startDestination) { saveState = true }`, which sweeps that pushed Settings entry into
- * the state saved *for Home* — and `restoreState = true` on the very same call immediately puts it
- * back. The result is that tapping Home lands you on Settings, which is precisely the bug this
- * fixes, and it looks like the bar is ignoring you when in fact it is faithfully restoring a stack
- * that Settings should never have been part of.
- *
- * Going through here instead means a tab is always entered *as* a tab, so it never becomes a child
- * of whichever tab happened to be on screen when you left.
- */
+// navigates to a top level tab exactly the way the navigation bar does, anything jumping to a tab from inside another tab must use this because a plain navigate pushes the page onto the tab you were on and tapping home then restores it, landing you on settings
 fun NavController.navigateToTab(route: String) {
     navigate(route) {
         popUpTo(graph.findStartDestination().id) {
@@ -80,11 +64,7 @@ fun NavController.navigateToTab(route: String) {
     }
 }
 
-/**
- * a tap on a tab. another tab: switch to it, back on the page you left it on. the tab you're in:
- * from one of its pages, back to the tab's own page (as every tab bar does); already there, the
- * page scrolls to its top.
- */
+// a tap on a tab, another tab switches to it on the page you left it on, the tab you're in goes back to its own page from deeper pages, and already there the page scrolls to its top
 fun NavController.onTabTapped(screen: Screens, isSelectedTab: Boolean, scrollToTop: () -> Unit) {
     if (!isSelectedTab) {
         navigateToTab(screen.route)
@@ -139,23 +119,12 @@ private fun owningTabRoute(currentRoute: String?, navigationItems: List<Screens>
         currentRoute == prefix || currentRoute.startsWith(prefix)
     }?.let { return it.second }
 
-    // Catch-all so RouteOwners does not have to stay exhaustive: every settings sub-screen is
-    // owned by the settings tab without anyone having to list it. Only a fallback now; the back
-    // stack decides the tab whenever it has a tab page in it (see owningTab).
+    // catch all so the route owners list doesn't have to stay exhaustive, every settings sub screen belongs to the settings tab, only a fallback since the back stack decides when it has a tab page in it
     if (currentRoute.endsWith("_settings") || currentRoute.startsWith("settings")) return "settings"
     return null
 }
 
-/**
- * the tab the page on screen belongs to: the nearest tab page under it in the back stack.
- *
- * the bar used to remember the last tab it could name from the current route alone, and keep it
- * for routes no tab claims (albums, playlists, artists). that went wrong two ways: switching back
- * to a tab restores the page you left it on, so coming back to the Library's album kept Home lit;
- * and the remembered value was dropped whenever the bar left the screen (the player's full view,
- * the recap), so it came back as Home. the back stack always knows: a tab is entered with
- * [navigateToTab], so every page sits above the tab page it was opened from.
- */
+// the tab the page on screen belongs to, the nearest tab page under it in the back stack, remembering the last tab from the route alone kept the wrong tab lit for pages no tab claims and reset to home wehn the bar left the screen
 fun owningTab(backStack: List<NavBackStackEntry>, navigationItems: List<Screens>): String {
     val tabRoutes = navigationItems.mapTo(HashSet()) { it.route }
     backStack.asReversed().firstOrNull { it.destination.route in tabRoutes }
@@ -166,11 +135,7 @@ fun owningTab(backStack: List<NavBackStackEntry>, navigationItems: List<Screens>
         ?: navigationItems.firstOrNull()?.route.orEmpty()
 }
 
-/**
- * which tab each page belongs to, kept by entry so a page that has already left the stack (the
- * one a tab switch saved away) can still be placed. the tab slide reads this: an album open in
- * the Library slides like the Library, not like a page no tab owns.
- */
+// which tab each page belongs to kept by entry so a page that already left the stack can stil be placed, the tab slide reads this so an album open in the library slides like the library
 class TabOwnership(private val navigationItems: List<Screens>) {
     private val tabRoutes = navigationItems.map { it.route }
     private val owners = HashMap<String, String>()
@@ -288,8 +253,7 @@ fun AppNavigationBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 navigationItems.forEach { screen ->
-                    // lit = the tab this page belongs to. what a tap on it does (scroll to the top
-                    // on the tab's own page, back to that page from deeper in) is the caller's call
+                    // lit is the tab this page belongs to, what a tap on it does is the caller's call
                     NavTab(
                         screen = screen,
                         isSelected = screen.route == selectedTabRoute,
@@ -302,10 +266,7 @@ fun AppNavigationBar(
     }
 }
 
-/**
- * A tab's tap, or with [onDoubleTap] a second tap close behind the first: the first still goes to
- * the tab at once, the second does [onDoubleTap] instead. [lastTap] holds the time of the one before.
- */
+// a tab's tap, or with a double tap handler a second tap close behind the first, the first still goes to the tab at once and the second runs the double tap handler instead
 internal fun tabTapped(lastTap: LongArray, doubleTapTimeoutMillis: Long, onDoubleTap: (() -> Unit)?, onTap: () -> Unit) {
     val now = android.os.SystemClock.uptimeMillis()
     if (onDoubleTap != null && now - lastTap[0] < doubleTapTimeoutMillis) {
@@ -317,11 +278,7 @@ internal fun tabTapped(lastTap: LongArray, doubleTapTimeoutMillis: Long, onDoubl
     }
 }
 
-/**
- * One tab of the bar. Its icon swaps to the filled one and brightens as it lights up, and it
- * squishes under a press. [onDoubleTap] is for Search, where two taps open the search field.
- * The Library's icon turns into a download badge while songs download.
- */
+// one tab of the bar, its icon swaps to the filled one and brightens as it lights up and squishes under a press, double tap is for search wher two taps open the field, and the library icon becomes a download badge while songs download
 @Composable
 internal fun RowScope.NavTab(
     screen: Screens,

@@ -115,13 +115,7 @@ val SearchCollapseEasing = CubicBezierEasing(0.57f, 0.53f, 0f, 1f)
 
 const val SearchCollapseDurationMs = 900
 
-/**
- * Same latch-and-settle collapse mechanics as [rememberCollapseProgress] but for a plain
- * [androidx.compose.foundation.ScrollState] (a `Column` + `verticalScroll`, e.g. the Settings
- * screens) instead of a `LazyList`. Crossing the threshold flips a binary target that
- * [animateFloatAsState] always eases all the way to 0 or 1, so the morph finishes smoothly even
- * after the user's finger lifts and scrolling stops, instead of being pinned 1:1 to scroll offset.
- */
+// same latch and settle collapse as the lazy list version but for a plain scroll state like the settings screens, crossing the threshold flips a target that always eases all the way to 0 or 1 so the morph finishes smoothly even after the finger lifts
 @Composable
 fun rememberScrollCollapseProgress(
     scrollState: androidx.compose.foundation.ScrollState,
@@ -209,19 +203,10 @@ fun SearchGlassTopBar(
     /** Small line under the title, e.g. "All songs on your library listed here." */
     subtitle: String? = null,
 
-    /**
-     * Overrides what renders inside the title block (e.g. a logo mark) while keeping the same
-     * collapse fade/scale/translate/blur the plain text title gets. [title] must still be
-     * non-null to reserve the block's height; [subtitle] is ignored when this is set.
-     */
+    // overrides what renders inside the title block like a logo mark while keeping the same collapse fade, scale, translate and blur as the plain title, the title must still be non null to reserve the height and the subtitle is ignored when this is set
     titleContent: (@Composable () -> Unit)? = null,
 
-    /**
-     * Height of the title block. Defaults to the Search tab's title-only height; the Library
-     * screens pass a taller value because their block carries a subtitle line as well. This is the
-     * distance the block travels as it collapses, so it has to match what is actually rendered or
-     * the search field lands in the wrong place at rest.
-     */
+    // height of the title block, the search tab's title only height by default and library screens pass a taller one for their subtitle line, it's the distance the block travels as it collapses so it must match what's rendered or the search field lands in the wrong place at rest
     titleBlockHeight: Dp = SearchTitleBlockHeight,
 
     below: (@Composable () -> Unit)? = null,
@@ -389,8 +374,7 @@ fun SearchGlassTopBar(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = statusBar + SearchTopClearance, end = SearchHorizontalPadding)
-                    // As tall as this page's title block (taller on Library pages with a subtitle),
-                    // so the drop below lands its centre on the search field's centre.
+                    // as tall as this page's title block, taller on library pages with a subtitle, so the drop below lands its centre on the search field's centre
                     .height(if (title == null) SearchFieldHeight else titleBlockHeight)
                     .graphicsLayer {
                         if (title != null) {
@@ -467,9 +451,7 @@ fun SearchField(
     val focusManager = LocalFocusManager.current
     var fieldHasFocus by remember { mutableStateOf(false) }
 
-    // The search page stays composed beneath the player. Once the player starts opening, a
-    // focused field there can leave Android's text-selection handle floating above the player.
-    // Clear only this field's focus, not focus in the player's own sheets (e.g. a lyrics editor).
+    // the search page stays composed beneath the player and once the player starts opening a focused field there can leave the text selection handle floating above it, so clear only this field's focus and not focus in the player's own sheets
     LaunchedEffect(playerSheet, focusManager) {
         val sheet = playerSheet ?: return@LaunchedEffect
         snapshotFlow { sheet.progress > 0.001f }.collect { playerOpening ->

@@ -88,8 +88,7 @@ import kotlinx.coroutines.launch
 // the whole screen up close: auto may go up to full hd here
 private const val ModeAutoCap = 1080
 
-// filling the screen may cut at most this much of the picture: a 16:9 video on any phone fills it, an upright or 4:3 one
-// no longer gets zoomed down to a thin slice, it sits whole with the edge light round it
+// filling the screen may cut at most this much of the picture, so a 16 by 9 video on any phone fills it while an upright or 4 by 3 one isn't zoomed down to a thin slice and sits whole with the edge light round it
 private const val ModeFillMaxLoss = 0.3f
 
 // how long the picture takes to go between zoomed to fill and shown whole
@@ -180,8 +179,7 @@ private fun VideoModeScreen(actions: StyleActions, modifier: Modifier) {
     // collapsed, the mini player plays this same session; the mode only holds it while any of it shows
     val session = if (sheetShowing) video?.let { rememberYouTubeVideoSession(it.videoId) } else null
     if (session != null && video != null) DriveYouTubeVideo(session, video, running, ModeAutoCap)
-    // once the player is all the way open the window turns sideways and stays that way until it closes to the mini player;
-    // until the window has turned (or for good, with landscape locked) the mode turns itself, so it's sideways from the first frame
+    // once the player is all the way open the window turns sideways and stays that way until it closes to the mini player, and until the window has turned or for good with landscape locked the mode turns itself so it's sideways from the first frame
     var holdSideways by remember { mutableStateOf(sheet == null) }
     LaunchedEffect(sheet) {
         if (sheet == null) return@LaunchedEffect
@@ -339,8 +337,7 @@ private fun VideoModeLayout(
                     .glassRoot(glass, isActive = { state.paneMounted })
                     .drawWithContent {
                         drawContent()
-                        // with the lyrics open the picture dims a touch and melts into the light behind it before
-                        // its right edge, so no hard edge or corner of it ever shows inside the pane
+                        // with the lyrics open the picture dims a touch and melts into the light behind it before its right edge, so no hard edge or corner of it ever shows inside the pane
                         val p = state.pane.value
                         if (p < 0.002f) return@drawWithContent
                         drawRect(Color.Black.copy(alpha = PaneDim * p))

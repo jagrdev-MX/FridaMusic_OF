@@ -34,11 +34,7 @@ data class DiscordProfile(
         fun fromJson(text: String?): DiscordProfile? =
             text?.let { runCatching { json.decodeFromString(serializer(), it) }.getOrNull() }
 
-        /**
-         * Reads the account behind [token]. The name and picture always come; the bio, pronouns
-         * and banner only when Discord shares the full profile with this kind of login, so they
-         * stay empty otherwise rather than failing the sign-in.
-         */
+        // reads the account behind the token, the name and picture always come and the bio, pronouns and banner only when discord shares the full profile with this kind of login so they stay empty otherwise rather than failing the sign in
         suspend fun fetch(token: String): DiscordProfile {
             val me = DiscordHttp.get("/users/@me", token)
             check(me.ok) { "Discord didn't share the account (HTTP ${me.code})" }

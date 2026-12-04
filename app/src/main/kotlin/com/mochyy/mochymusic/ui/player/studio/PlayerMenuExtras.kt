@@ -1,8 +1,4 @@
-// PlayerMenuExtras.kt
-//
-// The chevron-menu actions that need more than a flag already in the player: keeping the screen
-// on, translating the lyrics, downloading the song and adding it to a playlist. BottomSheetPlayer
-// hands these to [PlayerMenuExtras] so its own list of actions stays a list.
+// the chevron menu actions that need more than a flag already in the player, keeping the screen on, translating the lyrics, downloading the song and adding it to a playlist, and the bottom sheet player hands these over so its own list of actions stays a list
 
 package com.mochyy.mochymusic.ui.player.studio
 

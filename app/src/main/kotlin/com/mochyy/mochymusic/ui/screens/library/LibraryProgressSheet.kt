@@ -1,8 +1,4 @@
-// LibraryProgressSheet.kt
-//
-// The progress sheet: the whole batch's bar, every song with its ring, and a button at the bottom:
-// "Cancel all downloads" for downloads, "Create playlist" for local imports to keep them together. Opened from the Library's progress card, and right after a local
-// import starts.
+// the progress sheet, the whole batch's bar, every song with its ring and a button at the bottom, cancel all downloads for downloads and create playlist for local imports to keep them together, opened from the library's progress card and right after a local import starts
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -180,10 +176,7 @@ private fun CancelDownloadsButton(batchFlow: StateFlow<TransferBatch>, onCancel:
     )
 }
 
-/**
- * Saves what came in as a playlist, through the app's own create sheet (pushed over this one).
- * Waits for the batch to finish, so the playlist gets every song and not the first few.
- */
+// saves what came in as a playlist through the app's own create sheet pushed over this one, and waits for the batch to finish so the playlist gets every song and not the first few
 @Composable
 private fun CreatePlaylistButton(
     batchFlow: StateFlow<TransferBatch>,

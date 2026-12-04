@@ -1,7 +1,4 @@
-// LibraryImportedScreen.kt
-//
-// "Imported from Spotify": every song one service brought in, in the same A-Z list as Songs, with the
-// service's own icon where the Library home has the avatar.
+// imported from a service, every song one service brought in in the same a to z list as songs with the service's own icon where the library home has the avatar
 
 package com.mochyy.mochymusic.ui.screens.library
 

@@ -22,11 +22,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * The Import settings page's account import; all the work is in [AccountImportSession]. Opened by a
- * Re-sync instead, it signs in the same way and reads just the playlists being re-synced: one
- * playlist's, or with Re-sync all, every one this service has.
- */
+// the import settings page's account import with all the work in the account import session, opened by a re-sync instead it signs in the same way and reads just the playlists being re-synced, one playlist's or with re-sync all every one this service has
 @HiltViewModel
 class AccountImportViewModel @Inject constructor(
     @ApplicationContext context: Context,

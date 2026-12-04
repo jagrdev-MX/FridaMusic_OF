@@ -22,12 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-/**
- * The "rotating artwork" pictures: the artwork cut into a circle and turned a full circle, as a
- * looping GIF. Discord can only show pictures that live on the web, so the GIF goes to a free
- * file host (uguu.se first, which deletes it after three hours). Each artwork is made once and
- * reused for every song that shares it (a whole album, usually).
- */
+// the rotating artwork pictures, the artwork cut into a circle and turned a full circle as a looping gif, discord can only show pictures that live on the web so the gif goes to a free file host which deletes it after three hours, and each artwork is made once and reused for every song that shares it
 internal class SpinningArtwork(
     private val scope: CoroutineScope,
     /** a GIF finished: send the status again so it shows */
@@ -110,11 +105,7 @@ internal class SpinningArtwork(
         encoder.finish()
     }
 
-    /**
-     * How many frames one turn gets, and how long each shows (in hundredths of a second). A slow
-     * turn at a high frame rate would make a GIF of many megabytes, so frames stop at [MaxFrames]
-     * and each one shows a little longer instead: the turn keeps its time, only the rate drops.
-     */
+    // how many frames one turn gets and how long each shows in hundredths of a second, a slow turn at a high frame rate would make a gif of many megabytes so frames stop at the max and each one shows a little longer, the turn keeps its time and only the rate drops
     private fun framesFor(style: SpinStyle): Pair<Int, Int> {
         val turnCentis = style.secondsPerTurn * 100
         var centis = (100f / style.fps).roundToInt().coerceAtLeast(2)
@@ -129,10 +120,7 @@ internal class SpinningArtwork(
         return Bitmap.createBitmap(source, (source.width - side) / 2, (source.height - side) / 2, side, side)
     }
 
-    /**
-     * Up to 255 colours picked from the picture by median cut, and a quick lookup from any colour
-     * to its nearest one. See-through pixels map to the GIF's see-through slot.
-     */
+    // up to 255 colours picked from the picture by median cut and a quick lookup from any colour to its nearest one, see through pixels map to the gif's see through slot
     internal class Palette(val colors: IntArray) {
         // nearest colour for each 5-bit-per-channel colour, worked out the first time it's asked
         private val nearest = IntArray(1 shl 15) { -1 }

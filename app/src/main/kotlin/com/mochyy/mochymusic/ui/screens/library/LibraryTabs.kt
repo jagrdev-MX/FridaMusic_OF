@@ -1,7 +1,4 @@
-// LibraryTabs.kt
-//
-// The All / Local / Cached / Imported switch at the top of the Library, and the small pieces the
-// tabs share: the two-wide card grid, the caps section label and the "Manage" pill of a tab.
+// the all, local, cached and imported switch at the top of the library and the small pieces the tabs share, the two wide card grid, the caps section label and the manage pill of a tab
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -42,10 +39,7 @@ import com.mochyy.mochymusic.ui.screens.search.SearchHorizontalPadding
 import com.mochyy.mochymusic.viewmodels.LibraryShelfKind
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 
-/**
- * What the Library shows: everything, what plays from the phone, what the player has cached, or
- * what was imported. [shelf] is the slice of the library a tab is built from, if it is one.
- */
+// what the library shows, everything, what plays from the phone, what the player has cached or what was imported, and the shelf is the slice of the library a tab is built from if it is one
 enum class LibraryTab(val labelRes: Int, val shelf: LibraryShelfKind? = null) {
     All(R.string.library_tab_all),
     Local(R.string.library_tab_local, LibraryShelfKind.Local),

@@ -359,10 +359,7 @@ class MonochromeModule : SourceModule, ServerListModule {
         val label: String get() = "$shortLabel · $bitsPerSample-bit / $rate kHz"
     }
 
-    /**
-     * "fLaC", then the STREAMINFO block: 4 bytes of header, then (after the block and frame
-     * sizes, 10 bytes) 20 bits of sample rate, 3 of channels - 1, 5 of bits per sample - 1.
-     */
+    // the flac marker then the streaminfo block, 4 bytes of header then after the block and frame sizes 20 bits of sample rate, 3 of channels minus 1 and 5 of bits per sample minus 1
     internal fun flacInfo(bytes: ByteArray): FlacInfo? {
         if (bytes.size < 4 || bytes.copyOfRange(0, 4).decodeToString() != "fLaC") return null
         if (bytes.size < 4 + 4 + 18) return FlacInfo(16, 44_100)

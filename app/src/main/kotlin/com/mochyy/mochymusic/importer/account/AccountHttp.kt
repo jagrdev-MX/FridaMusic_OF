@@ -62,10 +62,7 @@ internal object AccountHttp {
 
     fun parse(body: String): JsonObject? = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
 
-    /**
-     * A library read: waits out rate limits, and turns failures into messages a user can act on.
-     * Returns null for a 404 when [notFoundAsNull], which some services use for an empty list.
-     */
+    // a library read that waits out rate limits and turns failures into messages a user can act on, returns null for a 404 when not found as null is set wich some services use for an empty list
     suspend fun getJson(
         url: String,
         headers: Map<String, String>,

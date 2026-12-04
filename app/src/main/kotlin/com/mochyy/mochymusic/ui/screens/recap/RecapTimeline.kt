@@ -26,7 +26,6 @@ internal fun cachedRecapCornerShape(radiusPx: Float): RoundedCornerShape {
         ?: RoundedCornerShape(key / 2f).also { RecapCornerShapeCache.put(key, it) }
 }
 
-// ---------------------------------------------------------------------------------------------
 // curves
 
 /** quick off the mark, a long silky settle */
@@ -59,7 +58,6 @@ internal fun smootherStep(t: Float): Float {
     return x * x * x * (x * (x * 6f - 15f) + 10f)
 }
 
-// ---------------------------------------------------------------------------------------------
 // chapters
 
 internal enum class RecapChapter(
@@ -154,7 +152,6 @@ internal data class RecapBundle(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // the clock
 
 @Stable

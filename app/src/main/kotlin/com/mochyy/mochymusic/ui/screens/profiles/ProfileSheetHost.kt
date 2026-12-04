@@ -72,12 +72,7 @@ import kotlin.math.roundToInt
 @Immutable
 data class CardLook(val username: String, val photo: Any?, val cardNumber: String, val joinedText: String)
 
-/**
- * Opens the profile sheet inside [PopupSheetState] out of the Mochy page's ID card.
- * Holding the card morphs it straight into the active profile's row inside the rising sheet, and
- * dismissing the sheet morphs it right back. Pushing Edit / Create / Delete onto the same
- * [PopupSheetState] makes the profile sheet recede cleanly behind them.
- */
+// opens the profile sheet inside the popup sheet state out of the mochy page's id card, holding the card morphs it straight into the active profile's row inside the rising sheet and dismissing the sheet morphs it right back, pushing edit, create or delete onto the same state makes the profile sheet recede cleanly behind them
 @Stable
 class ProfileSheetController {
     var isOpen by mutableStateOf(false)
@@ -173,11 +168,7 @@ private val CardStripColor = Color(0xFF1B1B1B)
 private val RowStripColor = Color(0xFF4F4F4F)
 private val CardCorner = 22.dp
 
-/**
- * Overlay drawn above [PopupSheetHost] while the profile sheet opens or closes: morphs the Mochy
- * page's ID card (frame, circular photo, username, right strip, and 3D lean) straight into the
- * active profile's row inside the sheet, and plays the reverse when the sheet dismisses.
- */
+// overlay drawn above the popup host whlie the profile sheet opens or closes, it morphs the mochy page's id card with its frame, circular photo, username, right strip and 3d lean straight into the active profile's row inside the sheet and plays the reverse when the sheet dismisses
 @Composable
 fun ProfileSheetHost(controller: ProfileSheetController) {
     if (!controller.isOpen) return

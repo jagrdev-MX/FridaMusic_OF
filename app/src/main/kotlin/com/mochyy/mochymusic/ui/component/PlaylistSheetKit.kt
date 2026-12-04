@@ -59,14 +59,7 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.ui.player.menu.MenuRowSurface
 
-/*
- * The small pieces the sheets are built from, taken from the reference mocks: a labelled field, a
- * pill button, a search field, a section label, the two big action cards, and a row with a plain
- * icon. No lines and no discs behind icons, on purpose: the user asked for both to go. All on
- * the sheet's own greys (see docs/popup-sheet.skill.md) and sized in dp with sp text that is free
- * to grow: nothing here has a fixed height, only a minimum, so a large font scale pushes the
- * layout out instead of clipping it.
- */
+// the small pieces the sheets are built from, taken from the reference mocks, no lines and no discs behind icons on purpose, all on the sheet's own greys and sized in dp with sp text so a large font scale pushes the layout out instead of clipping it
 
 /** Smallest height of a field or button: comfortable to hit, and the compact 46dp the sheets use. */
 private val ControlMinHeight = 46.dp
@@ -180,10 +173,7 @@ private fun SheetFieldBox(
     }
 }
 
-/**
- * The search field at the top of a sheet. Searching happens as you type, so the keyboard's Search
- * key just puts the keyboard away to show the results.
- */
+// the search field at the top of a sheet, searching happens as you type so the keyboard's search key just puts the keyboard away to show the results
 @Composable
 internal fun SheetSearchField(
     value: String,
@@ -237,16 +227,10 @@ internal fun SheetPillButton(
     }
 }
 
-/**
- * The space between a sheet's header and its first actions. The sheets used to draw a line here;
- * the redesign drops every line and lets this gap do the separating.
- */
+// the space between a sheet's header and its first actions, the redesign drops every line and lets this gap do the separating
 internal val SheetHeaderGap = 20.dp
 
-/**
- * A row on [MenuRowSurface]: [leading] (a [SheetIcon], usually), the [title] and an optional
- * second line, then [trailing]. The same look as the player menu's rows, taller only when the text is.
- */
+// a row on the menu surface with a leading icon, the title and an optional second line then a trailing part, the same look as the player menu's rows and taller only when the text is
 @Composable
 internal fun SheetOptionRow(
     title: String,
@@ -317,11 +301,7 @@ internal fun SheetIcon(
     )
 }
 
-/**
- * Lets this overflow the sheet's side padding by [amount] on both sides, back out to the screen
- * edges, so something scrolling sideways (the cover carousel) runs off the screen instead of
- * stopping short of it. The sheet clips at its own edge, not at its padding.
- */
+// lets this overflow the sheet's side padding on both sides back out to the screen edges so something scrolling sideways runs off the screen, the sheet clips at its own edge not its padding
 internal fun Modifier.bleedHorizontally(amount: Dp): Modifier = layout { measurable, constraints ->
     val extra = amount.roundToPx()
     val placeable = measurable.measure(constraints.offset(horizontal = extra * 2))
@@ -330,11 +310,7 @@ internal fun Modifier.bleedHorizontally(amount: Dp): Modifier = layout { measura
     }
 }
 
-/**
- * The top of an item's sheet, as in the song-menu mock: a rounded square cover, the title and a
- * second line under it, and a round button at the end ([trailing]). Wraps to a taller row, never
- * clips, when the text is large.
- */
+// the top of an item's sheet like the song menu mock, a rounded square cover, the title and a second line and a round button at the end, wraps to a taller row and never clips when the text is large
 @Composable
 internal fun SheetHeader(
     thumbnailUrl: String?,
@@ -422,10 +398,7 @@ private fun SheetHeaderRow(
     }
 }
 
-/**
- * The button at the end of a [SheetHeader] (the like heart, usually): just the [icon], no disc.
- * The touch area stays 42dp so it's as easy to hit as before.
- */
+// the button at the end of a sheet header, usually the like heart, just the icon with no disc and a touch area of 42dp so it's as easy to hit as before
 @Composable
 internal fun SheetHeaderButton(
     icon: Int,
@@ -455,11 +428,7 @@ internal fun SheetHeaderButton(
 /** Shortest a [SheetActionCard] gets, about two and a half rows tall as in the mock. */
 private val ActionCardMinHeight = 112.dp
 
-/**
- * The two big cards at the top of every menu sheet, for the actions people reach for each time
- * (Download and Edit playlist in the mock). Both cards end up as tall as the taller one, so a label
- * that wraps at a large font size doesn't leave them uneven.
- */
+// the two big cards at the top of every menu sheet for the actions people reach for each time, both end up as tall as the taller one so a wrapping label at a large font doesn't leave them uneven
 @Composable
 internal fun SheetActionCardRow(
     modifier: Modifier = Modifier,
@@ -530,11 +499,7 @@ internal fun SheetActionCard(
     }
 }
 
-/**
- * The Download card, following the download as it goes: "Download" to start it, a spinner while
- * it runs (tap to cancel), and "Remove download" once the song is saved. [downloadState] is a
- * media3 `Download.STATE_*`, or null when nothing was ever downloaded.
- */
+// the download card following the download as it goes, download to start, a spinner while it runs that cancels on tap, and remove download once the song is saved, null state means nothing was ever downloaded
 @Composable
 internal fun SheetDownloadCard(
     downloadState: Int?,
@@ -570,10 +535,7 @@ internal fun SheetDownloadCard(
     }
 }
 
-/**
- * Looks like [SheetSearchField] but is a button: for a sheet whose search happens on the screen
- * behind it (the playlist's own list), where typing here would have nothing to filter.
- */
+// looks like the sheet search field but is a button, for a sheet whose search happens on the screen behind it where typing here would have nothing to filter
 @Composable
 internal fun SheetSearchLauncher(
     placeholder: String,

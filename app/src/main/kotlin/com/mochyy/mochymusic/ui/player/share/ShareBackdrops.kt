@@ -1,7 +1,4 @@
-// ShareBackdrops.kt
-//
-// What sits behind the words on a lyrics share picture: soft clouds made from the cover, your own
-// picture, or a plain colour - and which ink reads on each.
+// what sits behind the words on a lyrics share picture, soft clouds made from the cover, your own picture or a plain colour, and which ink reads on each
 
 package com.mochyy.mochymusic.ui.player.share
 
@@ -79,8 +76,7 @@ internal fun BackdropOf(
 @Composable
 private fun PictureBackdrop(bg: ShareBackground.Picture, modifier: Modifier) {
     val context = LocalContext.current
-    // blurred as a small bitmap once, so it looks the same on every Android version and records
-    // into the saved picture like any other image
+    // blurred as a small bitmap once so it looks the same on every android version and records into the saved picture like any other image
     val request = remember(bg.uri, bg.blur) {
         ImageRequest.Builder(context)
             .data(bg.uri)
@@ -99,11 +95,7 @@ private fun PictureBackdrop(bg: ShareBackground.Picture, modifier: Modifier) {
     }
 }
 
-/**
- * Made from the song: its cover blurred right down, with soft clouds of the cover's own colours
- * drifting over it. The drift only runs while [animate] is on (the editors), the saved picture
- * keeps whatever moment it was shared at.
- */
+// made from the song, its cover blurred right down with soft clouds of the cover's own colours drifting over it, the drift only runs while animate is on in the editors and the saved picture keeps whatever moment it was shared at
 @Composable
 internal fun MusicBackdrop(thumbnailUrl: String?, palette: List<Color>, animate: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -176,9 +168,7 @@ private val sharedLiquidCoverShader: Any? by lazy {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) createAgslShader(LiquidCoverAgsl) else null
 }
 
-// Apple Music-style moving & liquid-warping blurred cover backdrop.
-// Rendered at a quarter size (1/16th pixels) for smooth 60fps preview & 4K export, with an automatic
-// Canvas fallback for Android < 13 and software export frames.
+// apple music style moving and liquid warping blurred cover backdrop, rendered at a quarter size for a smooth 60fps preview and 4k export with an automatic canvas fallback for android below 13 and software export frames
 @Composable
 internal fun LiquidCoverBackdrop(
     coverBlur: ImageBitmap?,
@@ -259,8 +249,7 @@ internal fun LiquidCoverBackdrop(
     )
 }
 
-// Two counter-flowing liquid-warped layers of the blurred album cover, slowly swirling and morphing
-// like Apple Music's animated backdrop, with gentle saturation lift, dim, vignette, and 8-bit dither.
+// two counter flowing liquid warped layers of the blurred album cover slowly swirling and morphing like apple music's animated backdrop, with a gentle saturation lift, dim, vignette and 8 bit dither
 private const val LiquidCoverAgsl = """
 uniform float2 resolution;
 uniform float time;

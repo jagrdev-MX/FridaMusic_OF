@@ -90,8 +90,7 @@ class ArtistSimilarViewModel @Inject constructor(
                 .distinctBy { it.id }
             _groups.value = SimilarGroups(artists = artists, playlists = playlists, songs = pickedSongs, albums = pickedAlbums)
 
-            // a handful of the similar artists' pages at once, each given a few seconds; the slow
-            // or failing ones are just left out
+            // a handful of the similar artists' pages at once each given a few seconds, the slow or failing ones are just left out
             val pages = withContext(Dispatchers.IO) {
                 artists.take(5).map { artist ->
                     async {
@@ -102,9 +101,7 @@ class ArtistSimilarViewModel @Inject constructor(
                 }.awaitAll()
             }.filterNotNull()
 
-            // the box's own songs first, then three top songs from each similar artist, one artist
-            // at a time so no single one fills the row
-            // one list, deduplicated as a whole: a repeated id would crash the row's keys
+            // the box's own songs first then three top songs from each similar artist one artist at a time so no single one fills the row, as one list deduplicated as a whole since a repeated id would crash the row's keys
             val songs = (pickedSongs + ArtistVideos.interleave(
                 pages.map { similar ->
                     similar.sections

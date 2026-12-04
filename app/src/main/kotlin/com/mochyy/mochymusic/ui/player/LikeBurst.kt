@@ -93,11 +93,7 @@ private const val MaxFlights = 4
 
 private const val LabelHoldMs = 2_600L
 
-/**
- * Drives the like animation: a heart leaves the like button (or the spot double-tapped on the
- * cover), arcs up to the middle of the screen, thumps red with a burst, floats back to white, and
- * dives home into the like button, which bounces as it lands.
- */
+// drives the like animation, a heart leaves the like button or the double tapped spot on the cover, arcs up to the middle of the screen, thumps red with a burst, floats back to white and dives home into the like button which bounces as it lands
 @Stable
 class LikeBurstState {
     internal class Flight(val id: Long, val origin: Offset, val fromButton: Boolean, val seed: Int)
@@ -129,10 +125,7 @@ class LikeBurstState {
         toggleLike()
     }
 
-    /**
-     * A double tap on the cover. Always a like, never an unlike - the heart still flies on a song
-     * that's already liked, it just doesn't toggle anything.
-     */
+    // a double tap on the cover is always a like and never an unlike, the heart still flies on a song that's already liked, it just doesn't toggle anything
     fun likeFromDoubleTap(rootPosition: Offset, liked: Boolean, toggleLike: () -> Unit) {
         launch(rootPosition, fromButton = false)
         if (!liked) {
@@ -149,10 +142,7 @@ class LikeBurstState {
     }
 }
 
-/**
- * Marks a like button as the home of its [slot]: hearts launch from and land on it, and it
- * bounces when one lands. Put it on the button's modifier.
- */
+// marks a like button as the home of its slot, hearts launch from and land on it and it bounces when one lands, put it on the button's modifier
 fun Modifier.likeButtonTarget(state: LikeBurstState?, slot: LikeSlot): Modifier =
     if (state == null) {
         this
@@ -171,14 +161,12 @@ fun Modifier.likeButtonTarget(state: LikeBurstState?, slot: LikeSlot): Modifier 
 /** Draws the hearts in flight. Full screen, above the player, and never takes a touch. */
 @Composable
 fun LikeBurstOverlay(state: LikeBurstState, modifier: Modifier = Modifier) {
-    // The bounce outlives the heart that started it, so it runs here, not in the flight - and
-    // this is remembered ahead of the early return, so it isn't cancelled with the last heart.
+    // the bounce outlives the heart that started it so it runs here and not in the flight, remembered ahead of the early return so it isn't cancelled with the last heart
     val scope = rememberCoroutineScope()
     var rootOffset by remember { mutableStateOf(Offset.Zero) }
     if (state.flights.isEmpty()) return
     val heart = painterResource(R.drawable.ic_untitled_heart)
-    // A second painter for the burst: a vector painter caches one size, and the particles are
-    // drawn at a different one from the main heart.
+    // a second painter for the burst, a vector painter caches one size and the particles are darwn at a different one from the main heart
     val particle = painterResource(R.drawable.ic_untitled_heart)
 
     Box(
@@ -421,12 +409,7 @@ private fun quad(a: Offset, control: Offset, b: Offset, t: Float): Offset {
     )
 }
 
-/**
- * "Added to Library and Liked Songs", tiny and grey above the song title, for a moment after a
- * like; and "Mixing…" in the same place for as long as Crossmix is playing the next song over the
- * end of this one. Follows the title from the player up into the lyrics/queue header the same way
- * the title itself morphs there, so it's drawn by the player rather than by either page.
- */
+// added to library and liked songs, tiny and grey above the song title for a moment after a like, and mixing in the same place while crossmix plays the next song over the end of this one, it follows the title into the lyrics or queue header so the player draws it rather than either page
 @Composable
 fun LikedLabel(
     likeCount: Int,

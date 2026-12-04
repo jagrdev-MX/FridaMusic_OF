@@ -59,8 +59,7 @@ fun SeamBlur(
     if (!shouldExist) return
 
     val context = LocalContext.current
-    // Without blur the glass below has nothing to draw, yet still ran its mask effect (and an
-    // offscreen layer below Android 12). The cover fades its own bottom edge instead then.
+    // without blur the glass below has nothing to draw yet still ran its mask effect and an offscreen layer below android 12, so the cover fades its own bottom edge instead
     val blurAvailable = rememberCoverBlurAvailable() && !noBlur
 
     val lowQuality = com.mochyy.mochymusic.ui.component.LocalBlurQuality.current == com.mochyy.mochymusic.constants.BlurQuality.LOW
@@ -98,10 +97,7 @@ fun SeamBlur(
         }
     }
 
-    // The band is invisible (alpha 0) for the first half of every open and close, and whenever a
-    // page is up - but its three layers (the fade, the masked blur and the blur itself) were still
-    // drawn then, blur passes and all. Only draw it while it can show. The colour above stays
-    // composed either way, so it isn't extracted again each time the band comes back.
+    // the band is invisible for the first half of every open and close and whenever a page is up, but its three layers were still drawn then blur passes and all, so only draw it while it can show, the colour above stays composed so it isn't extracted again each time the band comes back
     val drawn by remember { derivedStateOf { progressProvider() > 0.5f && fadeProvider() > 0f } }
     if (!drawn) return
 
@@ -129,8 +125,7 @@ fun SeamBlur(
             state = glassState,
             blurRadius = { 130f },
             tileMode = android.graphics.Shader.TileMode.CLAMP,
-            // Faded top and bottom by the blur effect itself, rather than by DstIn-ing a gradient
-            // over the glass in an offscreen layer of its own.
+            // faded top and bottom by the blur effect itself rather than by dst in a gradient over the glass in an offscreen layer of its own
             mask = SeamMask,
             modifier = Modifier
                 .fillMaxWidth()

@@ -1,7 +1,4 @@
-// EditProfileSheet.kt
-//
-// "Edit profile": the username, picture and passcode the profile already has, ready to change. Built from the
-// onboarding's own pieces, so it reads like the profile step you filled in on day one.
+// edit profile, the username, picture and passcode the profile already has ready to change, built from the onboarding's own pieces so it reads like the profile step you filled in on day one
 
 package com.mochyy.mochymusic.ui.screens.profile
 

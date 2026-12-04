@@ -94,10 +94,7 @@ private class VideoPickState(
     var busy by mutableStateOf(false)
 }
 
-/**
- * Reuses the YouTube video search & selector sheet inside any [PopupSheetState] (such as Song Share's dialog)
- * without touching the song's saved video override. [onPick] runs while the sheet is locked; return true to close.
- */
+// reuses the youtube video search and selector sheet inside any popup sheet state like song share's dialog without touching the song's saved video override, on pick runs while the sheet is locked and returning true closes it
 internal fun PopupSheetState.showYouTubeVideoPicker(
     initialQuery: String,
     currentVideoId: String? = null,

@@ -153,8 +153,7 @@ private fun ClipProgress(session: SongShareSession, positionMs: () -> Long, ink:
     )
 }
 
-// the card's lines, the same in a picture and a video: plain bold lines with their reading and translation under them;
-// a video animates every line with the regular lyrics view's karaoke engine (AGSL zoom/bloom, word rise & swell)
+// the card's lines, the same in a picture and a video, plain bold lines with their reading and translation under them, and a video animates every line with the regular lyrics view's karaoke engine for the zoom, bloom, word rise and swell
 @Composable
 private fun CardLyrics(session: SongShareSession, ink: Color, sung: Boolean, positionMs: () -> Long) {
     val pick = session.pick

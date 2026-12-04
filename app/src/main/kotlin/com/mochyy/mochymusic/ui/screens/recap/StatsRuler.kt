@@ -1,10 +1,4 @@
-// StatsRuler.kt
-//
-// The period ruler under "Stats": every month of the year (or a run of years) on one ruler, a tick
-// a day, the name of each month over its first day. The chosen one sits at the left, its name large.
-// Dragging lifts that highlight to the middle and slides the ruler under it; letting go settles
-// whatever is under it back at the left. A period with nothing to show (before the first play, or
-// still to come) is grey, and landing on one goes back to where it started.
+// the period ruler under stats, every month of the year or a run of years on one ruler with a tick a day and each month's name over its first day, the chosen one sits at the left with its name large, dragging lifts that highlight to the middle and slides the ruler under it, letting go settles whatever is under it back at the left, and a period with nothing to show is grey and landing on one goes back to where it started
 
 package com.mochyy.mochymusic.ui.screens.recap
 

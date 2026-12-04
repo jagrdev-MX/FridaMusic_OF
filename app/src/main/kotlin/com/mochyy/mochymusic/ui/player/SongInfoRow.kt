@@ -97,10 +97,7 @@ fun SongInfoRow(
     onSongInfoClick: (() -> Unit)? = null,
     /** A tap on the format badge: the playing stream's info, straight away. */
     onStreamInfoClick: (() -> Unit)? = null,
-    /**
-     * How much of the title and artist shows. The page header's title takes their place as a page
-     * opens, drawn exactly like them, so this hides them the moment it does. Read while drawing.
-     */
+    // how much of the title and artist shows, the page header's title takes their place as a page opens drawn exactly like them so this hides them the moment it does, read while drawing
     infoAlpha: () -> Float = { 1f },
     // how far the format badge has tucked into the title's end, 0 to 1; it has nowhere to go in the header, so it slides away as a page opens
     badgeTuck: () -> Float = { 0f },
@@ -136,10 +133,7 @@ fun SongInfoRow(
                     } else Modifier
                 )
 
-                // Only the last few dp fade here, softening what slides past the edge on a song
-                // change; each line fades its own overflow, so the format badge after the title
-                // stays crisp. The left edge fades too, only while a title is crossing it: cut
-                // straight there, the outgoing title's first letters were sliced off.
+                // only the last few dp fade here to soften what slides past the edge on a sogn change, each line fades its own overflow so the format badge stays crisp, and the left edge fades only while a title is crossing it or the outgoing title's first letters were sliced off
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithCache {
                     val edge = (TitleEdgeFade.toPx() / size.width).coerceIn(0f, 1f)
@@ -380,8 +374,7 @@ private fun SongLines(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            // A long title gives way to the badge: it ends short of it, fades out where
-            // it's cut and scrolls by, as it did against the buttons.
+            // a long title gives way to the badge, it ends short of it, fades out where it's cut and scrolls by as it did against the buttons
             FadingOverflowText(
                 text = title,
                 style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
@@ -455,10 +448,7 @@ private fun Modifier.trailingFade(cut: (shownWidth: Float) -> Boolean = { true }
         }
     }
 
-/**
- * One line that scrolls by once when it doesn't fit, fading where it's cut. A title that fits
- * isn't faded at all, so whatever sits right after it (the format badge) meets its last letter.
- */
+// one line that scrolls by once when it doesn't fit, fading where it's cut, a title that fits isn't faded at all so whatever follows like the format badge meets its last letter
 @Composable
 internal fun FadingOverflowText(
     text: String,
@@ -466,8 +456,7 @@ internal fun FadingOverflowText(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    // The marquee lays the text out at its full width, wider than it's shown when it's cut. Read
-    // while drawing, so a new width redraws the fade without recomposing.
+    // the marquee lays the text out at its full width, wider than it's shown when cut, read while drawing so a new width redraws the fade without recomposing
     var fullWidth by remember { mutableIntStateOf(0) }
     Text(
         text = text,
@@ -503,10 +492,7 @@ fun PressScaleActionButton(
         label = "pressScaleActionButton"
     )
 
-    // The tap is taken on a box that holds still; the press only shrinks what's drawn inside it.
-    // With the click on the shrinking layer, its bounds shrank under a resting finger, and on
-    // screens that report the finger's slightest tremble as a move, a tap near the button's edge
-    // read as sliding off it and was dropped - the chevron that wouldn't open on some phones.
+    // the tap is taken on a box that holds still and the press only shrinks what's drawn inside it, with the click on the shrinking layer its bounds shrank under a resting finger and on some screens a tap near the edge was dropped, the chevron that wouldn't open on some phones
     Box(
         modifier = modifier
             .size(size)

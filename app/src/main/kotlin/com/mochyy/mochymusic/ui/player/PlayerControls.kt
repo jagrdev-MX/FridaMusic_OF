@@ -89,10 +89,7 @@ fun PlayerControls(
 internal const val HoldFastFactor = 2f
 internal const val HoldSlowFactor = 0.5f
 
-/**
- * Temporary speed while a skip button is held. Relative to the speed the user set (and keeping
- * their pitch), and always put back exactly as it was on release.
- */
+// temporary speed while a skip button is held, relative to the speed the user set and keeping their pitch, and always put back exactly as it was on release
 internal class HoldSpeed(private val player: androidx.media3.exoplayer.ExoPlayer) {
     private var saved: androidx.media3.common.PlaybackParameters? = null
 
@@ -173,10 +170,7 @@ fun PlayerTransportRow(
             .fillMaxWidth()
             .padding(horizontal = PlayerHorizontalPadding)
     ) {
-        // Fixed 74dp buttons look right at the default display size and shrink into the layout at
-        // smaller ones, where the same dp covers a smaller share of a now-wider viewport. Sized
-        // against the row instead, clamped so they never grow silly or drop below a comfortable
-        // touch target.
+        // fixed 74dp buttons look right at the default display size and shrink into the layout at smaller ones, so size them against the row instead clamped so they never grow silly or drop below a comfortable touch target
         val buttonSize = (maxWidth * 0.21f).coerceIn(64.dp, 96.dp)
         val iconSize = buttonSize * 0.73f
         val gap = (maxWidth * 0.09f).coerceIn(22.dp, 40.dp)

@@ -153,7 +153,6 @@ internal class RecapExportState {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // the sheet
 
 // the app's own sheet, with photo, video, and (on the receipt page) a full-receipt export
@@ -374,8 +373,7 @@ private fun ShareWideTile(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// photo & full receipt
+// photo and full receipt
 
 /** the story as it stands on screen, without the progress bar or the guide, as a png */
 internal suspend fun exportRecapPhoto(context: Context, captureLayer: GraphicsLayer, monthLabel: String): Boolean {
@@ -460,7 +458,6 @@ internal suspend fun exportRecapReceipt(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // video
 
 /** what a video export needs from the story on screen */
@@ -791,7 +788,6 @@ internal fun RecapBundle.snippetFor(chapter: RecapChapter): String? = when (chap
     else -> null
 }
 
-// ---------------------------------------------------------------------------------------------
 // files
 
 private fun exportDir(context: Context): File = File(context.cacheDir, ExportDir).apply { mkdirs() }

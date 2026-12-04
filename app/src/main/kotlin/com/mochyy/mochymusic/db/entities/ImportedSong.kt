@@ -5,15 +5,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import java.time.LocalDateTime
 
-/**
- * A song that came into the app by an import, and from where. A song imported from two services has
- * two rows.
- *
- * Deliberately no foreign key to the song: songs are re-inserted and replaced in places, and a
- * cascade would quietly drop the record. A row whose song is gone simply never joins.
- *
- * [source] is an `ImportSource.key`.
- */
+// a song that came into the app by an import and from where, a song imported from two services has two rows, deliberately no foreign key to the song since songs are re-inserted and replaced in places and a cascade would quietly drop the record, a row whose song is gone simply never joins, and the source is an import source key
 @Immutable
 @Entity(
     tableName = "imported_song",

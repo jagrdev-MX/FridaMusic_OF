@@ -67,12 +67,7 @@ private class DroppedCover(val key: String, val url: String?) {
     val depth = Animatable(0f)
 }
 
-/**
- * The Library tab's icon, which turns into a download badge while songs download. The icon shrinks
- * away and a circled download badge pops out in its place; each song's cover drops into the badge
- * with a bounce, and a bulk download piles them up, the older covers peeking out behind. The
- * badge's outline fills as the batch goes. Once everything is done it pops back into the icon.
- */
+// the library tab's icon which turns into a download badge while songs download, the icon shrinks away and a circled download badge pops out in its place, each song's cover drops into the badge with a bounce and a bulk download piles them up with the older covers peeking out behind, the badge's outline fills as the batch goes and once everything is done it pops back into the icon
 @Composable
 fun LibraryDownloadIcon(icon: @Composable () -> Unit) {
     val downloadUtil = LocalDownloadUtil.current

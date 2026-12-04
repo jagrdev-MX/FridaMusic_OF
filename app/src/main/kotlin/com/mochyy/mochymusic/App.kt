@@ -117,9 +117,7 @@ class App : Application(), SingletonImageLoader.Factory {
         }
 
         applicationScope.launch(Dispatchers.IO) {
-            // lyrics saved by older versions are cleared once, the first time 7.1.0 runs, so every
-            // song fetches them fresh. only the lyrics table is touched (songs, playlists, the
-            // library and the profile stay), and lyrics someone typed in or edited by hand are kept.
+            // lyrics saved by older versions are cleared once the first time 7.1.0 runs so every song fetches them fresh, only the lyrics table is touched and lyrics someone typed in or edited by hand are kept
             try {
                 if ((dataStore.data.first()[LyricsCacheWipeKey] ?: 0) < LyricsCacheWipeGeneration) {
                     musicDatabase.clearFetchedLyrics(
@@ -143,8 +141,7 @@ class App : Application(), SingletonImageLoader.Factory {
         // potoken webview and innertubex both boot on demand when a song actually needs them, keeping ~80 mb of chromium and quackjs out of startup and background ram
 
         applicationScope.launch(Dispatchers.IO) {
-            // only boot the background link service at process start when the user opted in and a paired tv needs it;
-            // otherwise MainActivity.onStart brings the link up while on screen and tears it down when closed
+            // only boot the background link service at process start when the user opted in and a paired tv needs it, otherwise the main activity brings the link up while on screen and tears it down wehn closed
             if (isTelevision() || !com.mochyy.mochymusic.link.phone.PhoneLinkHost.shouldStartInBackground(this@App)) return@launch
             com.mochyy.mochymusic.ui.launch.LaunchGate.awaitIntro()
             phoneLink.get().refresh()
@@ -152,8 +149,7 @@ class App : Application(), SingletonImageLoader.Factory {
         }
 
         applicationScope.launch(Dispatchers.IO) {
-            // Local songs whose cover file was cleared away get it back from the song's own file.
-            // After the intro, so it doesn't share the disk with the first frames.
+            // local songs whose cover file was cleared away get it back from the song's own file, after the intro so it doesn't share the disk with the first frames
             com.mochyy.mochymusic.ui.launch.LaunchGate.awaitIntro()
             runCatching { com.mochyy.mochymusic.importer.LocalArtwork.repair(this@App, musicDatabase) }
                 .onFailure { Timber.w(it, "Repairing local covers failed") }

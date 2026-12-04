@@ -1,8 +1,4 @@
-// ShareLineSheets.kt
-//
-// The first step of a lyrics share: picking the lines. The one you held is already picked, and
-// flies in from the lyrics. Select hands over to the song share, which picks the style next. The
-// pieces every share sheet uses live in ShareKit.kt.
+// the first step of a lyrics share, picking the lines, the one you held is already picked and flies in from the lyrics, select hands over to the song share which picks the style next, and the pieces every share sheet uses live in the share kit
 
 package com.mochyy.mochymusic.ui.player.share
 
@@ -78,8 +74,7 @@ import com.mochyy.mochymusic.ui.component.RemoteFocus
 /** When a tap picks or drops several rows, each one waits this long per row from where the tap started. */
 private const val SweepStepMs = 28L
 
-// ---------------------------------------------------------------------------------------------
-// Step 1: lines
+// step 1, lines
 
 internal fun PopupSheetState.showLinePicker(session: LyricsShareSession): PopupSheetHandle {
     val popup = this
@@ -183,10 +178,7 @@ private fun limitText(session: LyricsShareSession): String {
     }
 }
 
-/**
- * Two tracks, sized by how many words each holds: the card's part fills with the cover's colours,
- * the part only Cinematic holds fills outlined, the same way the rows past a card's limit look.
- */
+// two tracks sized by how many words each holds, the card's part fills with the cover's colours and the part only cinematic holds fills outlined, the same way the rows past a card's limit look
 @Composable
 private fun WordMeter(session: LyricsShareSession) {
     val words by animateFloatAsState(session.wordCount.toFloat(), spring(dampingRatio = 0.8f, stiffness = 300f), label = "shareWords")
@@ -225,11 +217,7 @@ private fun WordMeter(session: LyricsShareSession) {
     )
 }
 
-/**
- * One lyric line. Picking it fills it with the cover's colours; past a card's limit it's only
- * outlined; a line that can't fit at all is greyed out and shakes when tapped. When one tap picks
- * or drops several lines, they change one after another from where the tap started.
- */
+// one lyric line, picking it fills it with the cover's colours, past a card's limit it's only outlined, a line that can't fit at all is greyed out and shakes when tapped, and when one tap picks or drops several lines they change one after another from where the tap started
 @Composable
 private fun LineRow(session: LyricsShareSession, index: Int, text: String, modifier: Modifier = Modifier) {
     val haptic = LocalHapticFeedback.current

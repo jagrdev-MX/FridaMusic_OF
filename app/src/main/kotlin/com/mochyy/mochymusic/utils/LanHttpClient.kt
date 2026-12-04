@@ -17,15 +17,7 @@ import java.net.URI
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
-/**
- * Minimal HTTP/1.1 client strictly restricted to private LAN addresses (RFC1918 IPv4, IPv6 ULA /
- * link-local). Used exclusively for local-network protocols that cannot use public CA TLS
- * (UPnP/DLNA casting and Phone↔TV Link), allowing the app's Network Security Config to forbid
- * cleartext HTTP everywhere else.
- *
- * Never follows redirects, validates every resolved IP before opening the socket (preventing DNS
- * rebinding and SSRF to localhost / cloud metadata / public internet), and caps header counts.
- */
+// minimal http client strictly restricted to private lan addresses, used only for local network protocols that can't use public ca tls like upnp and dlna casting and the phone to tv link so the network security config can forbid cleartext http everywhere else, it never follows redirects, validates every resolved ip before opening the socket to prevent dns rebinding and ssrf, and caps header counts
 object LanHttpClient {
     private const val MaxHeaderLines = 64
     private const val MaxHeaderLineBytes = 16 * 1024
@@ -129,10 +121,7 @@ object LanHttpClient {
         return isPrivateLanAddress(address)
     }
 
-    /**
-     * Validates that [rawUrl] is an http(s) URL whose host resolves exclusively to a private LAN
-     * address (and, when [expectedHostIp] is provided, matches that exact IP).
-     */
+    // validates that the url is an http or https url whose host resolves only to a private lan address and when an expected host ip is given matches that exact ip
     fun validateLanUrl(
         rawUrl: String,
         expectedHostIp: String? = null,

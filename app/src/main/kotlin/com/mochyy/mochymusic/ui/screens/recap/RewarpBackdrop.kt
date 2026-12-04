@@ -44,7 +44,6 @@ import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// ---------------------------------------------------------------------------------------------
 // the colours, taken off the concept frames
 
 // four colours along a slanted line from the top left, where they sit on it in concept pixels, and the dark band under the status bar
@@ -86,7 +85,6 @@ internal object RewarpTones {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // one frame of the backdrop
 
 // filled in place every frame, so drawing the backdrop allocates nothing
@@ -233,7 +231,6 @@ private fun writeTone(a: RewarpTone, b: RewarpTone, t: Float, out: FloatArray) {
     out[17] = lerpF(a.scrim, b.scrim, t)
 }
 
-// ---------------------------------------------------------------------------------------------
 // the pictures
 
 // big enough that the face or cover still reads once it's laid over the colour
@@ -298,7 +295,6 @@ private fun boxBlur(px: IntArray, size: Int, radius: Int, horizontal: Boolean) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // drawing it
 
 private val sharedSkyShader: Any? by lazy {

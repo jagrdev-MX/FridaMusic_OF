@@ -217,8 +217,7 @@ fun SearchScreen(
         }
     }
 
-    // two taps on the Search tab ask for the field (requestSearchFocus). Read from this page's own
-    // entry, the one the tab flags, so other pages opening don't recompose the search page
+    // two taps on the search tab ask for the field, read from this page's own entry which the tab flags so other pages opening don't recompose the search page
     val backStackEntry = androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current
         as? androidx.navigation.NavBackStackEntry
     val focusAsked = remember(backStackEntry) {

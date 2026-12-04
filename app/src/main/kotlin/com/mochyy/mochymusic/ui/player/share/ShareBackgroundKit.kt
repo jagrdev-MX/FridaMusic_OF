@@ -1,7 +1,4 @@
-// ShareBackgroundKit.kt
-//
-// The pieces every share's background pager is made of: its cards, the add circle, the picture's
-// blur and opacity, and the colour swatches with the full spectrum.
+// the pieces every share's background pager is made of, its cards, the add circle, the picture's blur and opacity, and the colour swatches with the full spectrum
 
 package com.mochyy.mochymusic.ui.player.share
 

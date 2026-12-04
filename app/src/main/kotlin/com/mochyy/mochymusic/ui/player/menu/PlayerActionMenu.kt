@@ -91,11 +91,7 @@ import kotlinx.coroutines.flow.flowOf
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 
-/**
- * @param fromLyrics true when the menu was opened from the lyrics page. The lyrics tools are only
- *   meaningful there — offering "edit lyrics" or "refetch lyrics" from the player, where there may
- *   not even be lyrics on screen, is an action with no visible consequence.
- */
+// fromlyrics is true when the menu was opened from the lyrics page, the lyrics tools only make sense there since offering edit or refetch lyrics from the player has no visible consequence
 @Composable
 fun PlayerActionMenu(
     onDismiss: () -> Unit,
@@ -146,14 +142,12 @@ fun PlayerActionMenu(
     var songForVideo by remember { mutableStateOf<com.mochyy.mochymusic.models.MediaMetadata?>(null) }
     val videoBackgroundOn by rememberPreference(PlayVideoBackgroundKey, defaultValue = false)
 
-    // Only touched by the lyrics section. hiltViewModel() itself is cheap, but the flows are
-    // collected lazily so a menu opened from the player does no lyrics work at all.
+    // only touched by the lyrics section, the flows are collected lazily so a menu opened from the player does no lyrics work at all
     val lyricsMenuViewModel: com.mochyy.mochymusic.viewmodels.LyricsMenuViewModel = hiltViewModel()
     val lyricsMetadata by playerConnection.mediaMetadata.collectAsState()
     val lyricsEntity by playerConnection.currentLyrics.collectAsState(initial = null)
 
-    // Shared by this menu and every sheet it opens, so they stack: the menu shrinks back and
-    // peeks above "Change device output", a lyrics tool, etc. instead of being dimmed under it.
+    // shared by this menu and every sheet it opens so they stack, the menu shrinks back and peeks above the sheet on top of it instead of being dimmed under it
     val sheetStack = rememberMenuSheetStack()
 
     CompositionLocalProvider(LocalMenuSheetStack provides sheetStack) {
@@ -215,16 +209,13 @@ fun PlayerActionMenu(
 
                 Spacer(modifier = Modifier.height(SheetHeaderGap))
 
-                // Opened from the lyrics page, the lyrics tools are what the menu is for, so they
-                // come first and take the two big cards.
+                // opened from the lyrics page the lyrics tools are what the menu is for, so they come first and take the two big cards
                 if (fromLyrics) {
                     SheetActionCardRow {
                         SheetActionCard(
                             icon = R.drawable.translate,
                             title = stringResource(R.string.menu_ai_translation),
-                            // Greyed out until the AI translation settings are filled in — an
-                            // enabled button that silently does nothing is worse than a disabled
-                            // one that says so.
+                            // greyed out until the ai translation settings are filled in, an enabled button that silently does nothing is worse than a disabled one that says so
                             enabled = false,
                             onClick = {},
                             modifier = Modifier.weight(1f),
@@ -239,9 +230,7 @@ fun PlayerActionMenu(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Refetch removed — picking a provider already re-fetches, so a separate
-                    // button that re-ran the same query with unchanged settings had no visible
-                    // outcome.
+                    // refetch removed since picking a provider already re-fetches and a separate button that re-ran the same query had no visible outcome
                     MenuRow(
                         icon = R.drawable.lyrics,
                         title = stringResource(R.string.video_mode_lyrics_provider),
@@ -295,8 +284,7 @@ fun PlayerActionMenu(
                         downloadState = download?.state,
                         onDownload = {
                             currentMetadata?.let { metadata ->
-                                // The song has to be in the database for the download to be
-                                // listed and played back from there.
+                                // the song has to be in the database for the download to be listed and played back from there
                                 database.transaction { insert(metadata) }
                                 val request = DownloadRequest.Builder(metadata.id, metadata.id.toUri())
                                     .setCustomCacheKey(metadata.id)

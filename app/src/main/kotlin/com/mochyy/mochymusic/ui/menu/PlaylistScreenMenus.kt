@@ -51,15 +51,7 @@ import com.mochyy.mochymusic.ui.component.SheetDownloadCard
 import com.mochyy.mochymusic.ui.component.SheetSearchLauncher
 import kotlinx.coroutines.launch
 
-/**
- * The menu behind a playlist screen's "more" button, laid out as in the mock: a search that opens
- * the screen's own song search, Download and Edit playlist as two cards (with Re-sync as a third
- * for a playlist imported from a service), then Play next, Sort by, Edit order and Add to
- * playlist - and the rest of the options as they were.
- *
- * Sort by and Edit order are the screen's sort dialog and its lock on reordering; they used to be
- * "Sort order" and "Lock/Unlock editing" further down the list.
- */
+// the menu behind a playlist screen's more button laid out as in the mock, a search that opens the screen's own song search, download and edit playlist as two cards with re-sync as a third for imported playlists, then play next, sort by, edit order and add to playlist
 @Composable
 fun LocalPlaylistMenu(
     playlist: Playlist,
@@ -92,8 +84,7 @@ fun LocalPlaylistMenu(
         songs.minWithOrNull(compareBy({ it.map.position }, { it.map.id }))?.song
     }
 
-    // Adds every song of this playlist to another one. Opens over this menu, which comes back
-    // forward behind it.
+    // adds every song of this playlist to another one, opens over this menu which comes back forward behind it
     AddToPlaylistDialog(
         isVisible = showAddToPlaylist,
         onGetSong = { songs.map { it.song.id } },
@@ -105,8 +96,7 @@ fun LocalPlaylistMenu(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            // The sheet only caps its height; a short screen or a large font scrolls instead of
-            // cutting the last options off.
+            // the sheet only caps its height so a short screen or a large font scrolls instead of cutting the last options off
             .verticalScroll(rememberScrollState())
             .padding(bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()),
     ) {
@@ -380,11 +370,7 @@ fun CachePlaylistMenu(
     onDismiss: () -> Unit
 ) = QueueAndDownloadCards(downloadState, onQueue, onDownload, onDismiss)
 
-/**
- * The menu of a playlist the app makes for you (auto, top, cache). Queueing it up and saving it
- * offline are the two things it offers, so both are big cards; with [onSearch], a search for its
- * songs leads, as on a playlist's menu.
- */
+// the menu of a playlist the app makes for you like auto, top and cache, queueing it up and saving it offline are the two things it offers so both are big cards, and with on search a search for its songs leads
 @Composable
 private fun QueueAndDownloadCards(
     downloadState: Int,

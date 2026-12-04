@@ -7,10 +7,7 @@ import com.mochyy.mochymusic.constants.CrossmixMode
 import com.mochyy.mochymusic.mixit.MixItFallbackMode
 import kotlin.math.roundToInt
 
-/**
- * Studio palette & lightweight formatting helpers for Mix It.
- * Warm DJ amber-gold accents over deep obsidian surfaces, matching Mochy's dark glass aesthetic.
- */
+// studio palette and lightweight formatting helpers for mix it, warm dj amber gold accents over deep obsidian surfaces matching mochy's dark glass look
 internal object MixItColors {
     val SheetSurface = Color(0xFF101013)
     val DeckBackground = Color(0xFF15151A)

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Mirror of the incoming fade: same duration and interpolator, reversed alpha. Matching curves keep
-     the alphas complementary. The smaller drift stops a fast line change from looking like a jump. -->
+<!-- mirror of the incoming fade with the same duration and interpolator and reversed alpha, and the smaller drift stops a fast line change from looking like a jump -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:shareInterpolator="false">
     <alpha

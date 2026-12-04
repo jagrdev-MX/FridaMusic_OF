@@ -12,13 +12,7 @@ import com.mochyy.mochymusic.utils.LanHttpClient
 import java.io.IOException
 import java.net.InetAddress
 
-/**
- * Media3 DataSource wrapper that routes strictly private-LAN `/file/` phone-link streams through
- * [LanHttpClient] while delegating every other URL to [fallbackFactory] (typically OkHttp).
- *
- * This lets the app enforce `cleartextTrafficPermitted="false"` globally in Network Security Config
- * without breaking TV↔Phone local Wi-Fi song streaming or downloads.
- */
+// media3 data source wrapper that routes strictly private lan phone link streams through the lan http client while delegating every other url to the fallback factory, which lets the app forbid cleartext traffic globally without breaking tv and phone local wi-fi song streaming or downloads
 @UnstableApi
 class LanHttpDataSource private constructor(
     private val fallbackFactory: DataSource.Factory,

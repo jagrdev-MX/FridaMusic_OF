@@ -114,9 +114,7 @@ extensions.configure<ApplicationExtension> {
             }
         }
 
-        // Libre.fm the same way. It takes any 32-character key and never checks the secret, so a
-        // build without its own (a fork, a CI run with no secrets) gets one made from the app id
-        // instead of losing Libre.fm
+        // libre.fm the same way, it takes any 32 character key and never checks the secret, so a build without its own like a fork or a ci run with no secrets gets one made from the app id instead of losing libre.fm
         fun libreFmStandIn(name: String) = MessageDigest.getInstance("MD5")
             .digest("$applicationId.librefm.$name".toByteArray()).joinToString("") { "%02x".format(it) }
         val libreFmKey = localProperties.getProperty("LIBREFM_API_KEY")
@@ -126,9 +124,7 @@ extensions.configure<ApplicationExtension> {
         buildConfigField("String", "LIBREFM_API_KEY", "\"$libreFmKey\"")
         buildConfigField("String", "LIBREFM_SECRET", "\"$libreFmSecret\"")
 
-        // The Discord app Mochy signs in through (Developer Portal → your app → Application ID).
-        // Discord sends the login back to discord-<id>:/authorize/callback, so the manifest needs it too.
-        // Without one, the Discord page says so instead of opening a login that can't come back.
+        // the discord app mochy signs in throught, discord sends the login back to the discord callback so the manifest needs the id too, and without one the discord page says so instead of opening a login that can't come back
         val discordClientId = localProperties.getProperty("DISCORD_CLIENT_ID")
             ?: System.getenv("DISCORD_CLIENT_ID") ?: ""
         buildConfigField("String", "DISCORD_CLIENT_ID", "\"$discordClientId\"")
@@ -145,8 +141,7 @@ extensions.configure<ApplicationExtension> {
         val isNightly = project.hasProperty("nightly") && project.property("nightly") == "true"
         buildConfigField("Boolean", "IS_NIGHTLY", isNightly.toString())
 
-        // When this build's code was made (its commit, not the wall clock, so it only changes with the
-        // code). The Developer space counts issues, commits and releases since then.
+        // when this build's code was made, its commit and not the wall clock so it only changes with the code, the developer space counts issues, commits and releases since then
         val buildTimeMillis = runCatching {
             providers.exec {
                 commandLine("git", "log", "-1", "--format=%ct")
@@ -260,15 +255,7 @@ extensions.configure<ApplicationExtension> {
             signingConfig = signingConfigs.getByName("debug")
         }
 
-        // Release-identical performance with the profiler still attachable.
-        //
-        // `isDebuggable = false` is what makes release fast (ART will not JIT-deopt, R8 output
-        // runs as shipped), but it also locks out Studio's profiler and Perfetto's app-level
-        // tracks. `isProfileable` re-opens exactly those without turning debuggability back on,
-        // so frame timings measured here are the ones users actually get.
-        //
-        // Installs alongside debug and release under its own applicationId, so all three can sit
-        // on the device at once.
+        // release identical performance with the profiler still attachable, not debuggable is what makes release fast but it locks out studio's profiler and perfetto's app level tracks, so profileable re-opens exactly those and frame timings measured here are the ones users really get, and it installs alongside debug and release under its own application id
         create("profileable") {
             initWith(getByName("release"))
             applicationIdSuffix = ".profileable"
@@ -276,8 +263,7 @@ extensions.configure<ApplicationExtension> {
             signingConfig = signingConfigs.getByName("debug")
             // signed with the debug key, so the release-only store guard check would lock it out of the module store
             externalNativeBuild { cmake { arguments -= "-DSTORE_GUARD_SIGNED=ON" } }
-            // The provider modules only publish debug/release variants; without this, resolving
-            // a "profileable" variant of :providers:* fails.
+            // the provider modules only publish debug and release variants, without this resolving a profileable variant of the providers fails
             matchingFallbacks += listOf("release")
             proguardFiles("proguard-profileable.pro")
         }
@@ -387,26 +373,9 @@ protobuf {
     }
 }
 
-// Compose compiler tuning.
-//
-// includeSourceInformation is what makes every composable group emit source-position metadata
-// and sourceInformationMarkerStart/End calls. That is required for the layout inspector and is
-// on by default, but in a shipping build it is pure per-composition overhead. Keeping it on for
-// debug preserves tooling; turning it off for release removes the cost where it matters.
-//
-// The metrics/reports destinations are opt-in via -PcomposeMetrics so normal builds are
-// unaffected. Run with:
-//   ./gradlew assembleUniversalFossRelease -PcomposeMetrics
-// then read build/compose-reports/*-composables.txt to see which composables are non-skippable
-// and which parameters are inferred unstable.
+// compose compiler tuning, source information is what makes every composable group emit source position metadata for the layout inspector and in a shipping build it's pure per composition overhead, so keep it on for debug and turn it off for release, and the metrics and reports destinations are opt in with the compose metrics flag then read the compose reports folder for the non skippable composables and unstable parameters
 composeCompiler {
-    // Computed eagerly at configuration time rather than in a provider: reading
-    // gradle.startParameter during task execution is a configuration-cache violation, and this
-    // project enables the configuration cache. The cache entry is keyed by task names anyway, so
-    // an eager read re-evaluates correctly when the requested tasks change.
-    //
-    // Both release and profileable must strip source info — profileable exists precisely to
-    // measure release performance, so it has to be compiled identically.
+    // computed eagerly at configuration time rather than in a provider since reading the start parameter during task execution breaks the configuration cache this project enables, and both release and profileable must strip source info since profileable exists to measure release performance
     val buildingReleaseLike = gradle.startParameter.taskNames.any { name ->
         name.contains("Release", ignoreCase = true) ||
             name.contains("Profileable", ignoreCase = true) ||
@@ -419,10 +388,7 @@ composeCompiler {
         reportsDestination.set(layout.buildDirectory.dir("compose-reports"))
     }
 
-    // Treat these as @Immutable/@Stable without annotating them at every declaration site.
-    // Compose otherwise infers List/ImmutableCollection-typed parameters as unstable, which
-    // under strong skipping downgrades those composables to instance-equality comparison and
-    // makes them re-run whenever a caller rebuilds the list.
+    // treat these as immutable or stable without annotating them at every declaration site, compose otherwise infers list typed parameters as unstable which under strong skipping downgrades those composables to instance equality and makes them re-run whenever a caller rebuilds the list
     stabilityConfigurationFiles.add(
         rootProject.layout.projectDirectory.file("compose_compiler_config.conf")
     )
@@ -457,9 +423,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.util)
-    // Tooling must not ship in release: it pulls in ui-tooling-data and the inspector, which
-    // keep composition inspection tables reachable. Nothing in main/ imports it and there are
-    // no @Preview functions, so debug-only costs us nothing.
+    // tooling must not ship in release since it pulls in the inspector which keeps composition inspection tables reachable, nothing in main imports it and there are no previews so debug only costs us nothing
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.compose.animation)
     implementation(libs.compose.reorderable)

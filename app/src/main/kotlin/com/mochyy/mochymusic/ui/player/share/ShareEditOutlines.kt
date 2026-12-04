@@ -1,8 +1,4 @@
-// ShareEditOutlines.kt
-//
-// CoolEditor's boxes round the song and the words on the picture. Each one chases its part on a
-// spring, so the outline moves along when the song slides past the words or a word goes big,
-// breathes softly so it reads as something to tap, and squishes a little under the finger.
+// the cool editor's boxes round the song and the words on the picture, each one chases its part on a spring so the outline moves along when the song slides past the words or a word goes big, breathes softly so it reads as something to tap and squishes a little under the finger
 
 package com.mochyy.mochymusic.ui.player.share
 
@@ -59,11 +55,7 @@ import com.mochyy.mochymusic.ui.component.RemoteFocus
 /** How the editor's boxes chase what they outline: quick, with a little give. */
 private val BoxSpring = spring<Rect>(dampingRatio = 0.72f, stiffness = 420f)
 
-/**
- * One editor box. It chases its part of the picture on a spring rather than snapping to it, so
- * when the song slides past the words, or a word goes big and the lines grow, the outline follows
- * along with a little give.
- */
+// one editor box, it chases its part of the picture on a spring rather than snapping to it so the outline follows along with a little give when the song slides past the words or a word goes big
 @Stable
 private class ChasingBox {
     val rect = Animatable(Rect.Zero, Rect.VectorConverter)
@@ -73,8 +65,7 @@ private class ChasingBox {
     suspend fun follow(target: () -> Rect?) = coroutineScope {
         snapshotFlow(target).filterNotNull().collect { to ->
             if (placed) {
-                // a fresh animation takes over the running one with its speed; cancelling the
-                // old one first would drop that speed and the box would lag behind a slide
+                // a fresh animation takes over the running one with its speed, cancelling the old one first would drop that speed and the box woudl lag behind a slide
                 launch { rect.animateTo(to, BoxSpring) }
             } else {
                 rect.snapTo(to)
@@ -84,11 +75,7 @@ private class ChasingBox {
     }
 }
 
-/**
- * The editor's outlines round the song and the words, breathing softly so they read as things to
- * tap, and squishing a little under the finger. They're drawn over the picture, never into it, so
- * the shared image stays clean.
- */
+// the editor's outlines round the song and the words, breathing softly so they read as things to tap and squishing a little under the finger, drawn over the picture and never into it so the shared image stays clean
 @Composable
 internal fun BoxScope.EditOutlines(
     regions: ShareRegions,

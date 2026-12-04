@@ -43,15 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-/**
- * Fills [lines] with their readings and translations, the way the lyrics page shows them: the
- * romanisation (a sub-line, or ruby over Japanese and Chinese words) the settings ask for, and the
- * translation when it's switched on - from the database if one matches, otherwise translated now.
- * Each line carries them in its own flows ([LyricsEntry.romanizedTextFlow], [LyricsEntry.rubyFlow],
- * [LyricsEntry.translatedTextFlow]), so whoever draws the lines just collects those.
- *
- * Shared by the lyrics page and the player styles that perform the lyrics, so both read the same.
- */
+// fills the lines with their readings and translations the way the lyrics page shows them, the romanisation or ruby the settings ask for and the translation when it's on from the database or translated now, each line carries them in its own flows so whoever draws the lines just collects those, shared by the lyrics page and the player styles that perform the lyrics
 @Composable
 fun LyricsReadings(
     lines: List<LyricsEntry>,
@@ -75,13 +67,7 @@ fun LyricsReadings(
         }
     }
 
-    // Translations. One effect owns them: whenever the lyrics, the on/off toggle, or any
-    // translation setting changes, it shows the stored translation if one matches and otherwise
-    // translates. Before, translating only happened inside a collector of the button's trigger
-    // that had captured the language at the moment the screen opened, so after switching from
-    // English to Indonesian it went on translating into English; the "whole session" switch was
-    // saved but never read; and "show original" only blanked the lines until the next database
-    // emission put the stored translation back.
+    // translations, one effect owns them and whenever the lyrics, the toggle or any translation setting changes it shows the stored translation if one matches and otherwise translates, before it translated inside a collector that had captured the language when the screen opened so switching language kept translating into the old one
     val (translateLanguage) = rememberPreference(TranslateLanguageKey, defaultValue = "en")
     val (translateSourceLanguage) = rememberPreference(TranslateSourceLanguageKey, defaultValue = "auto")
     val (translateMode) = rememberPreference(TranslateModeKey, defaultValue = "line")
@@ -104,8 +90,7 @@ fun LyricsReadings(
         LyricsTranslationHelper.onSongChanged(songId, translateSessionWide)
     }
 
-    // Read, not keyed: saving a translation writes this row, and restarting on that write would
-    // cancel the translation that just finished.
+    // read and not keyed, saving a translation writes this row and restarting on that write would cancel the translation that just finished
     val latestLyricsEntity by androidx.compose.runtime.rememberUpdatedState(lyricsEntity)
 
     LaunchedEffect(
@@ -150,9 +135,7 @@ fun LyricsReadings(
             )
         ) return@LaunchedEffect
 
-        // Google Translate needs no account, so it is used whenever the chosen AI provider has no
-        // key. (This used to check for ANY key, so DeepL picked with only an OpenRouter key saved
-        // went to DeepL and failed with "API key required".)
+        // google translate needs no account so its used whenever the chosen ai provider has no key, this used to check for any key so deepl picked with only an openrouter key saved went to deepl and failed
         if (!hasAiKeyFor(aiProvider, openRouterKey, deeplKey)) {
             LyricsTranslationHelper.translateWithGoogle(
                 lyrics = lines,

@@ -29,16 +29,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.time.LocalDateTime
 
-/**
- * Creating a playlist, as a sheet (the "Create playlist" mock): a carousel of generated covers -
- * or a picture of the user's own - then the title and description. The name is kept for the old
- * dialog this replaces; it is shown through the app's popup system like every other sheet, and
- * [onDismiss] is called once it has closed, however it was closed.
- *
- * @param topSongId the song the playlist is being made for, if there is one. It becomes the top
- *   song, so the covers take their colours from its [topSongArtworkUrl]; without one they take a
- *   colour of their own and are redrawn from the first song that is added.
- */
+// creating a playlist as a sheet like the create playlist mock, a carousel of generated covers or a picture of the user's own then the title and description, the name is kept for the old dialog this replaces and it's shown through the popup system, and the top song is the one the playlist is made for so the covers take their colours from its artwork and without one they take a colour of their own
 @Composable
 fun CreatePlaylistDialog(
     onDismiss: () -> Unit,
@@ -64,8 +55,7 @@ fun CreatePlaylistDialog(
         form.sync = allowSyncing && syncNewPlaylists && isSignedIn
     }
 
-    // The sheet's content is composed later, by the popup host, from lambdas made here - what can
-    // change after that is read through these.
+    // the sheet's content is composed later by the popup host from lambdas made here, so what can change after that is read through these
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnCreated by rememberUpdatedState(onPlaylistCreated)
     val signedIn by rememberUpdatedState(isSignedIn)

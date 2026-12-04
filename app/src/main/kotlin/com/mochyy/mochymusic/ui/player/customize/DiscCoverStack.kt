@@ -57,10 +57,7 @@ fun DiscCoverStack(
     spinActive: Boolean,
     editMode: Boolean,
     modifier: Modifier = Modifier,
-    /**
-     * the player's row of songs the swipe and skips run along (see SongCarousel). Without one -
-     * the editor, the previews - there's just the playing song's record, still.
-     */
+    // the player's row of songs the swipe and skips run along, without one in the editor and previews there's just the playing song's record still
     carousel: com.mochyy.mochymusic.ui.player.SongCarousel? = null,
     /** how much colour the records' pictures keep: greyer while paused */
     saturationProvider: () -> Float = { 1f },
@@ -85,9 +82,7 @@ fun DiscCoverStack(
         DiscLabelContent.NONE -> ""
     }
 
-    // The row: the songs either side of the playing one, from the player's queue. One source for
-    // the records, the cover, the title and the background, so the record coming in is exactly the
-    // one that then plays.
+    // the row, the sogns either side of the playing one from the player's queue, one source for the records, cover, title and background so the record coming in is exactly the one that then plays
     val row = carousel?.takeIf { !editMode }?.slots.orEmpty()
     val candidates = row.ifEmpty {
         listOf(
@@ -104,9 +99,7 @@ fun DiscCoverStack(
     }
     fun isCurrent(slot: CarouselSong) = carousel == null || slot.step == carousel.step
 
-    // A record new to the row (the next one along, after a skip) joins it once the row has come to
-    // rest, not while it slides: building it and drawing its surface into its layer is real work,
-    // and done at rest - off screen - nothing on screen waits for it.
+    // a record new to the row joins it once the row has come to rest and not while it slides, building it and drawing its surface into its layer is real work and done at rest off screen nothing waits for it
     val resting by remember(carousel) {
         derivedStateOf { carousel == null || carousel.position == carousel.step.toFloat() }
     }
@@ -206,10 +199,7 @@ fun DiscCoverStack(
     }
 }
 
-/**
- * How far apart the records in [style]'s row sit, for a box [size]: enough that, at rest, the ones
- * either side are just past the screen's edges (the box can be inset from them a little).
- */
+// how far apart the records in the row sit for a box, enough that at rest the ones either side are just past the screen's edges
 internal fun discSpacingPx(style: PlayerCoverStyle, size: androidx.compose.ui.geometry.Size): Float {
     val (center, radius) = discCircleIn(style, size)
     val margin = size.width * 0.08f
@@ -221,10 +211,7 @@ private val PlayerCoverStyle.hasAlbumCard: Boolean get() = discGeometryFor(this)
 /** album covers already looked up, by song */
 private val albumArtworkCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-/**
- * The cover of the album [mediaId] is on: from the library first (the song's album, then the album
- * itself), then YouTube's album page. Falls back to [fallback], the song's own artwork.
- */
+// the cover of the album the song is on, from the library first then youtube's album page, falling back to the song's own artwork
 @Composable
 internal fun rememberAlbumArtwork(mediaId: String, fallback: String?): String? {
     val database = com.mochyy.mochymusic.LocalDatabase.current

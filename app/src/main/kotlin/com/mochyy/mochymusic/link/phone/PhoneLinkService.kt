@@ -97,8 +97,7 @@ class PhoneLinkService : Service() {
         if (watching) return
         watching = true
         scope.launch {
-            // posted again only when its words change, so one swiped away on android 14+ stays away instead of coming back every 30 seconds;
-            // only tick while a device is actually live or streaming so an idle link does zero periodic wakeups
+            // posted again only when its words change so one swiped away on android 14 and up stays away instead of coming back every 30 seconds, and only tick while a device is actually live or streaming so an idle link does zero periodic wakeups
             combine(host.devices, host.live, host.lastStream) { _, live, streams ->
                 live.isNotEmpty() || streams.isNotEmpty()
             }.flatMapLatest { hasActivity ->

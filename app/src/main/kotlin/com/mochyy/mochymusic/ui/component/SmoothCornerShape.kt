@@ -17,16 +17,7 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 
-/**
- * A rectangle whose corners are quarters of a superellipse rather than of a circle: the "squircle"
- * of app icons. The curve meets each straight edge with no change of curvature, which is what lets
- * it read as one soft shape instead of a box with its corners sanded.
- *
- * [radius] is how far in from the edges each corner reaches, as for a rounded rectangle; a larger
- * [exponent] squares the corner up, 2 is a plain circle. Used for the covers and for the rows and
- * cards they sit in, so the two families share a curve - a row's radius is its cover's plus the
- * padding between them, and the corners stay concentric.
- */
+// a rectangle whose corners are quarters of a superellipse instead of a circle, the squircle of app icons, the curve meets each straight edge with no change of curvature so it reads as one soft shape, a larger exponent squares the corner up and 2 is a plain circle, used for covers and the rows and cards they sit in so the two share a curve and the corners stay concentric
 @Immutable
 data class SmoothCornerShape(
     val radius: Dp,
@@ -47,8 +38,7 @@ private const val CornerSteps = 12
 private fun Path.addSmoothRoundedRect(w: Float, h: Float, r: Float, exponent: Double) {
     val power = 2.0 / exponent
 
-    // How far a point on the quarter-superellipse is from the corner's centre, along each axis,
-    // for the angle t of 0..90 degrees: r * |cos t|^(2/n) and r * |sin t|^(2/n).
+    // how far a point on the quarter superellipse is from the corner's centre along each axis for the angle t of 0 to 90 degrees
     fun along(t: Double): Float = (r * abs(cos(t)).pow(power)).toFloat()
     fun across(t: Double): Float = (r * abs(sin(t)).pow(power)).toFloat()
 

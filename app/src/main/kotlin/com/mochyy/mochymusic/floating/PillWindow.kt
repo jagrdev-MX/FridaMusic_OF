@@ -123,8 +123,7 @@ internal class PillWindow(
     private val vanishAnyway = Runnable { finishVanish() }
     private var removed = false
 
-    // while it's carried or flying the window covers the whole screen and the pill moves inside it by drawing;
-    // moving the window itself every frame went through the window manager each time and stuttered
+    // while it's carried or flying the window covers the whole screen and the pill moves inside it by drawing, moving the window itself every frame went through the window manager each time and stuttered
     private var roaming = false
 
     private val params = WindowManager.LayoutParams(

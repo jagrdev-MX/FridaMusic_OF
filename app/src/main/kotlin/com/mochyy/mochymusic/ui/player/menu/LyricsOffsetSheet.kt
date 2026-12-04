@@ -67,11 +67,7 @@ private const val SliderStepMs = 10
 /** What the - and + labels above the slider move the offset by. */
 private const val NudgeMs = 50
 
-/**
- * Shifts the current song's lyrics earlier (+) or later (-), in ms. Every change is saved to the
- * song right away, so the lyrics move while the sheet is still open and you can judge it by ear.
- * Auto offset works the number out by listening to the song (see LyricsAutoSync).
- */
+// shifts the current song's lyrics earlier or later in ms, every change is saved to the song right away so the lyrics move while the sheet is open and you can judge by ear, and auto offset works the number out by listening to the song
 @Composable
 fun LyricsOffsetSheet(onDismiss: () -> Unit) {
     val playerConnection = LocalPlayerConnection.current ?: return
@@ -187,10 +183,7 @@ fun LyricsOffsetSheet(onDismiss: () -> Unit) {
     }
 }
 
-/**
- * One or two lines over the auto offset button: what it can do here, what it's doing, or what it
- * found. A finished sync offers Undo, back to the offset from before it.
- */
+// one or two lines over the auto offset button saying what it can do here, what it's doing or what it found, and a finished sync offers undo back to the offset from before it
 @Composable
 private fun AutoSyncStatus(state: LyricsAutoSync.State?, timed: Boolean, onUndo: (Int) -> Unit) {
     val text = when {
@@ -297,10 +290,7 @@ private fun NudgeLabel(symbol: String, onClick: () -> Unit) {
     )
 }
 
-/**
- * The thin bar from the mock: white up to the current value, and the middle of the bar is 0. A
- * Material slider can't be this flat and always draws a handle, so this one is drawn by hand.
- */
+// the thin bar from the mock, white up to the current value with the middle of the bar as 0, a material slider can't be this flat and always draws a handle so this one is drawn by hand
 @Composable
 private fun OffsetTrack(offset: Int, onOffsetChange: (Int) -> Unit) {
     var widthPx by remember { mutableIntStateOf(0) }

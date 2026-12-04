@@ -440,8 +440,7 @@ class ModulesViewModel @Inject constructor(
                     )
                 )
             }
-            // a license alone isn't proof: Apple's enhanced streams licensed fine and then
-            // decrypted nothing, so the test ends by really decoding the start of the song
+            // a license alone isn't proof since apple's enhanced streams licensed fine and then decrypted nothing, so the test ends by really decoding the start of the song
             if (stream != null && licensed) {
                 report(DiagnosticStep("Play", null, "Decoding the start of the song, muted…"))
                 val outcome = runCatching { checkPlayback(id, stream) }
@@ -504,10 +503,7 @@ class ModulesViewModel @Inject constructor(
         _steps.value = list
     }
 
-    /**
-     * Plays the stream in a throwaway, muted player until two seconds have been decoded: the
-     * whole path playback takes (playlist, segments, DRM sessions, the decoder), nothing faked.
-     */
+    // plays the stream in a throwaway muted player until two seconds have been decoded, the whole path playback takes with the playlist, segments, drm sessions and the decoder and nothing faked
     @androidx.annotation.OptIn(UnstableApi::class)
     private suspend fun checkPlayback(id: String, stream: com.mochyy.mochymusic.module.SourceStream): String {
         val safe = com.mochyy.mochymusic.modules.security.ModuleUrlGuard.sanitizeStream(stream, registry.reachOf(id))
@@ -555,10 +551,7 @@ class ModulesViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Opens a Widevine session on the device's own CDM and has every key of the stream licensed,
-     * the same exchange playback makes, without playing anything.
-     */
+    // opens a widevine session on the device's own cdm and has every key of the stream licensed, the same exchange playback makes, without playing anything
     @androidx.annotation.OptIn(UnstableApi::class)
     private fun checkWidevine(drm: StreamDrm.Widevine): String {
         val mediaDrm = MediaDrm(C.WIDEVINE_UUID)

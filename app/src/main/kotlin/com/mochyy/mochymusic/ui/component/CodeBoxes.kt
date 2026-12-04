@@ -50,10 +50,7 @@ import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Boxes the typed code fills in, over a hidden field that takes the keyboard. [masked] shows a dot
- * for each digit, [splitAfter] leaves a wider gap after that many boxes (a passcode reads as 3 + 3).
- */
+// boxes the typed code fills in over a hidden field that takes the keyboard, masked shows a dot for each digit and split after leaves a wider gap after that many boxes so a passcode reads as 3 and 3
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CodeBoxes(

@@ -65,8 +65,7 @@ object DeviceMusicScanner {
             MediaStore.Audio.Media.DISPLAY_NAME,
             MediaStore.Audio.Media.MIME_TYPE,
         )
-        // MediaStore often leaves IS_MUSIC=0 on FLAC/Opus/WAV files copied onto SD cards outside /Music;
-        // accept tracks marked music OR non-alert audio >= 15 seconds so SD card libraries are never hidden
+        // media store often leaves is music at 0 on flac, opus and wav files copied onto sd cards outside the music folder, so accept tracks marked music or non alert audio of 15 seconds or more so sd card libraries are never hidden
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 OR (" +
             "${MediaStore.Audio.Media.DURATION} >= 15000 AND " +
             "${MediaStore.Audio.Media.IS_RINGTONE} = 0 AND " +

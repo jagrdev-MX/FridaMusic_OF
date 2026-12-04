@@ -533,9 +533,7 @@ class MainActivity : ComponentActivity() {
             if (getAutoUpdateCheckSetting(context)) {
 
                 delay(2000L)
-                // Same cached lookup the version sheet and home prompt use (this app's own
-                // releases - the old checker here queried another project's repo). Launch-time
-                // only: nothing about updates runs in the background.
+                // same cached lookup the version sheet and home prompt use, this app's own releases, launch time only and nothing about updates runs in the background
                 val channel = com.mochyy.mochymusic.core.updater.updateChannel(context)
                 val release = com.mochyy.mochymusic.core.updater.getLatestRelease(channel).getOrNull()
                 val isAvailable = release != null &&
@@ -549,8 +547,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // "Keep screen on" (the player's menu, or a chevron button): the phone doesn't sleep while
-        // Mochy is on screen. A window flag only holds while the app is in front, which is the point.
+        // keep screen on from the player's menu or a chevron button, the window flag only holds whlie the app is in front which is the point
         val keepScreenOn by rememberPreference(com.mochyy.mochymusic.constants.KeepScreenOn, defaultValue = false)
         val rootView = androidx.compose.ui.platform.LocalView.current
         DisposableEffect(keepScreenOn) {
@@ -594,9 +591,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
-        // Pure black only makes sense on top of the dark scheme; forcing it in light mode
-        // paints a black background under light-mode colours and the app looks dark on a
-        // phone set to light.
+        // pure black only makes sense on the dark scheme, in light mode it paints black under light colours and the app looks dark on a phone set to light
         val pureBlack = pureBlackEnabled && useDarkTheme
 
         val (selectedThemeColorInt) = rememberPreference(SelectedThemeColorKey, defaultValue = DefaultThemeColor.toArgb())
@@ -612,8 +607,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // the launch intro waits for this, so the whole app doesn't recompose for a new colour
-        // scheme halfway through it
+        // the launch intro waits for this so the whole app doesn't recompose for a new colour scheme halfway through it
         var themeSettled by remember { mutableStateOf(false) }
 
         LaunchedEffect(playerConnection, enableDynamicTheme, selectedThemeColor) {
@@ -743,8 +737,7 @@ class MainActivity : ComponentActivity() {
                     derivedStateOf { navBackStackEntry?.destination?.route }
                 }
 
-                // the tab lit in the bar is read off the back stack every time, never remembered:
-                // a page belongs to the tab page under it, however it was reached
+                // the tab lit in the bar is read off the back stack every time and never remembered, since a page belongs to the tab page under it however it was reached
                 val backStack by navController.currentBackStack.collectAsState()
                 val selectedTabRoute by remember(navigationItems) {
                     derivedStateOf { com.mochyy.mochymusic.ui.component.owningTab(backStack, navigationItems) }
@@ -752,8 +745,7 @@ class MainActivity : ComponentActivity() {
                 val tabOwnership = remember(navigationItems) {
                     com.mochyy.mochymusic.ui.component.TabOwnership(navigationItems)
                 }
-                // every page's tab is noted while it's on the stack, so the slide still knows it
-                // after a tab switch has saved the page away
+                // every page's tab is noted while it's on the stack so the slide still knows it after a tab switch has saved the page away
                 SideEffect { tabOwnership.update(backStack) }
 
                 val inSearchScreen by remember {
@@ -936,9 +928,7 @@ class MainActivity : ComponentActivity() {
                 val setupCompleted by rememberPreference(com.mochyy.mochymusic.constants.SetupCompletedKey, false)
                 val modulePackPrompted by rememberPreference(com.mochyy.mochymusic.constants.ModulePackPromptedKey, false)
                 var forceShowSetup by remember { mutableStateOf(false) }
-                // Seeded once per process: a restored backup can say setup is done on an
-                // install that has never actually shown the wizard. Kept as state because
-                // finishing the wizard writes the marker and must dismiss it right away.
+                // seeded once per process since a restored backup can say setup is done on an install that never showed the wizard, kept as state so finishing the wizard dismisses it right away
                 var onboardedHere by remember { mutableStateOf(hasOnboardedOnThisInstall(context)) }
                 // with more than one profile, who's listening is asked before the intro plays
                 var choosingProfile by remember { mutableStateOf(com.mochyy.mochymusic.ui.screens.profiles.ProfileGate.needed(context)) }
@@ -1118,8 +1108,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
 
-                                // Two quick taps on Search open its field, ready to type. (A hold used
-                                // to open song recognition, whose page is gone: it crashed the app.)
+                                // two quick taps on search open its field ready to type, a hold used to open song recognition whose page is gone and it crashed the app
                                 val onSearchDoubleTap: () -> Unit = remember(navController) {
                                     { navController.requestSearchFocus() }
                                 }
@@ -1260,13 +1249,7 @@ class MainActivity : ComponentActivity() {
                                                 scaleY = scale
 
                                                 alpha = ((1f - p) / 0.25f).coerceIn(0f, 1f)
-                                                // While the player slides over it the app behind
-                                                // doesn't change, but the zoom made it redraw in
-                                                // full every frame - every image, every text glyph
-                                                // re-rasterised at the new scale, its own glass
-                                                // blurs. Kept in a layer, it is drawn once and the
-                                                // zoom and fade move that. Not once the player is
-                                                // fully open: at alpha 0 it isn't drawn at all.
+                                                // while the player slides over it the app behind doesn't change but the zoom redrew it in full every frame, kept in a layer it's drawn once and the zoom and fade move that, and at alpha 0 it isn't drawn at all
                                                 if (p < 0.999f) {
                                                     compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                                                 }
@@ -1275,12 +1258,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                 ) {
 
-                                    // from the moment the player starts to open, not only once it's
-                                    // all the way up. While the sheet moves, the app behind is kept
-                                    // in one cached layer (above); anything still animating in it -
-                                    // the hero's video, the gacha's drift, the playing bars - made
-                                    // that whole layer render again on each of its frames, all
-                                    // through the open and the close
+                                    // from the moment the player starts to open, not only once it's all the way up, anything still animating in the cached app layer made it render again on every frame of the open and close
                                     val appContentObscured = remember(playerBottomSheetState) {
                                         derivedStateOf { playerBottomSheetState.progress > 0.001f }
                                     }
@@ -1332,8 +1310,7 @@ class MainActivity : ComponentActivity() {
                                             else -> Screens.Home
                                         }.route,
 
-                                        // each page slides by the tab it belongs to, not by its own route: an
-                                        // album open in the Library moves like the Library when you switch tabs
+                                        // each page slides by the tab it belongs to not its own route, so an album open in the library moves like the library when you switch tabs
                                         enterTransition = {
                                             defaultMotionEnter {
                                                 val stack = navController.currentBackStack.value
@@ -1489,9 +1466,7 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun PlayerSystemBarsSync(state: BottomSheetState) {
-        // The open player hides the navigation bar: gone once the sheet sits at the top,
-        // back as soon as it heads down - not whenever it stops sitting exactly at the top
-        // (a resize it is catching up with), which brought the bar back over the open player.
+        // the open player hides the navigation bar once the sheet sits at the top and brings it back as soon as it heads down, not whenever it stops exactly at the top which brought the bar back over the open player
         val playerOpen = state.isExpanded
         val playerHeadingDown = !state.isExpandedOrExpanding
         // the status bar goes too when customize's top bar is off, on every player style
@@ -1511,9 +1486,7 @@ class MainActivity : ComponentActivity() {
         // customize's bottom bar brings the navigation bar back, except where it would cut into the video or glow by the bed
         val (navBarShown) = rememberPreference(com.mochyy.mochymusic.constants.PlayerNavBarKey, defaultValue = com.mochyy.mochymusic.constants.PlayerNavBarDefault)
         val hideNavBar = !navBarShown || playerStyle == com.mochyy.mochymusic.constants.PlayerStyle.VIDEO || playerStyle.isBedside || surfaceFullscreen
-        // Back in the app (from Home, the recents, a dialog) it's hidden again: with
-        // gesture navigation a swipe from the bottom brings it back for good (see
-        // playerNavBarBehavior).
+        // back in the app from home, recents or a dialog it's hidden again, with gesture navigation a swipe from the bottom brings it back for good
         val windowFocused = LocalWindowInfo.current.isWindowFocused
         LaunchedEffect(playerOpen, playerHeadingDown, windowFocused, hideNavBar) {
             val controller = WindowCompat.getInsetsController(window, window.decorView.rootView)
@@ -1538,13 +1511,11 @@ class MainActivity : ComponentActivity() {
                 controller.show(WindowInsetsCompat.Type.statusBars())
             }
         }
-        // set before the bar ever hides and left alone after, so hiding it never moves the window off the camera strip; on its side the app always fills the strip, android left it a black bar
-        // a fullscreen surface coming and going doesn't count, or the window would shift every time it's toggled
+        // set before the bar ever hides and left alone after so hiding it never moves the window off the camera strip, and a fullscreen surface coming and going doesn't count or the window would shift each time
         LaunchedEffect(styleHidesStatusBar, portrait) {
             window.drawUnderCutout(!portrait || styleHidesStatusBar)
         }
-        // A bar a swipe brought back while the player stays open (Samsung's swipe-from-
-        // bottom gestures) goes away again after a moment, as the transient one does.
+        // a bar a swipe brought back while the player stays open goes away again after a moment like the transient one does
         val navBarsShown = WindowInsets.areNavigationBarsVisible
         LaunchedEffect(playerOpen, navBarsShown, hideNavBar) {
             if (!playerOpen || !navBarsShown || !hideNavBar) return@LaunchedEffect
@@ -1744,12 +1715,7 @@ val LocalDatabase = staticCompositionLocalOf<MusicDatabase> { error("No database
 val LocalPlayerConnection = staticCompositionLocalOf<PlayerConnection?> { error("No PlayerConnection provided") }
 val LocalGlassState = staticCompositionLocalOf<GlassState?> { null }
 
-/**
- * True while the app's screens are entirely covered (the player fully open). Animations that run
- * on their own forever - a playing indicator's bars, Home's hero video and gacha drift - wait it
- * out instead of drawing frames nobody can see. Only provided around the app's screens; the player
- * itself never sees it set.
- */
+// true while the app's screens are entirely covered by the fully open player, endless animations wait it out instead of drawing frames nobody can see, only provided around the app's screens
 val LocalAppContentObscured = staticCompositionLocalOf<androidx.compose.runtime.State<Boolean>> { AppContentNeverObscured }
 
 private object AppContentNeverObscured : androidx.compose.runtime.State<Boolean> {
@@ -1799,28 +1765,13 @@ val LocalGridItemSize = compositionLocalOf { GridItemSize.BIG }
 val LocalSwipeToSong = compositionLocalOf { false }
 val LocalIsPlayerExpanded = compositionLocalOf { false }
 
-/**
- * Colour extracted from the current track's artwork.
- *
- * Exposed so Material 3 surfaces in the player can be seeded from the music rather than the device
- * wallpaper - which is the whole point of the M3 player styles.
- */
+// colour taken from the current track's artwork so the player's material 3 surfaces can be seeded from the music rather than the wallpaper
 val LocalArtworkColor = androidx.compose.runtime.compositionLocalOf { DefaultThemeColor }
 
 val LocalDetailAccentColor = staticCompositionLocalOf<androidx.compose.runtime.MutableState<Color?>> {
     androidx.compose.runtime.mutableStateOf(null)
 }
 
-/**
- * How the navigation bar hidden under the open player comes back. The transient mode (a swipe
- * shows it over the player for a moment) is the nicer one, but with gesture navigation the system
- * turns the back gesture off while a bar is hidden that way: the first back swipe only brought the
- * bar in, and for many the open player looked impossible to close. The default mode keeps the
- * back gesture working with the bar hidden, so gesture navigation gets that one; buttons (a bar
- * you can tap) keep the transient mode. Gesture navigation is told apart by the bar having
- * nothing tappable in it - known for certain from Android 11, where the hidden bar's insets can
- * be read.
- */
 // how far open the player is when its status bar starts sliding away
 private const val StatusBarLeavesAt = 0.82f
 
@@ -1836,6 +1787,7 @@ private fun android.view.Window.drawUnderCutout(on: Boolean) {
     attributes = attributes.apply { layoutInDisplayCutoutMode = mode }
 }
 
+// how the navigation bar hidden under the open player comes back, gesture navigation gets the default mode because the transient one turns the back gesture off and the player looked impossible to close, buttons keep the transient mode
 private fun android.view.Window.playerNavBarBehavior(): Int {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         val tappable = androidx.core.view.ViewCompat.getRootWindowInsets(decorView)

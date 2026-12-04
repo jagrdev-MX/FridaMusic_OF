@@ -1,13 +1,4 @@
-// LibraryIndex.kt
-//
-// The index down the right edge of the Library's A-Z lists, and the sections it jumps between.
-//
-// Latin titles file under A-Z and anything without a letter under '#', as before. Titles in other
-// scripts used to be filed under their own first character - a Japanese library got dozens of
-// one-song sections the rail had no letter for. They now get sections that make sense for their
-// script (kana rows for Japanese, initial consonants for Korean, pinyin initials for Chinese, the
-// first letter for alphabets like Cyrillic), and the rail folds each script into one short tag at
-// its foot - JP, KR, CN - that opens out into those sections when the finger reaches it.
+// the index down the right edge of the library's a to z lists and the sections it jumps between, latin titles file under a to z and anything without a letter under hash, and other scripts get sections that suit them like kana rows, korean initials or pinyin, folded into a short tag at the rail's foot
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -57,9 +48,7 @@ import java.text.Normalizer
 import kotlin.math.exp
 import kotlin.math.roundToInt
 
-// ---------------------------------------------------------------------------------------------
-// Sections
-// ---------------------------------------------------------------------------------------------
+// sections
 
 /** How a section's title is written, in the order the scripts follow one another down the list. */
 enum class IndexScript(val tag: String) {
@@ -76,10 +65,7 @@ enum class IndexScript(val tag: String) {
     INDIC("IN"),
 }
 
-/**
- * One section of an indexed list. [rank] orders sections within their script; [label] is what the
- * section's header and its spot on the rail say.
- */
+// one section of an indexed list, rank orders sections within their script and label is what the section's header and its spot on the rail say
 data class IndexSection(
     val script: IndexScript,
     val rank: Int,
@@ -107,10 +93,7 @@ private val JamoToRow: Map<Char, Int> = mapOf(
     'ㅅ' to 6, 'ㅆ' to 6, 'ㅇ' to 7, 'ㅈ' to 8, 'ㅉ' to 8, 'ㅊ' to 9, 'ㅋ' to 10, 'ㅌ' to 11, 'ㅍ' to 12, 'ㅎ' to 13,
 )
 
-/**
- * Chinese titles go by the pinyin of their first character, which only ICU knows. Built the first
- * time a Chinese title shows up, never for a library without one.
- */
+// chinese titles go by the pinyin of their first character which only icu knows, built the first time a chinese title shows up and never for a library without one
 private val chineseIndex by lazy {
     runCatching {
         android.icu.text.AlphabeticIndex<Any>(android.icu.util.ULocale.SIMPLIFIED_CHINESE).buildImmutableIndex()
@@ -172,8 +155,7 @@ fun indexSectionOf(title: String): IndexSection {
                 val index = chineseIndex
                 val bucket = index?.getBucketIndex(folded) ?: 0
                 val pinyin = index?.getBucket(bucket)?.label.orEmpty()
-                // Labelled for now by its pinyin initial; the list relabels each section with the
-                // first character actually in it (see [indexSections]).
+                // labelled for now by its pinyin initial, the list relabels each section with the first character actually in it
                 IndexSection(IndexScript.CHINESE, bucket, pinyin.ifBlank { folded })
             }
         }
@@ -197,12 +179,7 @@ private fun alphabetSection(script: IndexScript, folded: String): IndexSection {
 
 private val sectionOrder = compareBy<IndexSection>({ it.script.ordinal }, { it.rank })
 
-/**
- * [items] grouped into their sections, in index order: A-Z, '#', then each other script. Within a
- * section, by title. Chinese sections take the first character of their first title as their label,
- * so the rail shows a character from the user's own music rather than a pinyin letter that would
- * read as a second A-Z.
- */
+// the items grouped into their sections in index order, a to z then hash then each other script and by title within a section, chinese sections take the first character of their first title as the label so the rail shows a character from the user's own music
 fun <T> indexSections(items: List<T>, nameOf: (T) -> String): List<Pair<IndexSection, List<T>>> {
     val grouped = items
         .map { it to indexSectionOf(nameOf(it)) }
@@ -224,9 +201,7 @@ fun <T> indexSections(items: List<T>, nameOf: (T) -> String): List<Pair<IndexSec
 fun <T> sortForLibraryIndex(items: List<T>, nameOf: (T) -> String): List<T> =
     indexSections(items, nameOf).flatMap { it.second }
 
-// ---------------------------------------------------------------------------------------------
-// The rail
-// ---------------------------------------------------------------------------------------------
+// the rail
 
 /** One spot on the rail: a letter, '#', or a script's tag with the sections it opens into. */
 private sealed interface RailSlot {
@@ -253,17 +228,7 @@ private const val FisheyeSpread = 1.25f
 /** How much bigger the letter under the finger gets (1.45 = two and a half times). */
 private const val FisheyeGrow = 1.45f
 
-/**
- * The A-Z index, with the other scripts folded in at its foot.
- *
- * Scrubbing it no longer pops a letter up in a bubble: the letters around the finger swell and swing
- * out to the left, the nearest the largest and the rest easing back into line with distance, and the
- * edge of the screen darkens behind them so they read over anything. A script tag (JP, KR, CN...)
- * opens out into its sections when the finger reaches it, and folds back up once the finger lifts.
- *
- * One custom down/move/up loop: a tap and the first frame of a drag are the same path, and nothing
- * else on the strip competes for the touch.
- */
+// the a to z index with the other scripts folded in at its foot, scrubbing swells the letters around the finger and swings them out to the left, a script tag opens into its sections when the finger reaches it, and one custom down, move and up loop keeps a tap and a drag on the same path
 @Composable
 fun LibraryIndexRail(
     sections: List<IndexSection>,
@@ -308,8 +273,7 @@ fun LibraryIndexRail(
     val presence = remember { Animatable(0f) }
     var lastKey by remember { mutableStateOf<String?>(null) }
 
-    // Every label's place, from the open/closed state of the groups. Read where it's used (layout
-    // and each label's layer), so opening a group moves things without recomposing anything.
+    // every label's place from the open or closed state of the groups, read where it's used so opening a group moves things without recomposing anything
     val positions by remember(slots) {
         derivedStateOf {
             val labelCount = slots.sumOf { if (it is RailSlot.Group) 1 + it.children.size else 1 }
@@ -404,8 +368,7 @@ fun LibraryIndexRail(
         touchY = y
         val (key, group) = hit(y)
         if (group != null) {
-            // Reaching a script's tag opens it (and closes any other). It stays open until the
-            // finger lifts, so the rail never reshuffles under a finger moving back up.
+            // reaching a script's tag opens it and closes any other, it stays open until the finger lifts so the rail never reshuffles under a finger moving back up
             expansions.forEach { (script, anim) ->
                 val target = if (script == group) 1f else 0f
                 if (anim.targetValue != target) {

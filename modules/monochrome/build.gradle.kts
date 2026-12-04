@@ -1,5 +1,4 @@
-// The Monochrome source module: lossless FLAC from Monochrome's track streamer. Built into
-// Mochy for now; written against :modules:api only, so it can later ship as its own APK.
+// the monochrome source module with lossless flac from monochrome's track streamer, built into mochy for now and written against the modules api only so it can later ship as its own apk
 plugins {
     alias(libs.plugins.kotlin.serialization)
     id("kotlin")

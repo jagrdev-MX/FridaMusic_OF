@@ -7,13 +7,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 
-/**
- * One user-crafted Mix It transition between [fromSongId] and [toSongId] inside [playlistId].
- *
- * Stored by song ids rather than row positions so reordering tracks keeps transitions attached to
- * their pair and playback can look them up directly from the queue's media ids. Unconfigured pairs
- * have no row here and fall back to CrossMix (or the listener's chosen transition mode).
- */
+// one user crafted mix it transition between two songs inside a playlist, stored by song ids rather than row positions so reordering tracks keeps transitions attached to their pair and playback can look them up from the queue's media ids, and unconfigured pairs have no row and fall back to crossmix or the listener's chosen transition mode
 @Immutable
 @Entity(
     tableName = "playlist_transition",

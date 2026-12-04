@@ -39,8 +39,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
-// ---------------------------------------------------------------------------------------------
-// shared song -> genre bridge constants (TOP_SONG's last frame == TOP_GENRE's first frame)
+// shared song to genre bridge constants, the top song's last frame is the top genre's first frame
 
 private const val SongTilt = -15f
 private const val TopSongTitleY = 438f
@@ -115,7 +114,6 @@ private fun TopSongPlaysBlock(plays: Int, odometerProgress: () -> Float, modifie
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // top song
 
 @Composable
@@ -329,7 +327,6 @@ internal fun TopSongScene(bundle: RecapBundle, progress: () -> Float, fluidSecon
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // top genre
 
 @Composable

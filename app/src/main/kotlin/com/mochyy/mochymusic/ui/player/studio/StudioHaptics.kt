@@ -13,11 +13,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 /** how long the hold's rising buzz runs; the studio opens as it peaks */
 internal const val HoldRampMs = 110L
 
-/**
- * The hold that opens the studio, felt: a quick buzz rising from barely there to full strength
- * over [HoldRampMs], so the selector arrives on the peak. A motor without amplitude control gets
- * one short tick instead.
- */
+// the hold that opens the studio felt, a quick buzz rising from barely there to full strength over the ramp so the selector arrives on the peak, and a motor without amplitude control gets one short tick instead
 internal fun Context.playHoldRamp() {
     val vibrator = vibrator() ?: return
     if (!vibrator.hasVibrator()) return
@@ -48,14 +44,7 @@ internal fun Context.vibrator(): Vibrator? =
 private fun Context.managerVibrator(): Vibrator? =
     (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager)?.defaultVibrator
 
-/**
- * A hold on the background under this, held still for the long-press time, calls [onHold]. A
- * touch something under it takes for itself - a button, the seek bar, the record, the arm - is
- * that thing's: holding those opens nothing (the user's call, 2026-10-12). It watches from the
- * outside (the initial pass), so nothing under it has to give way, and checks the same touch
- * again once everything under it has seen it; once it fires, the rest of that touch is the
- * hold's.
- */
+// a hold on the background under this held still for the long press time calls on hold, a touch something under it takes for itself like a button, the seek bar, the record or the arm is that thing's so holding those opens nothing, it watches from the outside so nothing under it has to give way and once it fires the rest of that touch is the hold's
 fun androidx.compose.ui.Modifier.holdAnywhere(enabled: () -> Boolean, onHold: () -> Unit): androidx.compose.ui.Modifier =
     pointerInput(Unit) {
         val slop = viewConfiguration.touchSlop

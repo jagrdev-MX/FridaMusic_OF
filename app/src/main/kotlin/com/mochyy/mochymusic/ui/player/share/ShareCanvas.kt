@@ -1,8 +1,4 @@
-// ShareCanvas.kt
-//
-// The Cinematic lyrics picture: the words straight on the background, word by word, laid out on
-// the share's fixed 360 x 640 picture with the font scale held at 1, so it looks the same on every
-// phone and in every export. The song share (share/song) puts it over its background.
+// the cinematic lyrics picture, the words straight on the background word by word laid out on the share's fixed 360 by 640 picture with the font scale held at 1 so it looks the same on every phone and in every export, and the song share puts it over its background
 
 package com.mochyy.mochymusic.ui.player.share
 
@@ -66,10 +62,7 @@ import kotlin.math.sqrt
 internal val ShareWidth = 360.dp
 internal val ShareHeight = 640.dp
 
-/**
- * The Cinematic editor outlines the song and the words; these are where they sit on the picture,
- * in its own coordinates, updated as they move. Null until laid out.
- */
+// the cinematic editor outlines the song and the words, these are where they sit on the picture in its own coordinates updated as they move, null until laid out
 @Stable
 internal class ShareRegions {
     var header by mutableStateOf<Rect?>(null)
@@ -137,12 +130,7 @@ private fun SongHeader(song: ShareSong, color: Color, cover: Float, title: Float
     }
 }
 
-/**
- * The cinematic style: the words straight on the background, each one as its look says - bigger,
- * in capitals, glowing. Lines sit on their own, so a big word only pushes its own line apart. The
- * words shrink to fit when there are many, the Mochy mark always keeps its place at the bottom,
- * and the song slides past the words when it moves above or below them.
- */
+// the cinematic style, the words straight on the background each as its look says like bigger, in capitals or glowing, lines sit on their own so a big word only pushes its own line apart, words shrink to fit when there are many, the mochy mark keeps its place at the bottom and the song slides past the words
 @Composable
 internal fun CinematicLayout(
     session: LyricsShareSession,
@@ -268,10 +256,7 @@ internal fun CinematicLayout(
     }
 }
 
-/**
- * The biggest text size, up to the usual one, at which every picked line fits above the mark. Up
- * to 40 words with big ones mixed in can't all sit at full size.
- */
+// the biggest text size up to the usual one at wich every picked line fits above the mark, up to 40 words with big ones mixed in can't all sit at full size
 @Composable
 private fun rememberCinematicTextSize(session: LyricsShareSession, readings: List<List<String>>): Float {
     val measurer = rememberTextMeasurer()

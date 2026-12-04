@@ -86,8 +86,7 @@ fun ScrollAwayCover(
                 val p = progress()
                 if (p > 0f) {
                     drawRect(Color.Black.copy(alpha = CoverDim * p))
-                    // the dissolve only changes its bottom band: above it the gradient is solid,
-                    // and DstIn with solid is nothing, so only the band is drawn
+                    // the dissolve only changes its bottom band, above it the gradient is solid and dst in with solid is nothing so only the band is darwn
                     val clear = 0.1f + 0.45f * smoothstep(0f, 0.8f, p)
                     val top = size.height * (1f - clear)
                     drawRect(
@@ -104,11 +103,7 @@ fun ScrollAwayCover(
                 }
             },
     ) {
-        // the sharp frame. it sits on its own layer and never reads the scroll while drawing, so
-        // scrolling doesn't record it again (which would make the soft copy blur again). once the
-        // scroll has it moving, that layer keeps its own buffer: the dim and the dissolve above
-        // redraw on every frame of the scroll, and they'd otherwise draw the whole frame (picture,
-        // glass bands, scrims, text) again underneath each time instead of one cached picture
+        // the sharp frame sits on its own layer and never reads the scroll while drawing so scrolling doesn't record it again, once the scroll has it moving that layer keeps its own buffer because the dim and the dissolve above redraw every frame and would otherwise draw the whole frame again underneath each time instead of one cached picture
         Box(
             modifier = Modifier
                 .fillMaxSize()

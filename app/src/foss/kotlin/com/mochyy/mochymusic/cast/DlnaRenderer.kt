@@ -276,11 +276,7 @@ class DlnaRenderer(
     }
 }
 
-/**
- * Matches a stream's MIME type against a DLNA renderer's advertised Sink protocolInfo list.
- * Samsung TVs advertise `DLNA.ORG_PN=AAC_ISO_320` or `AAC_ISO` for `audio/mp4`; matching the exact
- * profile name the TV advertised avoids 714 / "format not supported" rejections.
- */
+// matches a stream's mime type against a dlna renderer's advertised sink protocol info list, samsung tvs advertise their own aac profile names for audio mp4 and matching the exact profile name the tv advertised avoids format not supported rejections
 internal fun negotiateDlnaProfile(mimeType: String, sinkProtocols: List<String>): Pair<String, String> {
     val clean = mimeType.substringBefore(';').trim().lowercase().ifBlank { "audio/mp4" }
     val baseFlags = CastMediaProxy.DefaultDlnaFeatures

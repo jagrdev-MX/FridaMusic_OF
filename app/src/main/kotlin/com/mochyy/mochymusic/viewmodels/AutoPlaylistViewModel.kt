@@ -116,13 +116,11 @@ constructor(
                     "local" -> database.onDeviceSongs(sortType, descending)
                         .map { AutoPlaylistSongs(visible(it)) }
 
-                    // the Local page's Liked songs: only the liked songs that are on this device.
-                    // Sorted like any song list - the page shows the song sort for it, not Liked's.
+                    // the local page's liked songs, only the liked songs that are on this device, sorted like any song list since the page shows the song sort for it and not liked's
                     "local_liked" -> database.onDeviceSongs(sortType, descending)
                         .map { songs -> AutoPlaylistSongs(visible(songs.filter { it.song.liked })) }
 
-                    // The Cached page and its liked songs: what the player kept whole from
-                    // streaming. They come most recently played first, the cache's own "date added".
+                    // the cached page and its liked songs, what the player kept whole from streaming, most recently played first which is the cache's own date added
                     "cached" -> cachedSongs.songs
                         .map { songs -> AutoPlaylistSongs(visible(songs.sortedForSongSort(sortType, descending) { it.asReversed() })) }
 
@@ -143,20 +141,14 @@ constructor(
             }
             .onEach { lastShown = playlist to it }
             .flowOn(Dispatchers.Default)
-            // Stops a moment after the page stops watching: the Cached lists look at the player's
-            // cache every couple of seconds, which shouldn't go on from the background. The last
-            // list is kept, so coming back shows it at once.
+            // stops a moment after the page stops watching since the cached lists look at the player's cache every couple of seconds which shouldn't go on from the background, the last list is kept so coming back shows it at once
             .stateIn(
                 viewModelScope,
                 kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000),
                 lastShown?.takeIf { it.first == playlist }?.second,
             )
 
-    /**
-     * Liked songs by the service each was imported from, the ones liked here first and then the
-     * services in the Library's order. Inside each, the order they were liked in: an imported like
-     * keeps the date it was liked on the service, so that's the service's own order.
-     */
+    // liked songs by the service each was imported from, the ones liked here frist and then the services in the library's order, inside each the order they were liked in since an imported like keeps the date it was liked on the service
     private fun bySource(songs: List<Song>, imported: List<ImportedSong>): AutoPlaylistSongs {
         // a song that came from two services goes with the one it came from first
         val sourceOf = imported

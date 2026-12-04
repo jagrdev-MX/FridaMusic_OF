@@ -29,7 +29,6 @@ import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.sin
 
-// ---------------------------------------------------------------------------------------------
 // the song deck and the top song
 
 // every deck card is drawn at the carousel's size and scaled, so a card is the very same picture on both pages
@@ -220,8 +219,7 @@ internal fun RewarpTopSongScene(bundle: RewarpBundle, m: Mock, seconds: () -> Fl
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// the album: covers cascading down two diagonal lanes, then your top album dropping in
+// the album, covers cascading down two diagonal lanes then your top album dropping in
 
 private const val CascadeCard = 186f
 private const val CascadeStep = 107f
@@ -351,8 +349,7 @@ private fun AlbumLine(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// the genre: covers circling over a reel of your genres that lands on the favourite, the ring zooming away, then the stack
+// the genre, covers circling over a reel of your genres that lands on the favourite, the ring zooming away, then the stack
 
 // where your favourite lands, which is where it stays
 private const val GenreX = 47f

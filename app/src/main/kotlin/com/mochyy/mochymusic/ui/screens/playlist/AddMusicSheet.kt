@@ -68,13 +68,7 @@ import timber.log.Timber
 
 private enum class AddMusicTab { Suggested, Library }
 
-/**
- * Pushes the "Add music" sheet for a playlist, as in the mock: a search over every song (your
- * library and YouTube), chips for suggestions and your library, and Done pinned below. It goes on
- * the sheet stack, so back closes only this sheet and you land on whatever was showing before.
- *
- * @param startInLibrary open on "In library": an empty playlist has nothing to base suggestions on.
- */
+// pushes the add music sheet for a playlist as in the mock, a search over every song in your library and youtube, chips for suggestions and your library and done pinned below, it goes on the sheet stack so back closes only this sheet, and an empty playlist opens on in library since it has nothing to base suggestions on
 fun PopupSheetState.showAddMusicSheet(playlistId: String, startInLibrary: Boolean) {
     var sheet: PopupSheetHandle? = null
     val picks = AddMusicPicks()
@@ -122,10 +116,7 @@ fun PopupSheetState.showAddMusicSheet(playlistId: String, startInLibrary: Boolea
     }
 }
 
-/**
- * The songs ticked so far. It lives as long as the sheet does, not as long as a list does, so
- * searching or switching chips never drops a pick.
- */
+// the songs ticked so far, it lives as long as the sheet does and not as long as a list does so searching or switching chips never drops a pick
 @Stable
 internal class AddMusicPicks {
     /** In the order they were ticked, which is the order they go into the playlist. */
@@ -166,8 +157,7 @@ private fun AddMusicContent(playlistId: String, startInLibrary: Boolean, picks: 
     }
     val search = rememberSongSearch(needle, library)
 
-    // While searching, back clears the search and shows the chips' lists again; the next back
-    // closes the sheet.
+    // while searching back clears the search and shows the chips' lists agian, the next back closes the sheet
     BackHandler(enabled = query.isNotEmpty()) { query = "" }
 
     val listState = rememberLazyListState()

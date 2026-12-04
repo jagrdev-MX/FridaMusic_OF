@@ -9,18 +9,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import java.util.Locale
 
-/**
- * Decides which sources actually benefit from 32-bit float decoder output and avoids OEM vendor
- * decoders known to distort when configured for float or lossless playback (such as Samsung's
- * c2.sec.*, MediaTek's c2.mtk.*, Qualcomm's c2.qti.*, Exynos/Unisoc vendor FLAC/ALAC decoders).
- */
+// decides which sources really benefit from 32 bit float decoder output and avoids oem vendor decoders known to distort when set up for float or lossless playback
 @UnstableApi
 object AudioDecoderPolicy {
 
-    /**
-     * Exact bits per sample of a lossless/PCM [format], or null when the format is lossy or its bit
-     * depth isn't carried in the container headers.
-     */
+    // exact bits per sample of a lossless or pcm format, or null when it's lossy or the container headers don't carry the depth
     fun sourceBitDepth(format: Format?): Int? {
         if (format == null) return null
         bitDepthFromPcmEncoding(format.pcmEncoding)?.let { return it }
@@ -31,15 +24,7 @@ object AudioDecoderPolicy {
         }
     }
 
-    /**
-     * True only when asking the decoder for 32-bit float actually preserves precision beyond 16-bit:
-     * >16-bit PCM/lossless sources (20/24/32-bit FLAC, ALAC, WAV), or lossless codecs whose depth
-     * couldn't be read from container headers (safe for FFmpeg).
-     *
-     * 16-bit lossless files are already bit-exact as 16-bit PCM, and lossy codecs carry no 24-bit
-     * integer depth — requesting float for those triggers decoder distortion and unclamped
-     * inter-sample peaks without any fidelity gain.
-     */
+    // true only when asking for 32 bit float really keeps precision beyond 16 bit, like 20, 24 or 32 bit lossless or lossless with an unreadable depth, since 16 bit lossless is already exact and float on lossy codecs only adds distortion
     fun shouldRequestFloat(format: Format?): Boolean {
         if (format == null) return false
         val depth = sourceBitDepth(format)
@@ -47,11 +32,7 @@ object AudioDecoderPolicy {
         return format.sampleMimeType == MimeTypes.AUDIO_FLAC || format.sampleMimeType == MimeTypes.AUDIO_ALAC
     }
 
-    /**
-     * Stricter variant for platform MediaCodec decoders: requests 32-bit float ONLY when container
-     * metadata proves the source is genuinely >16-bit. Unknown-depth streams stay on 16-bit PCM
-     * rather than risking 16-bit float distortion on platform/vendor decoders.
-     */
+    // stricter version for platform mediacodec decoders, asks for float only when the container proves the source is really above 16 bit and unknown depths stay on 16 bit pcm
     fun shouldRequestFloatForMediaCodec(format: Format?): Boolean {
         val depth = sourceBitDepth(format) ?: return false
         return depth > 16
@@ -69,11 +50,7 @@ object AudioDecoderPolicy {
 
     fun isVendorLosslessDecoder(codecName: String): Boolean = !isStandardSoftwareDecoder(codecName)
 
-    /**
-     * For FLAC and ALAC, prefers standard AOSP (`c2.android.*` / `OMX.google.*`) or bundled FFmpeg
-     * decoders over OEM vendor decoders (`c2.sec.*`, `c2.mtk.*`, `c2.qti.*`, `OMX.MTK.*`, etc.),
-     * which can distort 16-bit and some 24-bit lossless streams when 32-bit float output is enabled.
-     */
+    // for flac and alac prefer the standard aosp or bundled ffmpeg decoders over oem vendor ones, which can distort 16 bit and some 24 bit streams when float output is on
     fun selectDecoders(
         mimeType: String,
         decoders: List<MediaCodecInfo>,
@@ -90,8 +67,7 @@ object AudioDecoderPolicy {
         val (standard, vendor) = decoders.partition { isStandardSoftwareDecoder(nameOf(it)) }
         if (vendor.isEmpty()) return decoders
         return when {
-            // Drop OEM vendor FLAC/ALAC decoders whenever AOSP or bundled FFmpeg can decode the stream,
-            // so unsupported sample rates, ALAC, or 32-bit FLAC fall cleanly to FFmpeg rather than a vendor codec
+            // drop oem vendor flac and alac decoders whenever aosp or bundled ffmpeg can decode the stream, so unsupported rates, alac or 32 bit flac fall cleanly to ffmpeg
             standard.isNotEmpty() && hasFfmpegFallback -> standard
             standard.isNotEmpty() -> standard + vendor
             hasFfmpegFallback -> emptyList()
@@ -107,8 +83,7 @@ object AudioDecoderPolicy {
         else -> null
     }
 
-    // STREAMINFO layout: bytes 0..9 block/frame sizes, bytes 10..12 top 20 bits sampleRate,
-    // next 3 bits (channels - 1), next 5 bits (bitsPerSample - 1) spanning low 1 bit of byte 12 and top 4 bits of byte 13
+    // streaminfo layout, bytes 0 to 9 are block and frame sizes, then 20 bits of sample rate, 3 bits of channels minus one and 5 bits of bits per sample minus one across bytes 12 and 13
     internal fun flacBitDepth(initializationData: List<ByteArray>): Int? {
         for (csd in initializationData) {
             parseFlacCsdBitDepth(csd)?.let { return it }
@@ -162,10 +137,7 @@ object AudioDecoderPolicy {
         return bitsPerSample.takeIf { it in 4..32 }
     }
 
-    // ALACSpecificConfig (24 bytes): [0..3] frameLength, [4] compatibleVersion (0), [5] bitDepth,
-    // [6..8] pb/mb/kb, [9] channels, [10..19] frame/bitrate stats, [20..23] sampleRate.
-    // Containers vary: raw 24B (MP4 BoxParser), 28B (4B version/flags + 24B config),
-    // 36B (4B size + "alac" + 4B version/flags + 24B config, e.g. MKV), or nested QuickTime frma+alac cookies.
+    // alac config is 24 bytes with frame length, version, bit depth, channels and sample rate, and containers vary from raw 24 bytes to wrapped versions in mkv or nested quicktime cookies
     internal fun alacBitDepth(initializationData: List<ByteArray>): Int? {
         for (csd in initializationData) {
             parseAlacCsdBitDepth(csd)?.let { return it }
@@ -174,8 +146,7 @@ object AudioDecoderPolicy {
     }
 
     private fun parseAlacCsdBitDepth(csd: ByteArray): Int? {
-        // Scan for boxed "alac" atom (4B "alac" + 4B version/flags + 24B ALACSpecificConfig).
-        // Scan from the last matching "alac" backwards so nested QuickTime cookies (outer "alac" wrapping inner "alac") hit the inner config first.
+        // scan for the boxed alac atom from the last match backwards so nested quicktime cookies hit the inner config frist
         if (csd.size >= 32) {
             for (i in (csd.size - 32) downTo 0) {
                 if (csd[i] == 'a'.code.toByte() &&

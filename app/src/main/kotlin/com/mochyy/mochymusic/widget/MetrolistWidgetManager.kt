@@ -79,11 +79,7 @@ class MochyWidgetManager @Inject constructor(
     /** One update at a time: they share the cached artwork, and they no longer run on one thread. */
     private val updating = kotlinx.coroutines.sync.Mutex()
 
-    /**
-     * Redraws every placed widget. Runs off the main thread: the system calls and bitmap work here
-     * used to run on it every 200ms while music played, taking frames from whatever was on screen.
-     * Does nothing at all, not even load the artwork, when no widget is placed.
-     */
+    // redraws every placed widget off the main thread since the system calls and bitmap work here used to run on it every 200ms while music played and took frames from whatever was on screen, and does nothing at all not even load the artwork when no widget is placed
     suspend fun updateWidgets(
         title: String,
         artist: String,

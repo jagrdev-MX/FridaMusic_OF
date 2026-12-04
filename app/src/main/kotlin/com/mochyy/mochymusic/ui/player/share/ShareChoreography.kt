@@ -1,9 +1,4 @@
-// ShareChoreography.kt
-//
-// The lyrics share's opening, all on one clock: the held line zooms in and lifts out of the lyrics,
-// flies to its row while the sheet rises, the lines above it drop in from the top down, then the
-// lines below rise in from the bottom up, so everything closes in on the line you held. Closing
-// runs the same clock backwards, so swiping the sheet away plays all of it in reverse.
+// the lyrics share's opening all on one clock, the held line zooms in and lifts out of the lyrics and flies to its row while the sheet rises, the lines above drop in from the top down then the lines below rise in from the bottom up, and closing runs the same clock backwards so swiping the sheet away plays it all in reverse
 
 package com.mochyy.mochymusic.ui.player.share
 
@@ -89,10 +84,7 @@ internal class ShareChoreography(private val held: Int, val hasFlight: Boolean, 
         return span(clock.value, start, start + RowDuration)
     }
 
-    /**
-     * Moves a picker row along its arrival: rows above come down from the top, rows below come up
-     * from the bottom, each growing in with a small overshoot. Hidden rows stay hidden.
-     */
+    // moves a picker row along its arrival, rows above come down from the top and rows below come up from the bottom each growing in with a small overshoot, hidden rows stay hidden
     fun GraphicsLayerScope.applyRowArrival(index: Int) {
         if (index == held && pillVisible()) {
             alpha = 0f
@@ -121,8 +113,7 @@ internal class ShareChoreography(private val held: Int, val hasFlight: Boolean, 
     /** Plays the opening backwards, from wherever it got to. Returns once everything is home. */
     suspend fun playBackward() {
         reversing = true
-        // Finished opening: the list may have been scrolled since, so cascade out whatever shows
-        // now. Every row is fully in at the end time, so moving the clock there changes nothing.
+        // finished opening, the list may have been scrolled since so cascade out whatever shows now, every row is fully in at the end time so moving the clock there changes nothing
         if (cascadeRows != null && clock.value >= endTime()) {
             cascadeRows = visibleRows() ?: cascadeRows
             clock.snapTo(endTime())

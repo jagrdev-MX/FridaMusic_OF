@@ -77,20 +77,10 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/**
- * Whether a style takes touches: only on the open player. Collapsed into the mini pill the style
- * is still composed under it, and its gestures would swallow the swipe and tap that open the player.
- *
- * Asked when a touch lands ([whileStyleInteractive]), never in composition. As a plain value it
- * changed on the first frame of every close and rebuilt the whole style just as the sheet began to move.
- */
+// whether a style takes touches, only on the open player since collapsed into the mini pill its gestures would swallow the swipe and tap that open it, asked when a touch lands and never in composition or it rebuilt the style as a close began
 val LocalStyleInteractive = androidx.compose.runtime.compositionLocalOf<() -> Boolean> { { true } }
 
-/**
- * Runs [detect] only while the style takes touches ([interactive]). The rest of the time nothing
- * here listens, so a touch goes on to the player. A flow starts and stops it, so the player opening
- * or closing recomposes nothing.
- */
+// runs detect only while the style takes touches and nothing listens the rest of the time so a touch goes on to the player, a flow starts and stops it so opening or closing recomposes nothing
 internal suspend fun PointerInputScope.whileStyleInteractive(
     interactive: () -> Boolean,
     detect: suspend PointerInputScope.() -> Unit,
@@ -103,12 +93,7 @@ internal suspend fun PointerInputScope.whileStyleInteractive(
     }
 }
 
-/**
- * The two tones every alternate style is built from, taken from the cover: [played] is the part of
- * the song that has played, [remaining] the darker part still to come, and the line between them
- * is the playhead. Both are the cover's hue held quiet (low saturation), so big flat areas of it
- * stay easy on the eye while still belonging to the song.
- */
+// the two tones every alternate style is built from, the played part and the darker remaining part with the playhead between them, both the cover's hue held quiet so big flat areas stay easy on the eye
 @Immutable
 data class StyleTones(
     val played: Color,
@@ -136,10 +121,7 @@ fun rememberStyleTones(): StyleTones {
     }
 }
 
-/**
- * Soft light over a flat tone: brighter toward [light], a little darker at the far edge. Drawn
- * behind content in one pass, so the large colour fields read as lit surfaces rather than paint.
- */
+// soft light over a flat tone, brighter toward the light and a little darker at the far edge, darwn behind content in one pass so big colour fields read as lit surfaces
 fun Modifier.shadedTone(color: Color, light: Offset = Offset(0.15f, 0.05f)): Modifier = drawBehind {
     drawRect(color)
     drawRect(
@@ -157,20 +139,13 @@ fun Modifier.shadedTone(color: Color, light: Offset = Offset(0.15f, 0.05f)): Mod
     )
 }
 
-/**
- * The playback position on every frame, for the parts of a style that move with it (the playhead
- * boundary and the timestamps riding on it). Read it inside draw, layout or graphicsLayer blocks
- * only: those re-run each frame without recomposing anything.
- */
+// the playback position on every frame for the parts of a style that move with it, read it only inside draw, layout or graphics layer blocks which re-run each frame without recomposing
 @Stable
 class LivePosition internal constructor(private val read: () -> Long, private val tick: () -> Long) {
     private var readAt = Long.MIN_VALUE
     private var value = 0L
 
-    /**
-     * ms into the song. reading it subscribes the caller's phase to the frame tick. it's read from
-     * the player once per tick, so every part drawn in one frame moves from the same moment
-     */
+    // ms into the song, reading it subscribes the caller's phase to the frame tick, read from the player once per tick so every part drawn in one frame moves from the same moment
     fun positionMs(): Long {
         val now = tick()
         if (now != readAt) {
@@ -191,13 +166,7 @@ fun LivePosition.withLyricsOffset(): LivePosition {
     return remember(this, connection) { shifted { connection.lyricsOffsetMs.value.toLong() } }
 }
 
-/**
- * [animated] false (a selector card's preview): it follows the player's own updates, not every frame.
- *
- * The player's updates are followed in an effect, not in composition: they come 15 times a second,
- * and reading them here rebuilt the whole style that often, through every open and close too.
- * Collapsed into the mini player the style can't be seen, so the clock waits for it to open again.
- */
+// when not animated like a selector card's preview it follows the player's own updates and not every frame, followed in an effect since reading them in composition rebuilt the style 15 times a second, and a collapsed style's clock waits for it to open again
 @Composable
 fun rememberLivePosition(animated: Boolean = true): LivePosition {
     val connection = LocalPlayerConnection.current
@@ -257,11 +226,7 @@ fun rememberPlayedSeconds(position: LivePosition): Long {
     return seconds
 }
 
-/**
- * The played and remaining tones, split at the playhead: across the screen top to bottom when
- * [vertical] (played on top), left to right otherwise. [boundary] maps the playhead fraction to
- * where the line is drawn, so a style can keep it clear of its header and its controls.
- */
+// the played and remaining tones split at the playhead, top to bottom when vertical with played on top and left to right otherwise, boundary maps the playhead fraction to where the line is drawn so a style can keep it clear of its header and controls
 fun Modifier.progressSplit(
     tones: StyleTones,
     vertical: Boolean,
@@ -486,12 +451,7 @@ class ChevronArt(
     val ring: androidx.compose.foundation.BorderStroke?,
 )
 
-/**
- * Double tap plays or pauses; a sideways swipe slides the player's row of songs under the finger
- * (see SongCarousel), on to the next song or back to the last when it's let go. The alternate
- * styles have no big transport buttons, so the whole screen is the transport. Only while
- * [interactive] says the player is open.
- */
+// double tap plays or pauses and a sideways swipe slides the row of sogns under the finger, the alternate styles have no big transport buttons so the whole screen is the transport, only while the player is open
 fun Modifier.styleGestures(
     enabled: Boolean,
     interactive: () -> Boolean,
@@ -703,10 +663,7 @@ fun BoxScope.StyleMenu(
     }
 }
 
-/**
- * The menu's button: a chevron, as on the Turntable, pointing the way the menu opens and flipping
- * round once it's open.
- */
+// the menu's button, a chevron like the turntable's pointing the way the menu opens and flipping round once it's open
 @Composable
 internal fun MenuChevron(open: Boolean, tones: StyleTones, size: Dp, pill: Boolean, opensDown: Boolean, onOpenChange: (Boolean) -> Unit, art: ChevronArt? = null) {
     val turn = remember { Animatable(if (open) 1f else 0f) }
@@ -882,10 +839,7 @@ fun Modifier.quarterTurn(enabled: Boolean): Modifier = layout { measurable, cons
     }
 }
 
-/**
- * Sizes that follow the screen: a share of its short side, held between sensible bounds, so the
- * styles and the editor look the same on a small phone and a big one.
- */
+// sizes that follow the screen, a share of its short side held between sensible bounds so the styles and the editor look the same on a small phone and a big one
 @Immutable
 class Responsive(val shortSideDp: Float) {
     fun dp(fraction: Float, min: Dp, max: Dp): Dp = (shortSideDp * fraction).dp.coerceIn(min, max)

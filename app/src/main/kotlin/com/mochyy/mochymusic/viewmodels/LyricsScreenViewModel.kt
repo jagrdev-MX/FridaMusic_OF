@@ -19,8 +19,7 @@ class LyricsScreenViewModel
 @Inject
 constructor(
     private val lyricsHelper: LyricsHelper,
-    // Exposed so the lyrics screen can hand it to LyricsTranslationHelper, which persists a
-    // finished translation against the song row.
+    // exposed so the lyrics screen can hand it to the translation helper which saves a finished translation against the sogn row
     val database: MusicDatabase,
 ) : ViewModel() {
     private val requestedIds = mutableSetOf<String>()

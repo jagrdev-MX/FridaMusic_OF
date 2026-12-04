@@ -39,10 +39,7 @@ object ProfileActions {
         restart(app, player)
     }
 
-    /**
-     * Deletes [id] with all its data. A closed one just goes; the open one hands over to [next], or to a
-     * brand new empty profile when it was the last, and the app restarts into it.
-     */
+    // deletes a profile with all its data, a closed one just goes and the open one hands over to the next or to a brand new empty profile when it was the last, and the app restarts into it
     suspend fun delete(context: Context, id: String, next: String?, player: MusicService?) = withContext(NonCancellable) {
         val app = context.applicationContext
         val profile = Profiles.byId(id) ?: return@withContext

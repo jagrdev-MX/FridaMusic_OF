@@ -1,7 +1,4 @@
-// ShareWordEditor.kt
-//
-// CoolfontEditor, the Cinematic share's word editor. Pick a look on a card (glow, caps or big), then
-// tap words or swipe across them to give it to them; the card again (or Done) finishes.
+// the cinematic share's word editor, pick a look on a card like glow, caps or big then tap words or swipe across them to give it to them, and the card again or done finishes
 
 package com.mochyy.mochymusic.ui.player.share
 

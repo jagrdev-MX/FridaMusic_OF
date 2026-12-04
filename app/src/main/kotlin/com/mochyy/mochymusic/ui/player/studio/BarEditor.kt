@@ -57,12 +57,7 @@ private const val TransportLandingY = 0.345f
 /** half the height of the "Card Style" title and the style's name under it */
 private val LabelHalf = 16.dp
 
-/**
- * Where the bottom bar's camera goes and where its pieces land, as the concept has it: the bar
- * comes up to just below the middle of the screen with its style's name over it and the transport
- * above that. The bar's other styles wait in a row beside it, a swipe away, the next one peeking in
- * at the edge.
- */
+// where the bottom bar's camera goes and where its pieces land as the concept has it, the bar comes up to just below the middle of the screen with its style's name over it and the transport above, and the bar's other styles wait in a row beside it a swipe away with the next one peeking in at the edge
 private class BarStage(
     w: Float,
     h: Float,
@@ -102,12 +97,7 @@ private class BarStage(
     }
 }
 
-/**
- * The bottom bar's page. Like the middle part, the player turns into a still and the camera
- * closes in on it, softening as it lands; the bar and the transport are the player's own, lifted
- * off it, riding the camera up to the middle of the screen. The bar's other style comes in beside
- * it. Swiping between them puts the one that comes to rest on the player.
- */
+// the bottom bar's page, like the middle part the player turns into a still and the camera closes in on it softening as it lands, the bar and transport are the player's own lifted off it riding the camera up to the middle, the bar's other style comes in beside it and swiping between them puts the one that comes to rest on the player
 @Composable
 internal fun BarEditor(
     parts: StudioParts,
@@ -141,8 +131,7 @@ internal fun BarEditor(
     // the pieces swell a little with the camera and settle back to their own size as they land
     fun pieceScale() = 1f + (BarCameraZoom - 1f) * cz() * (1f - spread())
 
-    // a style picked here moves the controls above the bar, and the still is taken again: the new
-    // soft picture fades in over the old one rather than jumping
+    // a style picked here moves the controls above the bar and the still is taken again, so the new soft picture fades in over the old one rather than jumping
     val soft = capture.soft
     val shownSoft = remember { mutableStateOf(soft) }
     val leavingSoft = remember { mutableStateOf<ImageBitmap?>(null) }

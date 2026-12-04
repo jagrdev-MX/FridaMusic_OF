@@ -14,15 +14,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-/**
- * Security checks for Mochy's self-updater:
- *  - Restricts APK downloads and every HTTP redirect hop to HTTPS on official GitHub release hosts.
- *  - Stores downloaded APKs strictly inside private app cache (`cacheDir/updates`), preventing
- *    world-writable external-storage TOCTOU APK swaps.
- *  - Sanitizes release asset names to prevent path traversal.
- *  - Verifies package name AND signing certificate SHA-256 digest against the installed Mochy APK
- *    before prompting Android's package installer.
- */
+// security checks for mochy's self updater, it restricts apk downloads and every http redirect hop to https on official github release hosts, stores downloaded apks strictly inside private app cache to prevent world writable external storage swaps, sanitizes release asset names to prevent path traversal, and verifies the package name and signing certificate digest against the installed mochy apk before prompting android's package installer
 object ApkVerifier {
     const val MaxApkBytes = 250L * 1024 * 1024
     private const val MaxRedirects = 5

@@ -26,10 +26,7 @@ import kotlin.math.ceil
 /** The red of a failed stream's countdown. */
 val StreamFailureRed = Color(0xFFFF4D4F)
 
-/**
- * How far a failed stream is through its timeout, 0..1, or -1 while nothing has failed. Read it
- * inside a draw or layer block so each frame redraws only that, not the composition.
- */
+// how far a failed stream is through its timeout from 0 to 1 or -1 while nothing has failed, read it inside a draw or layer block so each frame redraws only that and not the composition
 @Composable
 fun rememberStreamFailureProgress(): State<Float> {
     val failure by (LocalPlayerConnection.current?.streamFailure
@@ -65,10 +62,7 @@ fun rememberStreamFailureLabel(progress: State<Float>): State<String?> {
     }
 }
 
-/**
- * Paints [progress] of the width in red, growing from the right edge to the left, over whatever
- * the content drew - so every bar style keeps its own shape and only its colour changes.
- */
+// paints the progress share of the width in red growing from the right edge to the left over whatever the content drew, so every bar style keeps its own shape and only its colour changes
 fun Modifier.streamFailureOverlay(progress: State<Float>): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {

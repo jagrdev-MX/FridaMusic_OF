@@ -70,11 +70,7 @@ private fun MediaMetadata.buildMediaItem() = MediaItem.Builder()
     )
     .build()
 
-/**
- * Flags a song the infinite queue lined up on its own (the queue's "Autoplay" section), as
- * opposed to one the user queued. Kept in the media metadata extras so it travels with the item
- * through the player's timeline.
- */
+// flags a song the infinite queue lined up on its own, the queue's autoplay section, as opposed to one the user queued, kept in the media metadata extras so it travels with the item through the player's timeline
 private const val AutoplayExtra = "mochy.autoplay"
 
 val MediaItem.isAutoplay: Boolean
@@ -88,11 +84,7 @@ fun MediaItem.withAutoplay(autoplay: Boolean): MediaItem {
         .build()
 }
 
-/**
- * Flags a song the user queued by hand ("Add to Queue" / "Play next"), as opposed to one that
- * came with the queue they started or one Autoplay lined up. These are the queue's "Next in Queue"
- * songs: they play ahead of everything else, and starting another song doesn't drop them.
- */
+// flags a song the user queued by hand with add to queue or play next, as opposed to one that came with the queue they started or one autoplay lined up, these are the queue's next in queue songs which play ahead of everything else and starting another song doesn't drop them
 private const val ManualQueueExtra = "mochy.manualqueue"
 
 val MediaItem.isManualQueued: Boolean

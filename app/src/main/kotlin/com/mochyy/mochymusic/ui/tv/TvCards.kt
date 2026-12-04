@@ -139,9 +139,7 @@ internal fun LocalItem.tvSubtitle(): String? = when (this) {
     is Playlist -> null
 }
 
-// the key a card's cover grows into its page with, matching the ids TvGraph's routes are opened with
-// (TvActions.open); only albums and playlists get one - a song plays instead of opening a page, and
-// the artist page doesn't grow out of a cover
+// the key a card's cover grows into its page with, matching the ids the tv graph's routes are opened with, only albums and playlists get one since a song plays instead of opening a page and the artist page doesn't grow out of a cover
 internal fun tvTransformKey(item: LocalItem): String? = when (item) {
     is Album -> "album-${item.id}"
     is Playlist -> "playlist-${item.id}"

@@ -24,10 +24,7 @@ object PresenceText {
         .replace("{quality}", track.quality.orEmpty())
         .replace("{apple}", "")
 
-    /**
-     * A filled-in line as Discord takes it: null when there's nothing left to show (so the line is
-     * left off), padded when it's one letter (Discord turns those down), cut at Discord's limit.
-     */
+    // a filled in line as discord takes it, null when there's nothing left to show so the line is left off, padded when it's one letter since discord turns those down, and cut at discord's limit
     fun line(template: String, track: NowPlaying, maxLength: Int = 128): String? {
         val text = fill(template, track).trim().replace(Whitespace, " ")
         return when {

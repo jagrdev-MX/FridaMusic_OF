@@ -1,9 +1,4 @@
-// RecapBackdrop.kt
-//
-// Random-per-month fluid color harmonies and an upgraded double-domain-warped liquid silk AGSL
-// shader (with a matching multi-layer Canvas fallback for API < 33 and software export canvases).
-// Everything animates strictly inside draw lambdas so the background runs at 60/120fps with zero
-// recomposition.
+// random per month fluid colour harmonies and a double domain warped liquid silk shader with a matching canvas fallback for api below 33 and software export canvases, everything animates inside draw lambdas so the background runs at 60 or 120fps with zero recomposition
 
 package com.mochyy.mochymusic.ui.screens.recap
 
@@ -49,14 +44,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/**
- * Five harmonized tones for the fluid liquid silk backdrop:
- * - [deep]: dark anchor so white typography always reads effortlessly
- * - [mid]: primary atmospheric body
- * - [glow]: luminous diagonal silk ribbon
- * - [secondary]: complementary harmonic counter-current
- * - [highlight]: crisp accent used for specular folds and card focus outlines
- */
+// five harmonized tones for the fluid silk backdrop, a dark anchor so white type always reads, the main body, a glowing diagonal ribbon, a complementary counter current and a crisp accent for folds and card outlines
 @Immutable
 internal data class MonthlyFluidPalette(
     val deep: Color,
@@ -89,15 +77,10 @@ internal fun lerp(a: MonthlyFluidPalette, b: MonthlyFluidPalette, t: Float): Mon
     )
 }
 
-/**
- * Generates a unique, elegant, deterministically random color mood for every month (and year),
- * plus smooth conversions from extracted artist/song artwork palettes.
- */
+// generates a unique deterministically random colour mood for every month and year plus smooth conversions from extracted artwork palettes
 internal object MonthlyPaletteEngine {
 
-    // 12 well-spaced curated editorial hue families (sapphire, jade, plum, copper, lagoon, rose,
-    // cobalt, forest, amber, orchid, slate-ocean, crimson) shuffled uniquely per year so two
-    // neighbouring months never repeat the same mood.
+    // 12 curated editorial hue families shuffled per year so two neighbouring months never repeat the same mood
     private val BaseHues = floatArrayOf(
         208f, // Oceanic sapphire (echoes the Figma October blue mood)
         146f, // Silk emerald (echoes the Figma green mood)
@@ -221,14 +204,7 @@ internal object MonthlyPaletteEngine {
         Color(ColorUtils.HSLToColor(floatArrayOf(wrapHue(h), s.coerceIn(0f, 1f), l.coerceIn(0f, 1f))))
 }
 
-/**
- * Fluid liquid-silk backdrop:
- * - On API 33+ hardware canvases, runs a single-pass double-domain-warped AGSL shader with 5
- *   orbiting harmonic color wells, undulating silk-ribbon diagonal sheen, soft radial vignette,
- *   and zero-banding film dither.
- * - On API < 33 or software export canvases, falls back seamlessly to a matching multi-blob
- *   silk-sheen Canvas renderer so video/photo export never blanks out on any device.
- */
+// fluid silk backdrop, on api 33+ hardware canvases a single pass warped shader with five orbiting colour wells, a silk sheen, a soft vignette and film dither, below that or on software export canvases a matching multi blob canvas renderer so exports never blank out
 @Composable
 internal fun FluidLiquidBackdrop(
     palette: () -> MonthlyFluidPalette,
@@ -464,8 +440,7 @@ half4 main(float2 fragCoord) {
 }
 """
 
-// ---------------------------------------------------------------------------------------------
-// the story's backdrop: the grey page, the colour over it, the giant words and the dots
+// the story's backdrop, the grey page, the colour over it, the giant words and the dots
 
 /** what the backdrop shows on this frame; read only in draw */
 internal interface BackdropSource {

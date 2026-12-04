@@ -1,8 +1,4 @@
-// ChooseVersionSheet.kt
-//
-// "Choose different version" on an imported song: the versions a search turns up for the track it
-// was imported as, with how long each runs and where it's from, so a live or sped-up take is easy
-// to tell from the studio one. The pick is saved for that track, so later imports use it too.
+// choose different version on an imported song, the versions a search turns up for the track it was imported as with how long each runs and where it's from so a live or sped up take is easy to tell from the studio one, and the pick is saved for that track so later imports use it too
 
 package com.mochyy.mochymusic.ui.menu
 

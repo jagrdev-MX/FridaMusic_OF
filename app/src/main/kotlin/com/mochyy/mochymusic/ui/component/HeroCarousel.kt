@@ -200,8 +200,7 @@ private object PeekPageSize : androidx.compose.foundation.pager.PageSize {
         ((availableSpace - pageSpacing) * PeekPageShare).roundToInt()
 }
 
-// the first section starts inside the hero's faded-out bottom rather than under it, which puts
-// its title 61dp below the Play pill like the Figma (it was 68)
+// the first section starts inside the hero's faded out bottom, wich puts its title 61dp below the play pill like the figma
 private val HeroSectionTuck = 7.dp
 
 private val HeroSlideEasing = CubicBezierEasing(0.32f, 0f, 0.15f, 1f)
@@ -211,8 +210,7 @@ private val HeroPillContent = Color(0xFF2F2F2F)
 private val HeroPillFill = Color.White.copy(alpha = 0.64f)
 private val HeroLabelColor = Color.White.copy(alpha = 0.69f)
 
-// once the hero starts scrolling away its video holds still and the carousel stops turning, so
-// the scroll's blur only ever sees a still frame
+// once the hero scrolls away its video holds still and the carousel stops turning, so the scroll blur only sees a still frame
 private const val HeroStillFrom = 0.08f
 
 /** the small line above a hero title: [text], then a tiny [coverUrl] and the [subject] it's about */
@@ -327,10 +325,7 @@ private fun playOrOpen(rec: CatalogItem, playerConnection: PlayerConnection, nav
     }
 }
 
-/**
- * a pick from Home's related rows, worded by what it grew out of: "Because you listen to" an artist,
- * "Similar to" a song, "Because you played" an album. built from rows Home already loaded, so no fetch
- */
+// a pick from home's related rows, worded by what it grew out of, built from rows home already loaded so there's no fetch
 data class RelatedPickItem(
     val recommendation: CatalogItem,
     val reason: HeroLabel,
@@ -417,10 +412,7 @@ internal fun heroCarouselItems(
 // the gacha and speed dial cards aren't picks, so they don't count toward the hero's five
 private val HeroCarouselItem.isSpecialCard: Boolean get() = this is GachaItem || this is SpeedDialHeroItem || this is RewrapHeroItem
 
-/**
- * the extra cards, one per related row (its first song, else its first anything) plus a song on
- * repeat and a forgotten favourite. a row about an artist leads, since that's the most personal
- */
+// the extra cards, one per related row plus a song on repeat and a forgotten favourite, with an artist row leading as the most personal
 internal fun extraHeroPicks(
     similar: List<SimilarRecommendation>?,
     onRepeat: List<com.mochyy.mochymusic.db.entities.Song>?,
@@ -471,10 +463,7 @@ data object GachaItem : HeroCarouselItem {
     override fun onPlay(playerConnection: PlayerConnection, navController: NavController) = Unit
 }
 
-/**
- * One of the user's own playlists, put forward like any other recommendation; the pill plays it.
- * [play] does the loading, since the songs live in the database and this runs on a tap.
- */
+// one of the user's own playlists put forward like a recommendation, play does the loading since the songs live in the database
 class PlaylistPickItem(
     val id: String,
     val name: String,
@@ -495,10 +484,7 @@ class PlaylistPickItem(
     override fun hashCode(): Int = id.hashCode()
 }
 
-/**
- * A brand-new install has nothing played yet, so the hero starts from what onboarding brought in:
- * the playlists just imported, or else the artists picked on "Let's build your home".
- */
+// a brand new install has nothing played, so the hero starts from the imported playlists or the artists picked in onboarding
 data class StarterItem(
     val kind: Kind,
     val id: String,
@@ -558,11 +544,7 @@ private fun sharedArtist(item: DailyDiscoverItem): String? {
     }?.name
 }
 
-/**
- * the wording for each recommendation: "You may also like" leads, then whatever is most specific
- * to that card (the same artist, a song you liked, a song you played), never the same phrase twice
- * in a row and no phrase more than twice in all.
- */
+// the wording for each recommendation, you may also like leads then the most specific one, never the same phrase twice in a row or more than twice in all
 private fun discoverReasons(items: List<DailyDiscoverItem>): List<DiscoverReason> {
     val picked = ArrayList<DiscoverReason>(items.size)
     items.forEachIndexed { index, item ->
@@ -608,8 +590,7 @@ fun HeroCarousel(
     val showGacha = gachaPool.size >= GachaMinPool
     val speedDial = remember(speedDialCovers) { speedDialCovers.takeIf { it.isNotEmpty() }?.let(::SpeedDialHeroItem) }
     val rewrapItem = remember(rewrap) { rewrap?.let(::RewrapHeroItem) }
-    // only the first song of each list is used, so a reload that reshuffles the tails doesn't
-    // rebuild the pager
+    // only the first song of each list is used, so a reload that reshuffles the tails doesn't rebuild the pager
     val extras = remember(
         similarRecommendations?.map { it.title.id to it.items.firstOrNull()?.id },
         onRepeat?.firstOrNull()?.id,
@@ -621,8 +602,7 @@ fun HeroCarousel(
 
     val heroHeight = heroHeight()
 
-    // scrolling away it does exactly what a playlist cover does: rides up, zooms, goes soft, fades.
-    // the list already carries it up, so it only adds a little on top
+    // scrolling away it does what a playlist cover does, rides up, zooms, goes soft and fades, the list alredy carries it up so this adds a little
     ScrollAwayCover(
         progress = heroScrollProgressProvider,
         follow = 0.2f,
@@ -632,8 +612,7 @@ fun HeroCarousel(
             .fillMaxWidth()
             .height(heroHeight),
     ) {
-        // null while the first load is still out, so the bones get their reveal; an empty list
-        // after loading means there's nothing at all to put forward yet
+        // null while the first load is out so the bones get their reveal, an empty list after loading means nothing to put forward yet
         RevealWhenLoaded(
             data = if (hold) null else carouselItems.takeIf { it.isNotEmpty() || !isLoading },
             modifier = Modifier.fillMaxSize(),
@@ -675,22 +654,19 @@ private fun HeroPager(
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val nowPlaying by playerConnection.mediaMetadata.collectAsState()
 
-    // with one card an infinite pager wraps onto itself and auto-advances against nothing,
-    // so a single card is just a static hero
+    // with one card an infinite pager wraps onto itself and auto advances against nothing, so a single card is a static hero
     val isSingleItem = items.size == 1
     val pagerState = rememberPagerState(
         initialPage = if (isSingleItem) 0 else (Int.MAX_VALUE / 2) - ((Int.MAX_VALUE / 2) % items.size),
         pageCount = { if (isSingleItem) 1 else Int.MAX_VALUE },
     )
 
-    // the gacha lives up here rather than in its page, so a roll survives the page being swiped
-    // out of composition and back
+    // the gacha lives up here so a roll survives the page being swiped out of composition and back
     val gacha = remember { GachaState() }
     val sounds = remember { GachaSounds(context.applicationContext) }
     DisposableEffect(sounds) { onDispose { sounds.release() } }
 
-    // the reel's covers are picked once; they're only picked again (while it's idle) if there were
-    // too few songs to fill it and more have turned up, so the covers never shuffle under your eyes
+    // the reel's covers are picked once, and again while idle only if there were too few songs and more turned up, so covers never shuffle under your eyes
     LaunchedEffect(gachaPool) {
         if (gacha.phase != GachaPhase.Idle) return@LaunchedEffect
         val available = gachaPool.distinctBy { it.id }.size
@@ -699,8 +675,7 @@ private fun HeroPager(
         }
     }
 
-    // every cover that passes the pointer ticks, like a case opening: a click, a buzz you can
-    // feel, and the pointer knocked back a little
+    // every cover that passes the pointer ticks like a case opening, a click, a buzz and the pointer knocked back a little
     LaunchedEffect(gacha) {
         var lastBuzz = 0L
         snapshotFlow { gacha.reel.value.roundToInt() }
@@ -765,22 +740,16 @@ private fun HeroPager(
     val latestRoll = androidx.compose.runtime.rememberUpdatedState { roll() }
     val onRoll = remember { { latestRoll.value() } }
 
-    // a playing canvas repaints the hero, and both blur bands with it, on every video frame. while
-    // Home is receding behind an opened playlist, or coming back from one, that lands on top of the
-    // transition and makes it stutter, so the video holds still until Home has settled. coming back,
-    // the player isn't even built until then: Home is composed fresh on the way back.
+    // a playing canvas repaints the hero and both blur bands every video frame, so the video holds still until home has settled and the player isn't built until then on the way back
     val navTransition = LocalNavAnimatedContentScope.current?.transition
-    // held as state and read only where it's used: read up here, the start of every page transition
-    // recomposed the whole carousel and each page in it, right in the transition's heaviest frame
+    // held as state and read only where it's used, read up here every page transition recomposed the whole carousel in its heaviest frame
     val navSettledState = remember(navTransition) {
         derivedStateOf {
             navTransition == null ||
                 (navTransition.currentState == EnterExitState.Visible && navTransition.targetState == EnterExitState.Visible)
         }
     }
-    // the same goes for the gacha's drift and the auto-advance: Home sinking back behind a page, or
-    // the player sliding up over it, keeps the app in one cached picture, and any of them moving
-    // made that whole picture render again for every one of its frames
+    // the same goes for the gacha drift and auto advance, any of them moving whlie home sinks behind a page made the whole cached picture render again every frame
     val obscured = com.mochyy.mochymusic.LocalAppContentObscured.current
     val heroHeld = remember(obscured, navSettledState) { { !navSettledState.value || obscured.value } }
 
@@ -791,12 +760,10 @@ private fun HeroPager(
             // restarts after every manual swipe, so the next auto-advance never lands right on top of it
             while (true) {
                 val onGacha = items[pagerState.currentPage.mod(items.size)] is GachaItem
-                // the gacha card waits for you: twice as long while it's idle, and once it has
-                // rolled it stays until you swipe on
+                // the gacha card waits for you, twice as long while idle, and once it has rolled it stays until you swipe on
                 if (onGacha && gacha.phase != GachaPhase.Idle) return@LaunchedEffect
                 delay(if (onGacha) HeroAdvanceMillis * 2 else HeroAdvanceMillis)
-                // scrolled away, there's nothing to show the next card to; mid-transition or under
-                // the player nobody's looking either
+                // scrolled away there's nothing to show the next card to, and mid transition or under the player nobody's looking either
                 if (heroScrollProgressProvider() > HeroStillFrom || heroHeld()) continue
                 pagerState.animateScrollToPage(
                     pagerState.currentPage + 1,
@@ -824,9 +791,7 @@ private fun HeroPager(
         canvasAttached = true
     }
 
-    // a swipe bows the wipe's edge round, an auto-advance keeps it straight. it's set as soon as a
-    // finger lands and held through the fling until the pager settles, eased so grabbing a card
-    // mid-advance bends the edge instead of snapping it
+    // a swipe bows the wipe's edge and an auto advance keeps it straight, set when a finger lands and eased so grabbing a card mid advance doesn't snap
     var userSwipe by remember { mutableStateOf(false) }
     val dragging by pagerState.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragging) { if (dragging) userSwipe = true }
@@ -835,12 +800,10 @@ private fun HeroPager(
     }
     val wipeCurve by animateFloatAsState(if (userSwipe) 1f else 0f, tween(260), label = "heroWipeCurve")
 
-    // an upright tablet: cards side by side, the next one peeking in on the right; on its side each card fills the screen and wipes like the phone's
-    // a single card has nothing to peek at, so it takes the whole width
+    // an upright tablet shows cards side by side with the next peeking in, on its side each card fills the scren, and a single card takes the whole width
     val peek = isWideLayout() && !isLandscapeWindow() && !isSingleItem
 
-    // the hero animates nearly all the time (video, gacha drift, the switch); bounded, that only
-    // ever repaints the hero instead of the whole screen and every glass surface sampling it
+    // the hero animates nearly all the time, bounded so it only repaints the hero instead of the whole screen and every glass surface sampling it
     Box(modifier = Modifier.fillMaxSize().damageBoundary()) {
         androidx.compose.runtime.CompositionLocalProvider(LocalHeroPeek provides peek) {
         HorizontalPager(
@@ -1004,8 +967,7 @@ private fun HeroMedia(
         }
     }
 
-    // derived so scrolling only recomposes when the hero starts moving, not on every frame. the
-    // video stops as soon as it does, so the scroll's blur is working from a still frame
+    // derived so scrolling only recomposes when the hero starts moving, and the video stpos then so the scroll blur works from a still frame
     val heroAtRest by remember { derivedStateOf { heroScrollProgressProvider() < HeroStillFrom } }
 
     val imageRequest = remember(item.thumbnailUrl, context) {
@@ -1017,8 +979,7 @@ private fun HeroMedia(
     val mediaLayer = rememberGraphicsLayer()
 
     Box(modifier = modifier.fillMaxSize()) {
-        // the page's media is recorded once and drawn again, blurred, into the edge bands below.
-        // they're siblings of this box, never inside it, so the layer can't end up drawing itself.
+        // the page's media is recorded once and drawn again blurred into the edge bands below, as siblings so the layer never draws itself
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1044,8 +1005,7 @@ private fun HeroMedia(
                         CanvasArtworkPlayer(
                             primaryUrl = canvasArtwork?.preferredAnimationUrl,
                             fallbackUrl = null,
-                            // also held while the open player covers Home: it kept decoding and drawing
-                            // frames under it. It picks up where it was once Home shows again.
+                            // also held while the open player covers home, it kept decoding frames under it and picks up again once home shows
                             isPlaying = canvasMayPlay() && heroAtRest && !isPagerMoving() &&
                                 !com.mochyy.mochymusic.LocalAppContentObscured.current.value,
                             modifier = Modifier.fillMaxSize()
@@ -1102,10 +1062,7 @@ private fun TvHeroArt(item: HeroCarouselItem, art: @Composable (Modifier) -> Uni
     }
 }
 
-/**
- * progressive blur: the page's media drawn again, blurred, and faded out toward the middle of the
- * hero, so it's strongest right behind the top bar and behind the title and button.
- */
+// progressive blur, the page's media drawn again blurred and faded out toward the middle, strongest behind the top bar and the title and button
 @Composable
 private fun BoxScope.HeroBlurBand(
     mediaLayer: GraphicsLayer,
@@ -1120,10 +1077,7 @@ private fun BoxScope.HeroBlurBand(
             Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Black.copy(alpha = 0.85f), 1f to Color.Black)
         }
     }
-    // One layer per band, at the resolution DownscaledBlur picks for the radius: the mask runs in
-    // the blur's own effect instead of an offscreen layer around it, and the media is blurred from
-    // a half-size copy. Both bands redraw with every frame of the hero's video, so it adds up.
-    // high quality on android 13+ grows the blur toward the edge in one pass; a faded fixed blur bloomed around bright parts
+    // one layer per band at the resolution the blur picks for its radius, with the mask inside the blur's effect, on high with android 13+ one pass grows the blur because a faded fixed blur bloomed
     val smooth = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
         LocalBlurQuality.current == com.mochyy.mochymusic.constants.BlurQuality.HIGH
     DownscaledBlur(
@@ -1141,12 +1095,7 @@ private fun BoxScope.HeroBlurBand(
     }
 }
 
-/**
- * the Figma dim (the cover sits at 64% on black) and the top and bottom gradients, as one gradient.
- * black at a over black at b is black at 1 - (1 - a)(1 - b), and that's linear in each, so folding
- * the dim into the gradients' stops gives the same picture: one pass over the hero instead of three
- * (it's under every frame of the hero's video, the scroll-away and the switch)
- */
+// the figma dim and the top and bottom gradients folded into one gradient, so it's one pass over the hero instead of three under every video frame
 @Composable
 internal fun BoxScope.HeroScrims() {
     Box(
@@ -1275,11 +1224,7 @@ private fun HeroLabelLine(label: HeroLabel) {
 
 internal enum class HeroPillKind { Play, Pause, View, Roll, Rolling, Summon, Random, Picking, Share }
 
-/**
- * the 33dp light pill from the Figma: dark glyph and label on white at 64%. it squishes under the
- * finger, and when it changes (play to pause, roll to rolling) the new content pops in while the
- * pill eases to its new width.
- */
+// the 33dp light pill from the figma, it squishes under the finger and new content pops in while the pill eases to its new width
 @Composable
 internal fun HeroPill(
     kind: HeroPillKind,
@@ -1396,10 +1341,7 @@ fun HeroCarouselBones(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Nothing to put forward at all: no history, no import, no picked artists' songs (offline on a
- * brand-new install, say). A quiet card where the label and title would be, never an empty hole.
- */
+// nothing to put forward at all, like offline on a new install, so a quiet card sits where the label and title would be instead of an empty hole
 @Composable
 private fun QuietHero(modifier: Modifier = Modifier) {
     Box(
@@ -1483,10 +1425,7 @@ private val WashStops = floatArrayOf(0f, 0.5f, 1f)
 private val WanderStops = floatArrayOf(0f, 0.5f, 1f)
 private val GlowStops = floatArrayOf(0f, 0.45f, 1f)
 
-/**
- * A gradient made once at unit size and placed by its local matrix; it's only made again when one
- * of its three colours changes, so a still card stops allocating shaders.
- */
+// a gradient made once at unit size and placed by its matrix, only made again when a colour changes so a still card stops allocating shaders
 private class UnitShader(private val make: (IntArray) -> android.graphics.Shader) {
     private var cached: android.graphics.Shader? = null
     private var c0 = 0
@@ -1528,10 +1467,7 @@ private class GachaTint(val light: Color, val deep: Color)
 // the Figma pink and lavender, until the covers' own colours are known
 private val GachaDefaultTint = GachaTint(light = Color(0xFFDEA0AC), deep = Color(0xFF7C82B4))
 
-/**
- * the lit and deep colours of a cover, from a tiny copy of it. the lit one is pushed bright and the
- * deep one dark, so even a grey cover gives the card something to glow with.
- */
+// the lit and deep colours of a cover from a tiny copy, pushed bright and dark so even a grey cover gives the card something to glow with
 private suspend fun gachaTint(context: Context, url: String): GachaTint? = withContext(Dispatchers.IO) {
     val request = ImageRequest.Builder(context)
         .data(url)
@@ -1557,11 +1493,7 @@ private fun shiftBrightness(rgb: Int, minValue: Float, maxValue: Float, maxSatur
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
-/**
- * a black shade as a gradient whose alpha follows [alphaAt] across many stops. the old few-stop
- * shades bent sharply where a stop sat, which read as a visible edge; an eased curve has no corner
- * to see, and the paint is dithered so it doesn't band either.
- */
+// a black shade whose alpha follows a curve across many stops, the old few stop shades bent sharply at a stop and read as an edge, and it's dithered so it doesn't band
 private fun easedShade(height: Float, alphaAt: (Float) -> Float): android.graphics.LinearGradient {
     val steps = 24
     val positions = FloatArray(steps + 1) { it / steps.toFloat() }
@@ -1569,13 +1501,7 @@ private fun easedShade(height: Float, alphaAt: (Float) -> Float): android.graphi
     return android.graphics.LinearGradient(0f, 0f, 0f, height, colors, positions, Shader.TileMode.CLAMP)
 }
 
-/**
- * the gacha card's colour field in one pass: the wash from the deep colour up to the lit one, three
- * blooms drifting through it (the covers above and below the pointer, and a turn of the lit hue), the wandering light under the text
- * and the glow behind the big cover, all over a slow warp so the colours flow round each other.
- * One opaque fill instead of three blended gradients over the whole card, and dithered so the
- * long ramps don't band.
- */
+// the gacha card's colour field in one pass, the wash, the drifting blooms and the glow behind the big cover over a slow warp, as one opaque dithered fill instead of three blended gradients
 private const val GachaMeshShader = """
 uniform float2 size;
 uniform float time;
@@ -1595,8 +1521,7 @@ layout(color) uniform half4 accentA;
 layout(color) uniform half4 accentB;
 layout(color) uniform half4 accentC;
 
-// a light falling from core at the centre to mid at knee, then out to nothing, darkening as it
-// fades the way the old gradients' transparent-black outer stop did
+// a light falling from core at the centre to mid at knee then out to nothing, darkening as it fades like the old transparent black outer stop
 float3 light(float3 col, float3 tint, float d, float core, float mid, float knee) {
     float dd = clamp(d, 0.0, 1.0);
     float a;
@@ -1707,9 +1632,7 @@ private fun drawGachaMesh(
     shader.setAgslColorUniform("washB", lerp(deep, lit, 0.22f).toArgb())
     shader.setAgslColorUniform("washC", deep.toArgb())
     shader.setAgslColorUniform("lit", lit.toArgb())
-    // the neighbouring covers' colours, lifted to sit with the lit one; a cover that's the same hue
-    // as the one under the pointer gets turned a little round the wheel, so there's always a second
-    // and third colour in the field
+    // the neighbouring covers' colours lifted to sit with the lit one, a cover with the same hue as the one unnder the pointer is turned round the wheel so there's always a second and third colour
     shader.setAgslColorUniform("accentA", shiftHue(above, 26f, 1.05f, 0.95f))
     shader.setAgslColorUniform("accentB", shiftHue(below, -22f, 1.1f, 1.45f))
     shader.setAgslColorUniform("accentC", shiftHue(lit, 48f, 1f, 0.85f))
@@ -1804,16 +1727,7 @@ private class GachaSounds(private val context: Context) {
     }
 }
 
-/**
- * the gacha card: a column of covers running down the right edge with the coral pointer aimed at
- * the big one in the middle. roll (or tap that cover) and the reel spins like a slot machine drum,
- * ticking past the pointer, slows right down, and lands on a song that starts playing.
- *
- * the card is coloured by whichever cover is under the pointer: its colours wash through the
- * background as the reel turns, a glow behind the big cover breathes while it waits and flares with
- * the speed, and a win sends a ring out from the winner. it all runs in the draw phase off a frame
- * clock that only ticks while the card is on screen.
- */
+// the gacha card, a column of covers down the right edge with the coral pointer aimed at the big one, roll and the reel spins like a slot drum, slows and lands on a song that starts playing, all in the draw phase off a frame clock that only ticks on screen
 @Composable
 private fun GachaPage(
     state: GachaState,
@@ -1846,8 +1760,7 @@ private fun GachaPage(
     // read only while drawing, so a new frame redraws the card without recomposing it
     val light = remember { mutableStateOf(GachaDefaultTint.light) }
     val deep = remember { mutableStateOf(GachaDefaultTint.deep) }
-    // the covers just above and just below the pointer: their colours drift through the field too,
-    // so it shifts colour as the reel turns instead of being one cover's wash
+    // the covers just above and below the pointer, their colours drift through the field too so it shifts as the reel turns
     val above = remember { mutableStateOf(GachaDefaultTint.light) }
     val below = remember { mutableStateOf(GachaDefaultTint.deep) }
     val clock = remember { mutableFloatStateOf(0f) }
@@ -1877,8 +1790,7 @@ private fun GachaPage(
                 speed.floatValue += (instant - speed.floatValue) * (1f - exp(-dt / 0.12f))
                 lastReel = reel
 
-                // the colours under the pointer, blended between the two covers either side of it.
-                // the background trails them a little, so a fast spin washes rather than flashes
+                // the colours under the pointer blended between the two covers either side, the background trails them a little so a fast spin washes rather than flashes
                 var aboveTarget = GachaDefaultTint.light
                 var belowTarget = GachaDefaultTint.deep
                 val target = if (count == 0) {
@@ -1894,8 +1806,7 @@ private fun GachaPage(
                     GachaTint(lerp(from.light, to.light, between), lerp(from.deep, to.deep, between))
                 }
                 val busy = speed.floatValue > 0.05f || state.burst.value > 0f
-                // at rest the slow sway and breathing only need ~30 steps a second: a step is
-                // under 2px of a soft gradient, too small to see, at a quarter of 120 Hz's redraws
+                // at rest the slow sway and breathing only need about 30 steps a second, a step is under 2px of a soft gradient and too small to see
                 idleTime += dt
                 if (busy || idleTime >= IdleStepSeconds) {
                     val step = if (busy) dt else idleTime
@@ -1922,11 +1833,7 @@ private fun GachaPage(
             val coverShape = RoundedCornerShape(unit * GachaCornerRadius)
             val count = candidates.size
 
-            // the wash, the glows and the win ring. Its own layer, so its per-frame redraw doesn't
-            // re-record the reel or the shading. On Android 13+ the whole field is one shader pass
-            // (see GachaMeshShader); below that the gradients are built once at unit size and only
-            // re-coloured when the colours actually move; position and size change through each
-            // shader's matrix, so an idle card allocates nothing per frame.
+            // the wash, the glows and the win ring in their own layer so the per frame redraw doesn't re-record the reel, on android 13+ it's one shader pass and below that gradients are built once and only recoloured when colours move
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1959,8 +1866,7 @@ private fun GachaPage(
                             val win = state.burst.value
                             drawIntoCanvas { canvas ->
                                 val native = canvas.nativeCanvas
-                                // the deep colour fills the card and lightens towards the top right,
-                                // the light swaying slowly so the card never sits still
+                                // the deep colour fills the card and lightens towards the top right, the light sways slowly so the card never sits still
                                 val sway = sin(t * 0.35f) * w * 0.12f
                                 val x0 = w * 0.85f + sway
                                 val dx = (w * 0.15f - sway) - x0
@@ -1969,8 +1875,7 @@ private fun GachaPage(
                                 val wanderX = w * (0.18f + 0.08f * sin(t * 0.23f))
                                 val wanderY = h * (0.55f + 0.1f * sin(t * 0.31f + 1.3f))
                                 val wanderR = w * 0.7f
-                                // the glow behind the big cover: breathing at rest, swelling with the
-                                // spin, flaring on a win
+                                // the glow behind the big cover breathes at rest, swells with the spin and flares on a win
                                 val breathe = 0.05f * sin(t * 1.4f)
                                 val flare = if (win > 0f) sin(win * PI.toFloat()) * 0.55f else 0f
                                 val glowR = focusPx * (1.05f + breathe + rush * 0.35f + flare)
@@ -2046,9 +1951,7 @@ private fun GachaPage(
                     }
             )
 
-            // white until a cover loads, as a painter rather than a background behind it: one draw
-            // per cover means a fading cover can simply draw at lower alpha, instead of being
-            // rendered offscreen and composited every frame (each one a full tile flush on Mali)
+            // white until a cover loads, as a painter not a background so a fading cover draws at lower alpha instead of rendering offscreen every frame
             val blankCover = remember { ColorPainter(Color.White) }
             candidates.forEachIndexed { index, song ->
                 key(song.id) {
@@ -2089,9 +1992,7 @@ private fun GachaPage(
                 }
             }
 
-            // the hero's own top and bottom shading, over the reel. Never changes, so it's recorded
-            // once in its own layer. Each shade is clear beyond 44% of the height, so it's only
-            // drawn over its own part: under half the area of two full-height fills
+            // the hero's own top and bottom shading over the reel, never changes so it's recorded once in its own layer and each shade only draws over its own part
             Box(
                 modifier = Modifier
                     .fillMaxSize()

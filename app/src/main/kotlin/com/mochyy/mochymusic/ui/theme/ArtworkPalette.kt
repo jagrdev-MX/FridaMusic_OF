@@ -4,14 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 
-/**
- * A small Material 3 style palette derived from the cover art.
- *
- * Seeded from the artwork rather than the device wallpaper: every Material 3 surface in the player
- * follows the song being played, not the system theme. This is deliberately a tonal palette rather
- * than "the dominant colour applied everywhere" - the on-colours are chosen by contrast, so text
- * and glyphs stay legible over a cover of any brightness.
- */
+// a small material 3 style palette derived from the cover art, seeded from the artwork instead of the wallpaper so every material surface in the player follows the song, a tonal palette whose on colours are chosen by contrast so text stays legible over a cover of any brightness
 data class ArtworkPalette(
     val accent: Color,
     val onAccent: Color,
@@ -28,19 +21,12 @@ data class ArtworkPalette(
             surface = Color(0xFF121212),
         )
 
-        /**
-         * Builds a palette around [seed], typically the artwork's extracted theme colour.
-         *
-         * Tones are produced by moving the seed's lightness rather than by picking several colours
-         * out of the image: separate swatches from one cover often clash, whereas one hue at
-         * different lightness always reads as a set.
-         */
+        // builds a palette around the seed, typically the artwork's theme colour, tones come from moving the seed's lightness instead of picking several colours from the image since separate swatches from one cover often clash
         fun from(seed: Color): ArtworkPalette {
             val hsl = FloatArray(3)
             ColorUtils.colorToHSL(seed.toArgb(), hsl)
 
-            // A very desaturated cover would otherwise produce a palette indistinguishable from
-            // grey, so lift it enough to stay recognisably tinted.
+            // a very desaturated cover would otherwise give a palette indistinguishable from grey, so lift it enough to stay recognisably tinted
             val saturation = hsl[1].coerceIn(0.25f, 0.85f)
 
             val accent = hslColor(hsl[0], saturation, 0.72f)
@@ -59,12 +45,7 @@ data class ArtworkPalette(
         private fun hslColor(hue: Float, saturation: Float, lightness: Float): Color =
             Color(ColorUtils.HSLToColor(floatArrayOf(hue, saturation.coerceIn(0f, 1f), lightness.coerceIn(0f, 1f))))
 
-        /**
-         * Black or white, whichever contrasts better against [background].
-         *
-         * Measured with [ColorUtils.calculateContrast] rather than a luminance threshold so the
-         * choice matches the accessibility ratio the eye actually cares about.
-         */
+        // black or white whichever contrasts better against the background, measured with the contrast ratio instead of a luminance threshold so the choice matches what the eye cares about
         private fun contrastingOn(background: Color): Color {
             val bg = background.toArgb()
             val onWhite = ColorUtils.calculateContrast(android.graphics.Color.WHITE, bg)

@@ -88,10 +88,7 @@ private val PlayerSheetAnimationSpec = spring<Dp>(
     stiffness = 80f
 )
 
-/**
- * How far past the touch slop a drag has to go, summed over the whole drag, before the sheet
- * opens or closes for it - on top of the old per-move bar, which still acts as soon as it did.
- */
+// how far past the touch slop a drag has to go, summed over the whole drag, before the sheet opens or closes for it
 private val SheetSwipeCommit = 8.dp
 
 // a quick flick down that ended before the sheet was taken still closes it, past this speed and travel
@@ -111,10 +108,7 @@ private val SheetOpenTravel = 36.dp
 private const val SettleOmega = 8.94f
 private const val MaxSettleOmega = 42f
 
-/**
- * How far the mini player has to be pulled down, summed over the drag, before it's dismissed
- * (which stops playback and clears the queue).
- */
+// how far the mini player has to be pulled down over the drag before it's dismissed, which stops playback and clears the queue
 private val MiniPlayerDismissCommit = 48.dp
 
 private val PlayerSheetHorizontalAnimationSpec = spring<Float>(
@@ -186,15 +180,9 @@ fun BottomSheet(
     pureBlack: Boolean = false,
     /** Offered vertical swipes on the fully expanded sheet first (pill transition only). */
     expandedSwipe: ExpandedSwipe? = null,
-    /**
-     * Takes sideways swipes on the collapsed sheet (the mini player) instead of the sheet sliding
-     * them itself (pill transition only).
-     */
+    // takes sideways swipes on the collapsed sheet instead of the sheet sliding them itself, pill transition only
     collapsedSwipe: CollapsedSwipe? = null,
-    /**
-     * Told when a finger comes down anywhere on the sheet (true) and when the last one lifts
-     * (false), whatever on it takes the touch (pill transition only).
-     */
+    // told when a finger comes down anywhere on the sheet and wehn the last one lifts, whatever takes the touch, pill transition only
     onTouchActivity: ((touching: Boolean) -> Unit)? = null,
     // false while what's on the open sheet handles every swipe itself; the sheet then leaves them all alone
     dragsWhenOpen: () -> Boolean = { true },
@@ -234,8 +222,7 @@ fun BottomSheet(
                     .graphicsLayer {
                         val y = (state.expandedBound - state.value).toPx().coerceAtLeast(0f)
                         translationY = y
-                        // Pre-built shapes: this block runs every frame of the drag, and
-                        // allocating a RoundedCornerShape per frame is pure churn.
+                        // pre built shapes because this block runs every frame of the drag and a new rounded shape each time is churn
                         shape = if (!state.isExpanded) sheetCornerShape else RectangleShape
                         clip = true
                     }
@@ -270,10 +257,7 @@ fun BottomSheet(
                     BackHandler(onBack = state::collapseSoft)
                 }
 
-                // Composing the sheet content is expensive, and gating it on `!isCollapsed`
-                // meant the whole player subtree was built the instant a drag started - the
-                // stutter in the first few pixels of a swipe up. Once it has been shown, keep
-                // it composed; alpha already hides it while collapsed.
+                // composing the sheet content is expensive and gating it on not collapsed built the whole player the instant a drag started, so once shown keep it composed and let alpha hide it
                 if (!state.isCollapsed && !contentEverShown) {
                     SideEffect { contentEverShown = true }
                 }
@@ -358,10 +342,7 @@ fun BottomSheet(
                 }
             }
 
-            // Pressing the mini player tilts it toward the finger. In the sheet's own layer, so the
-            // shape it's clipped to tilts with what's in it, and kept through the open: the tilt
-            // eases back out over the open's first frames. It was a modifier on the player inside,
-            // taken off at 2% open, so a tap's tilt snapped flat a frame or two into every open.
+            // pressing the mini player tilts it toward the finger, in the sheet's own layer so the clip tilts with it and kept through the open so the tilt eases out instead of snapping flat
             val pillPress = remember { PillPress() }
 
             Box(
@@ -371,9 +352,7 @@ fun BottomSheet(
                     .nestedScroll(remember(state) { state.preUpPostDownNestedScrollConnection })
             ) {
 
-                // The mini player's faint shadow. The sheet's clip would cut it off, so it's a
-                // layer of its own placed and tilted exactly like the sheet, and it fades with the
-                // hairline. It stays the pill's size: the opening sheet grows over it.
+                // the mini player's faint shadow, a layer of its own placed and tilted like the sheet because the sheet's clip would cut it off, it stays the pill's size
                 if (!pillFrame.merged && moduleGlass?.shadow != false) PillShadow(state, pillPress, pillFrame)
 
                 Box(
@@ -413,9 +392,7 @@ fun BottomSheet(
                         }
                         .pointerInput(state, isExpandable) {
                             if (!isExpandable) return@pointerInput
-                            // A tap on the collapsed sheet opens it. Open, a touch is left alone:
-                            // taking it here would leave nothing for the player's background hold
-                            // to tell apart from a button's.
+                            // a tap on the collapsed sheet opens it, when open a touch is left alone so the player's background hold can tell it from a button's
                             awaitEachGesture {
                                 val down = awaitFirstDown()
                                 if (!state.isCollapsed) return@awaitEachGesture
@@ -425,12 +402,9 @@ fun BottomSheet(
                                 if (state.isCollapsed) coroutineScope.launch { state.expandSoft() }
                             }
                         }
-                        // Where the sheet's own coordinates are, so a drag's start can be handed
-                        // to the swipe handler in root coordinates. Stored, not state: it is only
-                        // read when a drag starts.
+                        // where the sheet's coordinates are so a drag's start can go to the swipe handler in root coordinates, stored not state since it's only read when a drag starts
                         .onPlaced { sheetCoordinates[0] = it }
-                        // Any touch on the sheet, for whoever wants to know it's in use. Watched
-                        // like the press tilt below, so it takes nothing from anyone.
+                        // any touch on the sheet for whoever wants to know it's in use, watched like the press tilt so it takes nothing from anyone
                         .then(
                             if (onTouchActivity == null) Modifier else Modifier.pointerInput(Unit) {
                                 awaitPointerEventScope {
@@ -446,8 +420,7 @@ fun BottomSheet(
                                 }
                             }
                         )
-                        // The press tilt: watched in the Initial pass and never consumed, so the
-                        // tap and the drags below still get every touch.
+                        // the press tilt is watched in the initial pass and never consumed, so the tap and drags below still get every touch
                         .pointerInput(state, isExpandable) {
                             // A press cut off by this restarting must not leave the sheet tilted.
                             if (pillPress.amount.targetValue != 0f) {
@@ -465,8 +438,7 @@ fun BottomSheet(
                                         pillPress.normalizedY = ((down.position.y / size.height) * 2f - 1f).coerceIn(-1f, 1f)
                                     }
                                     coroutineScope.launch { pillPress.amount.animateTo(1f, PillTiltSpring) }
-                                    // Let go when the finger lifts, or as soon as the sheet leaves
-                                    // the pill under a drag.
+                                    // let go when the finger lifts or as soon as the sheet leaves the pill under a drag
                                     while (true) {
                                         val event = awaitPointerEvent(PointerEventPass.Initial)
                                         if (event.changes.none { it.pressed } || state.progress >= PillPressMaxProgress) break
@@ -478,15 +450,11 @@ fun BottomSheet(
                         .pointerInput(state, isExpandable) {
                             if (!isExpandable) return@pointerInput
                             val velocityTracker = VelocityTracker()
-                            // Set once a swipe on the expanded sheet has been handed over; from then
-                            // on the whole drag, both directions, goes to that handler.
+                            // set once a swipe on the expanded sheet has been handed over, from then on the whole drag in both directions goes to that handler
                             var swipe: ExpandedSwipe? = null
                             // Where the drag began, in root coordinates.
                             var swipeStart = Offset.Zero
-                            // The whole drag so far. Each move alone used to have to pass 2px for
-                            // the sheet to act, and a screen that reports touches more often (120Hz
-                            // and up, as on newer Samsungs) splits a steady swipe into moves too
-                            // small to ever pass it: the player wouldn't swipe closed.
+                            // the whole drag so far, single moves used to have to pass 2px and a 120hz screen splits a steady swipe into moves too small, so the player wouldn't swipe closed
                             var dragSum = Offset.Zero
                             val commitPx = SheetSwipeCommit.toPx()
                             val flickPx = SheetCloseFlick.toPx()
@@ -512,8 +480,7 @@ fun BottomSheet(
                                 if (heldFromMini) !opens(velocityY, travelled) else closes(velocityY, travelled)
                             val flickTravelPx = SheetCloseFlickTravel.toPx()
                             val dismissPx = MiniPlayerDismissCommit.toPx()
-                            // Whether this drag began on the open player (or one all but settled
-                            // open: the open spring's tail runs on for a second after it looks up).
+                            // whether this drag began on the open player or one all but settled open, since the open spring's tail runs on for a second after it looks up
                             var startedOpen = false
                             // The sheet was sent on its way by this drag: once is enough.
                             var acted = false
@@ -536,8 +503,7 @@ fun BottomSheet(
                                     dragSum = Offset.Zero
                                     acted = false
                                     holding = false
-                                    // by how open it looks: a sheet showing open whose anchor says
-                                    // otherwise (a cut-short animation) still swipes closed (#109)
+                                    // by how open it looks, a sheet showing open whose anchor says otherwise after a cut short animation still swipes closed
                                     startedOpen = state.isExpanded || state.progress > 0.9f
                                     val coordinates = sheetCoordinates[0]
                                     swipeStart = if (coordinates != null && coordinates.isAttached) {
@@ -610,11 +576,7 @@ fun BottomSheet(
                                             !acted && state.isCollapsed && onDismiss != null &&
                                             dragSum.y > dismissPx && abs(dragSum.y) > abs(dragSum.x) * 2f
                                         ) {
-                                            // Dismissing stops playback and clears the queue, so it
-                                            // takes a deliberate pull down, summed over the drag and
-                                            // clearly vertical. It used to be any single 2px move
-                                            // down: the first move of a slightly slanted sideways
-                                            // swipe (meant to skip) threw the whole queue away (#47).
+                                            // dismissing stops playback and clears the queue so it takes a deliberate pull down that's summed and clearly vertical, a single 2px move once threw the queue away on a slanted skip swipe
                                             acted = true
                                             state.dismiss()
                                             onDismiss.invoke()
@@ -847,11 +809,7 @@ class BottomSheetState(
     val collapsedBound: Dp,
     /** How far a list pulled past its top drags the sheet closed, px (see the nested scroll). */
     private val collapsePullPx: Float = 24f,
-    /**
-     * Where the sheet was last sent ([expandedAnchor], [collapsedAnchor], [dismissedAnchor]). Kept
-     * by [rememberBottomSheetState] across the new states it makes when the bounds change, so it
-     * holds through a resize, while the value catches up with the new bounds.
-     */
+    // where the sheet was last sent, kept across the new states made when the bounds change so it holds through a resize while the value catches up
     private val anchor: () -> Int = { -1 },
 ) : DraggableState by draggableState {
     val dismissedBound: Dp
@@ -874,12 +832,7 @@ class BottomSheetState(
         value == animatable.upperBound
     }
 
-    /**
-     * Open, or on its way there. [isExpanded] only holds once the open spring has settled to the
-     * exact pixel - a good second after the player looks open - and it drops whenever the window's
-     * height changes under it, until the sheet has caught up. What the open player's own state
-     * hangs on (its menus, whether a swipe down closes it) goes by this, so neither is lost then.
-     */
+    // open or on its way there, is expanded only holds once the open spring settles and drops on a window height change, so the player's menus and swipe down go by this instead
     val isExpandedOrExpanding by derivedStateOf { anchor() == expandedAnchor }
 
     val progress by derivedStateOf {
@@ -1019,17 +972,13 @@ class BottomSheetState(
         }
     }
 
-    /**
-     * Whether a list scrolled past its top drags the sheet closed. The player turns this off while
-     * its queue is open, so pulling down at the top of the queue only stretches the list.
-     */
+    // whether a list scrolled past its top drags the sheet closed, the player turns it off while its queue is open so pulling down only stretches the list
     var collapseOnNestedOverscroll: Boolean = true
 
     val preUpPostDownNestedScrollConnection
         get() = object : NestedScrollConnection {
             var isTopReached = false
-            // Pulled past the list's top so far, summed: a fast screen hands the pull over in
-            // moves too small to pass the per-move bar one at a time (see the sheet's own drag).
+            // pulled past the list's top so far, summed because a fast screen hands the pull over in moves too small to pass the per move bar
             var pulled = 0f
 
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -1131,13 +1080,7 @@ fun rememberBottomSheetState(
         )
     }
 
-    // The sheet always ends where it was last sent. collapse()/expand() set the anchor first and
-    // animate after, in a coroutine of their own, and the window resizing under the open player
-    // (the navigation bar hiding, a rotation) swaps in a new state mid-way. Should that animation
-    // be cut short, the anchor and the drawn sheet disagree: the player looks open but reads as
-    // closing, so the handle, the swipe down and the open player's own state all refuse it - the
-    // "stuck in the player" report (#109). Whenever nothing is animating the sheet and it rests
-    // somewhere other than its anchor's bound, it is sent the rest of the way.
+    // the sheet always ends where it was last sent, if an animation is cut short the anchor and drawn sheet disagree and the player looks open but reads as closing, so when nothing animates it is sent the rest of the way
     LaunchedEffect(state) {
         snapshotFlow {
             val target = when (previousAnchor) {
@@ -1149,8 +1092,7 @@ fun rememberBottomSheetState(
             if (state.isHeld || animatable.isRunning || animatable.value == target) null else target
         }.collectLatest { target ->
             if (target == null) return@collectLatest
-            // a beat first: an animation just launched (a bounds change, a swipe's settle) starts
-            // running within a frame, and this then stands down
+            // a beat first, an animation just launched starts within a frame and this then stands down
             delay(SheetSettleGraceMs)
             // launched on its own, so the next emission (the animation starting) can't cancel it
             coroutineScope.launch { animatable.animateTo(target, PlayerSheetAnimationSpec) }
@@ -1162,10 +1104,7 @@ fun rememberBottomSheetState(
 /** How long the sheet may rest away from its anchor, with nothing animating it, before it's sent home. */
 private const val SheetSettleGraceMs = 250L
 
-/**
- * A sideways swipe on the collapsed sheet, the mini player. The player hands it to its row of
- * songs, so the mini player's cover and title slide under the finger like the open player's do.
- */
+// a sideways swipe on the collapsed sheet, the mini player, which the player hands to its row of songs so the cover and title slide under the finger
 interface CollapsedSwipe {
     fun onStart()
 
@@ -1176,18 +1115,9 @@ interface CollapsedSwipe {
     fun onEnd(travelledPx: Float, velocityPx: Float, widthPx: Float, cancelled: Boolean)
 }
 
-/**
- * Offered every vertical swipe on the fully expanded sheet before the sheet itself acts on it. The
- * player uses it to pull a page up out of its bottom card, to send a page back down, and to keep
- * swipes over its controls from closing it. Children that handle their own drags (the card's flip,
- * a list, the seek bar, the cover's skip swipe) consume them first, so only the free parts of the
- * sheet get here.
- */
+// offered every vertical swipe on the fully expanded sheet before the sheet acts, children with their own drags consume them first so only the free parts get here
 interface ExpandedSwipe {
-    /**
-     * A swipe has begun at [start] (root coordinates) and moved by [drag] (px) so far. Called on
-     * each move until it returns true; once it does, the whole drag goes here.
-     */
+    // a swipe began at start and moved by drag so far, called on each move until it returns true and then the whole drag goes here
     fun onStart(start: Offset, drag: Offset): Boolean
 
     /** [dy] in px, negative going up. */
@@ -1196,9 +1126,6 @@ interface ExpandedSwipe {
     /** [velocityY] in px/s, negative going up; 0 when the gesture was cancelled. */
     fun onEnd(velocityY: Float)
 
-    /**
-     * False where a swipe down must not close the sheet even though [onStart] didn't take it -
-     * a diagonal drag over controls that have swipes of their own, say.
-     */
+    // false where a swipe down must not close the sheet even though onstart didn't take it, like a diagonal drag over controls with swipes of their own
     fun canCollapseFrom(start: Offset): Boolean = true
 }

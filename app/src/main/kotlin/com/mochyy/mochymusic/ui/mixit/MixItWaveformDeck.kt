@@ -92,17 +92,7 @@ private enum class ActiveDrag {
     WindowRight,
 }
 
-/**
- * High-resolution dual-waveform studio deck for Mix It.
- *
- * - Draws real 32 Hz PCM peak + inner RMS body waveforms with crisp 2 dp bar resolution so drum
- *   transients, vocal breaks, and drops are clearly visible.
- * - Start/end timestamps sit directly on the yellow box edges so cue points are unambiguous.
- * - Drag either track horizontally (or scrub the full-song strip) to place the transition anywhere.
- * - In Curve & FX mode: drag the 4 glowing yellow volume handles, tap yellow `Fx` for effects,
- *   or tap yellow `Mix` for Voice / Bass / Instrument sliders.
- * - In Edit Point mode: drag `<` / `>` handles to resize the transition window.
- */
+// high resolution dual waveform studio deck for mix it, real 32 hz pcm peak and inner rms body waveforms with crisp 2dp bars so drum transients, vocal breaks and drops are clearly visible, start and end timestamps sit on the yellow box edges, drag either track or scrub the full song strip to place the transition, curve and fx mode drags the four volume handles and opens fx and mix, edit point mode drags the handles to resize the window
 @Composable
 internal fun MixItWaveformDeck(
     draft: PlaylistTransition,
@@ -970,10 +960,7 @@ private fun DrawScope.drawBeatGrid(
     }
 }
 
-/**
- * Draws a crisp DAW-grade dual-layer waveform (outer sharp peak + bright inner RMS core) sampled
- * directly from real 32 Hz decoded PCM buckets via [TrackAnalysis.waveformSliceInto].
- */
+// draws a crisp daw grade dual layer waveform with an outer sharp peak and a bright inner rms core, sampled directly from real 32 hz decoded pcm buckets
 private fun DrawScope.drawHighResWaveform(
     rect: Rect,
     analysis: TrackAnalysis?,

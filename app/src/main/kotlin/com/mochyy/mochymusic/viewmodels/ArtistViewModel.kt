@@ -56,10 +56,7 @@ import java.util.Locale
 import javax.inject.Inject
 import com.mochyy.mochymusic.extensions.filterVideoSongs as filterVideoSongsLocal
 
-/**
- * the card under the artist's buttons: their newest release, or, for an artist with none listed,
- * their top song. [album] or [song] is what the card's play and save act on.
- */
+// the card under the artist's buttons, their newest release or for an artist with none listed their top song, and the album or song is what the card's play and save act on
 data class ArtistRelease(
     val label: String,
     val title: String,
@@ -299,8 +296,7 @@ class ArtistViewModel @Inject constructor(
     }
 
     private fun pickRelease(page: ArtistPage, apple: ArtistEditorial?): ArtistRelease? {
-        // albums come first on the page, then singles & EPs; neither shelf says which it is in a
-        // way that survives translation, so the order does
+        // albums come first on the page then singles and eps, neither shelf says which it is in a way that survives translation so the order does
         val albumShelves = page.sections.filter { it.items.firstOrNull() is AlbumItem }
         val candidates = albumShelves.flatMapIndexed { shelf, section ->
             section.items.filterIsInstance<AlbumItem>().take(8).map { it to (shelf > 0) }

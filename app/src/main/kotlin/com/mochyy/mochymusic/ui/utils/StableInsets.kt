@@ -9,14 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.ui.Modifier
 
-/**
- * The system bars' insets as they are when shown - what screens should lay out against.
- *
- * The player hides the navigation bar while it's expanded. Every screen that read the live
- * `WindowInsets.systemBars` in composition recomposed through that bar's hide and show animation,
- * which runs at the end of every open and the start of every close - exactly when the screen is
- * being revealed behind the player. The bars' shown size never changes, so nothing has to.
- */
+// the system bars' insets as they are when shown, what screens should lay out against, the player hides the navigation bar while expanded and every scren that read the live insets in composition recomposed through that bar's hide and show animation at the end of every open and start of every close when the screen is being revealed behind the player, and the bars' shown size never changes so nothing has to
 @OptIn(ExperimentalLayoutApi::class)
 val WindowInsets.Companion.stableSystemBars: WindowInsets
     @Composable

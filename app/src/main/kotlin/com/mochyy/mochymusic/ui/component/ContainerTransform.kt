@@ -53,18 +53,11 @@ var HomeCardCornerRadius by mutableStateOf(25.dp)
 const val ContainerOpenDamping = 0.88f
 const val ContainerOpenStiffness = 150f
 
-/**
- * the way back is a fixed-length ease instead of a spring. going back has to compose Home from
- * scratch, so its first frame is slow, and a spring does ~40% of its travel in the first 100ms:
- * that part got skipped and the shrink visibly jumped. this curve starts gently (~12% at 100ms),
- * so a slow first frame costs nothing you can see, and a back swipe (which scrubs the transition
- * by time) tracks the finger instead of racing ahead of it. Home comes forward on the same clock.
- */
+// the way back is a fixed length ease instead of a spring, going back composes home from scratch so its first frame is slow and a spring skipped ~40% of its travel in the first 100ms and made the shrink jump, this curve starts gently so a back swipe tracks the finger, and home comes forward on the same clock
 const val ContainerCloseMillis = 560
 val ContainerCloseEasing = CubicBezierEasing(0.4f, 0f, 0.1f, 1f)
 
-// both sides of a match animate their own bounds, so they must pick the same spec: shrinking
-// means closing
+// both sides of a match animate their own bounds so they must pick the same spec, shrinking means closing
 @OptIn(ExperimentalSharedTransitionApi::class)
 private val ContainerBoundsTransform = BoundsTransform { initial, target ->
     if (target.width < initial.width) {
@@ -78,11 +71,7 @@ private val ContainerBoundsTransform = BoundsTransform { initial, target ->
     }
 }
 
-/**
- * what each tapped card looked like (width and corner radius, by its screen's key) plus the width an
- * opened screen settles at, so both sides of the transition clip to exactly the same outline.
- * only touched on the main thread.
- */
+// what each tapped card looked like by its screen's key plus the width an opened scren settles at, so both sides of the transition clip to the same outline, only touched on the main thread
 private object ContainerTransformRegistry {
     val sourceWidths = HashMap<String, Float>()
     val sourceRadii = HashMap<String, Dp>()
@@ -103,17 +92,11 @@ private fun currentScreenId(): String = (LocalViewModelStoreOwner.current as? Na
 // cards only pair with a page inside one screen's key, so Home's and Library's Liked cards never morph into each other on a tab switch
 private fun screenKey(key: String, screenId: String?) = "$key@$screenId"
 
-/**
- * the cover the tapped card was showing. the opened screen draws it from its very first frame,
- * instead of growing an empty canvas while its own data is still loading.
- */
+// the cover the tapped card was showing, the opened screen draws it from its first frame insted of growing an empty canvas while its own data loads
 fun containerTransformCover(key: String?): String? =
     key?.let { ContainerTransformRegistry.sourceCovers[it] }
 
-/**
- * the corner radius is worked out from the live bounds instead of its own animation clock, so it
- * can never drift from the size spring, and a predictive back drag scrubs both at once.
- */
+// the corner radius is worked out from the live bounds instead of its own animation clock so it never drifts from the size spring and a predictive back drag scrubs both at once
 @OptIn(ExperimentalSharedTransitionApi::class)
 private class MorphingCornerClip(
     private val key: String,
@@ -242,8 +225,7 @@ fun Modifier.containerTransformSource(
             placed.sharedBounds(
                 sharedContentState = rememberSharedContentState(scoped),
                 animatedVisibilityScope = visibilityScope,
-                // the opened screen is drawn above the card, so the card only has to be gone
-                // under it on the way out and back in under it before it fades off
+                // the opened screen is drawn above the card so the card only has to be gone under it on the way out and back in under it before it fades off
                 enter = fadeIn(tween(220, delayMillis = 100)),
                 exit = fadeOut(tween(220, delayMillis = 40)),
                 boundsTransform = ContainerBoundsTransform,
@@ -275,9 +257,7 @@ fun Modifier.containerTransformTarget(
             .sharedBounds(
                 sharedContentState = rememberSharedContentState(scoped),
                 animatedVisibilityScope = visibilityScope,
-                // on the way back it stays solid for the first stretch of the shrink, so it doesn't
-                // ghost over Home while it's still nearly full screen, and is gone by ~320ms when
-                // the card is almost home and its own cover takes over
+                // on the way back it stays solid for the first stretch of the shrink so it doesn't ghost over home while nearly full screen, and is gone by about 320ms when the card is almost home and its own cover takes over
                 enter = fadeIn(tween(280)),
                 exit = fadeOut(tween(200, delayMillis = 120)),
                 boundsTransform = ContainerBoundsTransform,

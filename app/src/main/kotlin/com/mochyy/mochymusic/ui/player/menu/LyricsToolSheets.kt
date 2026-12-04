@@ -1,10 +1,4 @@
-// LyricsToolSheets.kt
-// The three lyrics tools reachable from the player menu when it is opened on the lyrics page:
-// an editor, a provider picker, and translation settings.
-//
-// These live behind `fromLyrics` in PlayerActionMenu rather than being always-on player actions,
-// because every one of them acts on lyrics that are on screen. "Refetch lyrics" from a player with
-// no lyrics view open is an action whose entire result is invisible.
+// the lyrics tools reachable from the player menu on the lyrics page, an editor, a provider picker and translation settings, kept behind the lyrics page since each acts on lyrics that are on screen
 
 package com.mochyy.mochymusic.ui.player.menu
 
@@ -80,23 +74,9 @@ import kotlinx.coroutines.withContext
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 
-// ---------------------------------------------------------------------------------------------
-// Editor
-// ---------------------------------------------------------------------------------------------
+// editor
 
-/**
- * Line-by-line lyrics editor.
- *
- * Timestamps are shown in plain `m:ss` rather than the raw `[00:12.34]` tag they are stored as —
- * the bracketed form is a serialisation detail, and reading a screen of them to find the line you
- * want to fix is needlessly hard. The original millisecond value is kept alongside so saving
- * round-trips exactly; only the text is editable.
- *
- * Saving writes plain per-line LRC. Any word-level timings the provider supplied are dropped,
- * because there is no way to re-derive them from edited text — the edited song keeps line-level
- * sync and loses the karaoke sweep. That is a real trade and the reason the editor stores under
- * its own provider name, so a later refetch can replace it wholesale.
- */
+// line by line lyrics editor with plain minute and second stamps, only the text is editable, and saving writes plain per line lrc so word timings are dropped and a later refetch can replace it
 @Composable
 fun LyricsEditorSheet(onDismiss: () -> Unit) {
     val playerConnection = LocalPlayerConnection.current ?: return
@@ -228,19 +208,9 @@ internal fun buildLrc(times: List<Long>, texts: List<String>): String = buildStr
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Provider picker
-// ---------------------------------------------------------------------------------------------
+// provider picker
 
-/**
- * Picks which source this song's lyrics come from.
- *
- * Every source is asked as soon as the sheet opens, and each row says what it found: checking,
- * word / line synced, plain, not found, or switched off. Tapping a source that has lyrics applies
- * the copy already fetched, so the switch is instant. This used to move the tapped source to the
- * front of the global order and search again, but provider order only breaks ties in the grading,
- * so the same result usually came straight back and the pick appeared to do nothing.
- */
+// picks which source this song's lyrics come from, every source is asked as soon as the sheet opens and tapping one with lyrics applies the copy already fetched, since moving it up the order and searching again often brought the same result back
 @Composable
 fun LyricsProviderSheet(onDismiss: () -> Unit) {
     val playerConnection = LocalPlayerConnection.current ?: return
@@ -300,9 +270,7 @@ fun LyricsProviderSheet(onDismiss: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(14.dp))
 
-            // A left-aligned list, not centred pills. These are named options being chosen from,
-            // so they read down a common left edge like every other menu in the app; centred pills
-            // made a list of eight providers into eight floating buttons with no scan line.
+            // a left aligned list not centred pills, named options read down a common left edge like every other menu and centred pills made eight floating buttons
             names.forEach { name ->
                 val state = sources[name]
                 val available = state as? LyricsMenuViewModel.SourceState.Available
@@ -373,17 +341,9 @@ fun LyricsProviderSheet(onDismiss: () -> Unit) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Translation settings
-// ---------------------------------------------------------------------------------------------
+// translation settings
 
-/**
- * Every language Google Translate accepts.
- *
- * Kept as a full list rather than a handful of popular picks: which language someone wants their
- * lyrics in is not something a shortlist can guess, and a missing language is a dead end with no
- * workaround. Presented in its own overlay because a list this long cannot sit inline.
- */
+// every language google translate accepts, a full list because a shortlist can't guess what someone wants and a missing language is a dead end, shown in its own overlay since it's too long inline
 private val TranslationTargetIds = listOf(
     "af" to R.string.ps_lang_af,
     "sq" to R.string.ps_lang_sq,
@@ -506,8 +466,7 @@ private fun rememberTranslationTargets(): List<Pair<String, String>> {
 
 @Composable
 fun LyricsTranslationSheet(onDismiss: () -> Unit) {
-    // Same default as the lyrics screen. The sheet used to default to "" while the screen
-    // defaulted to "en", so the two disagreed about what language was selected.
+    // same default as the lyrics screen, the sheet used to default to nothing while the screen used en so they disagreed
     val (target, setTarget) = rememberPreference(TranslateLanguageKey, defaultValue = "en")
     val (source, setSource) = rememberPreference(TranslateSourceLanguageKey, defaultValue = "auto")
     val (sessionWide, setSessionWide) = rememberPreference(TranslateLyricsKey, defaultValue = false)
@@ -539,8 +498,7 @@ fun LyricsTranslationSheet(onDismiss: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Detected by default. Detection guesses wrong on short or mixed-language lyrics, and
-            // then nothing could be done about it, so the source can be set by hand too.
+            // detected by default, detection guesses wrong on short or mixed language lyrics so the source can be set by hand too
             PillButton(
                 label = if (source.isBlank() || source == "auto") {
                     stringResource(R.string.ps_lyrics_detect_auto)
@@ -594,9 +552,7 @@ fun LyricsTranslationSheet(onDismiss: () -> Unit) {
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // The action lives here rather than on the lyrics page: this is where the target
-            // language is chosen, so pressing "translate" is only meaningful once you have set it.
-            // Disabled until a target exists, since translating into nothing is not an action.
+            // the action lives here not on the lyrics page since this is where the target language is chosen, and it's disabled until a target exists
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -611,8 +567,7 @@ fun LyricsTranslationSheet(onDismiss: () -> Unit) {
                         }
                     )
                     .clickable(
-                        // Still tappable while translating, so a slow or stuck translation can be
-                        // switched off instead of locking the button.
+                        // still tappable while translating so a slow or stuck translation can be switched off instead of locking the button
                         enabled = target.isNotBlank(),
                         interactionSource = remember { MutableInteractionSource() },
                         indication = RemoteFocus,
@@ -622,8 +577,7 @@ fun LyricsTranslationSheet(onDismiss: () -> Unit) {
                         } else {
                             LyricsTranslationHelper.triggerManualTranslation()
                         }
-                        // Close so the result is actually visible — the lyrics are behind this
-                        // sheet, and the loading dots appear on the lines themselves.
+                        // close so the result is visible, the lyrics are behind this sheet and the loading dots appear on the lines themselves
                         closeSheet()
                     }
             ) {
@@ -657,8 +611,7 @@ fun LyricsTranslationSheet(onDismiss: () -> Unit) {
             title = stringResource(R.string.ps_lyrics_translate_to),
             selected = target,
             marked = youtubeLanguages,
-            // The picker closes itself (animated) after a pick; onDismiss then drops it. While a
-            // translation is showing, the lyrics screen re-translates into the new language.
+            // the picker closes itself after a pick and then ondismiss drops it, while a translation is showing the lyrics screen re-translates into the new language
             onPick = { setTarget(it) },
             onDismiss = { picking = false },
         )
@@ -720,12 +673,7 @@ private fun YouTubeTick() {
 
 private val YouTubeTranslationGreen = Color(0xFF93F58A)
 
-/**
- * The full language list, in its own overlay on top of the translation sheet.
- *
- * Filterable, because a hundred-odd entries is more than anyone wants to scroll through to reach
- * "Vietnamese".
- */
+// the full language list in its own overlay on top of the translation sheet, filterable since a hundred odd entries is too many to scroll
 @Composable
 private fun LanguagePickerSheet(
     title: String,

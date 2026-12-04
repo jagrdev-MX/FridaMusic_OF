@@ -1,8 +1,4 @@
-// LibraryShelfCards.kt
-//
-// What the Local and Cached tabs have in common: the songs they count, and the cards built from
-// them - Songs, Playlist, Albums, Artist, then Recently added and Liked. Each tab adds its own
-// pieces around these: Local its import cards, Cached the list of every cached song.
+// what the local and cached tabs have in common, the songs they count and the cards built from them, each tab adds its own pieces around these, local its import cards and cached the list of every cached song
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -44,11 +40,7 @@ class ShelfTabData(
     val files: List<Song> = songs.filter { it.song.isLocal }
 }
 
-/**
- * Null until the shelf's songs have been read once, so the tab waits a moment instead of flashing
- * its empty state. Collected with the lifecycle: watching the cache means looking at it every
- * couple of seconds, which has no business going on while the app is in the background.
- */
+// null until the shelf's songs have been read once so the tab waits a moment instead of flashing its empty state, collected with the lifecycle since watching the cache means looking at it every couple of seconds which has no business going on in the background
 @Composable
 fun collectShelfTabData(viewModel: LibraryHomeViewModel, kind: LibraryShelfKind): ShelfTabData? {
     val shelf = viewModel.shelf(kind)
@@ -63,10 +55,7 @@ fun collectShelfTabData(viewModel: LibraryHomeViewModel, kind: LibraryShelfKind)
     }
 }
 
-/**
- * The four category cards, Recently added and Liked, each counting only the shelf's songs and
- * opening that shelf's own page. [spaceAbove] keeps the gap under whatever the tab puts first.
- */
+// the four category cards plus recently added and liked, each counting only the shelf's songs and opening that shelf's own page, space above keeps the gap under whatever the tab puts first
 internal fun LazyListScope.libraryShelfCards(
     data: ShelfTabData,
     navController: NavController,

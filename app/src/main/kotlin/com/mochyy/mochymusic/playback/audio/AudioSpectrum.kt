@@ -14,16 +14,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * The music's spectrum as it's heard, for the visualizer. The clock sink hands every decoded buffer
- * here with its timestamp; while something is drawing it (it asks every frame) the audio is cut
- * into overlapping windows, each transformed and summed into [Bands] bands spaced by pitch, and
- * stamped with its place in the song. The drawing asks for the bands at the player's position, so
- * the bars move with what's heard rather than with what was decoded half a second earlier.
- *
- * Nothing is worked out while nobody asks: a player with no visualizer on screen pays one clock read
- * per buffer.
- */
+// the music's spectrum as it's heard for the visualizer, the clock sink hands every decoded buffer here with its timestamp and while something is drawing it the audio is cut into overlapping windows, transformed and summed into bands spaced by pitch and stamped with its place in the song, so the bars move with what's heard and not with what was decoded half a second earlier, and nothing is worked out while nobody asks
 @UnstableApi
 class AudioSpectrum {
 
@@ -134,11 +125,7 @@ class AudioSpectrum {
         }
     }
 
-    /**
-     * The bands at [positionMs] into the song, 0 (silent) to 1 (loud), spread over [out]'s length,
-     * between the two frames either side of it. False, and [out] left at 0, when there's nothing
-     * near that time yet (just asked, or just seeked).
-     */
+    // the bands at a position into the song from 0 silent to 1 loud spread over the out array between the two frames either side of it, false and out left at 0 when there's nothing near that time yet
     fun read(positionMs: Long, out: FloatArray): Boolean {
         lastAskedNs = System.nanoTime()
         java.util.Arrays.fill(out, 0f)

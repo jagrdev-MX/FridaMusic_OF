@@ -152,8 +152,7 @@ import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import com.mochyy.mochymusic.ui.utils.stableStatusBarsPadding
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 
-// geometry and type from the Figma playlist frames (16:1162 open, 16:1354 scrolled). internal so
-// the album, artist and generated pages line up on the same inset and type
+// geometry and type from the figma playlist frames, internal so the album, artist and generated pages lien up on the same inset and type
 internal val PlaylistInset = 36.dp
 internal val PlaylistTracking = (-0.06).em
 internal val PillContent = Color(0xFF2F2F2F)
@@ -224,10 +223,7 @@ data class FeaturedArtistUi(
     val thumbnailUrl: String? = null,
 )
 
-/**
- * the artists a playlist leans on most, most frequent first. grouped by id alone: the same artist
- * can come back under two spellings, and a repeated id would crash the row's keys.
- */
+// the artists a playlist leans on most, most frequent first, grouped by id alone since one artist can come back under two spellings and a repeated id would crash the row's keys
 fun <A> featuredArtistsOf(
     artists: List<A>,
     id: (A) -> String?,
@@ -258,12 +254,7 @@ internal val LocalPlaylistFramedCover = staticCompositionLocalOf<(@Composable (M
 @Composable
 fun playlistCoverHeight(): Dp = (LocalConfiguration.current.screenHeightDp * 0.6f).dp
 
-/**
- * shell every playlist screen sits in. it's what grows out of the tapped Home card, it takes its
- * colour from the bottom of the cover, draws the cover behind the list (riding up, zooming in and
- * going soft as you scroll, then fading out), and runs the top bar where a small copy of the cover
- * springs out of the back button once the header has scrolled away.
- */
+// shell every playlist screen sits in, it grows out of the tapped home card, takes its colour from the cover's bottom, draws the cover behind the list and runs the top bar with a small cover that springs out of the back button
 @Composable
 fun PlaylistDetailScaffold(
     sharedElementKey: String?,
@@ -279,30 +270,17 @@ fun PlaylistDetailScaffold(
     /** picking songs or editing the order: the bar swaps its buttons but keeps its glass */
     modeBar: PlaylistModeBar? = null,
     overlay: @Composable BoxScope.() -> Unit = {},
-    /**
-     * how far the list scrolls before the top bar turns to glass. the cover band by default; a
-     * page without a cover passes its shorter header so the bar frosts as the title slides under it
-     */
+    // how far the list scrolls before the top bar turns to glass, the cover band by default and a page without a cover passes its shorter header
     headerHeight: Dp? = null,
-    /**
-     * the generated pages (no cover of their own): the collapsed pill is a full capsule with a round
-     * cover, like the Library's search capsule, and the theme colour sinks to black down the page
-     */
+    // the generated pages with no cover of their own, the collapsed pill is a full capsule with a round cover like the library's search capsule and the theme colour sinks to black down the page
     roundCapsule: Boolean = false,
-    /**
-     * a cover drawn in code instead of [coverUrl]'s picture (Liked songs). it fills the modifier
-     * it's given; the backdrop and the small copy in the collapsed bar both draw it
-     */
+    // a cover drawn in code instead of the cover url's picture like liked songs, it fills the modifier it's given and both the backdrop and the small copy draw it
     cover: (@Composable (Modifier) -> Unit)? = null,
     /** the theme colour for a drawn [cover], which has no picture to sample one from */
     coverThemeColor: Color? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    // A bar that replaces the top bar (the list's own song search) sits over the list rather than
-    // above it, and there's no cover band then to push the first rows down: the first matches were
-    // drawn under the search field (#128). The list starts below the bar's measured height while
-    // it's up, and starts from the top when it opens - it used to keep the scroll from before, half
-    // way down a long playlist.
+    // a bar that replaces the top bar sits over the list and there's no cover band to push the first rows down, so the list starts below the bar's measured height and from the top when it opens
     val overrideBarHeightPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val searchBarUp = topBarOverride != null
     val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
@@ -327,8 +305,7 @@ fun PlaylistDetailScaffold(
         label = "playlistSearchCover",
     )
 
-    // the tapped card's cover comes first: the screen grows out of that image, so it has to be
-    // there from the first frame, and keeping it means the cover never swaps mid-way
+    // the tapped card's cover comes first since the screen grows out of that image, and keeping it means the cover never swaps mid way
     val handedCover = remember(sharedElementKey) { containerTransformCover(sharedElementKey) }
     val coverUrl = handedCover ?: coverUrl
     val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.FLOW)
@@ -358,8 +335,7 @@ fun PlaylistDetailScaffold(
         label = "playlistTheme",
     )
 
-    // the bottom nav scrim picks this up, so the whole screen reads as one colour. a page that
-    // sinks to black hands it black, or the nav would sit in a band of the theme colour
+    // the bottom nav scrim picks this up so the whole screen reads as one colour, a page that sinks to black hands it black
     val accent = LocalDetailAccentColor.current
     SideEffect { accent.value = if (effectiveRoundCapsule) Color.Black else themeColor }
     DisposableEffect(Unit) { onDispose { accent.value = null } }
@@ -383,8 +359,7 @@ fun PlaylistDetailScaffold(
         }
     }
 
-    // flips once the title has slid under the top bar; a soft spring with a little bounce on the
-    // way in, a calmer one on the way out
+    // flips once the title has slid under the top bar, a soft spring with a little bounce on the way in and a calmer one on the way out
     val collapsed by remember(scrollProgress) { derivedStateOf { scrollProgress.value > 0.55f } }
     val morph = remember { Animatable(0f) }
     LaunchedEffect(collapsed) {
@@ -395,8 +370,7 @@ fun PlaylistDetailScaffold(
     }
     val glassState = remember { GlassState() }
     val scope = rememberCoroutineScope()
-    // the Edit order pill is frosted even with the cover still showing, so the glass has to run
-    // before the bar collapses
+    // the edit order pill is frosted even with the cover showing, so the glass has to run before the bar collapses
     val pillNeedsGlass = rememberUpdatedState(modeBar is PlaylistModeBar.EditOrder)
 
     // on its side the cover stays at the left, and the title and the songs take the right
@@ -427,8 +401,7 @@ fun PlaylistDetailScaffold(
             .containerTransformTarget(sharedElementKey)
             .then(
                 if (effectiveRoundCapsule) {
-                    // pinned to the screen, not the list: the colour holds at the top and settles
-                    // into black over the lower half, wherever the rows have scrolled to
+                    // pinned to the screen not the list, the colour holds at the top and settles into black over the lower half wherever the rows have scrolled
                     Modifier.drawBehind {
                         drawRect(Color.Black)
                         drawRect(
@@ -446,8 +419,7 @@ fun PlaylistDetailScaffold(
             )
             .then(modifier)
     ) {
-        // the frosted top bar samples the cover and the list together. it sits beside this box,
-        // never inside it, so the capture can't end up containing the bar that draws it.
+        // the frosted top bar samples the cover and the list together, it sits beside this box and never inside it so the capture can't contain the bar that draws it
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -728,8 +700,7 @@ internal fun PlaylistTopBar(
             )
         }
 
-        // keyed on the kind of mode only: a new count or a new lambda updates the bar in place,
-        // only going in or out of a mode plays the swap
+        // keyed on the kind of mode only, a new count or lambda updates the bar in place and only going in or out of a mode plays the swap
         AnimatedContent(
             targetState = mode,
             contentKey = { it?.javaClass },
@@ -823,10 +794,7 @@ private fun PlaylistNormalBarRow(
     }
 }
 
-/**
- * expanded it's only the back button. collapsed it's the 99x47 glass pill from the Figma, with a
- * small copy of the cover that grows out of the back button and settles beside it.
- */
+// expanded it's only the back button, collapsed it's the 99x47 glass pill from the figma with a small cover that grows out of the back button
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BackPill(
@@ -850,8 +818,7 @@ private fun BackPill(
             .size(width = 99.dp, height = 47.dp)
             .graphicsLayer { translationX = with(density) { 10.dp.toPx() } * morph() }
     ) {
-        // the pill's size follows the spring in the layout pass, so it stretches out of the back
-        // button (and overshoots a hair) without recomposing anything
+        // the pill's size follows the spring in the layout pass, so it stretches out of the back button and overshoots a hair without recomposing anything
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -898,8 +865,7 @@ private fun BackPill(
                 .align(Alignment.CenterStart)
                 .offset(x = 56.dp)
                 .graphicsLayer {
-                    // starts tucked under the back button, small, and springs out to its slot;
-                    // the spring overshoots a touch, so it lands with a little give
+                    // starts tucked under the back button, small, and springs out to its slot with a touch of overshoot so it lands with a little give
                     val m = morph()
                     translationX = with(density) { (-45).dp.toPx() } * (1f - m)
                     val s = 0.35f + 0.65f * m
@@ -943,14 +909,7 @@ private fun BoxScope.BackPillGlass(glassState: GlassState, tint: State<Color>, s
     )
 }
 
-/**
- * title, who made it, a stats line, then Play / shuffle (sf) / add to library (rn).
- *
- * with a [description] (albums) the line under the creator is the description and the stats move
- * below it. [compact] is for the pages with no cover of their own: the block sits at the top under
- * the bar instead of at the foot of a cover band, with a bigger title, and [below] can hang a search
- * capsule under the buttons.
- */
+// title, creator, a stats line, then play, shuffle and add to library, an albums description takes the line under the creator, compact is for pages with no cover and below can hang a search capsule
 @Composable
 fun PlaylistHeader(
     title: String,
@@ -1119,10 +1078,7 @@ private val PlaylistCompactTitleStyleCache = com.mochyy.mochymusic.ui.theme.head
 )
 internal val PlaylistCompactTitleStyle: TextStyle get() = PlaylistCompactTitleStyleCache.current()
 
-/**
- * an album's description where the stats line used to be: two lines, and a tap opens the rest in
- * place. the height eases with the text so the rows below glide down instead of jumping.
- */
+// an album's description where the stats line used to be, two lines and a tap opens the rest in place, the height eases with the text so the rows below glide down
 @Composable
 internal fun PlaylistDescription(text: String, modifier: Modifier = Modifier) {
     var expanded by remember(text) { mutableStateOf(false) }

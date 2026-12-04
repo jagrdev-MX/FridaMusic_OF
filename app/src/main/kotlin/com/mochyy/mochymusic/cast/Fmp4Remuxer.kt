@@ -11,22 +11,13 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * Turns a YouTube DASH fragmented MP4 audio stream (ftyp=dash, moov+mvex, moof+mdat) into a plain,
- * faststart .m4a file (ftyp=M4A, moov with full sample tables at the front, single mdat) without
- * re-encoding a single sample. Samsung and other DLNA TVs often reject fMP4 audio with "format not
- * supported", while every TV and speaker plays a plain faststart M4A natively and seeks cleanly.
- */
+// turns a youtube dash fragmented mp4 audio stream into a plain faststart m4a file without re encoding a single sample, samsung and other dlna tvs often reject fragmented mp4 audio as an unsupported format while every tv and speaker plays a plain faststart m4a natively and seeks cleanly
 object Fmp4Remuxer {
 
     private const val SamplesPerChunk = 43 // ~1 second at 44.1 kHz AAC-LC (1024 samples/frame)
     private const val MaxBoxScan = 64 * 1024 * 1024L
 
-    /**
-     * Remuxes [input] into [output] when [input] is a fragmented audio MP4.
-     * Returns true if [output] was written as a plain faststart M4A; false if [input] is already
-     * a standard non-fragmented MP4 (or not a fragmented audio MP4 we can safely remux).
-     */
+    // remuxes the input into the output when it's a fragmented audio mp4, true if the output was written as a plain faststart m4a and false if the input is already a standard mp4 or not one we can safely remux
     fun remuxIfFragmented(input: File, output: File): Boolean {
         val fileLen = input.length()
         if (fileLen < 16L) return false
@@ -147,8 +138,7 @@ object Fmp4Remuxer {
             if (remainder > 0) stscEntries.add(Triple(fullChunks + 1, remainder, 1))
 
             val ftyp = buildFtyp()
-            // Build moov twice: first with placeholder stco offsets to learn its exact byte length,
-            // then with the real mdat offsets so moov sits right at the front (faststart).
+            // build moov twice, first with placeholder stco offsets to learn its exact byte length then with the real mdat offsets so moov sits right at the front for faststart
             val dummyOffsets = IntArray(chunkCount)
             val moovSize = buildMoov(
                 timescale = timescale,

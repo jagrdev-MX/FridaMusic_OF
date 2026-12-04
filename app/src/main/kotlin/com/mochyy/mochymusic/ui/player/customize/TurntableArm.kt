@@ -57,13 +57,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
-/*
- * The arm, in fractions of the box's width (the record is laid out the same way, see
- * discGeometryFor(TURNTABLE)): its pivot up in the top right corner over a slab the record sits on,
- * a long tube reaching down over the record to a headshell bent off its end. At the song's start the stylus sits in the
- * lead-in by the record's rim; it swings in toward the label as the song plays, so where it sits is
- * how far in the song is. The pieces themselves are drawn in TurntableArt.
- */
+// the arm in fractions of the box's width like the record, its pivot up in the top right corner over a slab the record sits on and a long tube reaching down over the record to a bent headshell, at the song's start the stylus sits by the record's rim and swings in toward the label as the song plays so where it sits is how far in the song is
 private const val PivotX = 0.895f
 private const val PivotY = 0.125f
 
@@ -99,15 +93,7 @@ private const val ArcRadius = 1.03f
 private const val PeekMs = 3_000L
 private const val LabelGapDegrees = 3.5f
 
-/**
- * The Turntable's arm: drawn after the record, follows the song, and is its seek bar. Hold it and
- * swing it (along the record, left and right) to scrub; the arc of the song shows round its path
- * with where it's at, and letting go plays from there.
- *
- * The slab, the arm and the arm's shadow are each drawn once, pointing where the song starts, and
- * only turned about the pivot after that - following the song never redraws them, and the shadow's
- * blur is worked out once.
- */
+// the turntable's arm drawn after the record, follows the song and is its seek bar, hold it and swing it along the record to scrub and let go to play from there, the slab, arm and shadow are each drawn once pointing where the song starts and only turned about the pivot after that so following the song never redraws them
 @Composable
 fun TurntableArm(
     /** the player's open and showing: the arm follows the song only then */
@@ -127,8 +113,7 @@ fun TurntableArm(
     val held = remember { Animatable(0f) }
     val dragging = remember { booleanArrayOf(false) }
     val scrubMs = remember { mutableLongStateOf(-1L) }
-    // the arc on its own, for a few seconds when the music starts: [peek] shows it, [peekGrow]
-    // draws it along the stylus's path from the song's start (the arm stays down meanwhile)
+    // the arc on its own for a few seconds when the music starts, peek shows it and peek grow draws it along the stylus's path from the song's start while the arm stays down
     val peek = remember { Animatable(0f) }
     val peekGrow = remember { Animatable(0f) }
 
@@ -156,8 +141,7 @@ fun TurntableArm(
         }
     }
 
-    // follows the song: small steps snap (it moves a fraction of a degree a second), a new song or
-    // a seek swings it there
+    // follows the sogn, small steps snap since it moves a fraction of a degree a second, and a new song or a seek swings it there
     LaunchedEffect(connection, active) {
         val flow = connection?.uiState?.progressState ?: return@LaunchedEffect
         if (!active) return@LaunchedEffect
@@ -342,10 +326,7 @@ private fun onArm(p: Offset, pivot: Offset, degrees: Float, w: Float, slop: Floa
     return abs(rel.y * u.x - rel.x * u.y) < slop
 }
 
-/**
- * The song as an arc round the stylus's path: the part played white, the rest grey, the time at
- * each end turned along it (where the arm is at the start, the song's length at the far end).
- */
+// the song as an arc round the stylus's path, the part played white and the rest grey with the time at each end turned along it
 private fun DrawScope.drawTimeArc(
     pivot: Offset,
     degrees: Float,

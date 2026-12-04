@@ -1,9 +1,4 @@
-// PlaylistResyncMenu.kt
-//
-// "Re-sync with Spotify" in an imported playlist's menus. It reads the playlist again on the
-// service it came from and adds the songs that are new there. Most start straight away; one that
-// came from an account opens that service's sign-in page first, and an old import that never
-// saved where it came from asks for its link.
+// re-sync with a service in an imported playlist's menus, it reads the playlist again on the service it came from and adds the songs that are new there, most start straight away, one that came from an account opens that service's sign in page first and an old import that never saved where it came from asks for its link
 
 package com.mochyy.mochymusic.ui.menu
 
@@ -130,10 +125,7 @@ fun rememberPlaylistResync(
     return state
 }
 
-/**
- * Re-sync all, for the Library's Manage imports: starts every imported playlist it can read
- * straight away, then opens the sign-in page of each service that needs one, one after another.
- */
+// re-sync all for the library's manage imports, starts every imported playlist it can read straight away then opens the sign in page of each service that needs one one after another
 @Composable
 fun rememberResyncAll(navController: NavController): () -> Unit {
     val context = LocalContext.current

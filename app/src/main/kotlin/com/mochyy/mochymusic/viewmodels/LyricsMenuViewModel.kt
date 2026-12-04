@@ -91,11 +91,9 @@ constructor(
         mediaMetadata: MediaMetadata,
         @Suppress("UNUSED_PARAMETER") lyricsEntity: LyricsEntity?,
     ) {
-        // Off the main thread. This used to runBlocking a full provider lookup inside a database
-        // transaction, and kept the old row deleted - no lyrics on screen - until it finished.
+        // off the main thread, this used to block on a full provider lookup inside a database transaction and kept the old row deleted with no lyrics on screen until it finished
         viewModelScope.launch(Dispatchers.IO) {
-            // forceRefresh, or the helper's in-memory cache hands back the exact result being
-            // replaced and the refetch becomes a no-op.
+            // force refresh or the helper's in memory cache hands back the exact result being replaced and the refetch becomes a no op
             val lyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata, forceRefresh = true)
             // offline, a refetch would replace the lyrics there are with "not found"
             if (lyricsWithProvider.provider == com.mochyy.mochymusic.lyrics.LyricsHelper.NoConnectionProvider) return@launch
@@ -118,11 +116,7 @@ constructor(
     private var sourcesJob: Job? = null
     private var sourcesFor: String? = null
 
-    /**
-     * Asks every source for this song at once and reports each as it answers, so the picker can
-     * say which ones have lyrics before the user taps one. Results are kept for the song, so a
-     * pick applies the lyrics already fetched instead of searching again.
-     */
+    // asks every source for this song at once and reports each as it answers so the picker can say which ones have lyrics before the user taps one, results are kept for the song so a pick applies the lyrics already fetched instead of searching again
     fun checkSources(mediaMetadata: MediaMetadata) {
         if (sourcesFor == mediaMetadata.id && _sources.value.isNotEmpty()) return
         sourcesJob?.cancel()
@@ -161,12 +155,7 @@ constructor(
         }
     }
 
-    /**
-     * Stores hand-edited lyrics for a song.
-     *
-     * Saved under the provider name [USER_EDITED] so the edit is recognisable later and so a
-     * refetch does not silently overwrite something the user typed without them asking for it.
-     */
+    // stores hand edited lyrics for a song, saved unnder the user edited provider name so the edit is recognisable later and a refetch doesn't silently overwrite something the user typed
     fun saveLyrics(songId: String, lyrics: String) {
         viewModelScope.launch(Dispatchers.IO) {
             database.query {

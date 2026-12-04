@@ -43,11 +43,7 @@ import javax.inject.Singleton
 /** How the Discord status is doing, for the line under the switch. */
 enum class PresenceConnection { Off, Idle, Connecting, Live, Retrying }
 
-/**
- * Keeps the Discord status in step with the player. MusicService reports what's playing through
- * [update]; this sends it to Discord when something people can see has changed, no faster than the
- * user's refresh interval, and takes it down when the music stops.
- */
+// keeps the discord status in step with the player, the music service reports what's playing and this sends it wehn something people can see has changed no faster than the user's refresh interval and takes it down when the music stops
 @OptIn(FlowPreview::class)
 @Singleton
 class DiscordPresence @Inject constructor(
@@ -146,10 +142,7 @@ class DiscordPresence @Inject constructor(
         }
     }
 
-    /**
-     * Keeps [track] on the profile until something changes (which cancels this). A paused song
-     * stays up for a while, frozen, then comes down so the profile doesn't claim it forever.
-     */
+    // keeps the track on the profile until something changes, a paused song stays up for a while frozen and then comes down so the profile doesn't claim it forever
     private suspend fun show(track: NowPlaying, settings: PresenceSettings) {
         if (!track.isPlaying) {
             val now = System.currentTimeMillis()
@@ -188,10 +181,7 @@ class DiscordPresence @Inject constructor(
         }
     }
 
-    /**
-     * The same status again isn't worth a message, unless a picture is ready now that wasn't
-     * last time: a spinning one finished, or one Discord couldn't take (retried once a minute).
-     */
+    // the same status again isn't worth a message unless a picture is ready now that wasn't last time, a spinning one finished or one discord couldn't take which is retried once a minute
     private fun worthSending(activity: PresenceActivity, previous: Sent?): Boolean {
         if (previous == null || !activity.looksLike(previous.activity)) return true
         if (picturesChanged(activity, previous)) return true
@@ -219,10 +209,7 @@ class DiscordPresence @Inject constructor(
             readyNow(activity.smallImage, previous.smallAsset)
     }
 
-    /**
-     * Spaces messages by the user's refresh interval, and keeps under Discord's own limit for
-     * status updates (five in twenty seconds), which closes the connection when it's crossed.
-     */
+    // spaces messages by the user's refresh interval and keeps under discord's own limit of five status updates in twenty seconds, which closes the connection when crossed
     private suspend fun waitForTurn(refreshSeconds: Int) {
         val now = System.currentTimeMillis()
         val sinceLast = recentSends.lastOrNull()?.let { now - it } ?: Long.MAX_VALUE
@@ -321,10 +308,7 @@ class DiscordPresence @Inject constructor(
         }
     }
 
-    /**
-     * The addresses that can stand for [picture], best first. A rotating picture falls back to the
-     * still artwork, while its GIF is being made or if Discord won't take the GIF's host.
-     */
+    // the addresses that can stand for the picture, best first, a rotating picture falls back to the still artwork while its gif is made or if discord won't take the gif's host
     private fun candidatesFor(picture: PresencePicture?): List<String> = when (picture) {
         null -> emptyList()
         is PresencePicture.Web -> listOf(picture.url)

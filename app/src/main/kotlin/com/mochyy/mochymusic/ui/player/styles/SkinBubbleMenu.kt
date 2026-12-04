@@ -71,10 +71,7 @@ private class BubbleEntry(
     val onClick: () -> Unit,
 )
 
-/**
- * customizable chevron / bubble popup menu over a module player.
- * supports Stack, Pill, Card and Grid layouts, backdrop blur, per-item frosted glass, custom colors/strokes, and custom trigger art.
- */
+// customizable chevron or bubble popup menu over a module player, supports stack, pill, card and grid layouts, backdrop blur, per item frosted glass, custom colors and strokes and custom trigger art
 @Composable
 internal fun BoxScope.SkinBubbleMenu(
     open: Boolean,

@@ -152,7 +152,6 @@ internal fun RewarpArtistScene(bundle: RewarpBundle, m: Mock, seconds: () -> Flo
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // the top five
 
 // how far row [i] is on its way into the column
@@ -236,8 +235,7 @@ internal fun RewarpArtistListScene(bundle: RewarpBundle, m: Mock, seconds: () ->
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// "2 in a row": the artist on top of consecutive months
+// 2 in a row, the artist on top of consecutive months
 
 @Composable
 internal fun RewarpStreakScene(bundle: RewarpBundle, m: Mock, seconds: () -> Float, fromList: Boolean) {

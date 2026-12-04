@@ -22,8 +22,7 @@ import kotlin.math.abs
 // how far the card leans per degree the phone is tipped, and the most it ever leans
 private const val Follow = 0.9f
 
-// each reading pulls the resting position this much towards how the phone is held now, so the card
-// answers a movement and then settles back level instead of staying leant while you sit still
+// each reading pulls the resting position this much towards how the phone is held now, so the card answers a movement and then settles back level instead of staying leant while you sit still
 private const val Recentre = 0.012f
 
 // each reading moves the lean this much of the way to where it's heading: smooth, never laggy
@@ -32,11 +31,7 @@ private const val Smooth = 0.22f
 // a phone lying still still jitters by hundredths of a degree; leans smaller than this aren't drawn, so the card stops redrawing
 private const val StillDegrees = 0.05f
 
-/**
- * How far the phone has been tipped from the way it's being held, as a lean for a card to follow
- * (degrees, ready for graphicsLayer's rotationX / rotationY). Changes ~60 times a second, so read it
- * in a graphicsLayer or draw lambda only; nothing recomposes.
- */
+// how far the phone has been tipped from the way it's being held as a lean for a card to follow in degrees ready for the layer's rotation, changes about 60 times a second so read it in a graphics layer or draw lambda only and nothing recomposes
 @Stable
 class DeviceTilt internal constructor() {
     /** for graphicsLayer.rotationX: the phone's top edge tipping towards or away from you */
@@ -48,11 +43,7 @@ class DeviceTilt internal constructor() {
         internal set
 }
 
-/**
- * Listens to the game rotation vector (gyro and accelerometer, no compass, so it doesn't jump near
- * metal) while the screen is resumed, and only then. Phones without one get a card that just
- * doesn't lean: [DeviceTilt] stays at zero.
- */
+// listens to the game rotation vector, gyro and accelerometer with no compass so it doesn't jump near metal, while the screen is resumed and only then, phones without one get a card that just doesn't lean and the tilt stays at zero
 @Composable
 fun rememberDeviceTilt(maxDegrees: Float = 14f): DeviceTilt {
     val context = LocalContext.current

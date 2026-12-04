@@ -21,10 +21,7 @@ internal fun smoother(x: Float): Float {
 internal fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
 internal fun lerpO(a: Offset, b: Offset, t: Float) = Offset(lerpF(a.x, b.x, t), lerpF(a.y, b.y, t))
 
-/**
- * A camera move over the still of the player: it closes in [zoom] times on [anchor] (a point on
- * the player) and brings that point to [target]. `cz` is how far in it is, 0 to 1.
- */
+// a camera move over the stil of the player, it closes in by the zoom on the anchor point and brings that point to the target, cz is how far in it is from 0 to 1
 internal class StudioCamera(val zoom: Float, val anchor: Offset, val target: Offset) {
     fun zoomAt(cz: Float) = 1f + (zoom - 1f) * cz
 
@@ -34,20 +31,14 @@ internal class StudioCamera(val zoom: Float, val anchor: Offset, val target: Off
         return a + (p - anchor) * zoomAt(cz)
     }
 
-    /**
-     * where the still's top-left goes: the same zoom toward the same spot, held so the picture
-     * always covers the screen (the player ends at the screen's edges)
-     */
+    // where the still's top left goes, the same zoom toward the same spot held so the picture always covers the screen and the player ends at the screen's edges
     fun stillOrigin(cz: Float, w: Float, h: Float): Offset {
         val z = zoomAt(cz)
         val o = map(Offset.Zero, cz)
         return Offset(o.x.coerceIn(w - w * z, 0f), o.y.coerceIn(h - h * z, 0f))
     }
 
-    /**
-     * A piece's centre: carried by the camera, and drifting on to [to] as the camera lands, so it
-     * flows from where it sits on the player straight to its place
-     */
+    // a piece's centre carried by the camera and drifting on to its target as the camera lands, so it flows from where it sits on the player straight to its place
     fun pieceCenter(rect: Rect, to: Offset, cz: Float, spread: Float): Offset {
         val now = map(rect.center, cz)
         val landed = map(rect.center, 1f)

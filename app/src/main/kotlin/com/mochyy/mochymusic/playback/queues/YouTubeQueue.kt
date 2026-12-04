@@ -41,9 +41,7 @@ class YouTubeQueue(
                 try {
                     var nextResult = CatalogBackend.next(endpoint, continuation).getOrThrow()
 
-                    // A bare videoId endpoint (or a signed-out / unpersonalized session) often returns
-                    // just the song itself — sometimes even with a non-null continuation that yields
-                    // nothing similar. Always upgrade to the song's RDAMVM radio station when <= 1 item.
+                    // a bare video id endpoint or a signed out session often returns just the song itself, even with a continuation that yields nothing similar, so with one item or less always upgrade to the song's radio station
                     if (nextResult.items.size <= 1) {
                         radioEndpoint()?.let { radio ->
                             CatalogBackend.next(radio).getOrNull()
@@ -52,8 +50,7 @@ class YouTubeQueue(
                         }
                     }
 
-                    // Conversely, if RDAMVM itself came back with <= 1 song, try bare videoId (which can
-                    // resolve via automixPreviewVideoRenderer) before falling back to related / artist songs.
+                    // the other way round, if the radio itself came back with one song or less try the bare video id which can resolve via the automix preview before falling back to related and artist songs
                     if (nextResult.items.size <= 1 && isSongRadioEndpoint(endpoint) && seedId != null) {
                         CatalogBackend.next(WatchEndpoint(videoId = seedId)).getOrNull()
                             ?.takeIf { it.items.size > nextResult.items.size }
@@ -66,8 +63,7 @@ class YouTubeQueue(
                     var items = nextResult.items.map { it.toMediaItem() }
                     var index = nextResult.currentIndexFor(seedId)
 
-                    // If YouTube's radio/up-next still gave <= 1 track, populate similar songs from
-                    // the Related tab (and as a last resort the artist's tracks) so radio never stalls.
+                    // if youtube's radio or up next still gave one track or less, fill in similar songs from the related tab and as a last resort the artist's tracks so radio never stalls
                     if (mix && items.size <= 1 && seedId != null) {
                         val extra = fallbackSimilarItems(seedId, nextResult.relatedEndpoint)
                         if (extra.isNotEmpty()) {
@@ -107,8 +103,7 @@ class YouTubeQueue(
                 }
             }
 
-            // Final fallback: even if CatalogBackend.next failed on all retries, try Related / Artist tracks
-            // so Start Radio still queues similar songs around the selected track.
+            // final fallback, even if the backend failed on all retries try related or artist tracks so start radio still queues similar songs around the selected track
             if (seedId != null && isMix()) {
                 val extra = fallbackSimilarItems(seedId, relatedEndpoint = null)
                 val seed = preloadItem?.toMediaItem()
@@ -172,8 +167,7 @@ class YouTubeQueue(
                     if (attempt < MAX_RETRIES) delay(RETRY_DELAY_MS * (attempt + 1))
                 }
             }
-            // Only give up on the continuation after repeated failed loads, so one network
-            // blip doesn't permanently end the queue.
+            // only give up on the continuation after repeated failed loads, so one network blip doesn't permanently end the queue
             if (++failedPageLoads >= MAX_FAILED_PAGE_LOADS) {
                 continuation = null
             }
@@ -209,10 +203,7 @@ class YouTubeQueue(
         internal fun isSongRadioEndpoint(endpoint: WatchEndpoint): Boolean =
             endpoint.playlistId?.startsWith("RDAMVM") == true
 
-        /**
-         * Ensures a standalone song click (not from an album or playlist) starts the song's
-         * YouTube Music radio mix (`RDAMVM<id>`) rather than a bare single-video endpoint.
-         */
+        // makes a standalone song click, not from an album or playlist, start the song's youtube music radio mix insted of a bare single video endpoint
         fun forSong(endpoint: WatchEndpoint?, song: MediaMetadata): YouTubeQueue {
             val resolved = if (endpoint?.playlistId != null) endpoint else radioWatchEndpoint(song.id)
             return YouTubeQueue(resolved, song)

@@ -2,14 +2,7 @@ package com.mochyy.mochymusic.module.applemusic
 
 import java.util.Base64
 
-/**
- * Apple Music's HLS playlists, as far as Widevine playback needs them.
- *
- * Apple also serves "enhanced HLS" (AAC, the binaural Spatial render, Atmos, ALAC) whose playlists
- * list Widevine keys beside FairPlay's, but its audio is labelled with an all-zero key id: FairPlay
- * ignores the label, Widevine matches on it and finds no key. Licenses for it are granted and then
- * decrypt nothing (seen on a phone, 2026-10-12), so only the web-playback stream is used.
- */
+// apple music's hls playlists as far as widevine playback needs them, the enhanced hls lists widevine keys beside fairplay's but its audio is labelled with an all zero key id which fairplay ignores and widevine can't match, so licenses are granted and decrypt nothing and only the web playback stream is used
 internal object AppleHls {
 
     const val WidevineKeyFormat = "urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"
@@ -25,12 +18,7 @@ internal object AppleHls {
 
     fun segmentCount(media: String): Int = media.lines().count { it.isNotBlank() && !it.startsWith("#") }
 
-    // ---- the older web-playback stream ("ctrp256") ----------------------------------------------
-    //
-    // About half of Apple's encodes carry no Widevine key in their enhanced HLS; for those, Apple's
-    // web player in Chrome plays the older stream web playback hands out. Its key is a bare 16-byte
-    // key id in a data URI, not a PSSH box, so the playlist is rewritten with a proper box for the
-    // player, every other URI made absolute, and served to it as a data: URI.
+    // the older web playback stream, about half of apple's encodes carry no widevine key in thier enhanced hls so apple's web player in chrome plays this older stream, its key is a bare 16 byte key id in a data uri and not a pssh box so the playlist is rewritten with a proper box, every other uri made absolute, and served to the player as a data uri
 
     private val WidevineSystemId = byteArrayOf(
         0xed.toByte(), 0xef.toByte(), 0x8b.toByte(), 0xa9.toByte(), 0x79, 0xd6.toByte(), 0x4a, 0xce.toByte(),
@@ -88,13 +76,7 @@ internal object AppleHls {
         }.joinToString("\n")
     }
 
-    /**
-     * The encryption method as the player's playlist parser spells it. It knows only NONE,
-     * AES-128, SAMPLE-AES (cbcs), SAMPLE-AES-CENC and SAMPLE-AES-CTR (cenc); Apple writes the
-     * standard's own name for its AES-CTR streams ("ISO-23001-7"), which made the player refuse the
-     * whole playlist ("Couldn't match METHOD=…", on the user's phone 2026-10-12). Web playback's
-     * streams are all "ctrp", AES-CTR, so anything else is that.
-     */
+    // the encryption method as the player's playlist parser spells it, it knows only a few names and apple writes the standard's own name for its aes ctr streams which made the player refuse the whole playlist, and web playback's streams are all aes ctr so anything else is that
     internal fun playerMethod(method: String?): String = when (method) {
         "SAMPLE-AES", "SAMPLE-AES-CENC", "SAMPLE-AES-CTR" -> method
         else -> "SAMPLE-AES-CTR"

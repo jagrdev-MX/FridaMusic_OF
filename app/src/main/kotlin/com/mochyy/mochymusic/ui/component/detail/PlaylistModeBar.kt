@@ -57,10 +57,7 @@ import com.mochyy.mochymusic.ui.component.pressBounce
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 
-/**
- * what the playlist top bar shows instead of back and the dots while a song list is in a mode.
- * the screen keeps the state; the bar only draws it and reports taps.
- */
+// what the playlist top bar shows instead of back and the dots while a song list is in a mode, the screen keeps the state and the bar only draws it and reports taps
 sealed interface PlaylistModeBar {
     /** picking songs after a long press. [onMore] is where the actions for the picked songs live */
     class Select(
@@ -230,10 +227,7 @@ private fun SelectAllPill(allSelected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/**
- * a 30dp round button, the size of the dots on the normal bar. [filled] is the white one that
- * confirms, so the way out of a mode is the brightest thing up there.
- */
+// a 30dp round button the size of the dots on the normal bar, the filled one is the white one that confirms so the way out of a mode is the brightest thing up ther
 @Composable
 private fun ModeCircleButton(
     icon: Int,
@@ -336,10 +330,7 @@ private fun EditOrderPill(
     }
 }
 
-/**
- * the round tick a song row shows while picking. empty it's a thin ring; picked, a white disc
- * pops in with the check on it.
- */
+// the round tick a song row shows while picking, empty it's a thin ring and picked a white disc pops in with the check on it
 @Composable
 fun PlaylistSelectTick(checked: Boolean, modifier: Modifier = Modifier) {
     val progress by animateFloatAsState(

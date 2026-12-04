@@ -48,15 +48,7 @@ import java.time.LocalDateTime
 import java.util.Locale
 import javax.inject.Inject
 
-/**
- * Backs the Library home screen: the four category counts/covers, the pinned grid, and the
- * Recently added / Downloaded preview cards.
- *
- * Deliberately its own view model rather than reusing [HomeViewModel]'s `speedDialItems` — that
- * flow pads pinned items out to 27 with "keep listening" filler for the Home feed's speed-dial
- * carousel, which is exactly wrong here: the Library screen's Pinned section is only supposed to
- * show what was actually pinned, and hides entirely when that's empty.
- */
+// backs the library home screen, the four category counts and covers, the pinned grid and the recently added and downloaded preview cards, its own view model since home's speed dial pads pinned items out to 27 with filler and the library should only show what was really pinned
 @HiltViewModel
 class LibraryHomeViewModel
 @Inject
@@ -100,12 +92,7 @@ constructor(
     /** The import under way, if any - the banner at the top of the Library turns into its progress bar. */
     val importProgress: StateFlow<ImportProgress> = importService.progress
 
-    /**
-     * One card per service that has brought music in, each with its song count and newest covers.
-     * In the order the services are listed in [ImportSource]. A source that only
-     * stands for "some file" ([ImportSource.OTHER]) has no card: its songs are in the library and
-     * that is all there is to say about them.
-     */
+    // one card per service that has brought music in with its song count and newest covers, in the order the import sources are listed, the other file source has no card since its songs are in the library already
     @OptIn(ExperimentalCoroutinesApi::class)
     val importedSources: StateFlow<List<ImportedSourceCard>> = database.importedSourceCounts()
         .flatMapLatest { counts ->
@@ -143,11 +130,7 @@ constructor(
         .map { rows -> rows.mapNotNull { row -> ImportSource.fromKey(row.source)?.let { row.playlistId to it } }.toMap() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    /**
-     * Everything that plays from this device: songs downloaded for offline and audio files
-     * imported from storage, newest first. This is what "Local" means everywhere in the Library,
-     * so a song that is only in the library (or only liked) never shows up on the Local tab.
-     */
+    // everything that plays from this device, songs downloaded for offline and audio files imported from storage, newest first, so a song that's only in the library or only liked never shows on the local tab
     val local = LibraryShelf(
         source = database.onDeviceSongs(SongSortType.CREATE_DATE, true),
         libraryPlaylists = playlists,
@@ -155,11 +138,7 @@ constructor(
         scope = viewModelScope,
     )
 
-    /**
-     * Songs the player kept whole from streaming, most recently played first. Their artists are
-     * often not in the library, so this shelf fetches their pictures itself - only while the
-     * Cached tab is open, since watching the cache means looking at it every couple of seconds.
-     */
+    // songs the player kept whole from streaming, most recently played first, their artists are often not in the library so this shelf fetches their pictures itself and only while the cached tab is open
     val cached = LibraryShelf(
         source = cachedSongs.songs,
         libraryPlaylists = playlists,
@@ -174,8 +153,7 @@ constructor(
     }
 
     init {
-        // Imports made before library songs had their own place left them in a playlist, or out of
-        // the Library entirely; put them where they belong (once - it finds nothing to do after).
+        // imports made before library songs had their own place left them in a playlist or out of the library entirely, so put them where they belong, once since it finds nothing to do after
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { importService.repairEarlierImports() }
                 .onFailure { timber.log.Timber.w(it, "Repairing earlier imports failed") }
@@ -200,24 +178,14 @@ constructor(
                 .onFailure { timber.log.Timber.w(it, "Reading local genres failed") }
         }
 
-        // Local artists are included: a downloaded song that never went into the library has
-        // artists the Library's list doesn't know about, and the Local tab shows them too.
+        // local artists are included, a downloaded song that never went into the library has artists the library's lsit doesn't know about and the local tab shows them too
         viewModelScope.launch(Dispatchers.IO) {
             combine(artists, local.artists) { library, local -> (library + local).distinctBy { it.id } }
                 .collect { refreshArtistImages(it) }
         }
     }
 
-    /**
-     * Artist rows have no picture until something goes and fetches one: the artist table only
-     * stores a thumbnail once it has been resolved, and nothing resolves it as a side effect of
-     * reading the table. LibraryArtistsViewModel already did this, but the rebuilt Library
-     * screens read from here instead, so without this every artist in the library rendered as a
-     * placeholder icon forever.
-     *
-     * Refreshes anything missing a picture, or whose picture is over ten days old — artists
-     * change their images and a permanently cached one goes stale.
-     */
+    // artist rows have no picture until something fetches one since nothing resolves the thumbnail as a side effect of reading the table, so refresh anything missing a picture or over ten days old because artists change thier images
     private suspend fun refreshArtistImages(list: List<Artist>) {
         list.map { it.artist }
             .filter {
@@ -231,9 +199,7 @@ constructor(
                         database.query { update(artist, page, preferred) }
                     }
                     .onFailure {
-                        // The lookup failing doesn't mean we have nothing — the resolver
-                        // may still have found an image locally, and dropping it here
-                        // would leave the row blank for another ten days.
+                        // the lookup failing doesn't mean we have nothing, the resolver may still have found an image locally and dropping it would leave the row blank for another ten days
                         if (preferred != null) {
                             database.query {
                                 update(
@@ -281,12 +247,7 @@ data class ImportedSourceCard(
     val covers: List<String>,
 )
 
-/**
- * Downloads and imported files as one list, sorted as [sortType] says. They come from two queries
- * because they are two columns ([isDownloaded][com.mochyy.mochymusic.db.entities.SongEntity.isDownloaded]
- * and [isLocal][com.mochyy.mochymusic.db.entities.SongEntity.isLocal]); a download is dated by when
- * it finished downloading, an imported file by when it was imported.
- */
+// downloads and imported files as one list sorted as the sort type says, from two queries because they're two columns, a download is dated by when it finished and an imported file by when it was imported
 internal fun MusicDatabase.onDeviceSongs(sortType: SongSortType, descending: Boolean): Flow<List<Song>> =
     combine(
         downloadedSongs(SongSortType.CREATE_DATE, false),
@@ -297,10 +258,7 @@ internal fun MusicDatabase.onDeviceSongs(sortType: SongSortType, descending: Boo
             .sortedForSongSort(sortType, descending) { merged -> merged.sortedBy { it.song.dateDownload ?: it.song.inLibrary } }
     }.flowOn(Dispatchers.Default)
 
-/**
- * A song list in the order the song sort asks for. What "date added" means depends on where the
- * songs came from, so [oldestFirst] puts them in date order.
- */
+// a song list in the order the song sort asks for, what date added means depends on where the songs came from so oldestfirst puts them in date order
 internal fun List<Song>.sortedForSongSort(
     sortType: SongSortType,
     descending: Boolean,

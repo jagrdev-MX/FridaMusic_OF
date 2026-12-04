@@ -103,9 +103,7 @@ internal fun SongSharePicture(
 ) {
     val pick = session.pick
     val isCinematic = kind == SongShareKind.Lyrics && style == ShareStyle.Cinematic && pick != null
-    // Only record the backdrop into an offscreen layer when a frosted card will actually blur it
-    // (Cinematic has no card, TextureView videos aren't captured by Compose layers, and opaque/blur=0 cards don't show it;
-    // LiquidCover IS drawn by Compose so it gets real frosted glass!)
+    // only record the backdrop into an offscreen layer when a frosted card will really blur it, since cinematic has no card, texture view videos aren't captured by compose layers, opaque or blur 0 cards don't show it, and the liquid cover is drawn by compose so it gets real frosted glass
     val hasTextureVideo = (session.background as? SongBackground.Video)?.source?.isTextureVideo == true
     val needsGlass = layers.glass && layers.background && layers.card && !isCinematic &&
         !hasTextureVideo &&

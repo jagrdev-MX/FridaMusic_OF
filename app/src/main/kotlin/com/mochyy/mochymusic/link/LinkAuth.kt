@@ -17,8 +17,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.math.abs
 
-// a device's own id and the key it shares with the one it's talking to; the key signs each call and never goes over the wi-fi itself
-// skewMs is how far the other device's clock runs ahead of this one's, so a call is signed on its clock
+// a device's own id and the key it shares with the one it's talking to, the key signs each call and never goes over the wi-fi itself, and skew is how far the other device's clock runs ahead of this one's so a call is signed on its clock
 class LinkCredentials(val id: String, val key: String, val skewMs: Long = 0)
 
 // how far each paired device's clock runs ahead of this one's, learned when it turned a call away for the time

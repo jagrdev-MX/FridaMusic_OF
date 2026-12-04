@@ -54,8 +54,7 @@ class SongVideoMap(val runs: List<Run>) {
         val before = runs[after - 1]
         val gap = run.fromSongMs - before.toSongMs
         val jump = run.firstDeltaMs - before.lastDeltaMs
-        // the next stretch starts about where the last one's drift was heading: one slow drift split in two, joined straight across the gap
-        // only stretches read off captions drift; the audio match's are the same recording, so a jump between them is a real edit
+        // the next stretch starts about where the last one's drift was heading, one slow drift split in two and joined straight across the gap, and only stretches read off captions drift while the audio match's are the same recording so a jump between them is a real edit
         val drifting = before.points.size > 1 && run.points.size > 1
         val expected = before.lastDeltaMs + before.driftRate * gap
         if (drifting && abs(run.firstDeltaMs - expected) <= DriftJoinMs && abs(jump) * MaxDriftSlope <= gap) {

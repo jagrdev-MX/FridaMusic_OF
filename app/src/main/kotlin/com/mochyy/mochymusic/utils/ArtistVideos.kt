@@ -18,12 +18,7 @@ data class HomeVideo(
     val subtitle: String,
 )
 
-/**
- * picks Home's "Live Shows" and "Music Videos for You" off the artist pages of the people you play
- * most. those pages carry a "Videos" and a "Live performances" shelf straight from the artist's
- * channel, which is far steadier than searching: a search for a name can come back as fan edits
- * and AI covers one day and the real videos the next.
- */
+// picks home's live shows and music videos for you off the artist pages of the people you play most, those pages carry a videos and a live performances shelf straight from the artist's channel which is far steadier than searching since a name search can come back as fan edits one day and the real videos the next
 object ArtistVideos {
 
     class Shelves(val musicVideos: List<SongItem>, val liveShows: List<SongItem>)
@@ -31,8 +26,7 @@ object ArtistVideos {
     // audio-only tracks are ATV; podcasts have their own type
     private val VideoTypes = setOf("MUSIC_VIDEO_TYPE_OMV", "MUSIC_VIDEO_TYPE_UGC", "MUSIC_VIDEO_TYPE_OFFICIAL_SOURCE_MUSIC")
 
-    // the live shelf's title in the user's language ("Live performances", "Pertunjukan langsung"...).
-    // \b only knows ascii letters, so the korean/japanese/chinese words sit outside it
+    // the live shelf's title in the user's language, and the word boundary only knows ascii letters so the korean, japanese and chinese words sit outside it
     private val LiveShelfTitle = Regex(
         "\\b(live|langsung|en vivo|ao vivo|en directo|en direct|dal vivo|konser|concerts?)\\b|라이브|ライブ|现场|現場",
         RegexOption.IGNORE_CASE,
@@ -56,11 +50,7 @@ object ArtistVideos {
         RegexOption.IGNORE_CASE,
     )
 
-    /**
-     * the shelf titles come in the user's language, so the shelves are found by what's in them: rows
-     * of videos. "Top songs" is tracks with albums, so it never counts. the live one is the shelf
-     * whose title reads "live", or else the second, since Videos always comes first.
-     */
+    // the shelf titles come in the user's language so the shelves are found by what's in them, rows of videos, top songs is tracks with albums so it nevr counts, the live one is the shelf whose title reads live or else the second since videos always comes first
     fun shelves(sections: List<ArtistSection>): Shelves {
         val videoShelves = sections.filter { section ->
             val videos = section.items.count { it is SongItem && isVideo(it) && it.album == null }
@@ -80,11 +70,7 @@ object ArtistVideos {
         return Shelves(musicVideos = musicVideos, liveShows = liveShows)
     }
 
-    /**
-     * what kind of video row a shelf from YouTube's Home feed is, or null when it isn't all videos.
-     * "Live performances" and "Music videos for you" are the same rows Home already builds, so they
-     * fold into those rather than showing twice.
-     */
+    // what kind of video row a shelf from youtube's home feed is or null when it isn't all videos, live performances and music videos for you are the same rows home already builds so they fold into those instead of showing twice
     fun feedShelfKind(title: String, items: List<CatalogItem>): FeedVideoKind? {
         val videos = items.count { it is SongItem && isVideo(it) }
         if (videos == 0 || videos * 4 < items.size * 3) return null

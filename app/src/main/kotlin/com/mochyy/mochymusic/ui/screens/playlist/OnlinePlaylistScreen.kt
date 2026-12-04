@@ -403,8 +403,7 @@ fun OnlinePlaylistScreen(
                     )
                 }
 
-                // Home's cards on the page's own inset: the same corners, type and spacing as
-                // every other row of covers, and each one grows into its page like from Home
+                // home's cards on the page's own inset with the same corners, type and spacing as every other row of covers, and each one grows into its page like from home
                 item(key = "related_items") {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = PlaylistInset),

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Require HTTPS for all internet traffic. Local-network-only protocols (UPnP/DLNA casting
-         and Phone-TV Link) use LanHttpClient with strict RFC1918/ULA LAN address validation. -->
+    <!-- require https for all internet traffic, local network only protocols like casting and the phone to tv link use the lan http client with strict private address validation -->
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />

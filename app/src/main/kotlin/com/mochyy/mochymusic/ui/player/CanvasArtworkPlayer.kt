@@ -167,8 +167,7 @@ fun CanvasArtworkPlayer(
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
     }
-    // exactly the cover's size: given the zoomed view itself, compose shifted it left to centre it, and the cover's glass recorded it
-    // from that shifted corner, so its mirror and blurred copy lost their right side (the cut on animated covers)
+    // exactly the cover's size, given the zoomed view itself compose shifted it left to centre it and the cover's glass recorded it from that shifted corner so its mirror and blurred copy lost their right side, the cut on animated covers
     val frame = remember {
         android.widget.FrameLayout(context).apply {
             layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)

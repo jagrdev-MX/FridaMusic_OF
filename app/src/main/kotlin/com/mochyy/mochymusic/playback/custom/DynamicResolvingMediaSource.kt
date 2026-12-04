@@ -47,10 +47,7 @@ class DynamicResolvingMediaSource(
     @Volatile private var fetchError: IOException? = null
     private var fetchScope = CoroutineScope(Dispatchers.IO + Job())
 
-    // The resolved stream's source is built and prepared on the playback thread this source was
-    // prepared on, as Media3 requires. It used to be done on main, which mostly got away with it,
-    // but a DRM session manager binds itself to the thread it's set up on, and one bound to main
-    // never decrypted anything ("DefaultDrmSessionManager accessed on the wrong thread").
+    // the resolved stream's source is built and prepared on the playback thread this source was prepared on as media3 requires, it used to be done on main which mostly got away with it but a drm session manager binds itself to the thread it's set up on and one bound to main never decrypted anything
     @Volatile private var playbackHandler: Handler? = null
     /** bumped on every prepare and release, so a resolution that finishes late is dropped */
     private var generation = 0
@@ -60,9 +57,7 @@ class DynamicResolvingMediaSource(
         playbackHandler = Handler(Looper.myLooper() ?: Looper.getMainLooper())
         val gen = ++generation
 
-        // A source is released and prepared again whenever the player stops and restarts (a
-        // quality change does exactly that). Release cancels the fetch scope, and launching on a
-        // cancelled scope silently does nothing, which left the song buffering forever.
+        // a source is released and prepared again whenever the player stops and restarts like a quality change does, release cancels the fetch scope and launching on a cancelled scope silently does nothing which left the song buffering forever
         fetchScope.cancel()
         fetchScope = CoroutineScope(Dispatchers.IO + Job())
         fetchError = null

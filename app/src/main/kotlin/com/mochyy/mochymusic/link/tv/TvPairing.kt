@@ -70,8 +70,7 @@ class TvPairing @Inject constructor(
                 TvProfiles.update(context, goingTo.id) { it.copy(phone = phone) }
                 TvProfiles.byId(goingTo.id)
             }
-            // the same phone paired again lands in the profile it already had instead of a second copy of it
-            // and takes the name the phone has now, which may have changed since
+            // the same phone paired again lands in the profile it already had instead of a second copy of it and takes the name the phone has now which may have changed since
             PairTarget.NewProfile -> TvProfiles.byPhone(phone.id)?.also { existing ->
                 TvProfiles.update(context, existing.id) { it.copy(phone = phone, name = userName) }
             } ?: TvProfiles.create(context, userName, avatarPath = null, phone = phone)

@@ -16,10 +16,7 @@ class LyricsAutoSyncTest {
     /** A sung word: when it really is in the audio, ms. */
     private class Word(val startMs: Long, val endMs: Long)
 
-    /**
-     * Where the singing goes: an 8 s intro, verses of short lines with breaths between words, a
-     * 12 s instrumental break in the middle, then more verses.
-     */
+    // where the singing goes, an 8 s intro, verses of short lines with breaths betwen words, a 12 s instrumental break in the middle, then more verses
     private fun songWords(random: Random): List<List<Word>> {
         val lines = ArrayList<List<Word>>()
         var t = 8_000L
@@ -37,11 +34,7 @@ class LyricsAutoSyncTest {
         return lines
     }
 
-    /**
-     * A stereo mix at 44.1 kHz: kick and bass in the middle (below the voice's band), hats panned
-     * hard left and right, a wide detuned pad, a centre lead synth during the break (a voice-like
-     * decoy) and the voice itself, in the middle, during every word.
-     */
+    // a stereo mix at 44.1 khz with kick and bass in the middle below the voice's band, hats panned hard left and right, a wide detuned pad, a centre lead synth during the break as a voice like decoy, and the voice itself in the middle during every word
     private fun synthSong(lines: List<List<Word>>, seconds: Int, random: Random): ShortArray {
         val rate = 44_100
         val left = FloatArray(rate * seconds)
@@ -117,10 +110,7 @@ class LyricsAutoSyncTest {
         return heard!!
     }
 
-    /**
-     * The lyrics as a provider would send them, [lateMs] behind the audio (a positive offset
-     * fixes that) and, with [stretch], timed to a slightly slower version.
-     */
+    // the lyrics as a provider would send them, late behind the audio which a positive offset fixes, and with stretch timed to a slightly slower version
     private fun lyrics(lines: List<List<Word>>, lateMs: Long, byWord: Boolean, stretch: Double = 1.0): List<LyricsEntry> =
         lines.map { words ->
             fun at(ms: Long) = (ms * stretch).toLong() + lateMs

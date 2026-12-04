@@ -79,12 +79,7 @@ class TasteProfile(
     val topArtists: List<Artist>,
 )
 
-/**
- * builds Home's recommendation rows. the ideas are the ones Apple Music and Spotify are known for:
- * shelves grown from a song, from an artist, from a genre, and new releases from who you play.
- * all of them lean on what you play now over what you played months ago, skip anything you skipped,
- * keep songs you've heard to a few per row, and spread a row across artists.
- */
+// builds home's recommendation rows the way apple music and spotify do, shelves grown from a song, an artist or a genre plus new releases from who you play, leaning on what you play now over months ago, skipping anything you skipped and spreading a row across artists
 class HomeRecommender(
     private val database: MusicDatabase,
     private val artistPage: suspend (String) -> ArtistPage?,
@@ -141,8 +136,7 @@ class HomeRecommender(
             .filter { it.artist.isYouTubeArtist && it.artist.name.lowercase() !in avoidArtists }
             .sortedByDescending { it.timeListened ?: 0 }
             .ifEmpty {
-                // nothing played yet: the artists picked during onboarding (saved to the library)
-                // stand in until listening history takes over
+                // nothing played yet so the artists picked during onboarding stand in until listening history takes over
                 database.artists(com.mochyy.mochymusic.constants.ArtistSortType.CREATE_DATE, true).first()
                     .filter { it.artist.isYouTubeArtist && it.artist.name.lowercase() !in avoidArtists }
                     .take(14)
@@ -211,10 +205,7 @@ class HomeRecommender(
             }.awaitAll().filterNotNull()
         }
 
-    /**
-     * five genres: up to three your top artists are filed under (iTunes knows an artist's genre,
-     * YouTube doesn't), weighted by listening time, and the rest ones you don't play yet
-     */
+    // five genres, up to three your top artists are filed under weighted by listening time and the rest ones you don't play yet, itunes knows an artist's genre and youtube doesn't
     suspend fun genres(profile: TasteProfile, hideExplicit: Boolean): List<HomeCategory> {
         val genres = CatalogBackend.moodAndGenres().getOrNull()
             // the grid whose titles read as genres; the other one is moods
@@ -295,10 +286,7 @@ class HomeRecommender(
         )
     }
 
-    /**
-     * mostly songs you haven't heard, plus a few you have so the row still feels like you. nothing you
-     * skipped, no videos (these are song rows), and only [perArtist] songs from any one artist.
-     */
+    // mostly songs you haven't heard plus a few you have so the row still feels like you, nothing you skipped, no videos and only a few songs from any one artist
     private fun pick(
         songs: List<SongItem>,
         profile: TasteProfile,
@@ -326,11 +314,7 @@ class HomeRecommender(
     }
 
     companion object {
-        /**
-         * puts the rows in the order Home shows them: a song row, an artist row and a genre row in
-         * turn, new releases after the first round, the new genres last. a song only shows up in the
-         * first row that has it, and a row left with fewer than four cards is dropped.
-         */
+        // puts the rows in the order home shows them, a song row, an artist row and a genre row in turn with new releases after the first round and new genres last, a song only shows in the frist row that has it and a row left with fewer than four cards is dropped
         fun arrange(parts: Map<HomeCategory.Kind, List<HomeCategory>>): List<HomeCategory> {
             val rounds = listOf(
                 HomeCategory.Kind.BecauseYouLike,
@@ -364,10 +348,7 @@ class HomeRecommender(
             addAll(playlists.drop(next))
         }
 
-        /**
-         * [count] picks where a stronger score is likelier to win but never certain to, so a refresh
-         * doesn't grow every row from the same few songs (Efraimidis-Spirakis weighted sampling)
-         */
+        // picks where a stronger score is likelier to win but never certain to, so a refresh doesn't grow every row from the same few songs, weighted sampling
         private fun <T> weightedSample(candidates: List<Pair<T, Double>>, count: Int): List<T> =
             candidates
                 .map { (item, weight) -> item to ln(Random.nextDouble(1e-9, 1.0)) / weight.coerceAtLeast(1e-6) }
@@ -377,11 +358,7 @@ class HomeRecommender(
     }
 }
 
-/**
- * what the player says about taste between loads: songs dropped in the first seconds, and songs
- * played through. skips are kept across launches (the newest 200), so a song you skipped keeps
- * out of recommendations for two weeks and an artist you skip three times sits out too.
- */
+// what the player says about taste between loads, songs dropped in the first seconds and songs played through, skips are kept across launches so a skipped song stays out of recommendations for two weeks and an artist skipped three times sits out too
 class ListeningSignals(context: Context) {
     @Serializable
     data class Skip(val songId: String, val artists: List<String>, val at: Long)

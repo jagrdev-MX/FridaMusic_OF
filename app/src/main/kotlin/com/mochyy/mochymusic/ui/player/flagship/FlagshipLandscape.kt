@@ -235,8 +235,7 @@ internal fun landscapeCoverBounds(
     }
 }
 
-// the landscape flagship: squared or full cover driven by the player editor, same ambient backdrop as portrait,
-// with compact controls tucking cleanly under the cover when lyrics or queue open so nothing ever overlaps
+// the landscape flagship, squared or full cover driven by the player editor with the same ambient backdrop as portrait, and compact controls tucking cleanly under the cover when lyrics or queue open so nothing ever overlaps
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FlagshipLandscape(
@@ -512,8 +511,7 @@ internal fun FlagshipLandscape(
             }
         }
 
-        // full cover with lyrics or queue open: title, seek bar and compact transport stack cleanly over the softened lower cover;
-        // on lyrics, controls auto-retract downward while title & artist glide to the bottom-left over the dark overlay
+        // full cover with lyrics or queue open, the title, seek bar and compact transport stack cleanly over the softened lower cover, and on lyrics the controls retract downward while the title and artist glide to the bottom left over the dark overlay
         if (pageMounted && look == CoverLook.FULL) {
             if (onTv) {
                 Column(
@@ -1300,8 +1298,7 @@ private val LyricsBlurMaskBrush = smoothCornerFadeBrush(verticalStart = 0f, maxA
 private val LyricsExpandedShadeBrush = smoothCornerFadeBrush(verticalStart = 0f, maxAlpha = 0.62f, horizontalFadeStart = 0.56f)
 private val LyricsRetractedShadeBrush = smoothCornerFadeBrush(verticalStart = 0.48f, maxAlpha = 0.58f, horizontalFadeStart = 0.56f)
 
-// soft bottom-left frost + edge-less dark gradient over the full cover while lyrics or queue are open;
-// as controls retract, the frost fades out (zero GPU work when hidden) and the dark gradient lowers behind the title & artist
+// soft bottom left frost and an edge less dark gradient over the full cover while lyrics or queue are open, as controls retract the frost fades out with zero gpu work when hidden and the dark gradient lowers behind the title and artist
 @Composable
 private fun BoxScope.LyricsBand(
     coverWidth: Dp,

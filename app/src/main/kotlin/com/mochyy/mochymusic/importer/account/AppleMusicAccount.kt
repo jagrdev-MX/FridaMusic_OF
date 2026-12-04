@@ -18,10 +18,7 @@ private const val LIBRARY_SONGS_ID = "apple:library-songs"
 /** Names iOS gives the auto playlist of loved songs; those import as Liked songs. */
 private val FAVORITES_NAMES = setOf("favorite songs", "favourite songs")
 
-/**
- * Needs two tokens from the web player: the developer token (sent as the bearer) and the
- * music-user token that only exists once the user signs in.
- */
+// needs two tokens from the web player, the developer token sent as the bearer and the music user token that only exists once the user signs in
 object AppleMusicConnector : AccountConnector {
     override suspend fun connect(credentials: CapturedCredentials): AccountLibrary? {
         val userToken = credentials.appleUserToken ?: return null

@@ -1804,8 +1804,7 @@ interface DatabaseDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insert(imported: ImportedSong)
 
-    // Only songs still in the library or liked count as a service's: one taken back out of both
-    // is gone from the user's music, and listing it under "Spotify" would bring it back.
+    // only songs still in the library or liked count as a service's, one taken back out of both is gone from the user's music and listing it under spotify would bring it back
 
     @Query(
         "SELECT imported_song.source, COUNT(*) AS songCount FROM imported_song " +
@@ -1853,10 +1852,7 @@ interface DatabaseDao {
     @Query("SELECT DISTINCT songId FROM imported_song")
     fun importedSongIds(): List<String>
 
-    /**
-     * The songs imported from anywhere but [source]. YouTube sync passes its own source: the songs
-     * it brought in follow the YouTube library, so they may leave it again.
-     */
+    // the songs imported from anywhere but the source, youtube sync passes its own source since the songs it brought in follow the youtube library so they may leave it again
     @Query("SELECT DISTINCT songId FROM imported_song WHERE source != :source")
     fun importedSongIdsExcept(source: String): List<String>
 

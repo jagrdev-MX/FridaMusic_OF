@@ -49,8 +49,7 @@ class PrecisionSink(
     private var out: ByteBuffer? = null
     private var dither = 0x2545F491
 
-    // the decoder is asked for float only when float would make it all the way to the track AND the source actually has >16-bit depth;
-    // 16-bit lossless and lossy sources stay 16-bit from the decoder so vendor decoders (like samsung's) don't distort on float
+    // the decoder is asked for float only when float would make it all the way to the track and the source really has more than 16 bit depth, so 16 bit lossless and lossy sources stay 16 bit from the decoder and vendor decoders like samsung's don't distort on float
     override fun getFormatSupport(format: Format): Int {
         if (format.pcmEncoding == C.ENCODING_PCM_FLOAT && MimeTypes.AUDIO_RAW == format.sampleMimeType &&
             (!outputs.floatAllowed || format.channelCount > 2 || !AudioDecoderPolicy.shouldRequestFloat(sourceFormat))

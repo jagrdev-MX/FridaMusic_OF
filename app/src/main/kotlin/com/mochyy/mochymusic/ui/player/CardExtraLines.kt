@@ -16,26 +16,13 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * How far the extra lines tuck up under the card's own row: its line is centred in the row, so
- * without this a gap opens between the line and what goes with it. The same room is kept free at
- * the card's bottom, which is why a line shows fully exactly when the card has grown past its
- * bottom.
- */
+// how far the extra lines tuck up under the card's own row, its line is centred in the row so without this a gap opens between the line and what goes with it, and the same room is kept free at the card's bottom which is why a line shows fully exactly when the card has grown past its bottom
 internal val ExtraLinesTuck = 10.dp
 
 /** A line fades in over this much of the card's growth. */
 private val ExtraLineFade = 14.dp
 
-/**
- * More lines under the lyric card's own row, for when the card is pulled taller in the player
- * editor: the line's reading and translation, then the lines after it. Each line fades in as the
- * card grows enough to show all of it, so none is ever cut in half. Put it right under the card's row.
- *
- * [growthProvider] (how much taller than usual the card is, px) is read only while drawing, and
- * so is [startProvider]: how far below the row these lines start (px), when other extra lines
- * sit above them.
- */
+// more lines under the lyric card's own row for when the card is pulled taller in the player editor, the line's reading and translation then the lines after it, each fades in as the card grows enough to show all of it so none is ever cut in half, put it right under the card's row, and the growth and start providers are read only while drawing
 @Composable
 internal fun CardExtraLines(
     growthProvider: () -> Float,

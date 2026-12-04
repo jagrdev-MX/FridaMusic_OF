@@ -316,8 +316,7 @@ private fun TopPicks(chart: List<FeedModule>, state: LazyListState, cardWidth: D
     }
 }
 
-// the focused pick's banner blurred far out and darkened, glowing behind the top of the store; it fades to the next pick
-// as the row is swiped, and drifts up and away as the list scrolls, read in the layer so scrolling never recomposes
+// the focused pick's banner blurred far out and darkened glowing behind the top of the store, it fades to the next pick as the row is swiped and drifts up and away as the list scrolls, read in the layer so scrolling nevr recomposes
 @Composable
 private fun TopPicksGlow(banner: String?, list: LazyListState) {
     val context = LocalContext.current

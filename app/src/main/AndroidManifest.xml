@@ -33,14 +33,11 @@
     <!-- Optional: If you also need to scan for Bluetooth devices -->
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
 
-    <!-- Library > Local: lets Mochy find the songs already on the phone. Android 13 has its own
-         audio permission; older phones need the general storage one. -->
+    <!-- library local lets mochy find the songs alredy on the phone, android 13 has its own audio permission and older phones need the general storage one -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
-    <!-- Settings > Storage: downloads and the song cache can live in any folder the user picks. They're
-         kept in the player's own format, which needs plain file access there: all files access on
-         Android 11+, the old storage permission (with legacy storage on Android 10) before. -->
+    <!-- settings storage lets downloads and the song cache live in any folder the user picks, they're kept in the player's own format which needs plain file access there, all files access on android 11 and up and the old storage permission before -->
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
@@ -1114,8 +1111,7 @@
                 <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
-            <!-- vivo's music card on originos (lock screen, atomic island) looks for this before it offers the heart, the loop
-                 button, lyrics and its lists; it still connects with the browser action above (playback/OriginCard.kt) -->
+            <!-- vivo's music card on originos looks for this before it offers the heart, the loop button, lyrics and its lists, it still connects with the browser action above -->
             <intent-filter>
                 <action android:name="com.vivo.musicwidgetmix.support.service" />
             </intent-filter>

@@ -63,22 +63,14 @@ private val VolumeBarButtons = listOf(PlayerMenuAction.LYRICS, PlayerMenuAction.
 /** The caller pads the bar 26dp in; this brings the speakers out to the seek bar's 32dp edges. */
 private val VolumeRowInset = 6.dp
 
-/**
- * How far up from the screen's bottom the volume bar reaches. The player hides the navigation bar
- * while it's open, so its size is read as if it were showing: the bar stays clear of the swipe
- * that brings it back, and doesn't jump when it comes and goes.
- */
+// how far up from the screen's bottom the volume bar reaches, the player hides the navigation bar while open so its size is read as if it were showing, the bar stays clear of the swipe that brings it back and doesn't jump when it comes and goes
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun playerVolumeBarFootprint(): Dp =
     WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding() +
         VolumeBarBottomGap + PlayerVolumeBarHeight
 
-/**
- * The bottom bar's second style, in place of the card deck: the phone's music volume as a line
- * like the seek bar's, and under it the lyrics and queue buttons. Place it with
- * [playerVolumeBarFootprint] of room under the controls.
- */
+// the bottom bar's second style in place of the card deck, the phone's music volume as a line like the seek bar's with the lyrics and queue buttons under it, place it with the footprint of room under the controls
 @Composable
 internal fun PlayerVolumeBar(
     isActive: (PlayerMenuAction) -> Boolean,
@@ -121,11 +113,7 @@ internal fun PlayerVolumeBar(
     }
 }
 
-/**
- * The volume line, quiet speaker on the left and loud on the right, its ends lined up with the seek
- * bar's above. While it's held the line thickens and both speakers light up and grow a little, and
- * the quiet one turns into a muted speaker at zero.
- */
+// the volume line, quiet speaker on the left and loud on the right with its ends lined up with the seek bar's above, while held the line thickens and both speakers light up and grow a little and the quiet one turns into a muted speaker at zero
 @Composable
 private fun VolumeRow(listening: Boolean) {
     val volume = rememberMusicVolume(listening)
@@ -194,10 +182,7 @@ private fun Modifier.speakerLight(held: State<Float>): Modifier = graphicsLayer 
     compositingStrategy = CompositingStrategy.ModulateAlpha
 }
 
-/**
- * The phone's music volume as 0..1. A drag shows exactly where the finger is (the phone only has
- * a few steps); letting go settles on the step the phone actually took.
- */
+// the phone's music volume as 0 to 1, a drag shows exactly where the finger is since the phone only has a few steps and letting go settles on the step the phone actually took
 internal class MusicVolume(private val audio: AudioManager) {
     private val steps = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
     private var level by mutableFloatStateOf(read())

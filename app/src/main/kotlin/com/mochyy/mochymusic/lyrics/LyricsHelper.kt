@@ -51,27 +51,7 @@ constructor(
     private val bestCache = LruCache<String, LyricsWithProvider>(MAX_CACHE_SIZE)
     private var currentLyricsJob: Job? = null
 
-    /**
-     * Picks the best lyrics for [mediaMetadata] out of the enabled providers, in preference order.
-     *
-     * Providers are tried in order and each result is *graded* rather than taken on faith. The old
-     * acceptance test was `contains("<") && contains(">") && contains(":")`, which is true of any
-     * LRC file with an emoticon in it, and which said nothing at all about what language came
-     * back — so a Chinese translation of an English song scored the same as the real thing and won
-     * on provider order alone. Grading compares three things, in this order of importance:
-     *
-     *  1. **Original script.** Decided from evidence about the song; see [pickBest].
-     *  2. **Timed at all.** Line or word timing beats plain text.
-     *  3. **Features.** Duet, word timing and backing vocals; more of them wins, duet counts most.
-     *  4. **Provider order.** Only breaks ties, unless the user turned on the order override.
-     *
-     * All enabled providers are queried, since the script comparison needs the full candidate set.
-     */
-    /**
-     * @param forceRefresh skip the in-memory result cache and re-query every provider. Required by
-     *   "refetch lyrics": that path deletes the stored row and asks again, and without this it
-     *   would be handed back the very result it was trying to discard.
-     */
+    // picks the best lyrics from the enabled providers by script, timing, features and provider order, forcerefresh skips the cache so a refetch can't get back the result it threw away
     suspend fun getLyrics(
         mediaMetadata: MediaMetadata,
         forceRefresh: Boolean = false,
@@ -82,9 +62,7 @@ constructor(
             bestCache.get(mediaMetadata.id)?.let { return it }
         }
 
-        // An imported file's own lyrics, from its tags: they're the file's, and they're there
-        // offline. Read before anything goes online, so offline mode still has them.
-        // Off the caller's thread: the player asks from the main one, and this reads the file.
+        // an imported file's own lyrics come from its tags and work offline, so they're read first and off the caller's thread since the player asks from the main one
         mediaMetadata.localUri?.let { uri ->
             withContext(Dispatchers.IO) { readEmbeddedLyrics(context, android.net.Uri.parse(uri)) }?.let { lyrics ->
                 return LyricsWithProvider(lyrics, EmbeddedLyrics.Provider).also { bestCache.put(mediaMetadata.id, it) }
@@ -123,10 +101,7 @@ constructor(
         return result
     }
 
-    /**
-     * One provider's answer for [mediaMetadata], graded. Used by the source picker so it can show
-     * which providers actually have lyrics for this song before the user picks one.
-     */
+    // one provider's answer graded, used by the source picker to show which providers have lyrics for this song before the user picks
     data class ProviderCandidate(
         val providerName: String,
         val lyrics: String,
@@ -141,21 +116,14 @@ constructor(
         val hasBackground: Boolean = false,
     )
 
-    /**
-     * Asks every enabled provider at once. They used to be asked one after another, so a song
-     * waited on the sum of eight network round trips (each with its own timeouts) before anything
-     * was shown, and switching source felt like nothing happened.
-     */
+    // asks every enabled provider at once, one after another made a song wait on eight network round trips and switching source felt like nothing happened
     suspend fun fetchCandidates(
         mediaMetadata: MediaMetadata,
         providers: List<LyricsProvider>? = null,
     ): List<ProviderCandidate> =
         fetchIndexed(mediaMetadata, (providers ?: resolveLyricsProviders()).withIndex().toList())
 
-    /**
-     * [providers] asked at once, each keeping its place in the full order. Graded on a background
-     * thread: grading parses every answer, and the player asks from the main thread.
-     */
+    // providers asked at once each keeping its place in the full order, graded on a background thread since grading parses every answer and the player asks from main
     private suspend fun fetchIndexed(
         mediaMetadata: MediaMetadata,
         providers: List<IndexedValue<LyricsProvider>>,
@@ -211,34 +179,7 @@ constructor(
         bestCache.put(mediaId, choice)
     }
 
-    /**
-     * Picks the lyrics most likely to be the song as sung.
-     *
-     * Language comes first, and it is decided from evidence about the SONG rather than from the
-     * candidates alone:
-     *
-     *  1. A non-Latin title, artist or album ("夜に駆ける", "아이유") says what script the song is in.
-     *  2. Otherwise, YouTube's own lyrics or captions for this exact video, when they are in a
-     *     non-Latin script. They come from the video itself, not from a title search, so they
-     *     cannot be a different song or a translation fetched by mistake.
-     *  3. Otherwise, the language most sources agree on - by language, not just script, so an
-     *     Indonesian song's English translation counts against it. When most of the lyrics found
-     *     are in one language, the one or two in another lose to all of them, however well timed:
-     *     a translation or a different song is wrong however finely it is synced.
-     *  4. Otherwise (no clear majority) the old rule, narrowed: a non-Latin result beats a Latin
-     *     one (the Latin one being a translation or romanisation) only when it is Japanese or
-     *     Korean, or when two providers agree on it. A lone Chinese result for a song with a Latin
-     *     title is far more often a mismatched search hit than the original, and it used to win
-     *     outright, which is how English and Indonesian songs ended up showing Chinese lyrics.
-     *
-     * Then, among lyrics in the right language, timed beats plain, then the most features
-     * ([featureScore]), then provider order. With [orderFirst] the provider order comes before
-     * the features, so the user's sort decides, but never over the language or the timing.
-     *
-     * Not every source gets a say, though: the Chinese services and YouTube's auto captions only
-     * do when the better sources have nothing - see [eligible]. Null when nothing is left to pick
-     * from.
-     */
+    // picks the lyrics most likely to be the song as sung, language first from evidence about the song, then timed over plain, then features, then provider order, and the chinese services and auto captions only get a say when better sources have nothing
     private fun pickBest(
         mediaMetadata: MediaMetadata,
         candidates: List<ProviderCandidate>,
@@ -259,10 +200,7 @@ constructor(
                     .map { it.script }
                     .firstOrNull(::isNative)
             )?.let { script ->
-            // All-kanji names ("米津玄師") read as Han, but so does a Japanese song's credit line.
-            // Chinese sources don't put kana into Chinese songs, so when any result has kana, the
-            // song is Japanese. Without this, a Chinese translation scored as an exact match and
-            // beat the Japanese original, along with its duet tags.
+            // all kanji names read as han but so does a japanese credit line, and chinese sources don't put kana in chinese songs so any kana means japanese, or a chinese translation beat the japanese original
             if (script == LyricsUtils.Script.HAN && candidates.any { it.script == LyricsUtils.Script.KANA }) {
                 LyricsUtils.Script.KANA
             } else {
@@ -319,8 +257,7 @@ constructor(
                     c.script == LyricsUtils.Script.UNKNOWN -> 1
                     else -> 0
                 }
-                // Nothing points at a non-Latin original: an untrusted non-Latin result is the
-                // odd one out, not the preferred one.
+                // nothign points at a non latin original, so an untrusted non latin result is the odd one out and not the preferred one
                 isNative(c.script) -> 0
                 else -> 1
             }
@@ -333,8 +270,7 @@ constructor(
             // for hindi songs betterlyrics and lyricsplus beat youtube music whenever they have the song
             val preferredBonus = if (hindiMatch && c.providerName in PreferredHindiProviders) HindiBonus else 0
 
-            // The Chinese services are the strongest sources for Chinese songs, so for one they win
-            // a tie outright, and among themselves the user's order decides
+            // the chinese services are the strongest sources for chinese songs so they win a tie there and the user's order decides among them
             val orderScore = if (chineseSong && c.providerName in ChineseSources) {
                 providerCount * 2 - c.order
             } else {
@@ -354,12 +290,7 @@ constructor(
             (if (c.hasBackground) BackgroundPoints else 0)
     }
 
-    /**
-     * What each candidate's lyrics are compared by: the language for Latin-script lyrics whose
-     * language could be told, the script for everything else. Latin lyrics whose language
-     * couldn't be told (too short, say) are taken to be in the Latin language most of the others
-     * are in, rather than counting as a language of their own.
-     */
+    // what each candidate's lyrics are compared by, the language for latin lyrics whose language could be told and the script for everything else, undetected latin lyrics take the language most others are in
     private fun languageKeys(candidates: List<ProviderCandidate>): List<String> {
         val keys = candidates.map { c ->
             if (c.script == LyricsUtils.Script.LATIN) {
@@ -376,10 +307,7 @@ constructor(
         return keys.map { if (it == LyricsUtils.Script.LATIN.name && commonLatin != null) commonLatin else it }
     }
 
-    /**
-     * The language of [keys] there are clearly the most of: at least [minVotes], and more than
-     * any other language. Null on a tie. Lyrics with no letters to tell by don't vote.
-     */
+    // the language there are clearly the most of, at least the minimum votes and more than any other, null on a tie and lyrics with no letters don't vote
     private fun majorityLanguage(keys: List<String>, minVotes: Int): String? {
         val ranked = keys.filter { it != LyricsUtils.Script.UNKNOWN.name }
             .groupingBy { it }
@@ -391,14 +319,7 @@ constructor(
         return top.key.takeIf { top.value >= minVotes && top.value > runnerUp }
     }
 
-    /**
-     * Whether the song is Chinese, which decides how far the Chinese services are believed. The
-     * song's own evidence decides when there is some ([referenceScript]: its title, artist or
-     * album, or YouTube's lyrics for this video). Without any, the other sources do: when Chinese
-     * is what most of the ones that aren't Chinese services came back in - and none in kana, since
-     * kana makes kanji Japanese - the song is Chinese, and the Chinese services are believed along
-     * with them. They don't vote themselves: they answer in Chinese for songs that aren't.
-     */
+    // wether the song is chinese, which decides how far the chinese services are believed, from the song's own evidence or else from what most other sources came back in with no kana, and the chinese services don't vote themselves
     private fun isChineseSong(
         referenceScript: LyricsUtils.Script?,
         candidates: List<ProviderCandidate>,
@@ -411,23 +332,7 @@ constructor(
                 majorityLanguage(languageKeys(others), minVotes = 1) == LyricsUtils.Script.HAN.name
         }
 
-    /**
-     * Which candidates are picked from, in tiers - a tier is only heard when every tier above it
-     * came back empty:
-     *
-     *  1. Every source but the Chinese services (KuGou, NetEase, QQ Music) and YouTube's auto
-     *     captions; the Chinese services too for a Chinese song, since that is what they are good at.
-     *     For any other song, their word-timed lyrics join in too when they're in the song's own
-     *     language ([songLanguage]). They're often the only word timing there is for a Japanese,
-     *     Korean or English song, and kept out they lost to anyone's line-timed lyrics. Their usual
-     *     mistakes - a Chinese translation, another song with a similar name in another language -
-     *     don't pass that check.
-     *  2. The Chinese services for any other song, and then only lyrics of theirs that aren't
-     *     Chinese. They answer songs in every language with Chinese translations, or a different
-     *     song with a similar name, often enough that Chinese from them is not believed for a song
-     *     that isn't Chinese. The source picker still lists them, for anyone who wants them anyway.
-     *  3. YouTube's auto captions: speech recognition, so lyrics only when there are no lyrics.
-     */
+    // which candidates are picked from in tiers, a tier is only heard when every tier above came back empty, first the normal sources and chinese services for a chinese song, then the chinese services for other songs, then youtube's auto captions
     private fun eligible(
         candidates: List<ProviderCandidate>,
         chineseSong: Boolean,
@@ -444,23 +349,14 @@ constructor(
             .ifEmpty { captions }
     }
 
-    /**
-     * What language the song is sung in, as a language key (see [languageKeys]), from evidence
-     * that isn't the Chinese services': the song's own title, artist or album script, or YouTube's
-     * lyrics for the video ([referenceScript]), or else what most of the other sources came back
-     * in. Null when nothing says.
-     */
+    // what language the song is sung in from evidence that isn't the chinese services', the title, artist or album script or youtube's lyrics, or else what most other sources came back in, null when nothing says
     private fun songLanguage(referenceScript: LyricsUtils.Script?, candidates: List<ProviderCandidate>): String? {
         if (referenceScript != null) return referenceScript.name
         val others = candidates.filter { it.providerName !in ChineseSources && !LyricsProviderRegistry.isLastResort(it.providerName) }
         return majorityLanguage(languageKeys(others), minVotes = 1)
     }
 
-    /**
-     * [candidate]'s language key, read the way [songLanguage] is: kanji and kana count as one
-     * family (a kanji-only title is still a Japanese song), and Latin lyrics whose language
-     * couldn't be told take the song's, when the song is in a Latin language.
-     */
+    // a candidate's language key read the way the song language is, kanji and kana count as one family and undetected latin lyrics take the song's language
     private fun languageKey(candidate: ProviderCandidate, songLanguage: String): String = when {
         candidate.script == LyricsUtils.Script.LATIN ->
             candidate.language?.let { LatinPrefix + it }
@@ -541,25 +437,13 @@ constructor(
     companion object {
         private const val MAX_CACHE_SIZE = 3
 
-        /**
-         * The provider of a lookup that couldn't go online (offline mode, or no network). Its
-         * "not found" isn't an answer: saved, it would stay the song's lyrics after the network
-         * came back, so callers don't save it.
-         */
+        // the provider of a lookup that couldn't go online, its not found isn't an answer and saved it would stay the song's lyrics after the network came back, so callers don't save it
         const val NoConnectionProvider = "NoConnection"
 
-        /**
-         * One hung provider must not hold the whole lookup hostage. Kept above the providers' own
-         * HTTP timeouts: Apple Music (BetterLyrics) alone allows 10s to connect plus 15s for the
-         * request, and it is the main source of duet tags. A 15s cap here cut it off on slow
-         * days, so songs like duets lost their left/right layout to an untagged copy.
-         */
+        // one hung provider must not hold the whole lookup hostage, kept above the providers' own http timeouts since apple music alone allows 25s and it's the main source of duet tags
         private const val ProviderTimeoutMs = 35_000L
 
-        /**
-         * Providers whose answer comes from this exact video rather than a title search, so their
-         * language is the song's language.
-         */
+        // providers whose answer comes from this exact video and not a title search, so their language is the song's language
         private val LanguageReferenceProviders = setOf("YouTubeMusic", "YouTubeSubtitle")
         private val PreferredHindiProviders = setOf("BetterLyrics", "YouLyPlus")
 

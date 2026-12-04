@@ -31,19 +31,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 
-/**
- * Tiny LAN HTTP/1.1 media proxy started only while casting.
- *
- * Solves four separate reasons Samsung and other DLNA TVs (and web-header-gated streams on
- * Chromecast) fail with "format not supported":
- *  1. Serves plain HTTP on the LAN with a clean extension (.m4a/.mp3), avoiding TV HTTPS/TLS
- *     failures and http-get/https scheme mismatches.
- *  2. Answers HTTP HEAD with Content-Length, Accept-Ranges and DLNA transfer/contentFeatures
- *     headers without ever sending HEAD to googlevideo (which answers 403 to HEAD).
- *  3. Attaches YouTube's Origin/Referer/User-Agent headers upstream so googlevideo doesn't 403.
- *  4. Remuxes DASH fragmented MP4 (itag 140) into a plain faststart M4A so TV DLNA parsers play
- *     and seek cleanly.
- */
+// tiny lan http media proxy started only while casting, it solves four reasons samsung and othr dlna tvs fail with format not supported, it serves plain http with a clean extension, answers head requests with the content length and dlna headers without sending head to googlevideo which answers 403, attaches youtube's origin, referer and user agent headers upstream, and remuxes dash fragmented mp4 into a plain faststart m4a so tv parsers play and seek cleanly
 class CastMediaProxy(
     private val cacheDir: File,
     private val httpClient: OkHttpClient = AppProxy.sharedClient.newBuilder()
@@ -113,11 +101,7 @@ class CastMediaProxy(
         deleteOwnedFiles()
     }
 
-    /**
-     * Prepares [upstreamUrl] to be served on the LAN to [receiverHost].
-     * When [remuxMp4] is true and the stream is an MP4 under [MaxBufferBytes], downloads and
-     * remuxes fragmented DASH MP4 into a faststart .m4a file; otherwise streams through on the fly.
-     */
+    // prepares the upstream url to be served on the lan to the receiver host, when remux is true and the stream is an mp4 under the max buffer size it downloads and remuxes fragmented dash mp4 into a faststart m4a file and otherwise streams through on the fly
     suspend fun prepare(
         receiverHost: String,
         upstreamUrl: String,

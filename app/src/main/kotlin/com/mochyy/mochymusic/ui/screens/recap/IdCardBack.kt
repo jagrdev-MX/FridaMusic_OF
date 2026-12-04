@@ -1,7 +1,4 @@
-// IdCardBack.kt
-//
-// The back of the profile ID card: a real Code 128 barcode (a phone camera reads it), hidden under
-// a silver scratch-off strip, and the green scanner sweep that "reads" it before the recap opens.
+// the back of the profile id card, a real code 128 barcode a phone camera reads hidden under a silver scratch off strip, and the green scanner sweep that reads it before the recap opens
 
 package com.mochyy.mochymusic.ui.screens.recap
 
@@ -160,10 +157,7 @@ internal class ScratchState {
     }
 }
 
-/**
- * The card's back face, upright (the flip that shows it is the caller's). [scratch] null = no
- * coating left. [scan] runs 0..1 for the scanner sweep; [verdict] colours its ending.
- */
+// the card's back face upright, the flip that shows it is the caller's, scratch null means no coating left, scan runs 0 to 1 for the scanner sweep and the verdict colours its ending
 @Composable
 internal fun IdCardBack(
     username: String,
@@ -405,10 +399,7 @@ private fun DrawScope.drawBarcode(modules: BooleanArray, area: Rect, color: Colo
     }
 }
 
-/**
- * Corner brackets close in, a green laser sweeps the bars twice lighting them up as it passes,
- * then the whole code flashes - green when it's good, red when it isn't.
- */
+// corner brackets close in, a green laser sweeps the bars twice lighting them up as it passes, then the whole code flashes green when it's good and red when it isn't
 private fun DrawScope.drawScanner(modules: BooleanArray, bars: Rect, s: Float, verdict: ScanVerdict?, u: Float) {
     val tint = if (verdict == ScanVerdict.Invalid && s > 0.74f) ScanRed else ScanGreen
     val frame = Rect(bars.left - 10f * u, bars.top - 10f * u, bars.right + 10f * u, bars.bottom + 22f * u)

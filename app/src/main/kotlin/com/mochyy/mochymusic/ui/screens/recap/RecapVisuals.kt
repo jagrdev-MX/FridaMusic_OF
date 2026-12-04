@@ -1,8 +1,4 @@
-// RecapVisuals.kt
-//
-// The pieces the Mochy page, the recap story and Stats share: one clock, the dot grid, the giant
-// slow-moving words behind everything, palettes read from a picture and odometer numbers. All of
-// them animate in draw or layer lambdas only, so a running page redraws but never recomposes.
+// the pieces the mochy page, the recap story and stats share, one clock, the dot grid, giant slow words, palettes from a picture and odometer numbers, all animating in draw or layer lambdas so a running page never recomposes
 
 package com.mochyy.mochymusic.ui.screens.recap
 
@@ -79,13 +75,9 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
-// ---------------------------------------------------------------------------------------------
-// Clock
+// clock
 
-/**
- * One time base for the page and the story. The giant words' positions are a pure function of it,
- * so when the story takes over from the page the column carries on exactly where it was.
- */
+// one time base for the page and the story, the giant words' positions are a pure function of it so the column carries on exactly where it was when the story takes over
 internal object RecapClock {
     private val epoch = System.nanoTime()
     fun seconds(frameNanos: Long): Double = (frameNanos - epoch) / 1_000_000_000.0
@@ -101,10 +93,7 @@ internal class RecapTime {
     val sway: Float get() = (seconds % 3600.0).toFloat()
 }
 
-/**
- * Ticks every frame while [running] and not [held]. Read it only inside draw/graphicsLayer lambdas.
- * [held] is read as a lambda so flipping it never recomposes the caller.
- */
+// ticks every frame while running and not held, read it only inside draw or graphics layer lambdas, held is a lambda so flipping it never recomposes the caller
 @Composable
 internal fun rememberRecapTime(running: Boolean = true, held: () -> Boolean = { false }): RecapTime {
     val time = remember { RecapTime() }
@@ -119,8 +108,7 @@ internal fun rememberRecapTime(running: Boolean = true, held: () -> Boolean = { 
     return time
 }
 
-// ---------------------------------------------------------------------------------------------
-// Easing
+// easing
 
 internal fun easeOutCubic(t: Float): Float = 1f - (1f - t) * (1f - t) * (1f - t)
 internal fun easeInCubic(t: Float): Float = t * t * t
@@ -142,8 +130,7 @@ internal fun stagger(progress: Float, index: Int, count: Int, length: Float = 0.
     return ((progress - start) / length).coerceIn(0f, 1f)
 }
 
-// ---------------------------------------------------------------------------------------------
-// Dot grid
+// dot grid
 
 /** The square dot pattern behind the page header and the story: one tiled shader, one draw. */
 internal fun Modifier.recapDots(
@@ -178,8 +165,7 @@ internal fun Modifier.recapDots(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Giant words
+// giant words
 
 /** The text-plane font size: one size everywhere, so a column handed between screens matches. */
 internal val GiantFontSize = 178.dp
@@ -209,11 +195,7 @@ internal class GiantRow(word: String, filled: Boolean) {
     }
 }
 
-/**
- * Rows of one huge word, endlessly sliding. Rotated 90° the rows read as columns (the page header
- * shows only row 0, hugging the right edge); turning the plane back is the story's "warp" from
- * columns into rows. Rows are indexed -[half]..[half] from the plane's centre.
- */
+// rows of one huge word endlessly sliding, rotated 90 degrees they read as columns and turning the plane back is the story's warp from columns into rows
 @Stable
 internal class GiantTextState(word: String, val half: Int = 4, filledRows: IntRange = 0..0) {
     val rows: List<GiantRow> = (-half..half).map { GiantRow(word, it in filledRows) }
@@ -364,11 +346,7 @@ internal class GiantPainter(measurer: TextMeasurer, density: Density) {
     }
 }
 
-/**
- * Draws a [GiantTextState] across the whole of its bounds. [centerY] puts the plane's centre
- * somewhere other than the middle - the page header pins it to the middle of the *screen*, so the
- * column it shows is the very one the full-screen story continues.
- */
+// draws the giant text state across its bounds, centery puts the plane's centre somewhere other than the middle so the header's column is the one the full screen story continues
 internal fun Modifier.giantText(
     state: GiantTextState,
     time: RecapTime,
@@ -384,8 +362,7 @@ internal fun Modifier.giantText(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Palette from a picture
+// palette from a picture
 
 /** Four tones taken from a cover or an artist photo, dark enough that white text always reads. */
 @Stable
@@ -431,8 +408,7 @@ internal object RecapPalettes {
         }
     }
 
-    // the swatch's hue at a fixed lightness, saturation capped; [hueShift] keeps two swatches of
-    // the same colour from collapsing into one flat tone
+    // the swatch's hue at a fixed lightness with saturation capped, hueshift keeps two swatches of the same colour from collapsing into one flat tone
     private fun tone(argb: Int, lightness: Float, hueShift: Float): Color {
         val hsl = FloatArray(3)
         ColorUtils.colorToHSL(argb, hsl)
@@ -444,8 +420,7 @@ internal object RecapPalettes {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Directional motion blur (cached & quantized for zero-allocation 60/120fps motion)
+// directional motion blur, cached and quantized so motion allocates nothign at 60 or 120fps
 
 private val MotionBlurXCache = SparseArray<RenderEffect>()
 private val MotionBlurYCache = SparseArray<RenderEffect>()
@@ -476,8 +451,7 @@ internal fun directionalBlurX(radius: Float): RenderEffect? = cachedDirectionalB
 internal fun directionalBlurY(radius: Float): RenderEffect? = cachedDirectionalBlur(MotionBlurYCache, radius, axis = 1)
 internal fun softElementBlur(radius: Float): RenderEffect? = cachedDirectionalBlur(MotionBlurIsoCache, radius, axis = 2)
 
-// ---------------------------------------------------------------------------------------------
-// Odometer
+// odometer
 
 // elegant iOS-style odometer: short, deliberate per-digit rolls with subtle depth scale and soft vertical blur
 @Composable

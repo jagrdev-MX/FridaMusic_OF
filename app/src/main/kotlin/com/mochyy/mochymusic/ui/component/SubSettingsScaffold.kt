@@ -109,8 +109,7 @@ fun SubSettingsScaffold(
 
     val headerFoundationColor = Color.Black
 
-    // Latch-and-settle collapse, same as Library/Search: once the threshold is crossed the morph
-    // always finishes smoothly, even after the user's finger lifts mid-scroll.
+    // latch and settle collapse like library and search, once the threshold is crossed the morph always finishes smoothly even after the finger lifts mid scroll
     val collapse = rememberScrollCollapseProgress(scrollState)
     // only ever read in layout, draw or a snapshot flow, so the 900 ms morph doesn't recompose the scaffold every frame
     val collapseProgress by collapse
@@ -128,11 +127,7 @@ fun SubSettingsScaffold(
 
     var searchOverlayVisible by remember { mutableStateOf(false) }
 
-    // The search pill is a single element that actually resizes (real layout constraints, not a
-    // scaled graphicsLayer) and slides from its resting spot below the header to the icon slot at
-    // top-right, so it reads as one shape warping into a circle rather than one thing fading out
-    // while an unrelated icon fades in elsewhere. The two rects are plain layout constants - no
-    // live position measurement feeding back into the content a RenderNode is capturing.
+    // the search pill is a single element that really resizes with real layout constraints and slides from its resting spot below the header to the icon slot at top right, so it reads as one shape warping into a circle, and the two rects are plain layout constants with no live measurement feeding back into the captured content
     val expandedBarX = PagePadding
     val expandedBarY = totalHeaderHeight
     val collapsedBarY = statusBarTop + HeaderTopPadding
@@ -153,9 +148,7 @@ fun SubSettingsScaffold(
             Spacer(modifier = Modifier.height(totalHeaderHeight))
 
             if (searchBar != null) {
-                // Reserves the pill's resting space in the normal flow; the pill itself is drawn
-                // as an overlay below so it can slide out over the header instead of being
-                // clipped by the scrolling column.
+                // reserves the pill's resting space in the normal flow, the pill itself is drawn as an overlay below so it can slide out over the header instead of being clipped by the scrolling column
                 Spacer(modifier = Modifier.height(SearchBarHeight + 16.dp))
             }
 
@@ -260,10 +253,7 @@ fun SubSettingsScaffold(
                         translationY = lerp(ExpandedTitleTop.toPx(), collapsedTop, p)
 
                         val blurPx = sin(p.coerceIn(0f, 1f) * PI.toFloat()) * TitleMorphMaxBlurPx
-                        // DECAL is API 31. The argument is read before BlurEffectCache.get can
-                        // return early, so naming it outside this check threw NoSuchFieldError on
-                        // Android 11 and older the first time the header drew: every settings
-                        // page crashed on opening. Below 31 there's no blur either way.
+                        // decal is api 31 and the argument is read befor the blur cache can return early, so naming it outside this check threw nosuchfielderror on android 11 and older and every settings page crashed on opening, below 31 there's no blur either way
                         renderEffect = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                             BlurEffectCache.element(blurPx, android.graphics.Shader.TileMode.DECAL)
                         } else {
@@ -289,10 +279,7 @@ fun SubSettingsScaffold(
         if (searchBar != null) {
             val iconTappable by remember { derivedStateOf { collapse.value > 0.6f } }
 
-            // One element whose actual layout size and position are animated (a true warp, not a
-            // scaled copy): the real search field fades out as it shrinks, an icon fades in on top
-            // of it, and because both share the same shrinking frame they read as one shape
-            // deforming into a circle rather than a new element appearing elsewhere.
+            // one element whose real layout size and position are animated, a true warp and not a scaled copy, the search field fades out as it shrinks and an icon fades in on top so they read as one shape deforming into a circle
             Box(
                 modifier = Modifier
                     .layout { measurable, constraints ->

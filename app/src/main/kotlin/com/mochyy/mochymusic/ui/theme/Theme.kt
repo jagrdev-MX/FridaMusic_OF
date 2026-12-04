@@ -26,13 +26,7 @@ import com.materialkolor.score.Score
 
 val DefaultThemeColor = Color(0xFF8E8E8E)
 
-/**
- * mochy renders dark-only.
- *
- * The light palette was never finished - large parts of the UI hardcode white text and dark
- * glass - so on a light-mode phone the app looked broken rather than light. Pinned here as one
- * switch instead of being decided independently at every call site.
- */
+// mochy renders dark only, the light palette was never finished since large parts of the ui hardcode white text and dark glass so on a light mode phone the app looked broken rather than light, pinned here as one switch instead of being decided at every call site
 const val ForceDarkTheme = true
 
 @Composable
@@ -43,8 +37,7 @@ fun MochyTheme(
 ) {
     val context = LocalContext.current
 
-    // Dynamic (Material You) colour is deliberately not used - the app ships its own palette.
-    // The branch is gone rather than dead-but-present: dynamic*ColorScheme is API 31.
+    // dynamic material you colour is deliberately not used since the app ships its own palette, the branch is gone rather than dead but present because the dynamic color schemes are api 31
     val baseColorScheme = run {
 
         if (darkTheme) {

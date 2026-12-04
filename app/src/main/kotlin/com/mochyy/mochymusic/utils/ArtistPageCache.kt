@@ -6,10 +6,7 @@ import com.mochyy.mochymusic.models.ArtistGroup
 import com.mochyy.mochymusic.module.catalog.ArtistPage
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * what an artist's page shows at the top: the round photo from YouTube Music, and the banner,
- * motion and name logo from Apple Music when Apple has them. image urls are ready to load.
- */
+// what an artist's page shows at the top, the round photo from youtube music and the banner, motion and name logo from apple music when apple has them, with image urls ready to load
 data class ArtistHeader(
     val id: String,
     val name: String,
@@ -28,10 +25,7 @@ data class ArtistHeader(
 // what ended up over the banner's youtube photo once apple and the canvas search both answered
 data class ArtistBannerLook(val hasStill: Boolean, val hasMotion: Boolean)
 
-/**
- * the artist pages opened this run, so the pages under an artist (top songs, albums, videos,
- * similar artists) open on the same banner and shelves at once instead of fetching them again.
- */
+// the artist pages opened this run so the pages under an artist like top songs, albums, videos and similar artists open on the same banner and shelves at once instead of fetching them again
 object ArtistPageCache {
     private val pages = ConcurrentHashMap<String, ArtistPage>()
     private val headers = ConcurrentHashMap<String, ArtistHeader>()

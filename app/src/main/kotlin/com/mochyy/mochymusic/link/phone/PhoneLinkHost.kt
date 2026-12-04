@@ -117,8 +117,7 @@ class PhoneLinkHost @Inject constructor(
             _menuShown.value = value
         }
 
-    // the background switch lives here too, so the boot receiver can read it without the settings store;
-    // opt-in (defaults off) so closing mochy doesn't keep the process and connected-device notification alive in ram
+    // the background switch lives here too so the boot receiver can read it without the settings store, opt in and off by default so closing mochy doesn't keep the process and connected device notification alive in ram
     var staysReachable: Boolean
         get() = prefs.getBoolean(StayKey, false)
         set(value) {

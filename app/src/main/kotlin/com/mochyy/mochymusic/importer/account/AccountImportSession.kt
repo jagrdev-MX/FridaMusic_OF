@@ -52,10 +52,7 @@ data class ResyncTarget(val playlistId: String, val name: String, val remoteId: 
 /** What a Re-sync read after sign-in, by playlist id here, and the names it couldn't find. */
 data class ResyncReads(val reads: Map<String, ResyncRead>, val missing: List<String>)
 
-/**
- * One sign-in → list → pick → read pass against one service, shared by the Import settings page
- * and onboarding. Runs on the [scope] it's given (a ViewModel's), so it stops with its screen.
- */
+// one sign in, list, pick and read pass against one service shared by the import settings page and onboarding, it runs on the scope it's given which is a view model's so it stops with its screen
 class AccountImportSession(
     val service: AccountService,
     private val context: Context,

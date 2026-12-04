@@ -20,14 +20,7 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
 
-/*
- * The record and the arm, drawn as shapes and gradients at the screen's own resolution - there are
- * no pictures here to be scaled up. A record's grooves are circles round its centre and its sheen
- * comes from a light that doesn't move, so its surface is drawn still under the turning label (and
- * kept in a layer of its own, see DiscCover). The light is up and to the left, as in the Turntable
- * frame: the record's sheen runs across it left and right of the label, the arm's lit edges face
- * up-left and its shadow falls down-right.
- */
+// the record and the arm drawn as shapes and gradients at the screen's own resolution so there are no pictures to scale up, the grooves are circles and the sheen comes from a light that doesn't move, up and to the left like the turntable frame, so the surface is drawn stil under the turning label
 
 /** where the gaps between tracks fall, as fractions of the record's radius */
 private val VinylTrackGaps = floatArrayOf(0.665f, 0.745f, 0.83f, 0.905f)
@@ -39,10 +32,7 @@ private fun hash(i: Int): Float {
     return s - kotlin.math.floor(s)
 }
 
-/**
- * White, [peak] strong where the light is square across the grooves - straight left and right of
- * the centre - falling away round the circle as cos^[power], and [floor] strong everywhere else.
- */
+// white that is strong where the light is square across the grooves, straight left and right of the centre, falling away round the circle, with a floor that's strong everywhere else
 private fun sheenBrush(center: Offset, peak: Float, power: Double, floor: Float = 0f): Brush {
     val steps = 180
     val stops = Array(steps + 1) { i ->
@@ -53,10 +43,7 @@ private fun sheenBrush(center: Offset, peak: Float, power: Double, floor: Float 
     return Brush.sweepGradient(*stops, center = center)
 }
 
-/**
- * The bands the music leaves in a record - louder passages cut wider, so they take the light
- * differently - from [from] to [to] of its [radius], each about [bandPx] wide.
- */
+// the bands the music leaves in a record, louder passages cut wider so they take the light differently, each about a band width wide between the from and to parts of its radius
 private fun grooveBands(center: Offset, radius: Float, from: Float, to: Float, bandPx: Float): Brush {
     val n = ((to - from) * radius / bandPx).toInt().coerceIn(12, 200)
     val stops = ArrayList<Pair<Float, Color>>(n + 3)
@@ -81,18 +68,14 @@ private fun fineGrooves(center: Offset, periodPx: Float): Brush = Brush.radialGr
     tileMode = TileMode.Repeated,
 )
 
-/**
- * A record's surface, [radius] round [center], with room for a label [label] of the radius (the
- * label is drawn over it and turns; this doesn't).
- */
+// a record's surface around its centre with room for the label, the label is drawn over it and turns while this doesn't
 internal fun DrawScope.drawVinyl(center: Offset, radius: Float, label: Float) {
     val r = radius
     val runOut = (label + 0.055f).coerceAtMost(0.93f)
     val rimIn = 0.972f
     drawCircle(VinylBlack, r, center)
 
-    // the grooves: the wide soft streak one light makes across a record, then the bands the music
-    // leaves and the grooves themselves darkening it
+    // the grooves, the wide soft streak one light makes across a record, then the bands the music leaves and the grooves themselves darkening it
     val bandRadius = (runOut + rimIn) / 2f * r
     val band = Stroke(width = (rimIn - runOut) * r)
     drawCircle(sheenBrush(center, peak = 0.2f, power = 5.0, floor = 0.012f), bandRadius, center, style = band)
@@ -194,10 +177,7 @@ internal fun DrawScope.drawArmBase(u: Float) {
     )
 }
 
-/**
- * The arm with its pivot at [pivot] and its tube pointing [degrees] round (0 = right, 90 = down),
- * [u] being the box's width. [silhouette] draws only its shape, black, for its shadow.
- */
+// the arm with its pivot and its tube pointing some degrees round, 0 is right and 90 is down, and silhouette draws only its shape in black for its shadow
 internal fun DrawScope.drawTonearm(pivot: Offset, degrees: Float, u: Float, silhouette: Boolean) {
     val hair = max(1f, u * 0.0014f)
     withTransform({
@@ -292,10 +272,7 @@ private fun DrawScope.cylinder(
     )
 }
 
-/**
- * A block seen from above: its top face lit from the light's side (-x, +y here) and, on the far
- * sides, a sliver of its side [depth] deep. [top] is its edge away from the light.
- */
+// a block seen from above with its top face lit from the light's side and a sliver of its side showing on the far sides, top is its edge away from the light
 private fun DrawScope.box(
     left: Float,
     top: Float,

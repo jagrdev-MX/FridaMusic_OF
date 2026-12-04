@@ -34,17 +34,7 @@ import com.mochyy.mochymusic.utils.rememberPreference
 
 @Stable
 class GlassState {
-    /**
-     * The backdrop render node, deliberately typed [Any].
-     *
-     * `android.graphics.RenderNode` is API 29. Naming it in a property type puts it into this
-     * class's accessor signatures, so ART has to resolve it as soon as an accessor is reached -
-     * on Android 8 and 9 that is a `NoClassDefFoundError`, even though every real *use* of the
-     * node is already version-guarded. Since the glass system backs the nav pill, the player and
-     * most screens, that turns into crashes all over the app on older devices.
-     *
-     * Every touch goes through the guarded helpers below, which cast internally.
-     */
+    // the backdrop render node typed as any on purpose, naming the api 29 class in a property type crashed android 8 and 9 with a missing class error all over the app
     var renderNode by mutableStateOf<Any?>(null)
     var rootPosition by mutableStateOf(Offset.Zero)
     // bumped whenever glassRoot records a fresh display list so fallback gl surfaces skip idle captures
@@ -72,10 +62,7 @@ private fun glassNodeDiscard(node: Any) {
     (node as RenderNode).discardDisplayList()
 }
 
-/*
- * RenderNode helpers. Each is annotated so it is only ever entered above the API level that
- * defines the class, which keeps the reference out of any method reachable on older devices.
- */
+// render node helpers, each is only entered above the api level that defines the class so older devices never reach the reference
 
 @RequiresApi(Build.VERSION_CODES.Q)
 internal fun glassNodeFor(existing: Any?, width: Int, height: Int): Any =
@@ -107,9 +94,7 @@ internal fun android.graphics.Canvas.drawGlassNode(node: Any) {
 private fun damageNode(width: Int, height: Int): Any =
     RenderNode("DamageBoundary").apply {
         setPosition(0, 0, width, height)
-        // the whole point: the renderer only bounds a change by a node's size when the node clips
-        // to it. Compose's own layers clip by outline instead, so to the renderer a change in any
-        // of them is a change to the entire screen
+        // the renderer only bounds a change by a node's size when the node clips to it, compose's own layers clip by outline so any change in them counted as the whole screen
         setClipToBounds(true)
     }
 
@@ -126,18 +111,7 @@ private fun android.graphics.Canvas.drawDamageNode(node: Any) {
     drawRenderNode(node as RenderNode)
 }
 
-/**
- * Keeps whatever animates inside this from counting as a change to the rest of the screen.
- *
- * To the renderer, a change inside a Compose layer is a change to everything (Compose's layers clip
- * by outline, and the renderer only bounds a change by a node's size when it clips to bounds).
- * So a few bouncing equaliser bars, the hero's video or a marquee repainted the whole window on
- * every one of their frames, and made every glass surface that samples the app (the nav bar, the
- * mini player) render and blur its backdrop again although nothing under it had moved. Recorded
- * into a node that clips to its own bounds, a change in here only dirties this rectangle.
- *
- * Content is clipped to the bounds, so only use it where nothing draws outside them.
- */
+// keeps whatever animates inside from counting as a change to the rest of the screen, recorded into a node that clips to its bounds so only this rectangle is dirtied, so only use it where nothing draws outside
 fun Modifier.damageBoundary(): Modifier =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
         this
@@ -205,14 +179,7 @@ fun Modifier.glassRoot(state: GlassState, isActive: () -> Boolean = { true }): M
         }
     }
 
-/**
- * Backdrop colour for the floating glass chrome - the navigation pill and the mini player.
- *
- * Deliberately a fixed dark tone rather than `MaterialTheme.colorScheme.surfaceContainer`: the
- * Material You colour follows the wallpaper accent and washes these surfaces out. They are drawn
- * with white icons over a white hairline border, so they are meant to read as dark glass. The
- * shade is the Figma's.
- */
+// backdrop colour for the floating glass chrome, a fixed dark tone from the figma because the material you colour washes these surfaces out under white icons and a white hairline
 val GlassChromeColor = Color(0xFF131313)
 
 /** Backdrop blur for that chrome, heavier than the 24f default so it reads as properly frosted. */
@@ -221,11 +188,7 @@ const val GlassChromeBlurRadius = 48f
 /** how strongly a coloured page's accent washes over the chrome glass, over its usual dark tint */
 private const val ChromeAccentWash = 0.55f
 
-/**
- * the open page's accent (a coloured playlist or artist) as a wash for the nav pill and the mini
- * player. it eases in and out by itself, and it's only read while drawing: a page change repaints
- * the chrome, never recomposes it
- */
+// the open page's accent as a wash for the nav pill and mini player, it eases by itself and is only read while drawing so a page change repaints the chrome and never recomposes it
 @Composable
 fun rememberChromeAccentWash(): () -> Color {
     val accent = com.mochyy.mochymusic.LocalDetailAccentColor.current
@@ -245,16 +208,7 @@ fun rememberChromeAccentWash(): () -> Color {
     return remember(wash) { { wash.value } }
 }
 
-/**
- * How far below full resolution a glass surface draws what's under it before blurring.
- *
- * A blur this wide removes everything a full-resolution picture of the backdrop adds - Skia
- * itself shrinks the picture by halves before blurring a large radius - so drawing the backdrop
- * at half (or quarter) size and blurring it by a half (or quarter) radius gives the same glass.
- * What it saves is drawing all of the backdrop that sits under the glass at full resolution, plus
- * the first passes of the blur, every frame the glass or what's under it moves. Small radii keep
- * full resolution: there the detail still shows.
- */
+// how far below full resolution a glass surface draws what's under it before blurring, a wide blur hides the lost detail so half or quarter size gives the same glass for less work, small radii keep full resolution
 internal fun glassDownscale(effectiveRadius: Float, low: Boolean = false): Int = when {
     effectiveRadius >= 64f -> 4
     // low quality drops a step sooner: a little softer, a quarter of the pixels to draw and blur
@@ -321,11 +275,7 @@ private class MaskedEffectCache {
     var effect: RenderEffect? = null
 }
 
-/**
- * The blur and the mask in one effect: the blurred content kept only where [mask] is opaque
- * (DstIn) - what drawing the glass into an offscreen layer and DstIn-ing the mask over it did,
- * without that extra layer.
- */
+// the blur and the mask in one effect, the blurred content kept only wher the mask is opaque, which saves the extra offscreen layer
 @RequiresApi(Build.VERSION_CODES.S)
 private fun maskedBlurEffect(radius: Float, tileMode: android.graphics.Shader.TileMode, mask: android.graphics.Shader): RenderEffect {
     val content = if (radius > 0.5f) {
@@ -340,14 +290,7 @@ private fun maskedBlurEffect(radius: Float, tileMode: android.graphics.Shader.Ti
     ).asComposeRenderEffect()
 }
 
-/**
- * Whatever [draw] draws, blurred by [radius] (the radius actually applied - see
- * [BlurEffectCache.effectiveRadius]) and optionally faded by [mask] (DstIn).
- *
- * Drawn at the resolution [glassDownscale] picks for the radius: into a layer 1/k the size, blurred
- * by radius/k and scaled back up - see [glassDownscale] for why that's the same picture for less
- * work. [draw] works in full-size coordinates and gets the full size; the scaling is done here.
- */
+// whatever draw draws blurred by the radius and optionally faded by the mask, drawn at the downscaled resolution for that radius and scaled back up, draw works in full size coordinates
 @Composable
 internal fun DownscaledBlur(
     radius: () -> Float,
@@ -444,28 +387,13 @@ fun GlassPillBackground(
     foundationColor: Color? = null,
     shape: Shape? = null,
 
-    /**
-     * Null means DECAL, resolved inside the API 31 guard below.
-     *
-     * `Shader.TileMode.DECAL` is API 31, and naming it as a default argument makes every caller
-     * that omits the parameter evaluate it - throwing NoSuchFieldError on Android 8 through 11.
-     * The value is only ever *used* above API 31, so it is resolved there instead.
-     */
+    // null means decal and is resolved inside the api 31 guard, naming decal as a default argument made every caller evaluate it and threw nosuchfielderror on android 8 through 11
     tileMode: android.graphics.Shader.TileMode? = null,
-    /**
-     * Fades the finished glass (backdrop, foundation and tint alike) by this brush's alpha, as a
-     * DstIn would. On API 31+ the mask runs inside the blur's own effect; it used to need an
-     * offscreen layer of its own around the glass.
-     */
+    // fades the finished glass by this brush's alpha like a dstin would, on api 31+ the mask runs inside the blur's own effect and needs no offscreen layer
     mask: Brush? = null,
     /** a colour laid over [tint], read only while drawing so it can animate without recomposing */
     accentWash: (() -> Color)? = null,
-    /**
-     * Also blur a margin of the backdrop as wide as the blur around the surface, so the edges are
-     * blurred from what's really past them. Without it the blur has to make that part up, and a
-     * clamped edge row smears anything bright touching it across the surface. The extra is drawn
-     * outside the bounds, so the parent has to clip.
-     */
+    // also blur a margin of the backdrop as wide as the blur around the surface so the edges are blurred from what's really past them, drawn outside the bounds so the parent has to clip
     bleed: Boolean = false,
     // grows the blur from sharp at the start to blurRadius at the far end, in one pass (android 13+)
     progressive: BlurDirection? = null,
@@ -516,8 +444,7 @@ fun GlassPillBackground(
         modifier = modifier
             .then(if (shape != null) Modifier.clip(shape) else Modifier)
             .then(
-                // no blur below Android 12, so nothing to read past the edges; and low quality
-                // keeps to what's right under the glass, a much smaller area to blur
+                // no blur below android 12 so nothing to read past the edges, and low quality keeps to what's right under the glass, a much smaller area to blur
                 if (bleed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     LocalBlurQuality.current == com.mochyy.mochymusic.constants.BlurQuality.HIGH
                 ) {
@@ -656,9 +583,7 @@ fun ProgressiveGlassBackground(
 
             if (heightFraction > 0f) {
                 val internalFadeDistance = (1f / steps) / heightFraction
-                // Each step fades in over its first slice. The mask used to be DstIn-ed over the
-                // step in an offscreen layer of its own - one more full-width buffer per step,
-                // every frame the bar's backdrop moved; it now runs inside the step's blur.
+                // each step fades in over its first slice, the mask runs inside the step's blur instead of a full width offscreen buffer per step every frame
                 val mask = remember(direction, internalFadeDistance) {
                     if (direction == BlurDirection.TopToBottom) {
                         Brush.verticalGradient(

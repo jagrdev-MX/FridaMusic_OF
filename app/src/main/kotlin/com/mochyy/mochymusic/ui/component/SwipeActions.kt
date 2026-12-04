@@ -129,8 +129,7 @@ val SwipeRemoveColor = Color(0xFFFF453A)
 
 private val SwipePillIdle = Color.White.copy(alpha = 0.12f)
 
-// a hold has to be this long before it counts as a long press inside a swipeable row, so pressing
-// down and then sliding never opens selection or the menu by accident
+// a hold has to be this long before it counts as a long press inside a swipeable row, so pressing down and then sliding never opens selection or the menu by accident
 private const val SwipeHoldMillis = 650L
 
 // past the line the row only follows a third of the finger, so it feels like it's straining
@@ -200,17 +199,7 @@ internal fun DrawScope.drawSwipeWash(color: Color, fromStart: Boolean, spread: F
     )
 }
 
-/**
- * a row you can drag sideways, like Frame 117: the row slides on a dark rounded slab, and the
- * action for that side grows out of the edge into the gap it leaves, a dot first, then a circle,
- * then a pill that keeps pace with your finger. past the line it fills with the action's colour
- * (with a tick you can feel) and says what it will do; letting go there does it while the row
- * springs back.
- *
- * [start] is revealed on the left by sliding right, [end] on the right by sliding left. both are
- * only composed while their side is showing, so an action can look things up without every row
- * in a list paying for it. rows that are already a pill of their own turn the [slab] off.
- */
+// a row you can drag sideways like frame 117, it slides on a dark rounded slab and the action for that side grows out of the edge as a dot, then a circle, then a pill that keeps pace with your finger, past the line it fills with the action's colour with a tick you can feel and letting go does it, both sides only compose while showing, and rows that are a pill already turn the slab off
 @Composable
 fun SwipeActionsBox(
     modifier: Modifier = Modifier,
@@ -285,8 +274,7 @@ fun SwipeActionsBox(
         val side = when {
             offset > 0f && start != null && offset >= thresholdFor(1f) -> 1
             offset < 0f && end != null && -offset >= thresholdFor(-1f) -> -1
-            // a few dp of hysteresis, so hovering right on the line doesn't buzz (small enough
-            // that the pill never gets narrower than its label while the label is out)
+            // a few dp of hysteresis so hovering right on the line doesn't buzz, small enough that the pill never gets narrower than its label while the label is out
             armed != 0 && sign(offset) == armed.toFloat() && abs(offset) >= thresholdFor(offset) - hysteresis -> armed
             else -> 0
         }
@@ -309,8 +297,7 @@ fun SwipeActionsBox(
     val showStart by remember { derivedStateOf { offset > 0.5f } }
     val showEnd by remember { derivedStateOf { offset < -0.5f } }
 
-    // provided around the whole row, so a click handler passed in through [modifier] waits
-    // the longer hold too, not just the ones inside [content]
+    // provided around the whole row so a click handler passed in through the modifier waits the longer hold too and not just the ones inside the content
     CompositionLocalProvider(LocalViewConfiguration provides longHold) {
         Box(
             modifier = modifier
@@ -462,8 +449,7 @@ internal fun BoxScope.SwipePill(
             .matchParentSize()
             .padding(horizontal = PillEdgeInset)
             .layout { measurable, constraints ->
-                // the spring may lag or overshoot, but the pill is never wider than the gap
-                // that's actually open right now, so it can't overlap the row
+                // the spring may lag or overshoot but the pill is never wider than the gap that's open right now so it can't overlap the row
                 val w = minOf(width.value, room()).coerceAtLeast(0f)
                 // never taller than it is wide, so a closing gap shrinks it back to a circle and a dot
                 val small = minOf(w, pillHeight)
@@ -642,8 +628,7 @@ fun librarySwipeAction(song: SongEntity): SwipeAction {
         color = SwipeSaveColor,
         label = stringResource(if (inLibrary) R.string.remove_from_library else R.string.add_to_library),
     ) {
-        // the same as the song menu's library item: the feedback token, then the local flag
-        // (which also tells YouTube)
+        // the same as the sogn menu's library item, the feedback token then the local flag which also tells youtube
         val token = if (inLibrary) song.libraryRemoveToken else song.libraryAddToken
         token?.let { SwipeScope.launch { CatalogBackend.feedback(listOf(it)) } }
         database.query { update(song.toggleLibrary()) }
@@ -655,10 +640,7 @@ fun librarySwipeAction(song: SongEntity): SwipeAction {
     }
 }
 
-/**
- * Sliding right in "Imported from Spotify": the song stops being one of [source]'s imports and leaves
- * the library, in one go. Red, since it doesn't come back with another swipe the way adding does.
- */
+// sliding right in imported from a service, the song stops being one of that source's imports and leaves the library in one go, red since it doesnt come back with another swipe the way adding does
 @Composable
 fun removeImportSwipeAction(song: SongEntity, source: ImportSource): SwipeAction {
     val context = LocalContext.current

@@ -677,10 +677,7 @@ class SyncUtils @Inject constructor(
                 val remoteSongs = page.items.filterIsInstance<SongItem>().reversed()
                 val remoteIds = remoteSongs.map { it.id }.toSet()
                 val localSongs = database.songsByNameAsc().first()
-                // Music brought in by an import is in the library on purpose and is not in the
-                // YouTube one: without this the sync would take each of those songs back out.
-                // What sync itself brought in is left out of that, so it can still leave again;
-                // a YouTube import run through an import session stays protected.
+                // music brought in by an import is in the library on purpose and isn't in the youtube one, so without this the sync would take each of those songs back out, what sync itself brought in is left out of that so it can still leave again, and a youtube import run through an import session stays protected
                 val importedIds = (
                     database.importedSongIdsExcept(ImportSource.YOUTUBE_MUSIC.key) +
                         database.importSessionSongIds()
@@ -1057,8 +1054,7 @@ class SyncUtils @Inject constructor(
 
                 val localPlaylists = database.playlistsByNameAsc().first()
 
-                // Onboarding's "What to sync" picks which saved playlists come in; ones already
-                // linked (made here, or picked before) keep syncing. Nothing picked = all of them.
+                // onboarding's what to sync picks which saved playlists come in, ones already linked keep syncing, and nothing picked means all of them
                 val picked = context.dataStore.get(SelectedYtmPlaylistsKey, "")
                     .split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
                 val linkedIds = localPlaylists.mapNotNull { it.playlist.browseId }.toSet()
@@ -1229,11 +1225,7 @@ class SyncUtils @Inject constructor(
                     }
                 }
 
-                // 3. Reconcile final playlist order:
-                // - Songs removed on YouTube (no longer in remoteSongs and not still pending add) are removed locally.
-                // - Songs removed locally (pushed or still pending removal) are excluded from remoteSongs.
-                // - Songs added locally that failed push or belong to a non-editable playlist stay on top until synced.
-                // - Songs already present on YouTube are cleared from pendingAdds so future YouTube deletions remove them cleanly.
+                // reconcile the final playlist order, songs removed on youtube are removed locally, songs removed locally are left out of the remote songs, songs added locally that failed to push or sit in a non editable playlist stay on top until synced, and songs already on youtube are cleared from pending adds so later youtube deletions remove them cleanly
                 val suppressedRemovals = pushedRemovals + failedRemovals
                 val effectiveRemoteSongs = remoteSongs.filterNot { it.id in suppressedRemovals }
                 val effectiveRemoteIds = effectiveRemoteSongs.map { it.id } + pushedAdds.filterNot { it in rawRemoteIdSet }
@@ -1313,11 +1305,7 @@ class SyncUtils @Inject constructor(
         }
     }
 
-    /**
-     * Copies YouTube Music watch history into Mochy's local play history.
-     * YouTube groups plays in date buckets ("Today", "Yesterday", "Last week", etc.), so each play
-     * receives a timestamp inside its bucket and duplicates already recorded in that bucket are skipped.
-     */
+    // copies youtube music watch history into mochy's local play history, youtube groups plays in date buckets like today or last week so each play gets a timestamp inside its bucket and duplicates already recorded there are skipped
     suspend fun pullYouTubeHistory(maxRequests: Int = HISTORY_PAGES_FULL): Int = withContext(Dispatchers.IO) {
         if (!isLoggedIn()) return@withContext 0
         // English section titles regardless of app language so date buckets can always be parsed

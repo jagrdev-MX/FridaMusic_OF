@@ -6,10 +6,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * What one sampled frame says about the bars on one axis: top and bottom (letterbox) or left
- * and right (pillarbox).
- */
+// what one sampled frame says about the bars on one axis, top and bottom for letterbox or left and right for pillarbox
 internal sealed interface AxisReading {
     /** The frame can't tell: a fade, a black frame, a dark scene, or bars that don't match. */
     data object Unknown : AxisReading
@@ -25,13 +22,7 @@ internal data class FrameReading(
     val horizontal: AxisReading,
 )
 
-/**
- * Finds black bars baked into a music video's frames, so the video view can zoom past them and
- * zoom back out when a scene drops them. Many music videos switch between letterboxed and full
- * frame scenes, so this runs on every sample rather than once per video.
- *
- * Pure so it can be unit tested; [com.mochyy.mochymusic.ui.player.video.YouTubeVideoSurface] feeds it small frame samples.
- */
+// finds black bars baked into a music video's frames so the video view can zoom past them and back out when a scene drops them, it runs on every sample since many videos switch between letterboxed and full frame scenes, pure so it can be unit tested
 internal object VideoLetterbox {
     /** Largest bar, per side, worth believing. Anything taller is a dark frame, not a bar. */
     const val MAX_INSET = 0.4f
@@ -79,9 +70,7 @@ internal object VideoLetterbox {
         val isPicture get() = brightFraction >= EDGE_BRIGHT_FRACTION || mean >= EDGE_MIN_MEAN
     }
 
-    /**
-     * Reads one frame, given as ARGB [pixels] of [width] x [height] covering the whole video frame.
-     */
+    // reads one frame given as argb pixels of the width and height covering the whole video frame
     fun analyze(pixels: IntArray, width: Int, height: Int): FrameReading {
         val unknown = FrameReading(AxisReading.Unknown, AxisReading.Unknown)
         if (width < 8 || height < 8 || pixels.size < width * height) return unknown
@@ -134,10 +123,7 @@ internal object VideoLetterbox {
         return AxisReading.Inset(inset.coerceAtMost(MAX_INSET))
     }
 
-    /**
-     * How many lines of bar sit at one edge, walking inwards: [EDGE_NONE] when picture starts
-     * right at the edge, [EDGE_UNKNOWN] when the frame is too dark to tell.
-     */
+    // how many lines of bar sit at one edge walking inwards, none wehn the picture starts right at the edge and unknown when the frame is too dark to tell
     private inline fun readEdge(count: Int, lineAt: (Int) -> LineStats): Int {
         val maxGap = max(1, (count * MAX_GAP).toInt())
         var extent = 0
@@ -163,11 +149,7 @@ internal object VideoLetterbox {
     }
 }
 
-/**
- * Turns per-frame readings for one axis into a steady inset, so a single odd frame never moves
- * the zoom. Bars must show up in [samplesToZoomIn] agreeing samples before the view zooms in,
- * and be gone for [samplesToZoomOut] before it zooms back out. Unknown readings are skipped.
- */
+// turns per frame readings for one axis into a steady inset so a single odd frame never moves the zoom, bars must show in enough agreeing samples before it zooms in and be gone for enough before it zooms out, unknown readings are skipped
 internal class LetterboxStabilizer(
     private val samplesToZoomIn: Int = 3,
     private val samplesToZoomOut: Int = 2,
@@ -222,12 +204,7 @@ internal data class VideoTransform(
     }
 }
 
-/**
- * Scale and translation, applied about the view's top-left corner, that take a video stretched
- * to fill a [viewWidth] x [viewHeight] view and show it at its real [videoAspect], centre-cropped
- * so the picture inside the bars ([insetX] per side horizontally, [insetY] vertically) covers
- * the whole view. With no bars this is the same as a plain centre-crop.
- */
+// scale and translation about the view's top left corner that take a video stretched to fill the view and show it at its real aspect, centre cropped so the picture inside the bars covers the whole view, with no bars it's a plain centre crop
 internal fun videoCropTransform(
     viewWidth: Float,
     viewHeight: Float,

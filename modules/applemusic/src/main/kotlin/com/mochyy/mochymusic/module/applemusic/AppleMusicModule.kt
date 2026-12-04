@@ -34,19 +34,7 @@ import java.net.URLEncoder
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Plays the user's own Apple Music subscription inside Mochy.
- *
- * Signing in happens on music.apple.com itself; the module keeps the web player's developer token
- * and the account's music-user token. A song is found in the catalog by title, artist and length,
- * its web-playback stream is opened, and the device's Widevine CDM decrypts it inside the
- * platform, licensed by Apple's web license server exactly as the web player in Chrome is.
- * Mochy's own player does the playing, so every effect applies.
- *
- * What it can't do: lossless, Atmos and Apple's Spatial mix (only in streams encoded for FairPlay,
- * Apple's own DRM) and downloads (no offline licenses; the audio is never decrypted outside the
- * CDM).
- */
+// plays the user's own apple music subscription inside mochy, signing in happens on apple's site and the module keeps the web player's developer token and the account's music user token, a song is found in the catalog by title, artist and length and its web playback stream is opened and decrypted by the device's widevine cdm, so mochy's own player does the playing and every effect applies, it can't do lossless, atmos, spatial or downloads
 class AppleMusicModule : SourceModule {
 
     override val info = ModuleInfo(
@@ -192,10 +180,7 @@ class AppleMusicModule : SourceModule {
         report(DiagnosticStep("Find the song", true, "${best.track.title} · ${best.track.artist}" +
             if (ranked.size > 1) " (${ranked.size} copies)" else ""))
 
-        // Apple's web-playback stream, the one its web player uses in Chrome. (The enhanced HLS
-        // streams list Widevine keys too and even license, but their audio is labelled with an
-        // all-zero key id that only FairPlay ignores, so Widevine can't decrypt a sample of it.)
-        // The same recording's copies are tried in turn, best match first.
+        // apple's web playback stream, the one its web player uses in chrome, since the enhanced hls streams license fine but their audio is labelled with an all zero key id so widevine can't decrypt a sample, and the same recording's copies are tried in turn best match first
         report(DiagnosticStep("Stream", null, "Opening the stream…"))
         val nearEqual = ranked.filter { it.score >= best.score - 0.06f }.take(4)
         var lastProblem = "No stream for this song in $region"
@@ -218,10 +203,7 @@ class AppleMusicModule : SourceModule {
         class Problem(val reason: String) : StreamAttempt
     }
 
-    /**
-     * Apple's web-playback stream: AAC 256 (or HE-AAC 64) for every song, behind one Widevine
-     * key whose real id the playlist names.
-     */
+    // apple's web playback stream, aac 256 or he aac 64 for every song behind one widevine key whose real id the playlist names
     private fun webPlaybackStream(song: CatalogTrack, quality: String, token: String, track: TrackQuery): StreamAttempt {
         val body = buildJsonObject {
             put("salableAdamId", song.id)

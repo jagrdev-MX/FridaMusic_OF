@@ -24,12 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/**
- * The actions at the top of a menu. The first two are the ones people use every time they open
- * this menu, so they're drawn as two big cards side by side, as in the sheet mock. Any more
- * follow as ordinary rows, the same as the rest of the menu (see Material3MenuGroup). Put the two
- * that matter most first. [columns] is accepted and ignored.
- */
+// the actions at the top of a menu, the first two are the ones people use every time so they're drawn as two big cards side by side as in the sheet mock, any more follow as ordinary rows, put the two that matter most first, and columns is accepted and ignored
 @Composable
 fun NewActionGrid(
     actions: List<NewAction>,
@@ -66,10 +61,7 @@ fun NewActionGrid(
     }
 }
 
-/**
- * [NewAction.onClick] is a composable, so a tap can't call it directly. The tap raises a flag,
- * the next composition runs the action once, and the flag drops again.
- */
+// the action's click is a composable so a tap can't call it directly, the tap raises a flag and the next composition runs the action once and the flag drops again
 @Composable
 private fun rememberTapTrigger(action: NewAction): () -> Unit {
     var tapped by remember { mutableStateOf(false) }

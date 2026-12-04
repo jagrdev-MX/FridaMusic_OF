@@ -45,12 +45,7 @@ internal object StreamPcmDecoder {
         val bitrate: Int? = null,
     )
 
-    /**
-     * Decodes [uri], cached under [key], up to [limitUs]. Each block of PCM goes to [onPcm] with its
-     * channel count, sample rate and the time it starts at in the song, µs. That time is the
-     * decoder's own: for a stream whose first samples are encoder padding it starts below zero,
-     * which is what the player skips too.
-     */
+    // decodes the uri cached under the key up to the limit, each block of pcm goes to the callback with its channel count, sample rate and the time it starts at in the song in microseconds, which is the decoder's own so for a stream whose first samples are encoder padding it starts below zero like the player skips too
     suspend fun decode(
         factory: DataSource.Factory,
         uri: Uri,
@@ -237,15 +232,7 @@ internal object StreamPcmDecoder {
     private const val PcmEncoding32 = 22
 }
 
-/**
- * MediaExtractor reading through a Media3 data source: the player's resolving, caching source,
- * so a YouTube id becomes its stream and cached bytes are never fetched twice.
- *
- * The resolver hands a stream it has only just looked up back as one 512 KB chunk (the player
- * reads in chunks too), so the end of one open is not the end of the file: reading carries on
- * from where it stopped until the stream itself has no more. The true size comes from the
- * response's Content-Range, or from the cache when it served the whole remainder.
- */
+// media extractor reading through a media3 data source, the player's resolving caching source so a youtube id becomes its stream and cached bytes are never fetched twice, the resolver hands a stream it has just looked up back as one 512 kb chunk so the end of one open isn't the end of the file and reading carries on until the stream itself has no more, with the true size from the content range or from the cache
 @UnstableApi
 private class Media3MediaDataSource(
     private val factory: DataSource.Factory,

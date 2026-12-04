@@ -595,10 +595,7 @@ fun AutoPlaylistScreen(
     }
 }
 
-/**
- * the small line above each service's songs in Liked songs' import order: its app icon, its name,
- * then a hairline across. the ones liked here get Mochy's own.
- */
+// the small line above each service's songs in liked songs' import order with its app icon, its name and a hairline across, and the ones liked here get mochy's own
 @Composable
 private fun LikedSourceSeparator(source: ImportSource?, modifier: Modifier = Modifier) {
     Row(

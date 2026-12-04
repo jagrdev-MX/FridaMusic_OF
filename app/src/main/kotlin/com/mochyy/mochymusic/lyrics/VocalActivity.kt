@@ -13,10 +13,7 @@ import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.math.tan
 
-/**
- * Where a song is being sung, every [FrameMs] ms, read from its audio. What lyrics auto offset
- * lines the lyrics up against.
- */
+// where a song is being sung every few ms read from its audio, what lyrics auto offset lines the lyrics up against
 internal class VocalActivity(
     /** 0..1 per frame: how much a voice is singing there. */
     val presence: FloatArray,
@@ -32,15 +29,7 @@ internal class VocalActivity(
     }
 }
 
-/**
- * Builds [VocalActivity] from PCM as it's decoded, without keeping the audio.
- *
- * A lead vocal nearly always sits in the middle of the mix, carries a pitch, and lives between
- * about 250 Hz and 4 kHz. Most of what shares that band with it is spread to the sides (guitars,
- * pads, reverb) or is noise (cymbals, breath). So each frame keeps the part of the band that's the
- * same in both channels - the middle's power minus the sides' - and how tonal that part is. A
- * mono song has no sides, and then it's simply the band.
- */
+// builds the vocal activity from pcm as it's decoded without keeping the audio, a lead vocal sits in the middle of the mix with a pitch between about 250 hz and 4 khz, so each frame keeps the part of the band that's the same in both channels, the middle's power minus the sides', and how tonal that part is, a mono song has no sides so it's simply the band
 internal class VocalActivityAnalyzer {
     // the last FrameSize samples of the middle (L+R) and the sides (L-R), written round and round
     private val midRing = FloatArray(FrameSize)
@@ -117,8 +106,7 @@ internal class VocalActivityAnalyzer {
             val midPower = midRe * midRe + midIm * midIm
             val sidePower = sideRe * sideRe + sideIm * sideIm
             allEnergy += midPower
-            // a source panned with gains l and r gives l·r of its power here: full in the middle,
-            // nothing when hard-panned, about nothing for wide, uncorrelated sound like reverb
+            // a source panned with gains l and r gives l times r of its power here, full in the middle, nothing when hard panned and about nothing for wide uncorrelated sound like reverb
             val centered = max(0f, midPower - sidePower)
             center[bin] = centered
             if (bin in BandFrom..BandTo) {
@@ -227,11 +215,7 @@ internal class VocalActivityAnalyzer {
     }
 }
 
-/**
- * Turns interleaved PCM at any rate into the middle and the sides at 16 kHz. Everything above
- * ~6.5 kHz is filtered out first: left in, cymbals at 12-15 kHz would fold down into the voice's
- * band and read as singing.
- */
+// turns interleaved pcm at any rate into the middle and the sides at 16 khz, everything above about 6.5 khz is filtered out first or cymbals at 12 to 15 khz would fold down into the voice's band and read as singing
 internal class StereoResampler(
     val inputRate: Int,
     outputRate: Int = VocalActivityAnalyzer.SampleRate,

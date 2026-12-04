@@ -18,11 +18,7 @@ internal interface AudioModule {
     val audio: ModuleAudio?
 }
 
-/**
- * the manifest's "audio": a list of processors (or an object holding one under "processors"), each
- * {"id", "name", "category", "description", "script": "path/in/zip.eel", "presets": [{"name", "values": {knob: value}}]}
- * or, for a module with its own code, {"id", "native": "libsomething.so"} listing every processor that library exports
- */
+// the manifest's audio, a list of processors or an object holding one under processors, each with an id, name, category, description, script path and presets, or for a module with its own code an id and a native library listing every processor it exports
 internal class ModuleAudio(
     private val moduleId: String,
     private val moduleName: String,

@@ -10,21 +10,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/**
- * Lines timed lyrics up with where the song is really sung ([VocalActivity]), and works out the
- * offset that puts each line on its singing.
- *
- * 1. What the lyrics expect: a voice during every word (or every line, for lyrics timed by line)
- *    and a fresh sound where each word starts. How long people sing counts as much as when they
- *    start: a held note, a quick run of words or a long gap between verses all leave a shape.
- * 2. One shift for the whole song: the one where what's expected and what's heard agree most,
- *    tried every 40 ms across the offset range, then every 10 ms around the best.
- * 3. Line by line: each line may sit up to 400 ms either side of that, all chosen together so
- *    neighbouring lines can't jump about. The answer is the middle of what the lines that clearly
- *    heard their singing say, so a few badly timed lines can't drag it off. The lines also show
- *    whether the timing drifts across the song (lyrics timed to a slightly faster or slower
- *    version), which no single offset can fix.
- */
+// lines timed lyrics up with where the song is really sung and works out the offset that puts each line on its singing, first what the lyrics expect, then one shift for the whole song, then line by line within 400 ms of that chosen together, and the lines also show whether timing drifts across the song
 internal object LyricsAligner {
 
     class Alignment(
@@ -62,9 +48,7 @@ internal object LyricsAligner {
         val best = coarse[coarseBest]
         // at the edge of the range: the lyrics are further off than the offset can go, or another version's
         if (best <= 0f || abs(coarseBest - coarseMax) >= coarseMax - 1) return null
-        // How far the best stands above the best rival outside its own hill. Lyrics timed by line
-        // make a broad hill (each line is one long block), so its edges reach further out. A match
-        // that barely beats a rival is chance, not the singing: better no answer than a wrong one.
+        // how far the best stands above the best rival outside its own hill, lyrics timed by line make a broad hill, and a match that barely beats a rival is chance so no answer is better than a wrong one
         val hill = if (expected.byWord) WordHillCoarse else LineHillCoarse
         val runnerUp = coarse.indices
             .filter { abs(it - coarseBest) > hill }
@@ -80,9 +64,7 @@ internal object LyricsAligner {
         val globalOffset = shift * FrameMs + subFrame(fine, shift) - vocals.originMs
         val voiceAgreement = correlate(heardVoice, wantedVoice, shift)
 
-        // 3. line by line
-        // Timed by line, all a line really pins down is where it starts (its end is a guess), so
-        // there the start counts for more, and a line stands out less clearly on its own.
+        // line by line, timed by line all a line really pins down is where it starts so the start counts for more and a line stands out less clearly on its own
         val lineOnsetWeight = if (expected.byWord) onsetWeight else 1f
         val strongLine = if (expected.byWord) StrongLine else StrongLineByLine
         val lineOffsets = refineLines(expected.spans, shift, heardVoice, heardOnsets, wantedVoice, wantedOnsets, lineOnsetWeight)
@@ -143,8 +125,7 @@ internal object LyricsAligner {
                 }
                 spans += LineSpan((timed.first().startTime * 1_000).toLong(), (timed.last().endTime * 1_000).toLong())
             } else {
-                // timed by line: sung from its start for about as long as its syllables take, and
-                // never into the next line
+                // timed by line, sung from its start for about as long as its syllables take and never into the next line
                 val start = line.time
                 val next = sung.firstOrNull { it.index > index }?.value?.time ?: (start + MaxLineMs)
                 val guess = (syllables(line.text) * MsPerSyllable).coerceIn(MinLineMs, MaxLineMs)
@@ -204,12 +185,7 @@ internal object LyricsAligner {
     private data class LineFit(val span: LineSpan, val frames: Int, val strength: Float)
     private class LineOffset(val span: LineSpan, val offsetMs: Float, val strength: Float)
 
-    /**
-     * Where each line fits best within ±[LineSlackFrames] of [shift], chosen together: moving a
-     * line away from its neighbour costs a little, so one line can only go its own way when its
-     * singing clearly says so. [LineFit.strength] is how far its chosen spot stands out from the
-     * rest it could have had.
-     */
+    // where each line fits best within the slack of the shift, chosen together since moving a line away from its neighbour costs a little, strength is how far its chosen spot stands out from the rest it could have had
     private fun refineLines(
         spans: List<LineSpan>,
         shift: Int,
@@ -267,11 +243,7 @@ internal object LyricsAligner {
         return sorted.last().offsetMs
     }
 
-    /**
-     * How much the strong lines' offsets change from the first line to the last, when they change
-     * steadily enough to be drift rather than scatter. A straight line through them, weighted by
-     * how sure each is.
-     */
+    // how much the strong lines' offsets change from the frist line to the last when they change steadily enough to be drift rather than scatter, a straight line through them weighted by how sure each is
     private fun drift(lines: List<LineOffset>): Int? {
         val weights = lines.map { it.strength.toDouble() }
         val xs = lines.map { it.span.startMs / 1_000.0 }

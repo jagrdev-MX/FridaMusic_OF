@@ -134,8 +134,7 @@ object AppProxy {
         }
     }
 
-    // socks has no header for a login, java asks this one global authenticator instead; strictly scope
-    // to PROXY challenges matching the configured SOCKS host/port so credentials never leak to HTTP 401 servers
+    // socks has no header for a login so java asks this one global authenticator instead, strictly scoped to proxy challenges matching the configured socks host and port so credentials never leak to http 401 servers
     private fun useSocksLogin(config: ProxyConfig?) {
         val login = config?.takeIf { it.type == Proxy.Type.SOCKS && it.hasLogin }
         Authenticator.setDefault(

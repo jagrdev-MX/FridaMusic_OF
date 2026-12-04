@@ -132,12 +132,7 @@ private fun revealAt(progress: Float, order: Int): Float {
     return Emphasized.transform((millis / RevealItemMillis).coerceIn(0f, 1f))
 }
 
-/**
- * "Who's listening?" before the launch intro. Waits for the system splash to step aside, then
- * slides up cleanly with staggered content entrance. Black (or the held launch intro) covers the
- * app until someone is picked, so a locked profile never shows through. Picking the open profile
- * slides the sheet back down and lets the intro play; anyone else restarts the app into them.
- */
+// who's listening before the launch intro, waits for the system splash to step aside then slides up cleanly with a staggered content entrance, black or the held launch intro covers the app until someone is picked so a locked profile never shows through, picking the open profile slides the sheet back down and lets the intro play and anyone else restarts the app into them
 @Composable
 fun WhosListening(onDone: () -> Unit) {
     val context = LocalContext.current
@@ -157,8 +152,7 @@ fun WhosListening(onDone: () -> Unit) {
     val contentReveal = remember { Animatable(0f) }
     val wide = isWideLayout()
     val statusTop = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding()
-    // when LaunchIntro's solid black + mark is already covering the app behind us, we can dim smoothly
-    // over the mark as the sheet slides up; otherwise stay opaque black so nothing behind ever peeks through
+    // when the launch intro's solid black and mark is already covering the app behind us we can dim smoothly over the mark as the sheet slides up, otherwise stay opaque black so nothing behind ever peeks through
     val introCoversApp = launchIntro != null && !launchIntro.done
 
     LaunchedEffect(Unit) {

@@ -1,8 +1,4 @@
-// ArtistDesign.kt
-//
-// The artist page's own pieces: the banner (Apple's motion over YouTube's photo, with Home's blur
-// bands, riding up and zooming like a playlist cover), the round photo and name or name logo, the
-// Play / like / Subscribe row, the release card that slides over to the bio, and the top bar.
+// the artist page's own pieces, the banner with apple's motion over youtube's photo, the round photo and name or logo, the play, like and subscribe row, the release card that slides over to the bio, and the top bar
 
 package com.mochyy.mochymusic.ui.screens.artist
 
@@ -148,12 +144,7 @@ internal val AboutBodyStyle: TextStyle get() = AboutBodyStyleCache.current()
 
 private val ArtistCardShape = RoundedCornerShape(22.dp)
 
-/**
- * the banner pinned behind the list. the YouTube photo is there from the first frame, Apple's
- * still fades in over it and the loop over that, so nothing ever pops. the media is recorded once
- * and drawn again, blurred, into a band at the top and one at the bottom, as Home's hero does, and
- * the whole frame rides up, zooms and softens away with the scroll like a playlist's cover.
- */
+// the banner pinned behind the list, the youtube photo is there from the first frame with apple's still and loop fading in over it so nothing pops, the media is recorded once and drawn blurred into top and bottom bands like home's hero and rides up, zooms and softens with the scroll
 @Composable
 internal fun ArtistBanner(
     photoUrl: String?,
@@ -331,11 +322,7 @@ internal fun ArtistAvatar(url: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * the artist's name, or Apple's drawing of it when there is one. the logo is fitted inside 260dp
- * wide and 72dp tall at its own proportions, so a long wordmark and a squarer monogram both read
- * at about the size the name would; the name stays until the logo has actually loaded.
- */
+// the artist's name or apple's drawing of it when there is one, the logo is fitted inside 260dp by 72dp at its own proportions and the name stays until the logo has loaded
 @Composable
 internal fun ArtistName(
     name: String,
@@ -385,10 +372,7 @@ internal fun artistStats(subscribers: String?, monthly: String?): String {
     ).joinToString(" · ")
 }
 
-/**
- * Play and the heart. signed in to YouTube, a Subscribe pill joins them and Play gives up its
- * label to make room: the pill shrinks to a round button and the new one grows in beside it.
- */
+// play and the heart, signed in to youtube a subscribe pill joins them and play gives up its label to make room, the pill shrinks to a round button and the new one grows in beside it
 @Composable
 internal fun ArtistActions(
     isPlaying: Boolean,
@@ -465,10 +449,7 @@ private fun SubscribePill(subscribed: Boolean, onClick: () -> Unit) {
     }
 }
 
-/**
- * the release card and, a swipe to the right, the bio. the next card peeks in at the edge so it's
- * plain there's more; a tap on the bio card goes down to the full text at the foot of the page.
- */
+// the release card and a swipe right to the bio, the next card peeks in at the edge so it's plain there's more, and a tap on the bio card goes down to the full text at the foot of the page
 @Composable
 internal fun ArtistReleasePager(
     release: ArtistRelease?,
@@ -634,10 +615,7 @@ private fun BioCard(name: String, bio: String, onClick: () -> Unit) {
     }
 }
 
-/**
- * "Top songs ••• >": the line opens the shelf's own page, the dots a small menu of what the old
- * header buttons did (shuffle, radio, the link)
- */
+// the top songs lien opens the shelf's own page and the dots open a small menu of what the old header buttons did, shuffle, radio and the link
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ArtistShelfTitle(
@@ -730,10 +708,7 @@ internal fun ArtistMenuItem(text: String, icon: Int, onClick: () -> Unit) {
     )
 }
 
-/**
- * the bar over the page. at rest it's the back button and your avatar on the banner; once the
- * name has gone under it, it frosts over and the name settles in beside the back button.
- */
+// the bar over the page, at rest the back button and your avatar on the banner, once the name has gone under it it frosts over and the name settles in beside the back button
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ArtistTopBar(

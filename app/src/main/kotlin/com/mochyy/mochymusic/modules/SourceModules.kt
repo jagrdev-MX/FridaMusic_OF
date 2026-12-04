@@ -40,11 +40,7 @@ class SourceModules @Inject constructor(
     // where modules look songs up, apart from whoever asked, so a call that won't stop never keeps a song waiting
     private val resolveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // ---- provider order -----------------------------------------------------------------------
-    //
-    // The order songs are looked for in: the modules and YouTube Music. Each song plays from the
-    // first switched-on provider that has it. YouTube is on unless the user turns it off, and then
-    // a song none of the modules have is skipped rather than quietly played from YouTube.
+    // provider order, the order songs are looked for in across the modules and youtube music, each song plays from the first switched on provider that has it, youtube is on unless the user turns it off and then a song none of the modules have is skipped rather than quietly played from youtube
 
     private val _order = MutableStateFlow(readOrder())
 
@@ -52,8 +48,7 @@ class SourceModules @Inject constructor(
 
     private fun readOrder(): List<String> {
         var saved = prefs.getString("provider_order", null)?.split(',')?.filter { it.isNotBlank() }.orEmpty()
-        // Monochrome is preferred when it has the song (lossless): first by default, and moved to
-        // the top once for orders saved before it was
+        // monochrome is preferred when it has the song since its lossless, first by default and moved to the top once for orders saved before it was
         if (!prefs.getBoolean("order_monochrome_first", false)) {
             saved = listOf(MonochromeModule.Id) + saved.filter { it != MonochromeModule.Id }
             prefs.edit {
@@ -122,11 +117,7 @@ class SourceModules @Inject constructor(
         data object Exhausted : Route
     }
 
-    /**
-     * Walks the provider order for [track], passing over the providers in [skip] (the ones that
-     * already failed on this song). YouTube in the order means "play it from YouTube now".
-     * [onUndecodable] hears of each stream passed over because this phone has no decoder for it.
-     */
+    // walks the provider order for a track passing over the providers that already failed on this song, youtube in the order means play it from youtube now, and on undecodable hears of each stream passed over because this phone has no decoder for it
     suspend fun route(
         track: TrackQuery?,
         skip: Set<String>,
@@ -229,10 +220,7 @@ class SourceModules @Inject constructor(
 
     fun picks(id: String): Map<String, String> = registry.picks(id)
 
-    /**
-     * the picks a song plays with: with data saver on, a module's stream quality steps down to its
-     * "high" option (or one below its best when it has none), and a lighter pick stays as it is
-     */
+    // the picks a song plays with, with data saver on a module's stream quality steps down to its high option or one below its best when it has none, and a lighter pick stays as it is
     fun playbackPicks(id: String, module: SourceModule): Map<String, String> {
         val picks = picks(id)
         if (!DataSaver.isActive(context)) return picks

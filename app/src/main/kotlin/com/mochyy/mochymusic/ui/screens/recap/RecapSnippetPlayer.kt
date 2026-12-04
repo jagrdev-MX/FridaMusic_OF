@@ -1,8 +1,4 @@
-// RecapSnippetPlayer.kt
-//
-// The recaps play a bit of the songs behind their pages. They do that on their own small
-// player, so the real queue is never touched: the recap pauses the main player when it opens and
-// hands back to it when it closes.
+// the recaps play a bit of the songs behind their pages on their own small player so the real queue is never touched, the recap pauses the main player when it opens and hands back to it when it closes
 
 package com.mochyy.mochymusic.ui.screens.recap
 

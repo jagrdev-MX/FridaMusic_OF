@@ -1,9 +1,4 @@
-// ShareCinematicFlow.kt
-//
-// The picked lines in a video, on the card and in the Cinematic poster alike: powered by the same
-// karaoke engine as the regular lyrics view (Style 1 per-letter rise + held-note swell/zoom + AGSL
-// bloom, Style 2 AGSL lift-and-zoom wave + bloom, soft horizontal sweep edge, exact line boundaries
-// so wrapped lines never bleed into the line below). A picture keeps them all lit.
+// the picked lines in a video, on the card and in the cinematic poster alike, powered by the same karaoke engine as the regular lyrics view with exact line boundaries so wrapped lines never bleed into the line below, and a picture keeps them all lit
 
 package com.mochyy.mochymusic.ui.player.share
 
@@ -158,11 +153,7 @@ private fun approach(state: androidx.compose.runtime.MutableFloatState, target: 
     return settled != cur
 }
 
-/**
- * Shared karaoke state for all picked lines on a share card or poster. One `withFrameNanos` loop
- * drives every line with zero `delay()` calls, so both live preview and `OffscreenFrames` manual
- * `BroadcastFrameClock` exports advance deterministically on every single frame.
- */
+// shared karaoke state for all picked lines on a share card or poster, one frame loop drives every line with no delays so live preview and manual frame clock exports advance the same on every frame
 @Stable
 internal class ShareKaraokeState(val lines: List<ShareKaraokeLine>)
 
@@ -212,11 +203,7 @@ internal fun rememberShareKaraokeState(
     return state
 }
 
-/**
- * Builds [TimedRange]s for [text] from [entry]'s syllable or word timestamps (matching case-insensitively
- * so Cinematic ALL-CAPS words still use exact provider timing), falling back to a natural letter-weighted
- * spread across the line when provider word timing isn't present or can't be matched.
- */
+// builds the timed ranges for the text from the entry's syllable or word timestamps matched without caring about case so all caps words still use exact timing, falling back to a letter weighted spread across the line when word timing isn't there or can't be matched
 internal fun buildShareTimedRanges(
     text: String,
     entry: LyricsEntry,
@@ -271,15 +258,7 @@ internal fun buildShareTimedRanges(
     }
 }
 
-/**
- * One animated lyric line on a share card or Cinematic poster.
- *
- * Uses the exact same rendering stack as [com.mochyy.mochymusic.ui.player.KaraokeSweepText]:
- * - Style 1 (`MOTION` / `BORING`): per-letter wave rise + held-note lift & zoom/swell + AGSL bloom
- * - Style 2 (`LEGACY`): AGSL lift-and-zoom wave + AGSL bloom
- * - `PLAIN`: silky soft-edge horizontal karaoke sweep
- * - Exact visual line boundaries between wrapped lines so singing line N never lights half of line N+1.
- */
+// one animated lyric line on a share card or cinematic poster using the exact same rendering stack as the karaoke sweep text, per letter rise and swell for style 1, lift and zoom wave plus bloom for style 2, a soft horizontal sweep for plain, and exact line boundaries so singing a line never lights half the next one
 @Composable
 internal fun ShareKaraokeText(
     line: ShareKaraokeLine,
@@ -302,8 +281,7 @@ internal fun ShareKaraokeText(
     val textLength = litText.length
 
     val density = LocalDensity.current
-    // Scale AGSL lift/bloom pixel uniforms proportionally to this line's rendered font height
-    // (regular lyrics screen is ~96px at 32sp/3x density) so preview, 1080p and 4K match 1:1.
+    // scale the shader lift and bloom pixel values with this line's rendered font height so preview, 1080p and 4k match one to one
     val pixelScale = remember(baseTextSizeSp, density) {
         with(density) { (baseTextSizeSp.sp.toPx() / 96f).coerceIn(0.45f, 2.5f) }
     }
@@ -397,9 +375,7 @@ internal fun ShareKaraokeText(
 
                         val reach = bleed.toPx()
                         val lastLine = layout.lineCount - 1
-                        // Reach into the bleed ONLY on outer edges (above first line, below last line) —
-                        // stop at exact visual line boundaries between wrapped lines so singing line N
-                        // NEVER bleeds down into the top half of line N+1!
+                        // reach into the bleed only on outer edges above the first line and below the last, and stop at exact visual line boundaries between wrapped lines so singing a line never bleeds into the top half of the next one
                         fun topOf(l: Int) = layout.getLineTop(l) - if (l == 0) reach else 0f
                         fun bottomOf(l: Int) = layout.getLineBottom(l) + if (l == lastLine) reach else 0f
 

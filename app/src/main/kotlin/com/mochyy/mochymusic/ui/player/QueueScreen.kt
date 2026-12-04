@@ -98,33 +98,17 @@ private const val RowArtPx = 144
 /** If the player never reports a committed move back (the song vanished meanwhile), stop waiting. */
 private const val CommitWaitMs = 1_000L
 
-/**
- * The queue page, opened from the player like the lyrics and laid out the same way: the cover and
- * title morph into the header (drawn by the player, not here), the controls stay below. Unlike
- * lyrics it never hides the controls on its own.
- *
- * Sections, top to bottom: History (what already played - scrolled past on open, so the page
- * opens on the song playing), Now Playing, Continue Playing (what the user queued), and Autoplay
- * (similar songs the infinite queue lined up after it). Songs that are still to come are
- * reordered with the handle on the right, within their own section.
- */
+// the queue page opened from the player like the lyrics, with sections history, now playing, continue playing and autoplay, and songs still to come are reordered with the handle on the right within their own section
 @Composable
 fun QueueScreen(
     onClose: () -> Unit,
     /** Distance from the bottom of the screen to the top of the seek bar: the list fades out there. */
     contentBottomInset: Dp,
-    /**
-     * How far the player's button column reaches up from there. Rows scroll under it, as lyrics
-     * do, but the list keeps this much room at its end so the last songs can still be brought out
-     * from beneath the buttons.
-     */
+    // how far the player's button column reaches up from there, rows scroll under it like lyrics but the list keeps this much room at its end so the last songs can be brought out
     controlsClearance: Dp,
     /** Sends a heart flying when the header's like button likes the song. */
     likeBurst: LikeBurstState? = null,
-    /**
-     * How far the page has grown out of the bottom card (unclamped); 1 when it isn't growing from
-     * it. The next song's row grows out of the card's, the rest rise into place.
-     */
+    // how far the page has grown out of the bottom card, 1 when it isn't growing from it, the next song's row grows out of the card's and the rest rise into place
     enterProgressProvider: () -> Float = { 1f },
     morph: CardMorphState? = null,
     /** Scrolling down the list hides the player's controls, like the lyrics; scrolling up shows them. */
@@ -134,8 +118,7 @@ fun QueueScreen(
     modifier: Modifier = Modifier,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
-    // One value for list + current index + title, so the sections are never split against a
-    // stale index.
+    // one value for list, current index and title so the sections are never split against a stale index
     val snapshot by playerConnection.queueSnapshot.collectAsState()
     val queueItems = snapshot.items
     val currentIndex = snapshot.currentIndex
@@ -145,9 +128,7 @@ fun QueueScreen(
 
     val playerRows = remember(queueItems, currentIndex) { buildQueueRows(queueItems, currentIndex) }
 
-    // The list's own copy while a drag is reordering it. Moves land here straight away and reach
-    // the player once, when the finger lifts - one timeline change per drag rather than one per
-    // row passed, and no player update can yank the rows around mid-drag.
+    // the list's own copy while a drag is reordering it, moves land here straight away and reach the player once when the finger lifts so no player update can yank the rows mid drag
     var localRows by remember { mutableStateOf<List<QueueRow>?>(null) }
     var draggingSection by remember { mutableStateOf<QueueSection?>(null) }
     var awaitingCommit by remember { mutableStateOf(false) }
@@ -169,8 +150,7 @@ fun QueueScreen(
     }
 
     val listState = rememberLazyListState(
-        // Open on Now Playing with History tucked above it. From then on the list keeps that
-        // header where it is as songs move from one section into the next.
+        // open on now playing with history tucked above it, and the list keeps that header wher it is as songs move from one section into the next
         initialFirstVisibleItemIndex = rows.indexOfFirst { it is QueueRow.Header && it.section == QueueSection.NOW_PLAYING }
             .coerceAtLeast(0),
     )
@@ -194,8 +174,7 @@ fun QueueScreen(
         val index = local.indexOfFirst { it.key == key }
         val moved = local.getOrNull(index) as? QueueRow.Song
         val currentUid = queueItems.getOrNull(currentIndex)?.uid
-        // Against the player's order as it is now, not as it was when the drag began: a song that
-        // started playing mid-drag isn't in the list any more and has nowhere to be moved to.
+        // against the player's order as it is now, not when the drag began, since a song that started playing mid drag isn't in the list any more and has nowhere to move to
         val playerIndex = moved?.let { song -> playerRows.indexOfFirst { it.key == song.key } } ?: -1
         val newAfter = moved?.let { precedingUid(local, index, currentUid) }
         val oldAfter = precedingUid(playerRows, playerIndex, currentUid)
@@ -207,10 +186,7 @@ fun QueueScreen(
         awaitingCommit = true
     }
 
-    // Like the lyrics: scroll down and the controls slide away so the list has the screen, scroll
-    // back up and they return. Driven by the user's own scrolling only - read off the list's nested
-    // scroll, which programmatic scrolls (the reorder's edge scroll, a song moving sections) don't
-    // go through - so the controls never vanish under a finger that's dragging a song.
+    // like the lyrics, scroll down and the controls slide away and scroll up they return, driven by the user's own scrolling only so the controls never vanish under a finger dragging a song
     var immersive by remember { mutableStateOf(false) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onImmersiveChange(false) } }
     LaunchedEffect(immersive) { onImmersiveChange(immersive) }
@@ -254,9 +230,7 @@ fun QueueScreen(
     val density = androidx.compose.ui.platform.LocalDensity.current
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Same box as the lyrics header: the cover is drawn here by the morph layer, so this only
-        // holds its hitbox. The like button moved up here from the button column, which carries
-        // shuffle and autoplay on this page.
+        // same box as the lyrics header, the cover is drawn here by the morph layer so this only holds its hitbox, and the like button moved up here from the button column
         if (showHeader) Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -295,10 +269,7 @@ fun QueueScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                // Ends at the top of the seek bar and fades into it, like the lyrics. Rows run on
-                // under the button column; the bottom padding above lets the last ones clear it.
-                // With the controls hidden it runs on to the bottom of the screen. Read while
-                // measuring, so the 420ms slide doesn't recompose the page every frame.
+                // ends at the top of the seek bar and fades into it like the lyrics, rows run on under the button column, and it's read while measuring so the 420ms slide doesn't recompose the page every frame
                 .layout { measurable, constraints ->
                     val inset = (contentBottomInset * (1f - immersion)).roundToPx().coerceAtLeast(0)
                     val placeable = measurable.measure(
@@ -332,14 +303,12 @@ fun QueueScreen(
                 contentType = { _, row -> row.contentType },
             ) { rowIndex, row ->
                 val growsFromCard = morph != null && rowIndex == nextRowIndex
-                // On each row's own root (not a wrapper): animateItem and the reorder's lift only
-                // work on the item's root node.
+                // on each row's own root not a wrapper, since animateitem and the reorder's lift only work on the item's root node
                 val enter = Modifier
                         .then(
                             if (growsFromCard) {
                                 Modifier.onGloballyPositioned { coords ->
-                                    // Before the row's own layer, so its flight doesn't move the
-                                    // point it flies to.
+                                    // before the row's own layer so its flight doesn't move the point it flies to
                                     val origin = coords.positionInRoot()
                                     with(density) {
                                         morph!!.pageArtAnchor = androidx.compose.ui.geometry.Offset(
@@ -392,8 +361,7 @@ fun QueueScreen(
                         state = reorderState,
                         key = row.key,
                         modifier = enter,
-                        // Only rows of the section being dragged in take part, so a song can't be
-                        // dropped into another section (or into History) by dragging past a header.
+                        // only rows of the section being dragged in take part, so a song can't be dropped into another section or into history by dragging past a header
                         enabled = row.section.reorderable &&
                             (draggingSection == null || draggingSection == row.section),
                     ) { isDragging ->
@@ -490,18 +458,10 @@ private sealed interface QueueRow {
     }
 }
 
-/**
- * Splits the play order around the current song, which gets a section of its own. The rows keep
- * each song's key as it moves History <- Now Playing <- Continue, so a song change slides the
- * rows up a place rather than swapping them out. Autoplay songs are the tail of what's to come
- * (the service only appends them and keeps user-queued songs in front), so Continue Playing runs
- * up to the first of them. Songs the user queued by hand lead the upcoming ones, in their own
- * Next in Queue section.
- */
+// splits the play order around the current sogn which gets a section of its own, rows keep each song's key as it moves so a song change slides the rows up a place, and hand queued songs lead the upcoming ones in their own next in queue section
 private fun buildQueueRows(items: List<QueueItemData>, currentIndex: Int): List<QueueRow> {
     val rows = ArrayList<QueueRow>(items.size + 4)
-    // Window uids are hashed down to an Int; on the off chance two collide, keep the lazy keys
-    // unique anyway rather than crash the list.
+    // window uids are hashed down to an int, if two collide keep the lazy keys unique anyway rather than crash the list
     val usedKeys = HashSet<Any>(items.size * 2)
     fun addSong(index: Int, section: QueueSection) {
         val item = items[index]
@@ -548,10 +508,7 @@ private fun buildQueueRows(items: List<QueueItemData>, currentIndex: Int): List<
     return rows
 }
 
-/**
- * The song a row plays after, which is where a dropped song gets moved to: the row above it - at
- * the top of Continue Playing that's the Now Playing row. History is never an anchor.
- */
+// the song a row plays after, which is where a dropped song gets moved to, the row above it or the now playing row at the top of continue playing, and history is never an anchor
 private fun precedingUid(rows: List<QueueRow>, index: Int, currentUid: Int?): Int? {
     if (index < 0) return null
     for (i in index - 1 downTo 0) {
@@ -722,10 +679,7 @@ private fun QueueSongRow(
     }
 }
 
-/**
- * The playing bars (or the play glyph while paused) over the Now Playing cover. Its own scope, so
- * play/pause recomposes this and not the row or the list.
- */
+// the playing bars or the play glyph while paused over the now playing cover, its own scope so play and pause recompose this and not the row or the list
 @Composable
 private fun NowPlayingIndicator() {
     val playerConnection = LocalPlayerConnection.current ?: return

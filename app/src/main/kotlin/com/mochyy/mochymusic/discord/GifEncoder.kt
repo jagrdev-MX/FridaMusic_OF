@@ -4,10 +4,7 @@ package com.mochyy.mochymusic.discord
 
 import java.io.ByteArrayOutputStream
 
-/**
- * Writes a looping animated GIF. Every frame shares one palette, which suits a spinning picture:
- * turning it never brings in new colours. The last palette slot is kept for "see-through".
- */
+// writes a looping animated gif, every frame shares one palette which suits a spinning picture since turning it never brings in new colours, and the last palette slot is kept for see through
 internal class GifEncoder(
     private val width: Int,
     private val height: Int,
@@ -77,10 +74,7 @@ internal class GifEncoder(
         out.write(0)
     }
 
-    /**
-     * GIF's flavour of LZW. The code width grows one step behind the dictionary, the same way a
-     * decoder rebuilds it, which is what the classic encoders do (and what every viewer expects).
-     */
+    // gif's flavour of lzw, the code width grows one step behind the dictionary the same way a decoder rebuilds it, which is what the classic encoders do and what every viewer expects
     private class LzwPacker {
         private val clearCode = 1 shl MinCodeSize
         private val endCode = clearCode + 1

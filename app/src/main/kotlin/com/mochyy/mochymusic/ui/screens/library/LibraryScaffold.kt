@@ -1,7 +1,4 @@
-// LibraryScaffold.kt
-//
-// The page frame every Library screen shares (collapsing title, search pill, the list below) and
-// the search that runs inside it.
+// the page frame every library screen shares, a collapsing title, the search pill and the list below, and the search that runs inside it
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -46,13 +43,7 @@ import com.mochyy.mochymusic.module.catalog.PlaylistItem
 import com.mochyy.mochymusic.module.catalog.SongItem
 import com.mochyy.mochymusic.module.catalog.CatalogItem
 
-/**
- * Shared page frame for every Library screen: collapsing title/subtitle, a pinned search pill, and
- * the caller's content below.
- *
- * Every Library screen carries its own search that only covers that screen's contents, which is
- * why the field lives in the scaffold rather than in one global place.
- */
+// shared page frame for every library screen with a collapsing title and subtitle, a pinned search pill and the caller's content below, each screen's search only covers its own contents so the field lives in the scaffold
 @Composable
 fun LibraryScaffold(
     title: String,
@@ -74,11 +65,7 @@ fun LibraryScaffold(
             .fillMaxSize()
             .background(SearchColors.page(pureBlack)),
     ) {
-        // Only the list is recorded. The top bar draws this recording as its glass, so recording
-        // the bar too made the node draw itself: a native stack overflow the moment a scroll
-        // settled with the title collapsed. The bar stays a sibling, as on Search.
-        // Recorded while scrolling too: the bar's blur stays up through a scroll instead of
-        // dropping out and coming back when the list settles.
+        // only the list is recorded, the top bar draws this recording as its glass so recording the bar too made the node draw itself and crashed natively when a scroll settled with the title collapsed, and it's recorded while scrolling so the blur stays up
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -117,9 +104,7 @@ fun LibraryScaffold(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Search within the library
-// ---------------------------------------------------------------------------------------------
+// search within the library
 
 internal fun androidx.compose.foundation.lazy.LazyListScope.librarySearchResults(
     results: List<CatalogItem>,
@@ -158,11 +143,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.librarySearchResults
     }
 }
 
-/**
- * Opens what a search result or pinned tile stands for. [librarySongs] is where a song result is
- * looked up first: a file imported from the device has no YouTube id to start a radio from, so it
- * plays from its file instead - starting a radio with it would fail on the spot.
- */
+// opens what a search result or pinned tile stands for, library songs is where a song result is looked up first since a file imported from the device has no youtube id to start a radio from and plays from its file
 internal fun openLibraryItem(
     item: CatalogItem,
     navController: NavController,
@@ -239,10 +220,7 @@ internal fun searchLibrary(
     return results
 }
 
-/**
- * The library search, over one shelf's things only (the Local or Cached tab). An album whose only
- * trace is a file's tag has no page to open, so it isn't a result of its own - its songs are.
- */
+// the library search over one shelf's things only, an album whose only trace is a file's tag has no page to open so its songs are the results instead
 internal fun searchShelf(
     query: String,
     songs: List<Song>,

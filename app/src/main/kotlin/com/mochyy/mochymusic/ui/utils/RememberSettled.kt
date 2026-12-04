@@ -10,13 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 
-/**
- * [value] once it has stayed the same for [delayMs]. The first value comes straight through; a new
- * one reads as null until it has settled, so whatever the old value started stops at once.
- *
- * For heavy things that follow the playing song, like a video decoder: skipping through songs
- * shouldn't start one for every song passed on the way.
- */
+// the value once it has stayed the same for the delay, the first value comes straight through and a new one reads as null until it has settled so whatever the old value started stops at once, for heavy things that follow the playing song like a video decoder since skipping through songs shouldn't start one for every song passed on the way
 @Composable
 fun <T : Any> rememberSettled(value: T, delayMs: Long): T? {
     var settled by remember { mutableStateOf<T?>(value) }

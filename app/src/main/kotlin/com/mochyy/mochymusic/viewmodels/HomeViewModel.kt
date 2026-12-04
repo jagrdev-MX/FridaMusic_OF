@@ -121,11 +121,7 @@ class HomeViewModel @Inject constructor(
     val accountPlaylists = MutableStateFlow<List<PlaylistItem>?>(null)
     val localPlaylists = MutableStateFlow<List<com.mochyy.mochymusic.db.entities.Playlist>?>(null)
 
-    /**
-     * A new install's hero: one song from each artist picked in onboarding, until there's history.
-     * Null while it's still being asked for (the hero keeps its bones), empty when there's nothing
-     * to ask (history already, offline) or the asking failed.
-     */
+    // a new install's hero, one song from each artist picked in onboarding until there's history, null while it's being asked for, empty when there's nothing to ask or the asking failed
     val starterSongs = MutableStateFlow<List<StarterSong>?>(null)
 
     /** Library artists (onboarding's picks on a new install), for the hero before there's any history. */
@@ -181,8 +177,7 @@ class HomeViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    // YouTube's "Live performances" and "Music videos for you" fold into Home's rows of the same
-    // name, so each shows once
+    // youtube's live performances and music videos for you fold into home's rows of the same name so each shows once
     val liveRow: StateFlow<List<HomeVideo>?> = combine(liveShows, homePage, feedVideoKinds) { own, page, kinds ->
         ArtistVideos.merge(own, feedVideos(page, kinds, FeedVideoKind.Live))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -340,8 +335,7 @@ class HomeViewModel @Inject constructor(
         val likedSongs = database.likedSongsByCreateDateAsc().first()
         if (recent.isEmpty() && likedSongs.isEmpty()) return
 
-        // seeds from three directions, so the cards don't all orbit one song: something you liked,
-        // something you play all the time, something you played just now. one seed per artist.
+        // seeds from three directions so the cards don't all orbit one song, somthing you liked, something you play all the time and something you played just now, one seed per artist
         val hidden = NotRecommended.songs
         val seeds = buildList<Song> {
             fun takeFrom(songs: List<Song>, count: Int) {
@@ -395,8 +389,7 @@ class HomeViewModel @Inject constructor(
             }.forEach { it.join() }
         }
 
-        // an empty result means the requests failed, not that there is nothing to show. one card
-        // per artist, so a single act can't take over the hero.
+        // an empty result means the requests failed not that there's nothing to show, one card per artist so a single act can't take over the hero
         val found = items.toList()
             .distinctBy { it.recommendation.id }
             .distinctBy { (it.recommendation as? SongItem)?.artists?.firstOrNull()?.name ?: it.recommendation.id }
@@ -498,8 +491,7 @@ class HomeViewModel @Inject constructor(
             }.forEach { it.join() }
         }
 
-        // a failed fetch used to overwrite the cached section (and the cache itself) with nothing,
-        // which is how "From the community" vanished until the next lucky refresh
+        // a failed fetch used to overwrite the cached section with nothing, which is how from the community vanished until the next lucky refresh
         val hideAi = hidesAi()
         val kept = playlists.mapNotNull { item ->
             if (hideAi && item.playlist.looksAiGenerated()) return@mapNotNull null
@@ -573,10 +565,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /**
-     * "Live Shows" and "Music Videos for You": the Videos and Live performances shelves off the pages
-     * of the artists you've played most this month, a few each, dealt out one artist at a time
-     */
+    // live shows and music videos for you, the videos and live performances shelves off the pages of the artists you've played most this month, dealt out one artist at a time
     private suspend fun loadArtistVideos() {
         // the same switch that keeps video versions out of every other list
         if (context.dataStore.get(HideVideoSongsKey, false)) {
@@ -871,8 +860,7 @@ class HomeViewModel @Inject constructor(
             starterSongs.value = coroutineScope {
                 picked.map { artist ->
                     async {
-                        // an artist page leads with its top songs; one of the first few, so a
-                        // reinstall doesn't greet you with the very same card
+                        // an artist page leads with its top songs, one of the first few so a reinstall doesn't greet you with the very same card
                         val top = artistPage(artist.id)?.sections.orEmpty().firstNotNullOfOrNull { section ->
                             section.items.filterIsInstance<SongItem>().filterExplicit(hideExplicit).takeIf { it.isNotEmpty() }
                         } ?: return@async null
@@ -909,8 +897,7 @@ class HomeViewModel @Inject constructor(
         val hideAi = hidesAi()
         val hidden = NotRecommended.songs
 
-        // each source on its own: one failing request must not cancel the others (that took whole
-        // sections down with it), and an unexpected throw shouldn't reach the crash handler
+        // each source on its own, one failing request must not cancel the others which took whole sections down, and an unexpected throw shouldn't reach the crash handler
         supervisorScope {
             launchSafely { loadStarterSongs() }
             launchSafely { getDailyDiscover() }
@@ -967,10 +954,7 @@ class HomeViewModel @Inject constructor(
     @Volatile
     private var reloadRequested = false
 
-    /**
-     * init, pull-to-refresh and the network-back reload can all ask at once. overlapping runs used to
-     * race each other's writes, so a request that lands mid-load now just queues one more pass.
-     */
+    // init, pull to refresh and the network back reload can all ask at once, overlapping runs used to race each other's writes so a request mid load now just queues one more pass
     private suspend fun load() {
         if (!loadMutex.tryLock()) {
             reloadRequested = true
@@ -1001,8 +985,7 @@ class HomeViewModel @Inject constructor(
         val hasCatalog = CatalogBackend.isAvailable.value
         try {
             if (!offlineMode && hasCatalog) {
-                // set the cookie here rather than trusting the account collector to have run first;
-                // when it lost that race the account playlists were silently skipped
+                // set the cookie here rather than trusting the account collector to have run first, when it lost that race the account playlists were silently skipped
                 context.dataStore.get(InnerTubeCookieKey, "").takeIf { it.isNotEmpty() }?.let { CatalogBackend.cookie = it }
                 loadNetworkDataPhase()
             } else if (starterSongs.value == null) {
@@ -1097,12 +1080,7 @@ class HomeViewModel @Inject constructor(
     private var lastLoadAt = 0L
     private val listeningRefresh = Mutex()
 
-    /**
-     * Home has no pull to refresh; it refreshes itself when your listening says it's worth it. this
-     * runs when the player is closed and when Home comes back into view. two skips or four songs
-     * played through rebuild the rows grown from your listening; after half an hour away the whole
-     * page reloads. never more than once a minute, and never on top of a load already running.
-     */
+    // home has no pull to refresh, it refreshes itself when your listening says it's worth it, two skips or four songs rebuild the listening rows, half an hour away reloads the page, never more than once a minute or on top of a running load
     fun onListeningBreak() {
         val sinceLoad = SystemClock.elapsedRealtime() - lastLoadAt
         if (lastLoadAt == 0L || sinceLoad < 60_000L || loadMutex.isLocked || listeningRefresh.isLocked) return
@@ -1114,8 +1092,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // only what grows from your listening: your own rows, the hero's picks, the recommendation and
-    // video rows. YouTube's feed and the charts don't change with a skip, so they're left alone.
+    // only what grows from your listening, your own rows, the hero's picks and the recommendation and video rows, youtube's feed and the charts don't change with a skip
     private suspend fun refreshFromListening() {
         if (!listeningRefresh.tryLock()) return
         try {
@@ -1247,8 +1224,7 @@ class HomeViewModel @Inject constructor(
             syncUtils.tryAutoSync()
         }
 
-        // distinct, so any other preference write no longer re-fetches the account. collectLatest,
-        // so a cookie change mid-fetch wins instead of being dropped like it was before.
+        // distinct so any other preference write no longer re-fetches the account, collectlatest so a cookie change mid fetch wins instead of being dropped
         viewModelScope.launch(Dispatchers.IO) {
             var isFirstCookie = true
             context.dataStore.data

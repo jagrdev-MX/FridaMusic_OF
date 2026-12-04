@@ -1,7 +1,4 @@
-// LibraryProgressCard.kt
-//
-// The small "Download progress  87%" card the Library shows while songs download or files come in
-// from the phone, and the ring each song gets on the progress sheet.
+// the small download progress card the library shows while songs download or files come in from the phone, and the ring each song gets on the progress sheet
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -64,11 +61,7 @@ internal val TransferGreen = Color(0xFF79E57A)
 /** How long a finished batch's card stays up at 100% before it goes. */
 private const val FinishedLingerMs = 2_500L
 
-/**
- * Whether a batch's card should be on screen: while it runs, and for a moment after, so the bar
- * visibly reaches the end instead of vanishing at 96%. A batch that was already finished when the
- * Library opened never shows.
- */
+// whether a batch's card should be on screen, while it runs and for a moment after so the bar visibly reaches the end instead of vanishing at 96%, a batch already finished when the library opened never shows
 @Composable
 private fun rememberCardVisible(batch: TransferBatch): Boolean {
     var lingering by remember { mutableStateOf(false) }
@@ -151,11 +144,7 @@ internal fun ProgressBar(fraction: State<Float>, modifier: Modifier = Modifier, 
     )
 }
 
-/**
- * A song's state as a small ring: grey while it waits, a green arc while it comes in (spinning
- * when the job can't say how far along it is), a full green ring with a tick once it's done, and
- * a dim ring with a cross if it failed.
- */
+// a song's state as a small ring, grey while it waits, a green arc while it comes in that spins when the job can't say how far along it is, a full green ring with a tick once done and a dim ring with a cross if it failed
 @Composable
 internal fun TransferRing(state: TransferState, progress: Float, modifier: Modifier = Modifier) {
     val spinning = state == TransferState.Running && progress <= 0f

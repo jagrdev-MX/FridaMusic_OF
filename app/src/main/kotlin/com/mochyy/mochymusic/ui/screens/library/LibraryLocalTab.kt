@@ -1,8 +1,4 @@
-// LibraryLocalTab.kt
-//
-// The Library's Local tab: everything that plays from this phone, songs downloaded for offline and
-// audio files imported from storage. At the top, the ways to bring files in; under them the same
-// cards as All, counting only what is local; at the bottom, Manage local.
+// the library's local tab, everything that plays from this phone like songs downloaded for offline and audio files imported from storage, at the top the ways to bring files in, under them the same cards as all counting only what is local, and at the bottom manage local
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -66,8 +62,7 @@ internal fun LazyListScope.libraryLocalTab(
         }
     }
 
-    // Nothing downloaded and nothing imported: every card below would be an empty shell linking to
-    // an empty page, and the import card above already says what to do.
+    // nothign downloaded and nothing imported means every card below would be an empty shell linking to an empty page, and the import card above already says what to do
     if (data.songs.isNotEmpty()) {
         libraryShelfCards(data, navController, spaceAbove = 16.dp)
     }

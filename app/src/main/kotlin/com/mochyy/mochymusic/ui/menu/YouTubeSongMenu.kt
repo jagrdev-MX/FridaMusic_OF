@@ -222,8 +222,7 @@ fun YouTubeSongMenu(
         ),
     ) {
         item {
-            // Download and Play next are what people open a song's menu for, so they get the two
-            // big cards. Then the song-menu mock's four rows - add to playlist, share, album, artist.
+            // download and play next are what people open a song's menu for so they get the two big cards, then the song menu mock's four rows, add to playlist, share, album and artist
             SheetActionCardRow {
                 SheetDownloadCard(
                     downloadState = download?.state,

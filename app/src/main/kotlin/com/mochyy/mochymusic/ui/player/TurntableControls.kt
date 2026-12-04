@@ -53,9 +53,7 @@ import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 
-// The Turntable frame's controls, at its sizes: four pills stacked on the right (like, back,
-// play/pause, forward) above the title row - the chevron on the left, the title and its format
-// badge running the width under them.
+// the turntable frame's controls at its sizes, four pills stacked on the right for like, back, play or pause and forward abvoe the title row, with the chevron on the left and the title and its format badge running the width under them
 /** a pill's width, for a layout that leaves room for the stack */
 val TurntablePillWidth = 59.dp
 private val PillWidth = TurntablePillWidth
@@ -156,10 +154,7 @@ fun TurntableControls(
     }
 }
 
-/**
- * The Turntable's stack of pills, top to bottom: like, back, play/pause, forward. Holding back or
- * forward plays slower or faster while held. The Poster wears the same stack.
- */
+// the turntable's stack of pills from top to bottom, like, back, play or pause and forward, holding back or forward plays slower or faster while held, and the poster wears the same stack
 @Composable
 fun TurntablePills(modifier: Modifier = Modifier, likeBurst: LikeBurstState? = null, horizontal: Boolean = false) {
     val connection = LocalPlayerConnection.current ?: return
@@ -279,9 +274,7 @@ private fun ChevronButton(open: () -> Boolean, hidden: () -> Boolean, onClick: (
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.86f else 1f, spring(dampingRatio = 0.54f, stiffness = 720f), label = "ttChevronPress")
-    // Tapped on a box that holds still, the press shrinking only what's drawn: with the click on
-    // the shrinking layer, a tap near the edge was dropped on screens that report a resting
-    // finger's tremble as moves (see PressScaleActionButton).
+    // tapped on a box that holds still with the press shrinking only what's drawn, with the click on the shrinking layer a tap near the edge was dropped on screens that report a resting finger's tremble as moves
     Box(
         modifier = modifier
             .size(ChevronSize)

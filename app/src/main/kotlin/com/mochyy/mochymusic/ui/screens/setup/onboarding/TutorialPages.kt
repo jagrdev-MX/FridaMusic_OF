@@ -86,8 +86,7 @@ private fun tasksOf(page: Int): List<TutorialTask> = when (page) {
     else -> listOf(TutorialTask.TapChevron, TutorialTask.TapOtherMenu)
 }
 
-// where the whole phone sits for each step: 0 rests its top bezel below the header (bottom fading behind the buttons),
-// 1 glides the whole phone up so its bottom bezel rises clear of the buttons (top fading under the header)
+// where the whoel phone sits for each step, 0 rests its top bezel below the header with the bottom fading behind the buttons and 1 glides the whole phone up so its bottom bezel rises clear of the buttons with the top fading under the header
 private fun frameFor(page: Int, task: TutorialTask?): Float = when (task) {
     TutorialTask.HoldCover, TutorialTask.SwipeCover, TutorialTask.CloseLyrics, TutorialTask.TapOtherMenu -> 0f
     TutorialTask.SwitchCard, TutorialTask.OpenLyrics, TutorialTask.TapChevron -> 1f

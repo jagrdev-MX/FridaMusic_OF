@@ -84,12 +84,7 @@ internal val PeekOffset = 7.dp
 /** The whole deck's height on screen: the card plus the back card peeking over it. */
 internal val PlayerDeckHeight = PlayerCardHeight + PeekOffset
 
-/**
- * The card is longer than the screen shows: its body runs on past the bottom edge, so the screen
- * cuts it rather than the card ending in a line. (It used to be sized with a plain `height`, which
- * the 50dp slot clamped right back - the "bleed" never happened and the card's bottom border drew
- * a hard line across the bottom of the screen.)
- */
+// the card is longer than the screen shows so its body runs past the bottom edge, a plain height got clamped by the 50dp slot and the bottom border drew a hard line
 private val BottomBleed = 100.dp
 
 private val ArtworkSize = 28.dp
@@ -140,15 +135,9 @@ internal fun PlayerBottomCardStack(
     /** Long press opens the player editor, matching the cover's gesture. */
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
-    /**
-     * 1 when the cards are shown whole, their bodies closed off at the bottom instead of running
-     * off the screen: the bar's editor lifts the deck up to the middle of the screen.
-     */
+    // 1 when the cards are shown whoel with their bodies closed off at the bottom, the bar's editor lifts the deck up to the middle of the screen
     closedProvider: () -> Float = { 0f },
-    /**
-     * How much taller than usual the cards are, px: pulled up in the player editor to show more of
-     * the lyrics (and of the queue). Read while laying out and drawing only.
-     */
+    // how much taller than usual the cards are in px, pulled up in the player editor to show more lyrics, read while laying out and drawing only
     growthProvider: () -> Float = { 0f },
     look: PlayerCardLook = FlagshipCardLook,
 ) {
@@ -167,9 +156,7 @@ internal fun PlayerBottomCardStack(
     }
 
     val lyricsEntity by playerConnection.currentLyrics.collectAsState(initial = null)
-    // The queue in play order, with the current song's place in that order. The song's index in
-    // the player is a different number once shuffled, and reading the list with it showed a
-    // "next song" that wasn't the one about to play.
+    // the queue in play order with the current song's place in it, the player's index is a different number once shuffled and showed a next song that wasn't the one about to play
     val queue by playerConnection.queueSnapshot.collectAsState()
 
     val lines = remember(lyricsEntity?.lyrics) {
@@ -181,8 +168,7 @@ internal fun PlayerBottomCardStack(
         queue.items.getOrNull(queue.currentIndex + 1)
     }
 
-    // A taller lyric card shows each line's reading and translation, so it fills them in the way the
-    // lyrics page does. Only while it's tall: otherwise nothing here would show them.
+    // a taller lyric card shows each line's reading and translation like the lyrics page, only while it's tall since nothing else would show them
     val tall by remember { derivedStateOf { growthProvider() > 0.5f } }
     if (tall && lines.isNotEmpty()) {
         LyricsReadings(lines, mediaMetadata?.id, com.mochyy.mochymusic.LocalDatabase.current, lyricsEntity)
@@ -190,8 +176,7 @@ internal fun PlayerBottomCardStack(
 
     val flipDistancePx = with(density) { FlipDistance.toPx() }
 
-    // How far the queue card is in front: the flip, pulled forward while lyrics are open and back
-    // while the queue is, so the deck always offers the page that isn't showing.
+    // how far the queue card is in front, pulled forward while lyrics are open and back while the queue is, so the deck always offers the page that isn't showing
     fun queueFrontness(): Float {
         val lyricsP = transition.lyricsProgress.coerceIn(0f, 1f)
         val queueP = transition.queueProgress.coerceIn(0f, 1f)
@@ -199,20 +184,16 @@ internal fun PlayerBottomCardStack(
         return (flip + (1f - flip) * lyricsP) * (1f - queueP)
     }
 
-    // A taller deck makes only the lyric card taller, and only while it's in front. The queue card
-    // keeps its usual size with just the next song, and from behind it peeks over the tall card.
+    // a taller deck makes only the lyric card taller and only in front, the queue card keeps its size and peeks over the tall card from behind
     val lyricsGrowth: () -> Float = remember(growthProvider) {
         { growthProvider() * (1f - queueFrontness()).coerceIn(0f, 1f) }
     }
     val queueGrowth: () -> Float = remember { { 0f } }
 
-    // Only the order is decided in composition, and it changes once per flip - everything that
-    // moves is read in layers below, so the deck doesn't recompose while it animates.
+    // only the order is decided in composition and it changes once per flip, everything that moves is read in layers below so the deck doesnt recompose while it animates
     val queueOnTop by remember { derivedStateOf { queueFrontness() >= 0.5f } }
 
-    // The front card's slot, through to the screen's bottom edge: where the expanding surface starts
-    // from and shrinks back into. The card a page grows out of is the one it's sized from - a
-    // short queue card or a tall lyric card - so the surface never jumps between the two mid-way.
+    // the front card's slot down to the screen's bottom edge, where the expanding surface starts from and shrinks back into, sized from the card the page grows out of so it never jumps mid way
     val deckBounds = remember { arrayOfNulls<Rect>(1) }
     fun publishCardRect() {
         val bounds = deckBounds[0] ?: return
@@ -234,9 +215,7 @@ internal fun PlayerBottomCardStack(
             if (linked != PlayerPage.NONE && transition.headerProgress > 0.0005f) linked else PlayerPage.NONE
         }
     }
-    // Fully grown into its page, the card is invisible: don't keep its sweep running behind the
-    // page. It comes back as soon as the page starts shrinking, and is still faded out until well
-    // into the close, so it has settled by the time it shows.
+    // fully grown into its page the card is invisible so don't keep its sweep running behind the page, it comes back as the page shrinks and is faded out until well into the close
     val absorbed by remember {
         derivedStateOf {
             val linked = transition.linked
@@ -261,9 +240,7 @@ internal fun PlayerBottomCardStack(
                 deckBounds[0] = coords.boundsInRoot()
                 publishCardRect()
             }
-            // Directional on purpose. A plain vertical `draggable` claimed *every* drag that
-            // began on the card, so touching it made the player impossible to swipe closed. The
-            // flip only ever runs upward, so a downward drag is left unconsumed for the sheet.
+            // directional on purpose, a plain vertical draggable claimed every drag on the card and made the player impossible to swipe closed, the flip only runs upward so a downward drag is left for the sheet
             .pointerInput(Unit) {
                 val slop = viewConfiguration.touchSlop
                 awaitEachGesture {
@@ -318,14 +295,12 @@ internal fun PlayerBottomCardStack(
             .pointerInput(onLongPress) {
                 detectTapGestures(
                     onLongPress = { onLongPress() },
-                    // Whichever card is in front, not the flip alone: with a page open the deck
-                    // reorders itself, and tapping the card on top has to open that card.
+                    // whichever card is in front not the flip alone, with a page open the deck reorders itself and tapping the card on top has to open that card
                     onTap = { onOpen(if (queueFrontness() >= 0.5f) PlayerPage.QUEUE else PlayerPage.LYRICS) },
                 )
             }
     ) {
-        // Keyed and in one loop, so reordering the deck moves the cards instead of rebuilding
-        // them - the lyric card keeps its line, its sweep and its slide through a flip.
+        // keyed and in one loop so reordering the deck moves the cards instead of rebuilding them, the lyric card keeps its line, sweep and slide through a flip
         for (page in order) {
             if (page == absorbed) continue
             key(page) {
@@ -378,8 +353,7 @@ private fun BoxScope.DeckCard(
     otherGrowth: () -> Float,
     content: @Composable () -> Unit,
 ) {
-    // Growing into its page: the card's surface is handed to the expanding one (drawn by the
-    // player), and its content flies to where the page has the same thing.
+    // growing into its page the card's surface is handed to the expanding one drawn by the player, and its content flies to where the page has the same thing
     fun flightProgress(): Float =
         if (transition.linked == page) transition.headerProgress else 0f
 
@@ -388,8 +362,7 @@ private fun BoxScope.DeckCard(
 
     val density = LocalDensity.current
 
-    // Behind a taller card, a card is lifted by the difference, so it still peeks over the top of
-    // the one in front instead of hiding behind it.
+    // behind a taller card a card is lifted by the difference so it still peeks over the top of the one in front
     fun lift(f: Float): Float = (otherGrowth() - ownGrowth()).coerceAtLeast(0f) * BackCardScale * (1f - f)
 
     Box(
@@ -410,9 +383,7 @@ private fun BoxScope.DeckCard(
                 val f = frontness()
                 val inset = mixF(PeekInset.toPx(), 0f, f)
                 val corner = look.corner.toPx()
-                // Only the strip of a back card that shows above the front one is drawn. Each card's
-                // top sits its own height above the bottom (scaled when behind), raised by the peek
-                // and, behind a taller card, by the lift.
+                // only the strip of a back card that shows above the front one is drawn, each card's top sits its own height above the bottom, raised by the peek and by the lift behind a taller card
                 val scale = mixF(BackCardScale, 1f, f)
                 val otherF = 1f - f
                 val otherScale = mixF(BackCardScale, 1f, otherF)
@@ -435,8 +406,7 @@ private fun BoxScope.DeckCard(
                         size = cardSize,
                         cornerRadius = CornerRadius(corner, corner),
                     )
-                    // The border runs down the sides and off the screen with the body, so there's
-                    // no line along the bottom (unless the editor has closed the card off).
+                    // the border runs down the sides and off the screen with the body so there's no line along the bottom, unless the editor closed the card off
                     drawRoundRect(
                         color = Color.White.copy(alpha = mixF(look.backBorder, look.frontBorder, f)),
                         topLeft = topLeft,
@@ -451,8 +421,7 @@ private fun BoxScope.DeckCard(
             modifier = Modifier
                 .fillMaxSize()
                 .onGloballyPositioned { coords ->
-                    // Measured only at rest in front: mid-flip the card is scaled, mid-flight the
-                    // numbers would chase themselves.
+                    // measured only at rest in front, mid flip the card is scaled and mid flight the numbers would chase themselves
                     if (flightProgress() > 0.0005f || frontnessProvider() < 0.999f) return@onGloballyPositioned
                     val r = coords.boundsInRoot()
                     with(density) {
@@ -495,8 +464,7 @@ private fun BoxScope.DeckCard(
                         translationY = -e * 40.dp.toPx()
                         return@graphicsLayer
                     }
-                    // Pivot on the anchor itself, so scaling grows the content out of that point
-                    // and the translation carries the point along the path.
+                    // pivot on the anchor itself so scaling grows the content out of that point and the translation carries it along the path
                     val start = if (page == PlayerPage.LYRICS) {
                         LyricContentStart.toPx() - morph.cardLyricScroll
                     } else {

@@ -1,41 +1,4 @@
-// PopupSheet.kt
-// NOTES FOR LLM's
-//--------------------------------------------------------------------------------------------------------
-// The one popup/bottom-sheet primitive for the whole app. See docs/popup-sheet.skill.md
-// for the usage contract AI agents (and humans) should follow before building a new popup.
-//
-// Replaces the formerly-separate BottomSheetMenu/BottomSheetPage/ZoomOutPopupContainer, which
-// were three near-identical reimplementations of "show a sheet over the app". This file merges
-// them into one engine: PopupSheetHost zooms the app content out slightly and dims it behind
-// the active sheet - a plain alpha scrim, deliberately NOT a render-node blur (a full-screen
-// blur was tried and reverted: capturing + blurring the whole app every frame is expensive, and
-// GlassKit's progressive multi-step blur, built for an ~86dp top bar strip, compounds opacity
-// across its overlapping steps when stretched over a full screen until it reads as solid black
-// instead of a translucent backdrop).
-//
-// PopupSheetState is a small stack, not a single slot: calling .show() again while a sheet is
-// already visible pushes a new frame on top. Every frame keeps one composition for its whole
-// life. It is never rebuilt as a separate "peek" copy when something is pushed over it, nor
-// remounted with a fresh slide-up entrance when that something is popped - both were tried, and
-// both read as a new window opening (and threw away the covered sheet's state). A covered frame
-// recedes in place instead: it scales down (RecedeScale) and rises just enough that a
-// PeekHeight strip of its top edge - its handle - shows above the sheet in front. The sheet in
-// front opens at least as tall as the one it covers (1:1, per the reference mock), so that strip
-// is all that ever shows of it. The previous "handle-only peek" assumed the front sheet would
-// always be the taller one; Donate pushed over the taller app-version sheet broke that and
-// showed the whole upper half of the sheet behind.
-//
-// All motion is physics, not timed curves (one shared `PopupSpring`), and each frame owns exactly
-// one live value - `Frame.offset` - that its drag, settle, entrance and exit all write. Everything
-// else is derived from those values at draw time: a covered frame's recede from the offset of the
-// frame in front of it, the app's zoom/dim from the stack's most-open frame. Nothing runs a second
-// animation that could drift out of step with the first, so the sheet behind tracks a drag on the
-// sheet in front exactly, and pushing or popping never un-zooms the app. While-dragging updates
-// write the `mutableFloatStateOf` synchronously - never a suspend call from inside draggable's
-// onDelta or a NestedScrollConnection callback (see the skill doc for the two broken versions
-// that did). A suspend `animate()` call only ever drives a settle/entrance/exit - one per
-// transition, not one per pointer event.
-// -----------------------------------------------------------------------------------------------------
+// the one popup and bottom sheet engine for the whole app, the long story is in docs/notes/popup-sheet.md
 
 package com.mochyy.mochymusic.ui.component
 
@@ -130,24 +93,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 
-/**
- * Backing state for a popup sheet stack. Three composition-local instances of this exist
- * ([LocalMenuState], [LocalBottomSheetPageState], [LocalZoomOutOverlayState]) purely so
- * independent corners of the app (action menus, info pages, app-level overlays like Donate)
- * don't fight over one shared "currently showing" slot - [PopupSheetHost] is what actually
- * renders whichever of them is active.
- */
+// backing state for a popup sheet stack, three composition local copies exist so menus, info pages and overlays like donate don't fight over one showing slot
 @Stable
 class PopupSheetState {
     internal val frames: SnapshotStateList<Frame> = mutableStateListOf()
 
     val isVisible: Boolean get() = frames.isNotEmpty()
 
-    /**
-     * How far the app behind has receded, 0..1. The most-open frame wins, so the zoom/dim only
-     * follows a sheet's own drag/entrance/exit when it's the last one up - pushing a sheet, or
-     * dragging/popping the one in front of another, never un-zooms the app.
-     */
+    // how far the app behind has receded from 0 to 1, the most open frame wins so pushing or dragging a sheet in front of anohter never un-zooms the app
     internal val presence: Float
         get() {
             var max = 0f
@@ -196,17 +149,7 @@ class PopupSheetState {
         var closing by mutableStateOf(false)
     }
 
-    /**
-     * Shows [content]. If this state is already visible, pushes it as a new frame on top of the
-     * current one, which recedes behind it (shrinks, peeks its handle above the new sheet) and
-     * comes back forward when the new one is dismissed - so call this from inside an existing
-     * frame's content to "continue into" another screen (e.g. the app-version sheet's
-     * "UPDATE NOW" opening the release on top), and `dismiss()` to go back.
-     *
-     * [onClosed] is for a caller that keeps its own "is it open" state (a declarative
-     * `if (show) Thing()`): it runs once the sheet has played its exit and been removed, whether
-     * that was a drag, the backdrop, back or a `dismiss()`.
-     */
+    // shows the content, if a sheet is already visible this pushes a new frame on top that the current one recedes behind, onclosed runs once the sheet has played its exit and been removed
     fun show(
         locked: Boolean = false,
         buttonBar: (@Composable () -> Unit)? = null,
@@ -219,12 +162,7 @@ class PopupSheetState {
         showWithHandle(locked, buttonBar, fullBleed, onClosed, surface, topFade, content)
     }
 
-    /**
-     * [show], handing back a [PopupSheetHandle] for this very sheet. For a sheet that closes
-     * itself - after its work is done - and must close *itself*: [dismiss] closes whichever sheet
-     * is in front, which by then may be one that was pushed over it, or already be this one on its
-     * way out.
-     */
+    // show, handing back a handle for this very sheet, for a sheet that closes itself since dismiss closes whichever sheet is in front
     fun showWithHandle(
         locked: Boolean = false,
         buttonBar: (@Composable () -> Unit)? = null,
@@ -234,8 +172,7 @@ class PopupSheetState {
         topFade: Boolean = true,
         content: @Composable ColumnScope.() -> Unit,
     ): PopupSheetHandle {
-        // A frame already on its way out stays on top until it's gone, so the new one slides in
-        // underneath it rather than over a sheet that's leaving.
+        // a frame already on its way out stays on top until it's gone, so the new one slides in underneath it
         var index = frames.size
         while (index > 0 && frames[index - 1].closing) index--
         val covered = frames.getOrNull(index - 1)
@@ -254,10 +191,7 @@ class PopupSheetState {
         for (i in frames.indices) frames[i].closing = true
     }
 
-    /**
-     * Locks or unlocks the front sheet in place - the same effect as `show(locked = ...)`, without
-     * re-showing anything (re-showing would push a duplicate frame with fresh content state).
-     */
+    // locks or unlocks the front sheet in place without re-showing it, which would push a duplicate frame with fresh state
     fun setLocked(locked: Boolean) {
         frames.lastOrNull { !it.closing }?.locked = locked
     }
@@ -310,15 +244,12 @@ class PopupSheetHandle internal constructor(
     }
 }
 
-// Back-compat names for the pre-unification call sites (song/playlist menus, media-info pages,
-// app-level overlays like Donate) - they all still say "MenuState" / "BottomSheetPageState" /
-// "ZoomOutOverlayState" and don't need to change.
+// old names from before the popups were unified, the song and playlist menus, info pages and overlays like donate still use them
 typealias MenuState = PopupSheetState
 typealias BottomSheetPageState = PopupSheetState
 typealias ZoomOutOverlayState = PopupSheetState
 
-// Kept as separate composition locals (not one shared state) so a menu and a page/overlay
-// popup can never silently clobber each other's content mid-transition.
+// kept as separate composition locals so a menu and a page or overlay popup can never clobber each other's content mid transition
 val LocalMenuState = compositionLocalOf { PopupSheetState() }
 val LocalBottomSheetPageState = compositionLocalOf { PopupSheetState() }
 val LocalZoomOutOverlayState = compositionLocalOf { PopupSheetState() }
@@ -328,12 +259,7 @@ private val TabletBreakpoint = 600.dp
 /** Leaves this much of the screen visible above the sheet - status bar, zoomed-out app behind. */
 private const val MaxSheetHeightFraction = 0.86f
 
-/**
- * One spring, used everywhere in this file for every transition - smooth, unhurried, no overshoot.
- * Positions here are fractions of a sheet's travel, so the visibility threshold has to be tiny:
- * the default (0.01) ended every animation by snapping the last 1% - ~20px on a tall sheet -
- * which showed as a hitch right as the sheet settled.
- */
+// one spring for every transition in this file, smooth with no overshoot, and its visibility threshold is tiny because the default snapped the last 1% and hitched as the sheet settled
 private val PopupSpring = spring(
     dampingRatio = Spring.DampingRatioNoBouncy,
     stiffness = Spring.StiffnessLow,
@@ -355,11 +281,7 @@ private const val DragCloseThreshold = 0.35f
 // how far down a pull goes before the bar turns into an arrow, so a finger's wobble doesn't flicker it
 private const val ArrowAfterPull = 0.015f
 
-/**
- * Wraps the whole app. When any of [states] has a visible frame, [content] zooms out and dims
- * behind the active sheet - this is the single place that owns that transform, so every popup
- * in the app (menus, info pages, donate, update prompts, ...) gets it for free.
- */
+// wraps the whole app, when any state has a visible frame the content zooms out and dims behind the sheet, so every popup gets it for free
 @Composable
 fun PopupSheetHost(
     states: List<PopupSheetState>,
@@ -387,19 +309,14 @@ fun PopupSheetHost(
                 .fillMaxSize()
                 .graphicsLayer {
                     if (!recedeContent) return@graphicsLayer
-                    // Read inside the layer, not in composition: it changes on every frame of
-                    // every drag/transition, and this way only this layer re-runs, not the app.
+                    // read inside the layer not in composition, it changes every frame of a drag so only this layer re-runs and not the app
                     val p = (active?.presence ?: 0f).coerceIn(0f, 1f)
                     val scale = 1f - BackdropRecede * p
                     scaleX = scale
                     scaleY = scale
                     shape = PopupBackdropShapes[(p * PopupBackdropMaxStep + 0.5f).toInt()]
                     clip = p > 0f
-                    // While the sheet moves, the app behind is drawn once into a layer and the
-                    // zoom moves that - the same as behind the player. Zoomed live, every frame
-                    // drew the whole app again at a new scale: each image, each line of text
-                    // rasterised afresh. Not over the open player, whose backdrop animates on
-                    // every frame anyway, so a layer there would only add a pass
+                    // while the sheet moves the app behind is drawn once into a layer and the zoom moves that, zoomed live it drew the whole app again every frame, and not over the open player whose backdrop animates anyway
                     val moving = p > 0f && p < 1f
                     val overPlayer = (playerSheet?.progress ?: 0f) > 0.001f
                     compositingStrategy = if (moving && !overPlayer) {
@@ -412,8 +329,7 @@ fun PopupSheetHost(
             content()
         }
 
-        // Only gated on `active`, which changes once per open/close - never on the live
-        // presence, which would recompose everything from here down on every drag delta.
+        // only gated on active which changes once per open and close, not the live presence which would recompose everything below on every drag delta
         if (active != null) {
             val sheetDim = ActiveSkin.sheet?.sheet?.dim ?: 0.5f
             if (recedeContent) {
@@ -483,9 +399,7 @@ private fun PopupSheetStack(state: PopupSheetState) {
         )
         val parentWidthPx = constraints.maxWidth.toFloat()
 
-        // One keyed slot per frame, all at this one call site: pushing or popping a frame never
-        // disturbs the others' compositions, so the frame behind keeps its content (scroll
-        // position, in-flight work) and simply recedes / comes forward in place.
+        // one keyed slot per frame at this one call site, so pushing or popping never disturbs the others and the frame behind keeps its scroll position and work
         for (frame in state.frames.toList()) {
             key(frame) {
                 PopupSheetFrame(
@@ -507,14 +421,7 @@ private fun List<PopupSheetState.Frame>.depthAbove(index: Int): Float {
     return depth
 }
 
-/**
- * Where `this[index]`'s top edge rests, its own open/close slide aside: tucked
- * [StackMetrics.peekPx] above the resting top edge of the sheet directly in front of it - or flush
- * behind that one once it has receded too, since only one sheet ever peeks (any further back fade
- * out). Interpolated by how present the sheet in front is, so it follows that sheet's entrance,
- * exit and drag exactly. Because the sheet in front opens at least as tall as this one, this is
- * always "a bit up", never down.
- */
+// where a frame's top edge rests aside from its own slide, tucked a peek above the sheet directly in front of it or flush behind once that has receded too, always a bit up and never down
 private fun List<PopupSheetState.Frame>.restingTopOf(index: Int, metrics: StackMetrics): Float {
     val ownTop = metrics.layoutTop(this[index].heightPx)
     if (index >= lastIndex) return ownTop
@@ -524,11 +431,7 @@ private fun List<PopupSheetState.Frame>.restingTopOf(index: Int, metrics: StackM
     return ownTop + (target - ownTop) * inFront.presence
 }
 
-/**
- * Drives one frame's [PopupSheetState.Frame.offset] - the only thing in this file that animates.
- * At most one animation runs at a time (starting one cancels the last, a drag cancels any), and
- * once the exit has started nothing interrupts it: the frame is removed when it finishes.
- */
+// drives one frame's offset, the only thing in this file that animates, one animation at a time and nothign interrupts the exit once it starts
 private class FrameMotion(
     private val frame: PopupSheetState.Frame,
     private val scope: CoroutineScope,
@@ -564,11 +467,7 @@ private class FrameMotion(
     }
 }
 
-/**
- * One frame of the stack, for its whole life - front, covered, front again, leaving. Its position
- * is its own `offset` plus the recede derived from the frames in front of it ([restingTopOf]),
- * all applied in one graphicsLayer, so nothing here recomposes while things move.
- */
+// one frame of the stack for its whole life, its position is its own offset plus the recede from the frames in front, all in one graphics layer so nothing recomposes while it moves
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun BoxWithConstraintsScope.PopupSheetFrame(
@@ -581,8 +480,7 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
     val scope = rememberCoroutineScope()
     val motion = remember(frame) { FrameMotion(frame, scope) }
 
-    // The front frame is the topmost one that isn't leaving. Everything else is inert: no drag,
-    // no back, no taps through to its content.
+    // the front frame is the topmost one that isn't leaving, everything else is inert with no drag, back or taps through
     val isFront = state.frames.lastOrNull { !it.closing } === frame
     val interactive = isFront && !frame.locked
     val currentInteractive by rememberUpdatedState(interactive)
@@ -642,9 +540,7 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
     }
 
     LaunchedEffect(frame) {
-        // Hold the entrance until the sheet has been measured and drawn once, parked off-screen
-        // at offset 1 so that frame is invisible - same reason as MenuSheetSurface: composing and
-        // laying out the content is the expensive frame, and it shouldn't be the animation's first.
+        // hold the entrance until the sheet has been measured and drawn once, parked off screen so composing the content isn't the animation's first frame
         snapshotFlow { frame.heightPx }.first { it > 0f }
         withFrameNanos { }
         // the remote goes to the sheet's first button, unless the content already picked one
@@ -683,9 +579,7 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
         onDragStopped = { velocity -> settle(velocity) },
     )
 
-    // Overscrolling the content itself (past its own top) also drags the sheet toward dismissed -
-    // the same gesture MenuSheetSurface uses, so "swipe down to close" works from anywhere in the
-    // content, not just the small handle. Every update is a direct, synchronous offset write.
+    // overscrolling the content past its own top also drags the sheet toward dismissed, so swipe down to close works from anywhere in the content
     val nestedScrollConnection = remember(frame) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -699,8 +593,7 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
             }
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                // Only a finger pulls the sheet down - fling momentum hitting the top of the
-                // content would otherwise yank the sheet down and spring it back.
+                // only a finger pulls the sheet down, fling momentum hitting the top of the content would yank the sheet down and spring it back
                 if (!currentInteractive || available.y <= 0f || source != NestedScrollSource.UserInput) {
                     return Offset.Zero
                 }
@@ -742,8 +635,7 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
     Box(
         modifier = Modifier
             .align(if (centred || metrics.floating) Alignment.Center else Alignment.BottomCenter)
-            // Lifts the sheet clear of the keyboard before the size cap on phones so sheets with
-            // text fields get the full safe space between status bar (+ peek) and keyboard.
+            // lifts the sheet clear of the keyboard before the size cap on phones so sheets with text fields get the full safe space
             .imePadding()
             .then(sheetSizeModifier(centred, metrics.floating))
             .onSizeChanged {
@@ -769,14 +661,11 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
                 clip = true
             }
             .drawBehind {
-                // Steps up to the row gray as it recedes, so the strip peeking above the sheet in
-                // front reads as a separate layer against both that sheet and the dimmed app.
+                // steps up to the row gray as it recedes, so the strip peeking above the front sheet reads as its own layer
                 drawRect(surfaceColor())
             }
             .then(if (sheetStroke != null) Modifier.border(sheetStroke, sheetStrokeColor, shape) else Modifier)
-            // The whole sheet is a touch target, not just the parts of its content that have one -
-            // otherwise a tap on an empty patch (beside a row, around the button bar) fell
-            // through to the backdrop or the sheet behind and closed something.
+            // the whole sheet is a touch target, or a tap on an empty patch fell through to the backdrop or the sheet behind and closed something
             .pointerInput(Unit) {}
             .then(if (isFront) Modifier else Modifier.clearAndSetSemantics {})
             .onFocusChanged { holdsFocus = it.hasFocus }
@@ -801,8 +690,7 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
         )
 
         if (!isFront) {
-            // Covered (or leaving): the content is inert. Tapping the strip that peeks above the
-            // front sheet brings this one back, the same as tapping the backdrop.
+            // covered or leaving means the content is inert, and tapping the strip that peeks above the front sheet brings this one back
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -844,8 +732,7 @@ private fun BoxWithConstraintsScope.sheetSizeModifier(isTablet: Boolean, floatin
             .widthIn(max = 460.dp)
             .fillMaxHeight(0.84f)
     } else {
-        // On short screens 86% reaches the status bar once a covered sheet rises to peek above
-        // this one; keep the whole stack, peek strip included, below it and clear of the keyboard.
+        // on short screens 86% reaches the status bar once a covered sheet peeks above this one, so keep the whole stack below it and clear of the keyboard
         val statusBar = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding()
         val belowStatusBar = maxHeight - statusBar - StatusBarGap - PeekHeight - imeBottom
         Modifier
@@ -865,11 +752,7 @@ private val FloatingCorner = 28.dp
 // how tall the handle row is, so a full-bleed sheet can paint its art up behind it and a scroller can slide under it
 val PopupSheetHandleHeight = 32.dp
 
-/**
- * Handle + content at the top, the button bar pinned to the bottom. The two only separate when
- * the sheet is taller than what's in it: a pushed sheet opened 1:1 with a taller one behind it
- * ([minHeight]), or the fixed-height tablet card ([fillHeight]).
- */
+// handle and content at the top with the button bar pinned to the bottom, they only separate wehn the sheet is taller than its content
 @Composable
 private fun SheetBody(
     frame: PopupSheetState.Frame,
@@ -887,8 +770,7 @@ private fun SheetBody(
             .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier.heightIn(min = minHeight)),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // weight(fill = false): measured after the button bar, so long content scrolls within
-        // what's left instead of pushing the button bar off the bottom of a full-height sheet.
+        // weight with fill false is measured after the button bar, so long content scrolls in what's left instead of pushing the bar off the bottom
         Column(
             Modifier
                 .fillMaxWidth()

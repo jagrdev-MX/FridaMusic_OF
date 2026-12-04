@@ -22,10 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.playback.StreamFacts
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 
-/**
- * "OPUS", or "OPUS · 48,0 KHz" with the sample rate on: an outlined tag in the design's proportions,
- * every one of them a fraction of [height], so it reads the same at any size and font scale.
- */
+// the format and optionally the sample rate as an outlined tag in the design's proportions, every one of them a fraction of the height so it reads the same at any size and font scale
 @Composable
 fun StreamFormatBadge(
     text: String,

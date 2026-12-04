@@ -132,14 +132,7 @@ import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 
-/**
- * How far the controls are pulled up over the artwork.
- *
- * This only makes sense for an edge-to-edge cover, where the art bleeds behind the controls and
- * the overlap is the intended look. Every other cover style ends its artwork above the controls,
- * so the same 64dp lift dragged the title, timestamps and seek bar back up onto the cover - the
- * overlap that showed up once SQUARED became the default on devices without blur.
- */
+// how far the controls are pulled up over the artwork, only for an edge to edge cover or the lift dragged the title back onto other covers
 internal val ControlsDrawShift = 64.dp
 
 /** Small upward nudge for the seek bar and its timestamps, so they sit off the controls below. */
@@ -181,10 +174,7 @@ private enum class PlayerSwipe {
 /** A flick on the mini player faster than this skips however short it was. */
 private val MiniSwipeFling = 500.dp
 
-/**
- * The strip along the top of the open player, under the status bar, where a swipe down closes it
- * (as well as the whole cover, when it's the edge-to-edge one).
- */
+// the strip along the top of the open player where a swipe down closes it, plus the whole cover when it's edge to edge
 private val PlayerCloseStrip = 64.dp
 
 // the sheet's content is fully faded out up to here, see BottomSheet
@@ -196,11 +186,7 @@ internal val TransportGapAboveRow = 24.dp + SeekBarLift
 /** From the top of the page column's chevron to the top of the button under it (34dp + a 7dp gap). */
 private val PageButtonStep = 41.dp
 
-/**
- * A page's own buttons (shuffle and autoplay on the queue, like when it isn't the player's side
- * button) open out from behind the chevron once it has nearly arrived: this far into the page's
- * progress they start, and they're out at the end.
- */
+// a page's own buttons open out from behind the chevron once it has nearly arrived, they strat this far into the page's progress
 private const val PageButtonsFrom = 0.3f
 
 /** Eases out, so the buttons spring out from behind the chevron and settle softly. */
@@ -209,11 +195,7 @@ private fun pageButtonsOut(pageProgress: Float): Float {
     return 1f - (1f - t) * (1f - t) * (1f - t)
 }
 
-/**
- * A slot whose height (and a gap under it) is read at measure time, with its content pinned to the
- * slot's bottom and free to overflow upward - what `height(x).wrapContentHeight(Bottom, unbounded)`
- * did, minus the recomposition every frame the height animates.
- */
+// a slot whose height and gap are read at measure time with its content pinned to the bottom, without recomposing every frame the height animates
 private fun Modifier.bottomAnchoredSlot(
     height: () -> androidx.compose.ui.unit.Dp,
     bottomGap: () -> androidx.compose.ui.unit.Dp = { 0.dp },
@@ -237,8 +219,7 @@ fun BottomSheetPlayer(
     pureBlack: Boolean,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
-    // one row of songs for every part of the player (cover, record, title, background), so they
-    // all slide together whichever style is showing
+    // one row of songs for every part of the player so they all slide together whichever style is showing
     val songCarousel = rememberSongCarousel(playerConnection)
     androidx.compose.runtime.CompositionLocalProvider(LocalSongCarousel provides songCarousel) {
         PlayerSheet(state = state, navController = navController, modifier = modifier, pureBlack = pureBlack)
@@ -259,9 +240,7 @@ private fun PlayerSheet(
     val morphingGlassState = remember { GlassState() }
     // The like animation: hearts fly home to the like button on whichever page is showing.
     val likeBurst = remember { LikeBurstState() }
-    // The lyrics and queue pages. They share the header morph (cover and title move up the same
-    // way) and the slot above the seek bar; only one is ever open. Opened from the player, a page
-    // grows out of the bottom card - by tap or by swiping up anywhere on the player.
+    // the lyrics and queue pages share the header morph and the slot above the seek bar, only one is open and it grows out of the bottom card
     val transition = rememberPlayerPageTransition()
     val deck = remember { PlayerDeckState() }
     val morph = remember { CardMorphState() }
@@ -281,8 +260,7 @@ private fun PlayerSheet(
     val (infiniteQueue) = rememberPreference(InfiniteQueueKey, defaultValue = true)
     val (showPlayerBottomCard) = rememberPreference(ShowPlayerBottomCardKey, defaultValue = true)
 
-    // the player studio: the selector the player shrinks into, and the flagship's in-place editor
-    // every player the looks that are on bring comes first in the selector, each in its own column with its sub-styles under it
+    // the player studio, the selector the player shrinks into and the flagship's in place editor, with the looks that are on first in each column
     val onTv = com.mochyy.mochymusic.ui.utils.isTvLayout()
     val moduleStyles = if (onTv) emptyList() else com.mochyy.mochymusic.modules.skin.ActiveSkin.styles
     val hasModuleStyle = moduleStyles.isNotEmpty()
@@ -303,8 +281,7 @@ private fun PlayerSheet(
     val menuLayout = com.mochyy.mochymusic.ui.player.studio.rememberPlayerMenuLayout()
     val studioFrame = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val studioCapture = remember(studioFrame) { com.mochyy.mochymusic.ui.player.studio.StudioCapture(studioFrame) }
-    // the pieces the editor lifts off the player while a part is edited (the middle part's, or the
-    // transport and the bottom bar), so it moves the player's own drawing of each
+    // the pieces the editor lifts off the player while a part is edited, so it moves the player's own drawing of each
     val studioPieces = com.mochyy.mochymusic.ui.player.studio.rememberStudioPieces()
     // where the editor's hold put the controls (and so how big the cover is) and how tall the card is
     val layoutTweaks = rememberPlayerLayoutTweaks()
@@ -335,8 +312,7 @@ private fun PlayerSheet(
     var showStreamInfo by remember { mutableStateOf(false) }
 
     var showActionMenu by remember { mutableStateOf(false) }
-    // Which surface opened the menu. The lyrics tools only appear when it came from the lyrics
-    // page, where they have something visible to act on.
+    // which surface opened the menu, the lyrics tools only show when it came from the lyrics page
     var menuFromLyrics by remember { mutableStateOf(false) }
 
     val menuReveal = remember { mutableFloatStateOf(0f) }
@@ -347,9 +323,7 @@ private fun PlayerSheet(
         com.mochyy.mochymusic.constants.PlayerStyleKey,
         com.mochyy.mochymusic.constants.PlayerStyle.FLAGSHIP,
     )
-    // A style picked in the studio shows at once. The saved one only comes back after the
-    // settings file is written, which landed in the middle of the player growing back out of its
-    // card - the old style grew, then the new one was built mid-spring, and the spring stuttered.
+    // a style picked in the studio shows at once, waiting for the saved one landed mid spring and made the player stutter as it grew back out
     var pickedPlayerStyle by remember { mutableStateOf<PlayerStyle?>(null) }
     // the module style draws the look that's on; with none on, the flagship stands in
     val playerStyle = (pickedPlayerStyle ?: savedPlayerStyle)
@@ -601,9 +575,7 @@ private fun PlayerSheet(
         )
     }
 
-    // Keyed on where the sheet is headed, not on it sitting exactly at the top: that drops when
-    // the window's height changes under the open player, until the sheet catches up, and each
-    // drop shut the chevron's menu as it opened.
+    // keyed on where the sheet is headed, not on it sitting at the top, becuase a height change under the player shut the chevron's menu as it opened
     OnSheetHeadingDown(state) {
         studio.reset()
 
@@ -616,17 +588,12 @@ private fun PlayerSheet(
         showStreamInfo = false
     }
 
-    // A page open when the player closes stays open: next time the player opens, it opens on that
-    // page - the same way it opens on the player itself when that's where it was left. Closing the
-    // page as the sheet started to collapse also ran the page's own shrink-into-the-card animation
-    // on top of the sheet's, which is what made closing from lyrics or the queue so heavy. Only
-    // dismissing the player (nothing left to play) forgets the page.
+    // a page open when the player closes stays open for next time, closing it as the sheet collapsed ran its shrink on top of the sheet's and made closing heavy
     LaunchedEffect(state.isDismissed) {
         if (state.isDismissed) transition.reset()
     }
 
-    // Any part of the expanded player on screen. The pages and the seek bar's clock only run while
-    // it is: collapsed, the pages are unmounted (still remembered) and the seek bar holds still.
+    // any part of the expanded player on screen, the pages and seek bar clock only run while it is, collapsed they unmount and the seek bar holds still
     val sheetShowing by remember(state) { derivedStateOf { state.progress > 0f } }
 
     // the record and the lyrics move with no finger on them, which android 15+ otherwise draws at 60hz
@@ -646,42 +613,31 @@ private fun PlayerSheet(
     var songInfoSourceRect by remember {
         mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
     }
-    // the side button by the chevron, measured on the plain player: the lyrics column's like
-    // flies from here, and anything else tucks in behind the chevron from here
+    // the side button by the chevron measured on the plain player, the lyrics like flies from here and anything else tucks in behind the chevron
     var sideButtonRect by remember {
         mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
     }
     var chevronButtonRect by remember {
         mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
     }
-    // Kept apart from chevronButtonRect: both chevrons used to write that one, so the expand
-    // menu anchored to whichever laid out last - often the other, stale one - and jumped.
+    // kept apart from chevronbuttonrect because both chevrons wrote that one and the expand menu jumped to the stale one
     var lyricsChevronRect by remember {
         mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
     }
     val statusBarTopInset = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding()
     val density = LocalDensity.current
 
-    // The bar at the top of the open player, on every style: bright while it's touched, faint
-    // once left alone. The sheet tells it about every touch.
+    // the bar at the top of the open player is bright while touched and faint when left alone, the sheet tells it about every touch
     val handleState = rememberPlayerHandleState()
 
-    /**
-     * Distance from the top of the seek bar to the bottom of the screen.
-     *
-     * The lyrics list ends at the seek bar, so no line is ever drawn behind the bar or its
-     * timestamps; the list's own bottom fade finishes just above it.
-     */
+    // distance from the top of the seek bar to the bottom of the screen, so the lyrics lsit ends at the bar and no line draws behind it
     var lyricsBottomInset by remember { mutableStateOf(120.dp) }
 
-    // Where the seek bar's top is on screen (root, px; NaN until measured): the vertical swipe
-    // handler's line between the player above and the strip of controls below it. Held in a plain
-    // array, not state - it is only read when a swipe begins.
+    // where the seek bar's top is on screen, held in a plain array because it's only read when a swipe begins
     val seekBarTop = remember { floatArrayOf(Float.NaN) }
 
     var lyricsImmersive by remember { mutableStateOf(false) }
-    // The queue hides the controls the same way when scrolled, each page with its own flag so one
-    // page's state never hides the controls on the other.
+    // the queue hides the controls the same way when scrolled, each page with its own flag so one never hides the other's controls
     var queueImmersive by remember { mutableStateOf(false) }
     // kept as State so toggling lyrics/queue immersion doesn't recompose the entire player every frame for 420ms
     val controlsHiddenState = animateFloatAsState(
@@ -692,14 +648,11 @@ private fun PlayerSheet(
         label = "lyricsControlsHide",
     )
 
-    // The header morph: cover and title moving up into the page header. Lyrics and the queue share
-    // it, so switching straight from one page to the other leaves the header where it is. Clamped
-    // here: the open spring's little landing bounce belongs to the page, not to the cover.
+    // the header morph moves cover and title up into the page header, shared by lyrics and queue and clamped so the open spring's bounce stays with the page
     val lyricsProgress by remember { derivedStateOf { transition.headerProgress.coerceIn(0f, 1f) } }
 
 
-    // Where the chevron is on its flight from the row to the page's column (root px), or null
-    // before both ends are measured. Read while drawing.
+    // where the chevron is on its flight from the row to the page's column, or null before both ends are measured
     fun flyingChevronCenter(): Offset? {
         val from = chevronButtonRect ?: return null
         val to = lyricsChevronRect ?: return null
@@ -707,10 +660,7 @@ private fun PlayerSheet(
         return Offset(to.center.x + (from.center.x - to.center.x) * k, to.center.y + (from.center.y - to.center.y) * k)
     }
 
-    // A button of the page's own opening out from behind the chevron as the page's progress goes
-    // 0 to 1, from wherever the chevron is on its flight: it grows as it slides down into its
-    // place, and stays hidden while it's still tucked in behind. [below] is how far under the
-    // chevron's top its own place is laid out.
+    // a page's own button opens out from behind the chevron as the page's progress goes 0 to 1, below is how far under the chevron's top its place is
     fun androidx.compose.ui.graphics.GraphicsLayerScope.openOutFromChevron(pageProgress: Float, below: Float) {
         val out = pageButtonsOut(pageProgress)
         val from = chevronButtonRect
@@ -726,15 +676,12 @@ private fun PlayerSheet(
         alpha = (out * 4f).coerceIn(0f, 1f)
     }
 
-    // The lyrics page's like is the player's side button itself, flown over, when that button is
-    // the like and the page is growing out of (or back into) the card. Switching over from the
-    // queue it opens out from behind the chevron like the page's other buttons.
+    // the lyrics page's like is the player's side button flown over when that button is the like, from the queue it opens out from behind the chevron
     fun likeMovesToLyrics(): Boolean =
         menuLayout.side == com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LIKE &&
             transition.isCardMorph(PlayerPage.LYRICS)
 
-    // Each page's own content. Opened from the player it is the header's progress (one motion);
-    // switching pages crossfades the content under a header that stays put.
+    // each page's own content, opened from the player it follows the header's progress and switching pages crossfades unnder a header that stays put
     val lyricsPageProgress by remember { derivedStateOf { transition.lyricsProgress.coerceIn(0f, 1f) } }
     val queuePageProgress by remember { derivedStateOf { transition.queueProgress.coerceIn(0f, 1f) } }
     // the Turntable's pages: lyrics or queue, whichever is opening
@@ -749,15 +696,13 @@ private fun PlayerSheet(
 
     val lyricsMounted by remember { derivedStateOf { lyricsProgress > 0.001f } }
 
-    // Counted from the moment the page is being built for its open: it then mounts already in its
-    // morphing state, instead of every row recomposing as the flag flips in the open's first frame
+    // counted from when the page is being built for its open, so it mounts already morphing instead of evry row recomposing on the first frame
     val lyricsMorphing by remember {
         derivedStateOf {
             (lyricsProgress > 0.001f && lyricsProgress < 0.999f) || transition.preparing == PlayerPage.LYRICS
         }
     }
-    // Also built just before a page closes, while the deck is still hidden (preparingClose), and
-    // kept from then on: with no page open the controls are showing or on their way back
+    // also built just before a page closes while the deck is still hidden, and kept affter because with no page open the controls are showing
     val deckMounted by remember {
         derivedStateOf { controlsHiddenState.value < 0.99f || transition.preparingClose || transition.page == PlayerPage.NONE }
     }
@@ -780,17 +725,7 @@ private fun PlayerSheet(
         val progressProvider = remember(state) { { state.progress.coerceIn(0f, 1f) } }
         val horizontalOffsetProvider = remember(state) { { state.horizontalOffset } }
 
-        // Vertical swipes on the expanded player, offered here before the sheet acts on them:
-        //  - Around the controls (the title down to the card, never the cover), a swipe up pulls the
-        //    card's page up out of it, the page following the finger. One finger-length to the top
-        //    of the card is the whole way, so the card's edge stays under the finger.
-        //  - With a page open (lyrics or queue), on the strip from the seek bar down, a swipe down
-        //    pushes the page back into the card the same way, and a swipe up opens the page the
-        //    card offers.
-        //  - Only the top of the player closes it with a swipe down: the strip under the status bar
-        //    (down to the cover's top), or the whole cover when it's the edge-to-edge or squared one. A swipe
-        //    anywhere used to close it, and a slightly crooked swipe over the controls threw the
-        //    whole player away.
+        // vertical swipes on the expanded player come here before the sheet, up around the controls pulls the card's page, down from the seek bar pushes it back, and only the top strip or flat cover closes the player
         val screenHeightPx = with(density) { screenHeight.toPx() }
         val currentPlayerStyle by androidx.compose.runtime.rememberUpdatedState(playerStyle)
         val currentLandscapeFlagship by androidx.compose.runtime.rememberUpdatedState(landscapeFlagship)
@@ -802,8 +737,7 @@ private fun PlayerSheet(
             val commitPx = with(density) { PageSwipeCommit.toPx() }
             val flingPx = with(density) { PageSwipeFling.toPx() }
             object : ExpandedSwipe {
-                // Summed per gesture: one move is too small to tell a vertical swipe from a
-                // horizontal one, and the start tells a new gesture from the one being summed.
+                // summed per gesture because one move is too small to tell a vertical swipe from a horizontal one
                 private var sumStart = Offset.Unspecified
                 private var sum = Offset.Zero
                 private var mode = PlayerSwipe.NONE
@@ -820,10 +754,7 @@ private fun PlayerSheet(
                     return !top.isNaN() && controlsHiddenState.value < 0.5f && start.y >= top
                 }
 
-                /**
-                 * [start] (root) is around the controls: from the title row down to the card, or
-                 * anywhere under a cover that doesn't reach the title. Never on the cover itself.
-                 */
+                // true when the start is around the controls, from the title row down to the card, never on the cover itself
                 private fun aroundControls(start: Offset): Boolean {
                     if (controlsHiddenState.value >= 0.5f) return false
                     val controlsTop = rects.controls?.top ?: return false
@@ -894,14 +825,12 @@ private fun PlayerSheet(
                 override fun canCollapseFrom(start: Offset): Boolean {
                     if (!owned()) return true
                     val pageOpen = transition.page != PlayerPage.NONE
-                    // down to the cover's top when there's room above it (with a page open the
-                    // cover is the header's thumbnail, inside the strip anyway)
+                    // down to the cover's top when there's room above it, with a page open the cover is the header thumbnail inside the strip anyway
                     val coverTop = if (pageOpen) null else rects.cover?.top
                     val stripBottom = maxOf(currentCloseStripBottom, coverTop ?: 0f)
                     if (start.y < stripBottom) return true
                     if (pageOpen) return false
-                    // chosen in Settings > Gesture: the whole player, as it was before the top-only
-                    // close. Swipes up still open the card's page, sideways ones still skip.
+                    // chosen in settings gesture, the whole player closes like before the top only close, swipes up still open the card's page
                     if (currentSwipeDownAnywhere) return true
                     // the squared cover is a card you can pull down too, sideways on it still swipes songs
                     if (currentCoverStyle == PlayerCoverStyle.SQUARED) return rects.cover?.contains(start) == true
@@ -913,8 +842,7 @@ private fun PlayerSheet(
             }
         }
 
-        // A sideways swipe on the mini player slides the row of songs, its cover and title with it,
-        // the same as a swipe on the open player's cover.
+        // a sideways swipe on the mini player slides the row of songs with it, the same as a swipe on the open player's cover
         val songCarousel = LocalSongCarousel.current
         val miniSwipe = remember(songCarousel, density) {
             val flingPx = with(density) { MiniSwipeFling.toPx() }
@@ -940,8 +868,7 @@ private fun PlayerSheet(
             }
         }
 
-        // what the round buttons do: the side button by the chevron and the chevron's menu, each
-        // set to one of these in the editor
+        // what the round buttons do, the side button by the chevron and the chevron's menu, each set to one of these in the editor
         val menuExtras = com.mochyy.mochymusic.ui.player.studio.rememberPlayerMenuExtras(
             playerConnection = playerConnection,
             openLyrics = { if (transition.page != PlayerPage.LYRICS) transition.open(PlayerPage.LYRICS) },
@@ -1008,9 +935,7 @@ private fun PlayerSheet(
                 }
                 .then(Modifier.studioSheetLayer(studio))
                 .then(Modifier.studioCaptureSource(studioCapture)),
-            // holding anywhere on the open flagship opens the studio, not just the cover and card.
-            // Only attached while open: this box is full screen and sits above the app, so a
-            // pointer handler on it took every touch meant for the app under the mini player
+            // holding anywhere on the open flagship opens the studio, only attached while open or its full screen handler took every touch meant for the app under the mini player
             expandedModifier = Modifier.holdAnywhere(
                 enabled = {
                     state.isExpanded && currentPlayerStyle.flagshipFamily && !studio.engaged &&
@@ -1080,16 +1005,9 @@ private fun PlayerSheet(
             collapsedContent = {},
         ) {
 
-            // Alternate styles replace the player outright rather than drawing over it, so none
-            // of the default composition - blur, morphing cover, controls - runs while one is
-            // active.
+            // alternate styles replace the player outright, so none of the default blur, morphing cover or controls runs while one is active
             if (!playerStyle.flagshipFamily) {
-                // The alternate styles draw their own full screen, which meant they also swallowed
-                // the player's own gestures - there was no way to close them or reach the editor.
-                // Both live here so every style gets them for free.
-                // only on the open player: collapsed into the pill, these swallowed the swipe up and
-                // the tap that open it
-                // also through the open spring's last stretch, which runs on after it looks open
+                // alternate styles draw full screen and swallowed the player's gestures, so every style gets them here, but only on the open player and through the open spring's last stretch
                 val styleOpen by remember(state) {
                     derivedStateOf { state.isExpanded || (state.isExpandedOrExpanding && state.progress > 0.9f) }
                 }
@@ -1098,16 +1016,14 @@ private fun PlayerSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        // not placed while the sheet is a pill: it's invisible there anyway, and placed it sat
-                        // over the mini player and took the taps meant for its play and skip buttons
+                        // not placed while the sheet is a pill, it's invisible there and sat over the mini player taking taps meant for play and skip
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) {
                                 if (state.progress > StyleHiddenBelow) placeable.place(0, 0)
                             }
                         }
-                        // the full video mode is turned sideways and has its own pull to close, so a sideways swipe on it
-                        // (a vertical one to this) mustn't close the player; the bedside's swipes are its pages, and it closes itself
+                        // the full video mode is turned sideways with its own pull to close, so a sideways swipe on it mustn't close the player and the bedside closes itself
                         .pointerInput(styleOpen, playerStyle) {
                             if (!styleOpen || playerStyle == PlayerStyle.VIDEO || playerStyle.isBedside) return@pointerInput
                             val closePx = 8.dp.toPx()
@@ -1119,10 +1035,7 @@ private fun PlayerSheet(
                                     closing = false
                                 },
                                 onVerticalDrag = { _, amount ->
-                                    // a swipe down anywhere on a style closes the player, the same
-                                    // as on the flagship; the styles' own swipes are sideways. Summed
-                                    // too: a fast screen splits a steady swipe into moves too small
-                                    // to pass the per-move bar one at a time.
+                                    // a swipe down anywhere on a style closes the player like the flagship, summed because a fast screen splits a steady swipe into moves too small to pass the bar
                                     pulled += amount
                                     if (!closing && (amount > 6f || pulled > closePx)) {
                                         closing = true
@@ -1304,8 +1217,7 @@ private fun PlayerSheet(
                 return@BottomSheet
             }
 
-            // what the studio measures the flagship's parts against: the sheet itself, so the
-            // sheet shrinking into a selector card doesn't move them
+            // what the studio measures the flagship's parts against, the sheet itself, so it shrinking into a selector card doesn't move them
             Spacer(
                 modifier = Modifier
                     .matchParentSize()
@@ -1330,17 +1242,11 @@ private fun PlayerSheet(
                 )
             }
 
-            // The card growing into the page, under it: its glass widens to the full screen while
-            // the player behind dims a touch. Only there while a page is growing or shrinking.
+            // the card growing into the page, under it, its glass widens to full screen while the player behind dims, only there while a page grows or shrinks
             if (pillMorph) FlagshipPillMorphSurface(transition = transition, morph = morph)
             else ExpandingCardSurface(transition = transition, morph = morph, look = cardLook)
 
-            // Unmounted while the player is collapsed - even though the page itself is remembered -
-            // because its lines keep per-frame clocks of their own that would otherwise tick away
-            // behind Home. It mounts again with the first frame of the next open. (Keeping it
-            // composed but paused measured worse: waking a page whose position had jumped cost
-            // more in one frame than building it fresh.)
-            // each page's flags read in a scope of their own: a flip rebuilt the whole player, mid-open
+            // unmounted while the player is collapsed because the lines keep per frame clocks that would tick behind home, and each page's flags are read in a scope of their own so a flip doesn't rebuild the player mid open
             com.mochyy.mochymusic.ui.utils.OwnScope {
             if (lyricsPageMounted && sheetShowing) {
                 LyricsScreen(
@@ -1366,8 +1272,7 @@ private fun PlayerSheet(
             if (queuePageMounted && sheetShowing) {
                 QueueScreen(
                     onClose = { transition.close() },
-                    // Fades into the seek bar like the lyrics; rows run under the chevron/shuffle/
-                    // autoplay column, which reaches this far above the bar.
+                    // fades into the seek bar like the lyrics, rows run under the chevron, shuffle and autoplay column which reaches this far above the bar
                     contentBottomInset = lyricsBottomInset,
                     controlsClearance = QueueButtonColumnHeight + 12.dp - SeekBarLift,
                     likeBurst = likeBurst,
@@ -1395,8 +1300,7 @@ private fun PlayerSheet(
                 // the queue page's heart sits at the header's end; the title fades out before it
                 endRoom = { queuePageProgress },
             )
-            // Above the title after a like, moving with it into the lyrics/queue header.
-            // the crossmix flag flips at song changes; read in here it recomposes the label, not the player
+            // above the title after a like and moving with it into the header, the crossmix flag is read here so a flip recomposes the label, not the player
             com.mochyy.mochymusic.ui.utils.OwnScope {
             LikedLabel(
                 likeCount = likeBurst.likeCount,
@@ -1470,17 +1374,7 @@ private fun PlayerSheet(
             }
             }
 
-            // The transport row sits centred between the seek bar and the card. The seek bar keeps
-            // its place; only the gap is split evenly now - it used to be 30dp above the buttons
-            // and about 70dp below, which put them visibly high.
-            //
-            // Measured against where the seek bar is DRAWN: with the edge-to-edge cover the title
-            // and bar are drawn controlsDrawShift higher than they're laid out, and leaving that
-            // out centred the buttons on the bar's layout spot - 64dp too low under the full cover.
-            // The navigation bar is only read when there's no card to sit above: read always, it
-            // recomposed the whole player through the bar's hide/show animation at the end of every
-            // open and the start of every close, for a value the card layout never uses. (The
-            // volume bar reads its size as if it were showing, which stays put through all that.)
+            // the transport row sits centred betwen the seek bar and the card, measured against where the bar is drawn and reading the nav bar only when there's no card, or it recomposed the whole player through the bar's hide animation
             val belowControls = when {
                 showVolumeBar -> flagshipBarFootprint()
                 showPlayerBottomCard -> PlayerDeckHeight
@@ -1513,14 +1407,11 @@ private fun PlayerSheet(
                     .offset { androidx.compose.ui.unit.IntOffset(0, layoutTweaks.controlsOffset().roundToInt()) }
                     .graphicsLayer {
                         val hidden = controlsHiddenState.value
-                        // the Turntable shows its own controls; these (with the seek bar) come up
-                        // only as the lyrics or the queue open, which run off the seek bar
+                        // the turntable shows its own controls, these and the seek bar only come up as the lyrics or queue open
                         alpha = (1f - hidden) * (if (isTurntable) turntablePageProgress else 1f)
 
                         translationY = hidden * size.height * 0.55f
-                        // Hidden over the lyrics, or behind the Turntable's own controls, they let
-                        // touches through. A layer that ate every touch used to sit here, and it
-                        // blocked the lyrics, the record and swipes along with the hidden buttons.
+                        // hidden over the lyrics or behind the turntable's controls they let touches through, a layer that ate every touch used to block the lyrics, record and swipes
                         letTouchesThroughWhenHidden()
                     }
 
@@ -1544,19 +1435,13 @@ private fun PlayerSheet(
                             .studioAnchor(studioAnchors) { it.songInfo }
                             .studioMiddleLayer(studioParts) { it.songInfo }
                             .graphicsLayer {
-                                // Its parts leave on their own as a page opens: the title moves up
-                                // into the header, the buttons into the page's column. Once the page
-                                // is up the row is hidden outright, since it sits unseen over the
-                                // bottom of the lyrics and its title and buttons there were opening
-                                // song details and liking.
+                                // its parts leave on their own as a page opens, and once the page is up the row is hidden outright because its title and buttons there were opening sogn details and liking
                                 alpha = if (lyricsProgress >= 0.999f) 0f else 1f
                                 letTouchesThroughWhenHidden()
                             }
                     ) {
                         SongInfoRow(
-                            // Only while the sheet is up: during a slide the title's root position
-                            // moves every frame, and the header morph that reads it recomposed with
-                            // it. Its place on the sheet itself doesn't change.
+                            // only while the sheet is up, during a slide the title's root position moves every frame and the header morph reading it recomposed with it
                             onTitlePositioned = { if (state.isExpanded && !isTurntable) songInfoSourceRect = it },
                             onChevronPositioned = { if (!isTurntable) chevronButtonRect = it },
                             isExpandMenuOpen = { showExpandMenu },
@@ -1573,8 +1458,7 @@ private fun PlayerSheet(
                             chevronModifier = Modifier.studioPiece(studioPieces, com.mochyy.mochymusic.ui.player.studio.StudioPieces.CHEVRON),
                             onSongInfoClick = { if (!studioEngaged) showSongDetails = true },
                             onStreamInfoClick = { if (!studioEngaged) showStreamInfo = true },
-                            // the header's title is this one moving, so it hides as that takes over
-                            // (or fades, with no measured spot for the header's to start from)
+                            // the header's title is this one moving, so it hides as that takes over, or fades with no measured spot to strat from
                             infoAlpha = {
                                 when {
                                     lyricsProgress <= 0f -> 1f
@@ -1611,30 +1495,21 @@ private fun PlayerSheet(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Chevron + like live here while the lyrics are up: the song info row they
-                    // normally sit in is faded out, so they stack above the progress bar instead.
-                    // The queue page swaps like (moved to its header) for shuffle and autoplay.
-                    // Height tracks the transitions so the controls don't jump when a page opens.
-                    // In a scope of its own: the flag flips as a page opens and closes.
+                    // chevron and like live here while the lyrics are up and the queue swaps like for shuffle and autoplay, the height tracks the transitions and sits in its own scope because the flag flips as a page opens
                     com.mochyy.mochymusic.ui.utils.OwnScope {
                     if (lyricsMounted) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = PlayerHorizontalPadding)
-                                // Read while measuring, not composing: the slot opens with the
-                                // transition without recomposing the player on every frame.
+                                // read while measuring, not composing, so the slot opens with the transition without recomposing the player every frame
                                 .bottomAnchoredSlot(
                                     height = { (75.dp + QueueButtonExtraHeight * queuePageProgress) * lyricsProgress },
                                     bottomGap = { 12.dp * lyricsProgress },
                                 ),
                             horizontalAlignment = Alignment.End,
                         ) {
-                            // The same chevron as in the song info row, not a second one fading
-                            // in: it glides from that chevron's spot to this one with the lyrics
-                            // transition (the row's own chevron is hidden while this is mounted,
-                            // so there's never two of them on screen). Before, this one sat still
-                            // at its final spot while the other faded out, which read as a jump.
+                            // the same chevron as in the song info row gliding to this spot with the lyrics transition, not a second one fading in which read as a jump
                             PressScaleActionButton(
                                 icon = R.drawable.expand_less,
                                 tint = Color.White.copy(alpha = 0.90f),
@@ -1662,9 +1537,7 @@ private fun PlayerSheet(
                                     }
                             )
                             Spacer(modifier = Modifier.height(7.dp))
-                            // The configured side action (Like by default) and shuffle (queue)
-                            // share a slot. Each is only composed while its page is, so an
-                            // invisible one never takes the other's taps.
+                            // the configured side action and shuffle share a slot, each only composed while its page is so an invisible one never takes the other's taps
                             Box {
                                 if (lyricsPageMounted) {
                                     val lyricsSideAction = menuLayout.side
@@ -1724,8 +1597,7 @@ private fun PlayerSheet(
                                     )
                                 }
                             }
-                            // Autoplay grows in underneath: the slot opens from nothing, so shuffle
-                            // rises off it rather than everything jumping when it mounts.
+                            // autoplay grows in underneath, the slot opens from nothign so shuffle rises off it instead of everything jumping when it mounts
                             if (queuePageMounted) {
                                 Box(
                                     contentAlignment = Alignment.BottomEnd,
@@ -1753,21 +1625,12 @@ private fun PlayerSheet(
                     }
                     }
 
-                    // Column, not Box: PlayerProgressSlider emits the track and the timestamp
-                    // row as two siblings, so a Box would stack the timestamps on top of the
-                    // seek bar instead of below it.
+                    // column not box, the slider emits the track and the timestamp row as two siblings and a box would stack the timestamps on the bar
                     Column(
                         modifier = Modifier
                             .offset(y = -SeekBarLift)
                             .onGloballyPositioned { coords ->
-                                // Measured to the TOP of the seek bar: the lyrics list ends there and
-                                // its fade finishes above it. Measured to the bottom, lines kept
-                                // scrolling behind the bar and the timestamps.
-                                //
-                                // Only with the sheet up and the controls in place. In root
-                                // coordinates this moved on every frame of the sheet's slide (and of
-                                // the controls hiding), and the pages that read it recomposed - and
-                                // re-laid out their lists - frame by frame for it.
+                                // measured to the top of the seek bar so the lyrics list ends there, and only with the sheet up and the controls in place or it moved every frame of the slide and recomposed the pages
                                 if (!state.isExpanded || controlsHiddenState.value > 0.001f) return@onGloballyPositioned
                                 val rootHeight = coords.findRootCoordinates().size.height
                                 val topY = coords.positionInRoot().y
@@ -1820,8 +1683,7 @@ private fun PlayerSheet(
                 }
             }
 
-            // The Turntable's own controls, as its frame lays them out, above the card. They give
-            // way to the flagship's (with the seek bar) while a page is up.
+            // the turntable's own controls as its frame lays them out above the card, they give way to the flagship's while a page is up
             if (isTurntable) {
                 TurntableControls(
                     isExpandMenuOpen = { showExpandMenu },
@@ -1869,8 +1731,7 @@ private fun PlayerSheet(
             // a lambda, so a tap on the chevron recomposes the menu and not the whole player
             visible = { showExpandMenu },
             onDismiss = { showExpandMenu = false },
-            // the Turntable's pills have no shuffle or repeat, so its menu adds them on top of the
-            // four set in the editor (unless one of those is already there)
+            // the turntable's pills have no shuffle or repeat, so its menu adds them on top of the four set in the editor unless one is already there
             slots = run {
                 val set = if (isTurntable) {
                     listOf(
@@ -1896,17 +1757,13 @@ private fun PlayerSheet(
             controlsDrawShift = controlsDrawShift,
         )
 
-        // pulling past the top of the queue or lyrics only stretches the list, scrolling back to the song's start kept closing the player
-        // the full video mode's pane is a side panel turned sideways: past its top it only stretches, the player stays open
+        // pulling past the top of the queue or lyrics only stretches the list, and the full video pane is a sideways side panel that only stretches too, so the player stays open
         androidx.compose.runtime.DisposableEffect(state, showQueue, showLyrics, playerStyle) {
             state.collapseOnNestedOverscroll = !showQueue && !showLyrics && playerStyle != PlayerStyle.VIDEO
             onDispose { state.collapseOnNestedOverscroll = true }
         }
 
-        // Composed only while a page is open on the expanded player, so it registers after -
-        // and wins over - the sheet's own back handler: back shrinks the page into its card
-        // first, then collapses the player. Not while collapsed: the page is remembered then,
-        // and back belongs to the app.
+        // composed only while a page is open on the expanded player so it wins over the sheet's back handler, back shrinks the page first then collapses the player
         PageBackHandler(state, pageOpen = { showQueue || showLyrics }) { transition.close() }
 
         // the sheets' flags read in a scope of their own, so opening one doesn't recompose the whole player under it
@@ -1918,8 +1775,7 @@ private fun PlayerSheet(
         }
 
         if (showSongDetails) {
-            // Opening an artist or the album leaves the player: it closes on its way to the page,
-            // the way the song menus' "view artist" does
+            // opening an artist or the album leaves the player, it closes on its way to the page like the song menus' view artist
             com.mochyy.mochymusic.ui.player.menu.SongDetailsSheet(
                 onDismiss = { showSongDetails = false },
                 onOpenArtist = { artistId ->
@@ -1953,8 +1809,7 @@ private fun PlayerSheet(
                     menuReveal.floatValue = 0f
                 },
                 onEditPlayer = {
-                    // Same destination as a long press: the selector, the player shrinking into
-                    // its card. Jumping straight into the editor skipped the choice of style.
+                    // same destination as a long press, the selector, since jumping straight into the editor skipped the choice of style
                     openStudio()
                 },
                 onReveal = { menuReveal.floatValue = it },
@@ -2177,11 +2032,7 @@ private fun PlayerSheet(
 /** Transparent margin around each expand-menu item's blur layer - roughly the max blur radius. */
 private val MenuItemBlurRoom = 20.dp
 
-/**
- * Grows the layer that follows by [room] on every side without changing the layout footprint:
- * pair with `.padding(room)` after the layer. Lets a blur render past the content's edges
- * instead of being cut off at them.
- */
+// grows the layer after it by room on every side without changing the layout, pair it with padding so a blur renders past the content's edges
 private fun Modifier.blurBleedRoom(room: androidx.compose.ui.unit.Dp): Modifier =
     layout { measurable, constraints ->
         val pad = room.roundToPx()
@@ -2302,14 +2153,12 @@ private fun ExpandMenuOverlay(
             chevronBottomDp + 48.dp
         }
 
-        // A chevron on the screen's left (the Turntable's) opens the menu the other way round:
-        // the buttons up from it on its own line, their names to their right.
+        // a chevron on the screen's left opens the menu the other way round, buttons up from it on its own line with names to their right
         val fromLeft = chevronRect != null && chevronRect.center.x < with(density) { screenWidth.toPx() } / 2f
         val chevronStartDp = with(density) { (chevronRect?.left ?: 0f).toDp() }
         val chevronSizeDp = with(density) { (chevronRect?.width ?: 0f).toDp() }.coerceAtLeast(34.dp)
 
-        // Right edge of the chevron actually tapped, not an assumed padding - the lyrics-page
-        // chevron and the song-info one don't share an exact x.
+        // right edge of the chevron actually tapped, the lyrics page chevron and the song info one don't share an exact x
         val chevronEndDp = if (chevronRect != null) {
             val screenWidthPx = with(density) { screenWidth.toPx() }
             with(density) { (screenWidthPx - chevronRect.right).coerceAtLeast(0f).toDp() }
@@ -2363,10 +2212,7 @@ private fun ExpandMenuOverlay(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             modifier = Modifier
-                                // The blur's layer used to end exactly at the row's edges, with
-                                // the button circle and text shadow touching them, and CLAMP
-                                // tiling smeared those edge pixels outward - the stray lines at
-                                // the sides. Give it room to fade out, and let it fade to clear.
+                                // the blur's layer used to end at the row's edges and clamp tiling smeared those pixels into stray lines at the sides, so give it room to fade out
                                 .blurBleedRoom(MenuItemBlurRoom)
                                 .graphicsLayer {
                                     val progress = itemAnim.value.coerceIn(0f, 1.25f)
@@ -2377,8 +2223,7 @@ private fun ExpandMenuOverlay(
                                     scaleY = scale
                                     val blurPx = (1f - progress.coerceIn(0f, 1f)) * 20f
                                     renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                        // DECAL only exists on API 31+; keep the reference inside
-                                        // the check so older devices never resolve it.
+                                        // decal only exists on api 31+, so the reference stays inside the check and older devices never resolve it
                                         BlurEffectCache.element(blurPx, android.graphics.Shader.TileMode.DECAL)
                                     } else {
                                         null

@@ -87,8 +87,7 @@ fun SongDetailsSheet(
 
     var showAbout by remember { mutableStateOf(false) }
     var showStream by remember { mutableStateOf(false) }
-    // Shared by this sheet and the about sheet, so the about sheet stacks on this one (it shrinks
-    // back and peeks its handle above) instead of opening over it as a second dimmed sheet.
+    // shared by this sheet and the about sheet so the about sheet stacks on this one, shrinking back and peeking its handle above, instead of opening over it as a second dimmed sheet
     val stack = rememberMenuSheetStack()
 
     CompositionLocalProvider(LocalMenuSheetStack provides stack) {
@@ -101,8 +100,7 @@ fun SongDetailsSheet(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Every artist credited, each its own row: a duet or a feature lists two or
-                    // three. One with no id (a local file) has no page to open, so it isn't offered.
+                    // every artist credited each in its own row, a duet or a feature lists two or three, and one with no id like a local file has no page to open so it isn't offered
                     song.artists.filter { !it.id.isNullOrBlank() }.forEach { artist ->
                         val artistId = artist.id!!
                         val avatar by rememberArtistAvatar(artistId)
@@ -327,10 +325,7 @@ private fun DoneButton(onClick: () -> Unit) {
 /** Artist id -> photo url, for this run: the sheet asks again every time it opens. */
 private val ArtistAvatars = ConcurrentHashMap<String, String>()
 
-/**
- * The artist's own photo for [artistId]: the library's copy if the artist is in it, otherwise the
- * one on their YouTube Music page. null until (or unless) one is found.
- */
+// the artist's own photo, the library's copy if the artist is in it otherwise the one on their youtube music page, null until or unless one is found
 @Composable
 private fun rememberArtistAvatar(artistId: String): State<String?> {
     val database = LocalDatabase.current

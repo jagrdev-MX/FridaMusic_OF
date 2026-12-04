@@ -1,13 +1,4 @@
-// ProfileMorph.kt
-//
-// The profile page opening out of the ID card on the Mochy page. The Mochy page zooms towards
-// you and fades while the profile page's dotted black comes up behind it, and copies of the card's
-// photo, name and card number fly to the spots the profile page keeps for them. When they land the
-// page's own ones take over and the rest of the page rises in, one row after another. Back plays it
-// the other way, into the card again.
-//
-// Everything is measured live from the real layouts on both ends, so a scrolled page, a long name
-// or a tilted card still lines up on the first and last frame.
+// the profile page opening out of the id card on the mochy page, the mochy page zooms and fades while the profile page comes up and copies of the card's photo, name and number fly to their spots, everything is measured live from the real layouts so it lines up on the first and last frame, and back plays it the other way
 
 package com.mochyy.mochymusic.ui.screens.profile
 
@@ -146,10 +137,7 @@ internal class ProfileMorphState(private val scope: CoroutineScope, startOpen: B
     /** The card's own photo, name and number are hidden, because the copies or the profile page show them. */
     val coversCard: Boolean get() = phase == ProfilePhase.Opening || phase == ProfilePhase.Open || phase == ProfilePhase.Closing
 
-    /**
-     * The Mochy page is leaving or out of sight, so it can stop animating. It starts again as the
-     * page comes back, while it's still invisible, so nothing visibly jumps.
-     */
+    // the mochy page is leaving or out of sight so it can stop animating, it starts again as the page comes back while still invisible so nothing visibly jumps
     val holdsPage: Boolean get() = phase == ProfilePhase.Opening || phase == ProfilePhase.Open
 
     private var job: Job? = null
@@ -164,8 +152,7 @@ internal class ProfileMorphState(private val scope: CoroutineScope, startOpen: B
         flyingPhotoReady = false
         phase = ProfilePhase.Preparing
         job = scope.launch {
-            // prepare, then animate: the page composes and lays out unseen first, so the flight's
-            // first frame isn't also the page's most expensive one
+            // prepare then animate, the page composes and lays out unseen first so the flight's first frame isn't also the page's most expensive one
             withTimeoutOrNull(PrepareTimeoutMs) { while (!partsReady()) withFrameNanos { } }
             withFrameNanos { }
             heldTiltX = cardTiltX
@@ -265,10 +252,7 @@ internal fun rememberProfileMorphState(): ProfileMorphState {
     return rememberSaveable(saver = ProfileMorphState.saver(scope)) { ProfileMorphState(scope, startOpen = false) }
 }
 
-/**
- * The Mochy page's half of the morph: it grows around the card and fades as the profile page
- * comes up. Goes on the page's root, outside everything it should carry along.
- */
+// the mochy page's half of the morph, it grows around the card and fades as the profile page comes up, goes on the page's root outside everything it should carry along
 internal fun Modifier.zoomsAwayFor(state: ProfileMorphState): Modifier = graphicsLayer {
     val out = state.pageOut.value
     if (out <= 0f) return@graphicsLayer
@@ -290,10 +274,7 @@ internal fun Modifier.reveal(state: ProfileMorphState, row: Int, order: Int = 0)
     compositingStrategy = CompositingStrategy.ModulateAlpha
 }
 
-/**
- * The profile page and its flight, drawn over the Mochy page. Nothing at all while it's closed,
- * apart from keeping the page's lists loaded so it can open straight away.
- */
+// the profile page and its flight drawn over the mochy page, nothing while closed apart from keeping the page's lists loaded so it can open straight away
 @Composable
 internal fun ProfileMorphHost(
     state: ProfileMorphState,
@@ -361,10 +342,7 @@ private fun rememberProfileNameStyle(name: String, maxWidth: Dp): TextStyle {
 
 private const val MinNameSp = 34f
 
-/**
- * The copies that fly between the card and the page. They share one layer that leans the way the
- * card does, around the card's middle, and straightens out as they leave it.
- */
+// the copies that fly between the card and the page, they share one layer that leans the way the card does around its middle and straightens out as they leave it
 @Composable
 private fun FlyingParts(
     state: ProfileMorphState,
@@ -456,10 +434,7 @@ private fun GraphicsLayerScope.flyPhoto(state: ProfileMorphState) {
     clip = true
 }
 
-/**
- * A text copy, pinned by its baseline's left end: it starts on the card's line at the card's size
- * and ends on the page's line at the page's size, growing in between.
- */
+// a text copy pinned by its baseline's left end, it starts on the card's line at the card's size and ends on the page's line at the page's size, growing in between
 private fun GraphicsLayerScope.flyText(
     state: ProfileMorphState,
     t: Float,

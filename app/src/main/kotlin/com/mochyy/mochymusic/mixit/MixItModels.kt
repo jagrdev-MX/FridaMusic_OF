@@ -5,10 +5,7 @@ package com.mochyy.mochymusic.mixit
 import androidx.compose.runtime.Immutable
 import com.mochyy.mochymusic.db.entities.PlaylistTransition
 
-/**
- * Audio effects a user can put on the outgoing track (Song 1) or incoming track (Song 2) inside
- * the Mix It Transition Editor. Every entry maps directly onto [com.mochyy.mochymusic.playback.audio.CrossmixTransitionAudioProcessor].
- */
+// audio effects a user can put on the outgoing track song 1 or incoming track song 2 inside the mix it transition editor, every entry maps directly onto the crossmix transition audio processor
 enum class MixItEffect(
     val label: String,
     val shortLabel: String,
@@ -341,11 +338,7 @@ enum class MixItPreset(
     }
 }
 
-/**
- * Immutable DSP specification carried by [com.mochyy.mochymusic.crossmix.CrossmixPlan] and
- * [com.mochyy.mochymusic.playback.audio.CrossmixTransitionAudioProcessor.Script] when playing a
- * user-crafted Mix It transition.
- */
+// immutable dsp specification carried by the crossmix plan and the audio processor's script wehn playing a user crafted mix it transition
 @Immutable
 data class MixItSpec(
     val outEffect: MixItEffect,

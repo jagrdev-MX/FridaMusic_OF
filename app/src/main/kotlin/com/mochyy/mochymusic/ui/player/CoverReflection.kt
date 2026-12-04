@@ -1,9 +1,4 @@
-// CoverReflection.kt
-//
-// The edge-to-edge cover mirrored under itself, heavily blurred and fading out downward, so the
-// cover seems to spill into the moving backdrop. The picture is blurred once, small, off the main
-// thread, and drawn stretched as one mesh whose vertex colours do the fade: no live blur and no
-// offscreen layer, on every Android version.
+// the edge to edge cover mirrored under itself heavily blurred and fading out downward so the cover seems to spill into the moving backdrop, the picture is blurred once small off the main thread and drawn stretched as one mesh whose vertex colours do the fade, with no live blur and no offscreen layer on every android version
 
 package com.mochyy.mochymusic.ui.player
 

@@ -55,8 +55,7 @@ internal fun RewarpChapterContent(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// the opening: "Rewrap 2026", then the year rows and the "Recap" band, then "a year can have a lot of stories"
+// the opening, rewrap and the year, then the year rows and the recap band, then a year can have a lot of stories
 
 // one of the four year rows: its baseline, how see-through it is, when and how fast it slides, and the gaps to its covers
 @Immutable
@@ -211,8 +210,7 @@ private fun HeroMark(m: Mock, density: Density, seconds: () -> Float, enterAt: F
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// "and this is a small part of them", coming in the same way the rows left
+// and this is a small part of them, coming in the same way the rows left
 
 @Composable
 private fun RewarpSmallPartScene(m: Mock, seconds: () -> Float) {
@@ -239,8 +237,7 @@ private fun RewarpSmallPartScene(m: Mock, seconds: () -> Float) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// the minutes: the giant number and MINUTES sweep through, "My minutes" docks top left, then the biggest day
+// the minutes, the giant number and minutes sweep through, my minutes docks top left, then the biggest day
 
 @Composable
 private fun RewarpMinutesScene(bundle: RewarpBundle, m: Mock, seconds: () -> Float) {
@@ -329,8 +326,7 @@ private fun RewarpMinutesScene(bundle: RewarpBundle, m: Mock, seconds: () -> Flo
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// the close: "see you next year" over the picture, "Rewrap" and the year running huge off the bottom
+// the close, see you next year over the picture with rewrap and the year running huge off the bottom
 
 private const val OutroYearSize = 300f
 

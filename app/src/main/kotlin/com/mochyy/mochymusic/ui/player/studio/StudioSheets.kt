@@ -246,10 +246,7 @@ fun StudioSheets(
     }
 }
 
-/**
- * The sheets of the styles that aren't the flagship (the Poster's), which open over the style
- * itself with none of the flagship's editor around them.
- */
+// the sheets of the styles that aren't the flagship like the poster's, which open over the style itself with none of the flagship's editor around them
 @Composable
 fun StyleSheets(studio: PlayerStudioState) {
     val sheet = studio.sheet
@@ -422,9 +419,7 @@ private fun TextRow(title: String, description: String, key: androidx.datastore.
 @Composable
 private fun LabelField(key: androidx.datastore.preferences.core.Preferences.Key<String>, placeholder: String) {
     var stored by rememberPreference(key, defaultValue = "")
-    // Typed into a value of its own and saved on every change. Bound to the preference straight,
-    // the field got the old text back between keystrokes (the save comes back asynchronously),
-    // its cursor jumped to the start and the letters went in backwards.
+    // typed into a value of its own and saved on every change, bound to the preference straight the field got the old text back between keystrokes since the save comes back asynchronously, its cursor jumped to the strat and the letters went in backwards
     var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(stored, androidx.compose.ui.text.TextRange(stored.length))) }
     var focused by remember { mutableStateOf(false) }
     // the saved label arriving (or changed elsewhere) while it isn't being typed in

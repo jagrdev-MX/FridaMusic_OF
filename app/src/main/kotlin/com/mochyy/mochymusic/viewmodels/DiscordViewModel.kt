@@ -47,10 +47,7 @@ class DiscordViewModel @Inject constructor(
     val profile: StateFlow<DiscordProfile?> = auth.profile
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /**
-     * The page edits this copy directly, so typing and the preview never wait on the disk;
-     * every change is saved behind it.
-     */
+    // the page edits this copy directly so typing and the preview never wait on the disk and every change is saved behind it
     private val _settings = MutableStateFlow(PresenceSettings.from(PreferencesCache.current(context.dataStore)))
     val settings: StateFlow<PresenceSettings> = _settings.asStateFlow()
 

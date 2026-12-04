@@ -1,8 +1,4 @@
-// EmbeddedLyrics.kt
-//
-// Lyrics an audio file carries in its own tags: ID3 in MP3s (USLT, synced SYLT, or a TXXX
-// "LYRICS"), Vorbis comments in FLAC, Opus and Ogg, and the ©lyr atom in M4A. Imported files carry their lyrics
-// this way often enough, and these are there offline. Only the tags are read, never the audio.
+// lyrics an audio file carries in its own tags, id3 in mp3s, vorbis comments in flac, opus and ogg and the lyr atom in m4a, imported files carry thier lyrics this way often enough and they're there offline, only the tags are read and never the audio
 
 package com.mochyy.mochymusic.lyrics
 
@@ -54,9 +50,7 @@ object EmbeddedLyrics {
         val flags = header[5].toInt()
         val tagSize = syncsafe(header, 6)
         if (tagSize <= 0) return null
-        // Frames are walked straight off the file, so cover art - often most of the tag, and
-        // megabytes of it - is skipped rather than read. A v2.3 tag written unsynchronised is the
-        // exception: it has to be undone as a whole before its frames can be found.
+        // frames are walked straight off the file so cover art, often most of the tag and megabytes of it, is skipped rather than read, a v2.3 tag written unsynchronised is the exception since it has to be undone as a whole before its frames can be found
         val tag: Source = if (major == 3 && flags and 0x80 != 0) {
             if (tagSize > MaxTagBytes) return null
             BytesSource(deUnsync(source.read(10, tagSize)))
@@ -139,11 +133,7 @@ object EmbeddedLyrics {
         return decode(body, descriptionEnd, body.size, charset)
     }
 
-    /**
-     * Synced lyrics, as LRC. Only timed in milliseconds is read; frame-timed ones are rare and
-     * can't be turned into times without the audio. Entries that start a new line with a line
-     * break are joined into lines; without any, each entry is a line.
-     */
+    // synced lyrics as lrc, only timed in milliseconds is read since frame timed ones are rare and can't be turned into times without the audio, entries that start a new line with a line break are joined into lines and without any each entry is a line
     private fun sylt(body: ByteArray): String? {
         if (body.size < 7) return null
         val encoding = body[0].toInt()

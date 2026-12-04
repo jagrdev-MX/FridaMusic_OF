@@ -18,14 +18,7 @@ import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
-/**
- * lists the app puts together itself (YouTube's feed rows, the charts) play songs, not videos. a
- * music video in one is swapped for the song version, which brings the album cover with it. a video
- * with no song version keeps playing its own audio but gets the album cover from iTunes and is
- * treated as a song, so the player shows that cover instead of starting the video.
- *
- * the video rows (Live Shows, Music Videos, the Videos search tab) never come through here.
- */
+// lists the app puts together itself like youtube's feed rows and the charts play songs and not videos, a music video in one is swapped for the song version wich brings the album cover with it, a video with no song version keeps playing its own audio but gets the album cover from itunes and is treated as a song, and the video rows never come through here
 object SongVersions {
 
     // video id -> what plays in its place, for the whole session; a miss maps to the video itself

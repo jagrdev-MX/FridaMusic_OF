@@ -67,10 +67,7 @@ private val ButtonTextStyleCache = com.mochyy.mochymusic.ui.theme.globalTextStyl
 )
 private val ButtonTextStyle: TextStyle get() = ButtonTextStyleCache.current()
 
-/**
- * The end of the lyrics page: where these lyrics came from, a button to pick another source and,
- * when the source is open source, a button that opens its project on GitHub to star it.
- */
+// the end of the lyrics page, where these lyrics came from, a button to pick another source and wehn the source is open source a button that opens its project on github to star it
 @Composable
 internal fun LyricsSourceFooter(
     provider: String,

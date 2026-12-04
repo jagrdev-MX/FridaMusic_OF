@@ -57,8 +57,7 @@
                     android:src="@drawable/ic_np_star" />
             </LinearLayout>
 
-            <!-- Two blocks crossfade. The alpha values in and out are linear and add up to 1,
-                 so the line never dims to a blank frame; the small upward drift just shows change. -->
+            <!-- two blocks crossfade with linear alphas that add up to 1 so the line never dims to a blank frame, and the small upward drift just shows change -->
             <ViewFlipper
                 android:id="@+id/widget_np_lyric_flipper"
                 android:layout_width="match_parent"

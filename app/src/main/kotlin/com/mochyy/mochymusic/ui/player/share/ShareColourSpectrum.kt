@@ -1,8 +1,4 @@
-// ShareColourSpectrum.kt
-//
-// The full colour spectrum for a share's plain background: every hue left to right, white at the
-// top fading through the pure colour to black at the bottom. Drag anywhere on it and the picture
-// changes as you go.
+// the full colour spectrum for a share's plain background, every hue left to right with white at the top fading through the pure colour to black at the bottom, and dragging anywhere on it changes the picture as you go
 
 package com.mochyy.mochymusic.ui.player.share
 
@@ -123,10 +119,7 @@ private fun colourAt(spot: Spot): Color {
     }
 }
 
-/**
- * Roughly where a colour sits on the spectrum. Only white-ish and black-ish blends of a pure hue
- * are on it exactly; anything greyer lands on the nearest of the two.
- */
+// roughly where a colour sits on the spectrum, only whiteish and blackish blends of a pure hue are on it exactly and anything greyer lands on the nearest of the two
 private fun spotOf(colour: Color): Spot {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(colour.toArgb(), hsv)

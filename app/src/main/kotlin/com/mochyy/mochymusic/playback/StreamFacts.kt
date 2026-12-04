@@ -19,10 +19,7 @@ data class StreamFacts(
     /** from a source module, so the song's YouTube format record doesn't describe it */
     val fromModule: Boolean = false,
 ) {
-    /**
-     * "OPUS · 160 kbps" for Discord's {quality}. The bitrate comes from YouTube's record of the
-     * stream; without one (lossless files, modules) the sample rate stands in: "FLAC · 44.1 kHz".
-     */
+    // the format and bitrate for discord's quality text, the bitrate comes from youtube's record of the stream and without one like lossless files and modules the sample rate stands in
     fun describe(youtubeFormat: FormatEntity?): String? {
         val kbps = youtubeFormat?.bitrate?.takeIf { it > 0 }?.let { "${(it + 500) / 1000} kbps" }
         val rate = sampleRate?.let { String.format(java.util.Locale.US, "%.1f kHz", it / 1000f) }

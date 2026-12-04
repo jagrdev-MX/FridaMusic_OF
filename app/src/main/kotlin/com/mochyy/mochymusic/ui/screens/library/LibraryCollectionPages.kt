@@ -1,7 +1,4 @@
-// LibraryCollectionPages.kt
-//
-// The library's albums, artists and playlists on the shared collection page. Play and shuffle there
-// reach every song across all of them, gathered off the main thread so a big library never stalls.
+// the library's albums, artists and playlists on the shared collection page, play and shuffle there reach every song across all of them gathered off the main thread so a big library never stalls
 
 package com.mochyy.mochymusic.ui.screens.library
 

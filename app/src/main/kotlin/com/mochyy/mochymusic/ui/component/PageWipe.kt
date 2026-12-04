@@ -1,8 +1,4 @@
-// PageWipe.kt
-//
-// The switch between two pages that Home's hero and the player's cover share: a feathered wipe
-// with a little drift and blur, driven by how far each page is from settled. Both call sites hand
-// it a page offset (0 on screen, +1 one page to the right) and it does the rest.
+// the switch between two pages that home's hero and the player's cover share, a feathered wipe with a little drift and blur driven by how far each page is from settled
 
 package com.mochyy.mochymusic.ui.component
 
@@ -34,17 +30,14 @@ import kotlin.math.min
 import kotlin.math.sqrt
 import com.mochyy.mochymusic.ui.utils.AppMotion
 
-// how far a page actually travels while it crossfades: a little drift reads as sliding,
-// a full-width slide is what made two covers look stacked on each other mid-swipe
+// how far a page travels while it crossfades, a little drift reads as sliding and a full width slide made two covers look stacked mid swipe
 private const val PageMediaTravel = 0.18f
 private const val PageTextTravel = 0.42f
-// the wipe: feather width as a share of the page, how far the outgoing fade trails the incoming
-// edge (in feathers), and the blur a page has at a full page away
+// the wipe's feather width as a share of the page, how far the outgoing fade trails the incoming edge, and the blur a page has at a full page away
 private const val PageWipeFeather = 0.55f
 private const val PageWipeTrail = 0.25f
 private val PageSwitchBlur = 18.dp
-// how far right of the page the wipe's circle is centred, in widths, when fully curved (a swipe),
-// and the floor the curve eases down to for a straight edge
+// how far right of the page the wipe's circle is centred when fully curved for a swipe, and the floor the curve eases down to for a straight edge
 private const val PageWipeCurveReach = 0.6f
 private const val PageWipeFlat = 0.04f
 
@@ -56,23 +49,7 @@ private const val PageWipeHidden = 0.999f
 private const val PeekDim = 0.5f
 private const val PeekMediaTravel = 0.12f
 
-// a feathered wipe sweeps across from the side the next page comes in on: the incoming page goes
-// 0 -> 100% behind the edge, the outgoing one 100 -> 0% just trailing it, so the seam only dims a
-// touch and never shows black. both are blurred by how far they are from settling, so the new
-// cover sharpens into place while the old one smears out.
-// the edge is the rim of a circle growing in from the right: so far off it's a straight line when
-// the page advances by itself ([curve] 0), close enough to bow round under your finger when you
-// swipe ([curve] 1).
-// pages are pinned to the viewport while this runs ([pageMediaDrift] does the sliding inside them):
-// a page's own border on screen showed as a hard line wherever it crossed the feather.
-//
-// a settled page draws itself straight. while the wipe has something to do to it, the page is only
-// recorded, and [PageWipeCopy] beside it draws that recording masked and blurred: from a half-size
-// copy once the blur is wide enough to hide the difference, and only across the part of the page
-// the mask leaves. both pages used to render the whole page offscreen at full size every frame of
-// the switch, blur all of it and erase most of it again.
-//
-// draw the left-hand page of a pair first: the right-hand one is the one with the circle.
+// a feathered wipe sweeps in from the side the next page comes from, the incoming page goes 0 to 100% behind the edge and the outgoing one just trails it, both blurred by how far they are from settling, and a settled page draws itself straight while the wipe copy draws a masked blurred recording of the others
 @Composable
 internal fun PageWipe(
     pageOffset: () -> Float,
@@ -96,10 +73,7 @@ internal fun PageWipe(
             .graphicsLayer {
                 val d = pageOffset()
                 translationX = -d * size.width
-                // this close to a whole page away, an incoming page is entirely past the edge and
-                // an outgoing one sits under the settled page in front. drawn plainly there (the
-                // wipe had already let go of it), the next cover flashed over the page for the
-                // first frames of every advance, and the old one at the end of a swipe back
+                // this close to a whole page away an incoming page is entirely past the edge and an outgoing one sits under the settled page, so draw plainly or the next cover flashed over the page
                 alpha = if (abs(d) >= PageWipeHidden) 0f else 1f
             }
     ) {
@@ -148,24 +122,18 @@ private class PageWipeEdge {
     var outer = 0f
     var blur = 0f
 
-    /**
-     * the edge for a page [d] pages from settled on a page of [size]. true while the wipe changes
-     * anything about the page: it erases some of it, or blurs it by more than half a pixel. outside
-     * that the page as it is looks exactly the same, so it's drawn plainly.
-     */
+    // the edge for a page d pages from settled, true while the wipe changes anything about the page, otherwise it looks the same and is drawn plainly
     fun update(d: Float, size: Size, curve: Float, blurPx: Float): Boolean {
         val a = abs(d)
         if (a < PageWipeSettled || a >= PageWipeHidden) return false
         val w = size.width
         val feather = w * PageWipeFeather
-        // both pages of the pair agree on where the edge is: progress 0 -> 1 as the right-hand
-        // page takes over, whichever way the swipe runs
+        // both pages of the pair agree on where the edge is, progress 0 to 1 as the right hand page takes over whichever way the swipe runs
         val progress = if (d > 0f) 1f - d else -d
         val off = w * PageWipeCurveReach / curve.coerceIn(PageWipeFlat, 1f)
         centerX = w + off
         centerY = size.height / 2f
-        // from the incoming page's feather just touching the right edge, to it being opaque over
-        // the far corner
+        // from the incoming page's feather just touching the right edge to it being opaque over the far corner
         val from = off - feather
         val to = hypot(centerX, centerY)
         val r = from + (to - from) * progress
@@ -186,11 +154,7 @@ private class PageWipeEdge {
     }
 }
 
-/**
- * the wipe's picture of a page: the recording, masked by the edge (DstOut, so it has a buffer of its
- * own), then blurred. the mask goes on before the blur, as it did when the page's own layer did both.
- * columns the mask clears completely are never drawn, and the mask itself only covers the feather.
- */
+// the wipe's picture of a page, the recording masked by the edge then blurred, columns the mask clears completely are never drawn and the mask only covers the feather
 @Composable
 private fun PageWipeCopy(
     pageLayer: GraphicsLayer,
@@ -253,8 +217,7 @@ private fun PageWipeCopy(
     }
 }
 
-// smoothstep across the feather instead of a straight ramp: a linear one has a visible crease
-// where it meets the flat part on either end
+// smoothstep across the feather instead of a straight ramp, a linear one has a visible crease where it meets the flat part
 private fun featherStops(start: Float, inside: Color, outside: Color): Array<Pair<Float, Color>> {
     val s = start.coerceIn(0f, 0.999f)
     return Array(FeatherEase.size) { i ->
@@ -265,8 +228,7 @@ private fun featherStops(start: Float, inside: Color, outside: Color): Array<Pai
 
 private val FeatherEase = floatArrayOf(0f, 0.104f, 0.352f, 0.648f, 0.896f, 1f)
 
-// the slide itself, inside a pinned page: the media drifts the way it used to, zoomed by just
-// enough to keep its edges off screen, so it settles from a slight push-in
+// the slide itself inside a pinned page, the media drifts zoomed just enough to keep its edges off screen so it settles from a slight push in
 internal fun Modifier.pageMediaDrift(pageOffset: () -> Float, peek: Boolean = false): Modifier = if (peek) peekMediaDrift(pageOffset) else graphicsLayer {
     val d = pageOffset().coerceIn(-1f, 1f)
     val scale = 1f + 2f * PageMediaTravel * abs(d)
@@ -275,8 +237,7 @@ internal fun Modifier.pageMediaDrift(pageOffset: () -> Float, peek: Boolean = fa
     translationX = d * size.width * PageMediaTravel
 }
 
-// text drifts further than the cover and is gone by half way, so the outgoing and incoming
-// titles never sit on top of each other
+// text drifts further than the cover and is gone by halfway so the outgoing and incoming titles never sit on top of each other
 internal fun Modifier.pageTextDrift(pageOffset: () -> Float, peek: Boolean = false): Modifier = graphicsLayer {
     val d = pageOffset()
     if (peek) {

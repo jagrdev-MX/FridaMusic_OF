@@ -1,8 +1,4 @@
-// LibraryCollection.kt
-//
-// The page behind All Songs, Albums, Artists and Playlists: the title with how much is there and how
-// long it runs, Play / shuffle / search, a list or grid switch, and the A-Z rail down the side. Everything the list needs (sorting thousands of
-// titles into letters, Japanese and all) is worked out off the main thread.
+// the page behind all songs, albums, artists and playlists, the title with how much is there and how long it runs, play, shuffle and search, a list or grid switch and the a to z rail down the side, and everything the list needs like sorting thousands of titles into letters is worked out off the main thread
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -163,10 +159,7 @@ private fun <T> layoutOf(
     )
 }
 
-/**
- * the page itself. [onOpen] and [onPlay] get the items in the order shown, so a tap or Play queues
- * what's on screen. [pageKey] remembers this page's list or grid choice on its own.
- */
+// the page itself, open and play get the items in the order shown so a tap or play queues what's on screen, and the page key remembers this page's list or grid choice on its own
 @Composable
 fun <T> LibraryCollectionPage(
     title: String,

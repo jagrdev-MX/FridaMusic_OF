@@ -1,8 +1,4 @@
-// RecapGenres.kt
-//
-// Nothing in the library knows a song's genre - YouTube Music never says. The Stats page borrows
-// iTunes' primary genre for each *artist* (ArtistGenres), asked with the artist's name only, never
-// with anything about what or how much was played, and weighs the shares locally by listening time.
+// nothing in the library knows a song's genre since youtube music never says, so the stats page borrows itunes' primary genre for each artist asked with the artist's name only and never anything about what or how much was played, and weighs the shares locally by listening time
 
 package com.mochyy.mochymusic.ui.screens.recap
 

@@ -111,17 +111,10 @@ constructor(
 
     private val _batch = MutableStateFlow(TransferBatch())
 
-    /**
-     * The songs downloaded since the last time nothing was downloading, with how far each has got,
-     * for the Library's progress card and sheet. A finished batch stays until the next download
-     * starts, so the sheet can still save it as a playlist.
-     */
+    // the songs downloaded since the last time nothing was downloading with how far each has got, for the library's progress card and sheet, a finished batch stays until the next download starts so the sheet can still save it as a playlist
     val batch: StateFlow<TransferBatch> = _batch.asStateFlow()
 
-    // Straight from the network, never through the player's cache. The player caches the stream it
-    // played, which is often another format than the download asks for (a lower quality, another
-    // client's stream). A download that took the cached start from there and the rest from its own
-    // stream was two files glued together: the song played for a few seconds, then went silent.
+    // straight from the network and never through the player's cache, the cached stream is often another format than the download asks for and gluing the two made a song that played a few seconds then went silent
     private val dataSourceFactory =
         ResolvingDataSource.Factory(
             com.mochyy.mochymusic.link.LanHttpDataSource.Factory(
@@ -159,8 +152,7 @@ constructor(
                     .build()
             }
 
-            // only while it still works. This used to keep the url's lifetime instead of when it ends,
-            // and compare the wrong way round, so a dead url was reused for every retry of a download
+            // only while it still works, this used to keep the url's lifetime instead of wehn it ends and compared the wrong way round so a dead url was reused for every retry
             songUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }?.let {
                 return@Factory dataSpec
                     .withUri(it.first.toUri())
@@ -319,9 +311,7 @@ constructor(
         scope.launch { followBatches() }
         scope.launch { followAutoDownloads(context) }
 
-        // Offline mode holds downloads where they are rather than failing them: they carry on
-        // when it's turned off. Only then - resuming whenever offline mode reads off, at every
-        // start included, would undo downloads paused for any other reason.
+        // offline mode holds downloads where they are rather than failing them and they carry on when it's turned off, only then since resuming whenever offline reads off would undo downloads paused for another reason
         scope.launch {
             var wasOffline = false
             context.dataStore.data
@@ -399,11 +389,7 @@ constructor(
     /** One lyrics lookup at a time: an album finishing downloading would otherwise ask every provider at once per song. */
     private val lyricsLock = Mutex()
 
-    /**
-     * A downloaded song's lyrics, saved with it so they're there offline. Lyrics were only ever
-     * fetched when a song played with lyrics on, so a download played offline had none. A song
-     * that already has lyrics keeps them; one saved as "not found" is asked again.
-     */
+    // a downloaded song's lyrics saved with it so they're there offline, a song that already has lyrics keeps them and one saved as not found is asked again
     private suspend fun saveLyrics(songId: String) {
         if (OfflineMode.isOn) return
         lyricsLock.withLock {
@@ -416,11 +402,7 @@ constructor(
         }
     }
 
-    /**
-     * The downloaded file's real size into the song's format record. Playback checks the download
-     * holds the whole song against that size, and a FLAC is several times the size YouTube's
-     * stream was recorded at.
-     */
+    // the downloaded file's real size into the song's format record, playback checks the download holds the whoel song against that size and a flac is several times the size youtube's stream was recorded at
     private suspend fun recordDownloadedLength(download: Download) {
         val length = download.contentLength.takeIf { it > 0 } ?: return
         val format = database.format(download.request.id).first() ?: return
@@ -434,11 +416,7 @@ constructor(
             DownloadQuality.LOW -> AudioQuality.LOW
         }
 
-    /**
-     * Keeps [batch] up to date. The manager only reports a download starting, finishing or
-     * failing, never how far along it is, so while anything downloads this asks twice a second.
-     * Nothing is polled while idle: it waits for [downloads] to show a download under way.
-     */
+    // keeps the batch up to date, the manager only reports a download starting, finishing or failing and not how far along it is so while anything downloads this asks twice a second, nothign is polled while idle
     private suspend fun followBatches() {
         while (true) {
             downloads.first { map -> map.values.any { it.isUnderWay } }

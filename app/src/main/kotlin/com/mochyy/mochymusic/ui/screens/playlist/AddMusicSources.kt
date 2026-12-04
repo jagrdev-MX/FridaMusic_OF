@@ -32,10 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
-/*
- * Where the "Add music" sheet's songs come from, and where they go: the search over the library
- * and YouTube, the suggestions drawn from the playlist's own songs, and saving the picks.
- */
+// where the add music sheet's songs come from and where they go, the search over the library and youtube, the suggestions drawn from the playlist's own songs, and saving the picks
 
 /** How many of the playlist's songs the suggestions are drawn from. */
 private const val SuggestionSeeds = 3
@@ -58,10 +55,7 @@ internal class SongSearchResults(
     val onlineFailed: Boolean,
 )
 
-/**
- * Searches as the user types: their library first, filtered here and shown at once, then
- * YouTube's songs underneath once they arrive.
- */
+// searches as the user types, the library first filtered here and shown at once and then youtube's songs underneath once they arrive
 @Composable
 internal fun rememberSongSearch(needle: String, library: List<Song>?): SongSearchResults? {
     val context = LocalContext.current
@@ -102,11 +96,7 @@ private fun Song.matches(needle: String): Boolean =
     song.title.contains(needle, ignoreCase = true) ||
         artists.any { it.name.contains(needle, ignoreCase = true) }
 
-/**
- * Songs like the ones already in the playlist: songs like a few of them, taking turns between the
- * lists so one song's neighbours don't fill the top. Empty when the playlist is, or when YouTube
- * can't be reached.
- */
+// songs like the ones already in the playlist, like a few of them taking turns between the lists so one song's neighbours don't fill the top, empty when the playlist is or when youtube can't be reached
 internal suspend fun loadPlaylistSuggestions(
     database: MusicDatabase,
     playlistId: String,
@@ -119,8 +109,7 @@ internal suspend fun loadPlaylistSuggestions(
     // A song imported from the phone and its YouTube copy have different ids, so match by name too.
     val haveNames = songs.mapTo(HashSet()) { nameKey(it.song.title, it.artists.firstOrNull()?.name) }
 
-    // The first song sets the playlist's mood; a couple of random others keep the mix from
-    // leaning on one artist, and make each opening a little different.
+    // the first song sets the playlist's mood and a couple of random others keep the mix from leaning on one artist and make each opening a little different
     val seeds = listOf(songs.first()) + songs.drop(1).shuffled().take(SuggestionSeeds - 1)
     val lists = seeds.map { seed -> async { songsLike(seed) } }.awaitAll()
 
@@ -132,11 +121,7 @@ internal suspend fun loadPlaylistSuggestions(
         .take(MaxSuggestions)
 }
 
-/**
- * Songs like [seed], in the order the player's endless queue tries them. The song's radio comes
- * first because it's the one a signed-out session reliably gets: YouTube leaves out the "related"
- * list without an account. The artist's own songs are the last resort.
- */
+// songs like the seed in the order the endless queue tries them, the song's radio first since a signed out session reliably gets it because youtube leaves out the related list without an account, and the artist's own songs last
 private suspend fun songsLike(seed: Song): List<SongItem> {
     val videoId = if (isImportedFile(seed.id)) findOnYouTube(seed) ?: return emptyList() else seed.id
 
@@ -178,11 +163,7 @@ private fun <T> interleave(lists: List<List<T>>): List<T> {
     return out
 }
 
-/**
- * Saves any picked song the app hasn't seen (a search or suggestion result), then appends the
- * picks the playlist doesn't have yet, in the order they were ticked. A synced playlist is
- * told about them on YouTube too.
- */
+// saves any picked song the app hasn't seen then appends the picks the playlist doesn't have yet in the order they were ticked, and a synced playlist is told about them on youtube too
 internal suspend fun addPicksToPlaylist(database: MusicDatabase, playlistId: String, chosen: List<MediaMetadata>, context: android.content.Context) {
     val playlist = database.playlist(playlistId).first() ?: return
     val already = database.playlistDuplicates(playlistId, chosen.map { it.id }).toSet()

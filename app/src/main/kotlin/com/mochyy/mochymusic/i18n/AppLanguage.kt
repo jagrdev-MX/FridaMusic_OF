@@ -51,8 +51,7 @@ object AppLanguage {
             val locales = context.getSystemService(LocaleManager::class.java).applicationLocales
             return if (locales.isEmpty) SYSTEM_DEFAULT else locales[0]?.toLanguageTag() ?: SYSTEM_DEFAULT
         }
-        // Read the store itself, not the asynchronous UI cache: Activity recreation may follow
-        // immediately after a completed edit, before the cache's collector has caught up.
+        // read the store itself and not the asynchronous ui cache since activity recreation may follow right after a completed edit before the cache's collector has caught up
         return runBlocking(Dispatchers.IO) {
             context.applicationContext.dataStore.data.first()[AppLanguageKey] ?: SYSTEM_DEFAULT
         }
@@ -70,10 +69,7 @@ object AppLanguage {
     fun wrapActivityContext(base: Context): Context =
         base.createConfigurationContext(Configuration().apply { setLocales(uiLocales(base)) })
 
-    /**
-     * Migrate a legacy pre-Android-13 choice once, unless the platform already has an override.
-     * Android's per-app setting is then the only authority on 13+, including system Settings.
-     */
+    // migrate a legacy choice from befor android 13 once unless the platform already has an override, android's per app setting is then the only authority on 13 and up including system settings
     fun initialize(application: Application) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val prefs = runBlocking(Dispatchers.IO) { application.dataStore.data.first() }
@@ -105,11 +101,7 @@ object AppLanguage {
             val locales = if (tag == SYSTEM_DEFAULT) LocaleList.getEmptyLocaleList()
                 else LocaleList.forLanguageTags(tag)
             activity.getSystemService(LocaleManager::class.java).applicationLocales = locales
-            // Android normally recreates the Activity for a locale change. It can skip
-            // that when a legacy locale was migrated during cold start, or when the
-            // selected locale resolves to the same language as the device. If the old
-            // Activity is still alive after the platform has had time to act, recreate
-            // it so both the wrapped resources and the picker reflect the new choice.
+            // android normally recreates the activity for a locale change but can skip that when a legacy locale was migrated during cold start or the selected locale resolves to the same language as the device, so if the old activity is still alive after the platform had time to act recreate it so the wrapped resources and the picker reflect the new choice
             activity.window.decorView.postDelayed({
                 if (!activity.isFinishing && !activity.isDestroyed && !activity.isChangingConfigurations) {
                     refreshApplicationResources(activity.applicationContext)

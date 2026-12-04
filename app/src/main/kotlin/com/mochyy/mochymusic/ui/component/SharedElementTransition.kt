@@ -15,10 +15,7 @@ val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { nu
 
 val LocalNavAnimatedContentScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
-/**
- * shared cover between a grid card and the screen it opens. playlists open with the full container
- * transform (the whole screen grows out of the card), albums keep the plain cover morph.
- */
+// shared cover between a grid card and the screen it opens, playlists open with the full container transform where the whole screen grows out of the card, and albums keep the plain cover morph
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Modifier.homeSharedElement(
@@ -39,11 +36,7 @@ fun Modifier.homeSharedElement(
     }
 }
 
-/**
- * the key an album or playlist cover hands its page over with, matching the one the page itself
- * grows from ("album-<id>" in AlbumScreen, "playlist-<id>" in the playlist screens). anything that
- * doesn't open a cover page has none.
- */
+// the key an album or playlist cover hands its page over with, matching the one the page itself grows from, and anything that doesn't open a cover page has none
 fun coverTransitionKey(item: com.mochyy.mochymusic.module.catalog.CatalogItem): String? = when (item) {
     is com.mochyy.mochymusic.module.catalog.AlbumItem -> "album-${item.id}"
     is com.mochyy.mochymusic.module.catalog.PlaylistItem -> "playlist-${item.id}"

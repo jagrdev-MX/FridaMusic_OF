@@ -24,11 +24,7 @@ internal data class PendingScrobble(
     val sites: Set<ScrobbleSite>,
 )
 
-/**
- * Plays waiting to be sent, kept in a file so they outlast the app closing, a reboot, or a week
- * with no signal. Each play remembers which services still need it, so one service being down
- * doesn't hold back the other.
- */
+// plays waiting to be sent kept in a file so they outlast the app closing, a reboot or a week with no signal, each play remembers which services still need it so one service being down doesn't hold back the other
 internal class ScrobbleQueue(file: File) {
     private val file = AtomicFile(file)
     private val mutex = Mutex()

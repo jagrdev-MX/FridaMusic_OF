@@ -38,15 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/**
- * The generated playlist covers. Each one is drawn from the playlist's title and the colours of
- * its top song - the layouts follow the four reference frames: a diagonal gradient with the title
- * at the top, the same with the title at the bottom, two big circles of the song's colour over the
- * gradient, and the song's own artwork, blurred and darkened, behind a dark gradient.
- *
- * They are drawn into a real bitmap and stored as a file (see [PlaylistCoverStore]) rather than
- * shipped as artwork, so every playlist gets its own colours for the price of one small image.
- */
+// the generated playlist covers, drawn from the title and the colours of its top song in four layouts from the reference frames, drawn into a real bitmap and stored as a file so every playlist gets its own colours for one small image
 enum class PlaylistCoverStyle(val key: String, val displayName: String) {
     GRADIENT_TOP("gt", "Gradient"),
     GRADIENT_BOTTOM("gb", "Gradient, title below"),
@@ -64,10 +56,7 @@ sealed interface CoverChoice {
     data class Picked(val uri: Uri) : CoverChoice
 }
 
-/**
- * The colours a cover is drawn in, all taken from one hue - the top song's. [light] to [deep] is
- * the gradient, [accent] the flat shapes, [dark] the base under a blurred backdrop.
- */
+// the colours a cover is drawn in, all from the top song's hue, light to deep is the gradient, accent the flat shapes and dark the base under a blurred backdrop
 @Immutable
 class CoverPalette(
     val light: Int,
@@ -82,8 +71,7 @@ class CoverPalette(
             val hsl = FloatArray(3)
             ColorUtils.colorToHSL(color, hsl)
             val hue = hsl[0]
-            // Grey art stays grey, like the reference frames; anything else is held to a range
-            // that is neither washed out nor garish across a whole cover.
+            // grey art stays grey like the reference frames and anything else is held to a range that isn't washed out or garish across a whole cover
             val sat = if (hsl[1] < 0.12f) hsl[1] else hsl[1].coerceIn(0.38f, 0.80f)
 
             fun tone(saturation: Float, lightness: Float): Int =
@@ -155,10 +143,7 @@ object PlaylistCoverGenerator {
         }
     )
 
-    /**
-     * Draws a cover. Cheap - a few gradients and a line of text - but still not for the main
-     * thread when it is called per keystroke. [artwork] is only used by [PlaylistCoverStyle.BACKDROP].
-     */
+    // draws a cover, cheap but still not for the main thread when called per keystroke, artwork is only used by the backdrop style
     fun render(
         style: PlaylistCoverStyle,
         title: String,
@@ -200,10 +185,7 @@ object PlaylistCoverGenerator {
         canvas.drawRect(0f, 0f, s, s, paint)
     }
 
-    /**
-     * Two circles from the middle of either edge: where they overlap the middle is filled, and
-     * the gradient shows through the notches above and below it.
-     */
+    // two circles from the middle of either edge, where they overlap the middle is filled and the gradient shows through the notches abvoe and below
     private fun drawBloom(canvas: Canvas, s: Float, palette: CoverPalette) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.shader = LinearGradient(
@@ -228,8 +210,7 @@ object PlaylistCoverGenerator {
         } else {
             drawGlows(canvas, s, palette)
         }
-        // The dark gradient: the picture shows at the top and gives way to near-black at the foot,
-        // where the title sits.
+        // the dark gradient, the picture shows at the top and gives way to near black at the foot where the title sits
         val shade = Paint()
         shade.shader = LinearGradient(
             0f, 0f, 0f, s,
@@ -343,12 +324,7 @@ object PlaylistCoverGenerator {
     }
 }
 
-/**
- * Where covers live: one small image file per playlist, in the app's own storage. A generated
- * cover's file name says what it was made from (style, top song, title), so it can be recognised
- * later - and redrawn when the top song or the title has moved on - without a column for it in the
- * database. The playlist's `thumbnailUrl` is simply the file.
- */
+// where covers live, one small image file per playlist in the app's own storage, a generated cover's file name says what it was made from so it can be recognised and redrawn later without a database column
 object PlaylistCoverStore {
     private const val DIR = "playlist_covers"
     private const val GENERATED = "gen"
@@ -476,11 +452,7 @@ object PlaylistCovers {
     fun paletteFor(artwork: Bitmap?, seed: String): CoverPalette =
         artwork?.let(CoverPalette::fromArtwork) ?: CoverPalette.fromSeed(seed)
 
-    /**
-     * Makes and stores the cover for [choice], returning what to put in the playlist's thumbnail.
-     * [topSongId] and [artworkUrl] are the playlist's top song, which a generated cover takes its
-     * colours from; both null for a playlist with no songs yet.
-     */
+    // makes and stores the cover for the choice and returns what to put in the playlist's thumbnail, the top song gives a generated cover its colours and both are null for a playlist with no songs yet
     suspend fun create(
         context: Context,
         playlistId: String,
@@ -504,10 +476,7 @@ object PlaylistCovers {
         }
     }
 
-    /**
-     * Redraws a generated cover whose top song or title has changed since it was made. Anything
-     * else - a picture of the user's, a remote playlist's own image, no cover - is left alone.
-     */
+    // redraws a generated cover whose top song or title changed since it was made, anything else like the user's picture or a remote playlist's image is left alone
     suspend fun refreshIfStale(
         context: Context,
         database: MusicDatabase,

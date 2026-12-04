@@ -19,15 +19,7 @@ private val NoTouchShape = object : Shape {
         Outline.Rectangle(Rect(-2f, -2f, -1f, -1f))
 }
 
-/**
- * Lets touches go straight through this layer, and everything in it, once its alpha has faded it
- * out. Compose gives a touch to the top thing under the finger whether it can be seen or not, so a
- * faded-out row of buttons kept taking taps meant for the lyrics or the controls under it. Clipped
- * to a shape no touch can land in, the layer is skipped and the touch reaches what's below.
- *
- * Call it last in a `graphicsLayer` block, after alpha is set. It only clips while the layer is
- * invisible, so no fade gets cut short.
- */
+// lets touches go straight through this layer and everything in it once its alpha has faded it out, since compose gives a touch to the top thing under the finger whether it can be seen or not and a faded out row of buttons kept taking taps meant for what's under it, clipped to a shape no touch can land in the layer is skipped, call it last in a graphics layer block after alpha is set, and it only clips while the layer is invisible so no fade gets cut short
 internal fun GraphicsLayerScope.letTouchesThroughWhenHidden() {
     if (alpha < TouchThroughAlpha) {
         shape = NoTouchShape

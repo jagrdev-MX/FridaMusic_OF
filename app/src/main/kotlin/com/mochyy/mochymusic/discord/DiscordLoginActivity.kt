@@ -9,10 +9,7 @@ import com.mochyy.mochymusic.MainActivity
 import com.mochyy.mochymusic.di.DiscordEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 
-/**
- * Where Discord's login page sends the browser back to. It passes the answer on and brings the
- * app to the front again, so the user lands back on the Discord page instead of in the browser.
- */
+// where discord's login page sends the browser back to, it passes the answer on and brings the app to the front again so the user lands back on the discord page instead of in the browser
 class DiscordLoginActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

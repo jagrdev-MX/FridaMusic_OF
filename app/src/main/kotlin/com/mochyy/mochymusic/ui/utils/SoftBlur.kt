@@ -7,15 +7,7 @@ import coil3.size.Size
 import coil3.transform.Transformation
 import kotlin.math.roundToInt
 
-/**
- * a small, heavily blurred copy of an image, for backdrops that go soft as you scroll.
- *
- * it's made once on Coil's worker thread and kept in its memory cache, so a screen only has to
- * crossfade to it. a live RenderEffect blur gets recomputed on every frame its radius changes,
- * which is every frame of a scroll. it also works below Android 12, where RenderEffect doesn't exist.
- *
- * the copy is only [width] px wide; drawn back at full size, the bilinear upscale smooths it out.
- */
+// a small heavily blurred copy of an image for backdrops that go soft as you scroll, made once on coil's worker thread and kept in its memory cache so a screen only has to crossfade to it, a live blur gets recomputed on every frame its radius changes which is every frame of a scroll, it also works below android 12 where render effect doesn't exist, and the copy is only the width in px wide and drawn back at full size the bilinear upscale smooths it out
 class SoftBlurTransformation(
     private val width: Int = 96,
     private val radius: Int = 2,

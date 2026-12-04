@@ -30,11 +30,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
-/**
- * The player, frozen: as the middle part or the bottom bar opens, the player is captured once (that
- * part's pieces lifted out first) and blurred once (small, on a background thread); the editor's
- * camera moves over that still. Nothing of the live player is drawn behind it after that.
- */
+// the player frozen, as the middle part or the bottom bar opens the player is captured once with that part's pieces lifted out and blurred once small on a background thread, and the editor's camera moves over that still with nothing of the live player drawn behind it
 @Stable
 class StudioCapture internal constructor(internal val layer: GraphicsLayer) {
     /** the sheet records itself into [layer] while this is set */
@@ -61,13 +57,7 @@ class StudioCapture internal constructor(internal val layer: GraphicsLayer) {
 /** the parts of the player the editor opens with a camera move, lifting their pieces off it */
 enum class LiftedPart { MIDDLE, BAR }
 
-/**
- * The pieces the editor lifts off the player: the middle part's side button, chevron, seek bar and
- * end time, or the transport and the bottom bar (in both its styles). While a part is lifted, each
- * of its pieces stops drawing in its place and records itself into its own layer instead, and the
- * editor draws those layers where the pieces are going: the player's own drawing of each piece,
- * so nothing is swapped for a lookalike.
- */
+// the pieces the editor lifts off the player, the middle part's side button, chevron, seek bar and end time or the transport and bottom bar, while lifted each piece stops drawing in its place and records itself into its own layer and the editor draws those where the pieces are going so nothing is swapped for a lookalike
 @Stable
 class StudioPieces internal constructor(internal val layers: List<GraphicsLayer>) {
     var liftedPart by mutableStateOf<LiftedPart?>(null)
@@ -116,11 +106,7 @@ fun Modifier.studioPiece(pieces: StudioPieces?, which: Int): Modifier {
     }
 }
 
-/**
- * Runs the camera moves' stills. Opening the middle part or the bottom bar lifts its pieces and
- * takes the rest of the player as one picture (the camera waits for it, a frame or two); the live
- * player stops drawing under it until the camera is back out.
- */
+// runs the camera moves' stills, opening the middle part or the bottom bar lifts its pieces and takes the rest of the player as one picture which the camera waits a frame or two for, and the live player stops drawing under it until the camera is back out
 @Composable
 fun StudioCameraEffect(
     studio: PlayerStudioState,
@@ -133,8 +119,7 @@ fun StudioCameraEffect(
         snapshotFlow { studio.cameraPart }.collectLatest { part ->
             val up = pieces.liftedPart
             if (up != null && up != part) {
-                // another part's camera is still on its way out (a quick tap from one to the
-                // other): this one waits until the player is itself again
+                // another part's camera is still on its way out after a quick tap from one to the other, so this one waits until the player is itself again
                 if (part != null) studio.camera(part).value = 0f
                 snapshotFlow { studio.camera(up).value }.first { it < 0.002f }
                 studio.sheetCovered = false
@@ -155,8 +140,7 @@ fun StudioCameraEffect(
             if (frame != null) capture.soft = soften(frame)
         }
     }
-    // a bar style picked in the editor moves the controls above it: the still is taken again, so
-    // the camera pulls back out onto the player as it is now
+    // a bar style picked in the editor moves the controls above it so the still is taken again and the camera pulls back out onto the player as it is now
     LaunchedEffect(barStyle) {
         if (pieces.liftedPart != LiftedPart.BAR || capture.image == null) return@LaunchedEffect
         val frame = capture.take() ?: return@LaunchedEffect

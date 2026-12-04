@@ -1,8 +1,4 @@
-// ArtistSubpageKit.kt
-//
-// The pages under an artist (top songs, albums, singles, videos, playlists, the artists around
-// them) are playlist pages with the artist's banner as their cover. These are the parts they share:
-// the title line with the grid / list toggles, the two-up grid, and its square and video cells.
+// the pages under an artist like top songs, albums, singles, videos, playlists and the artists around them are playlist pages with the artist's banner as their cover, these are the parts they share, the title line with the grid and list toggles, the two up grid and its square and video cells
 
 package com.mochyy.mochymusic.ui.screens.artist
 
@@ -80,10 +76,7 @@ internal fun rememberArtistBanner(artistId: String?): Pair<String?, String?> {
     return stored?.artist?.name to stored?.artist?.thumbnailUrl?.resize(1200, 1200)
 }
 
-/**
- * the title at the foot of the cover with the grid / list toggles at the end of its line, for the
- * pages that have no Play button: albums, singles, videos, playlists
- */
+// the title at the foot of the cover with the grid and list toggles at the end of its line, for the pages that have no play button like albums, singles, videos and playlists
 @Composable
 internal fun ArtistSubpageHeader(
     title: String,

@@ -83,12 +83,7 @@ import kotlin.math.exp
 @Composable
 fun PlayerProgressSlider(
     modifier: Modifier = Modifier,
-    /**
-     * Whether the bar is on screen. The player stays composed while it's collapsed, and this used
-     * to follow the playback position (15 times a second) all the same - recomposing the slider
-     * and asking for a new frame each time, behind whatever screen was open. While inactive it
-     * holds the last position and does nothing.
-     */
+    // whether the bar is on screen, the player stays composed while collapsed and this used to follow the playback position 15 times a second all the same, recomposing the slider and asking for a new frame behind whatever screen was open, while inactive it holds the last position and does nothing
     active: Boolean = true,
     /** Where the bar and the right-hand time sit, for the editor's copies of them. */
     onSeekBarPlaced: ((androidx.compose.ui.layout.LayoutCoordinates) -> Unit)? = null,
@@ -153,8 +148,7 @@ fun PlayerProgressSlider(
         com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT,
     )
 
-    // The Material 3 bars follow the artwork palette; the plain and default bars stay white so
-    // they keep working over any cover.
+    // the material 3 bars follow the artwork palette while the plain and default bars stay white so they keep working over any cover
     val artworkColor = com.mochyy.mochymusic.LocalArtworkColor.current
     val isM3Bar = seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE ||
         seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE_LINE
@@ -168,8 +162,7 @@ fun PlayerProgressSlider(
     val failureLabel by rememberStreamFailureLabel(failureProgress)
 
     val buffering = transportState.playbackState == Player.STATE_BUFFERING
-    // Loading the track itself (not a rebuffer mid-song): no length yet, or still at the start.
-    // That's when the time read a meaningless 00:00 with nothing on the right.
+    // loading the track itself and not a rebuffer mid song, no length yet or still at the start, that's when the time read a meaningless zero time with nothing on the right
     val loadingTrack by remember(buffering) {
         derivedStateOf { buffering && (!durationKnown || progress.value.position < LoadingStartWindowMs) }
     }

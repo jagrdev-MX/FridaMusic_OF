@@ -1,12 +1,4 @@
-// ShareFlight.kt
-//
-// The held lyric line on its way between the lyrics and its row in the line picker. It starts as an
-// exact copy of the line, zooms in and lights up, then flies to the row along a gentle curve,
-// shrinking into the row's text and taking on the row's colours as it lands. Closing flies it back
-// and lets the real line take over as it settles.
-//
-// Everything is drawn from the share's one clock in the draw phase, so the flight never recomposes
-// or re-measures while it moves.
+// the held lyric line on its way between the lyrics and its row in the line picker, it starts as an exact copy of the line, zooms in and lights up then flies to the row along a gentle curve shrinking into the row's text and taking on its colours as it lands, closing flies it back and lets the real line take over, and everything is drawn from the share's one clock in the draw phase so the flight never recomposes or re-measures
 
 package com.mochyy.mochymusic.ui.player.share
 
@@ -179,10 +171,7 @@ private fun Rect.scaledAbout(pivot: Offset, s: Float) = Rect(
     pivot.y + (bottom - pivot.y) * s,
 )
 
-/**
- * Where a layout is in the window, without being cut down to what's on screen. A row still rising
- * with its sheet from below the screen keeps its real size, so the flight aims at the whole row.
- */
+// where a layout is in the window without being cut down to what's on screen, a row still rising with its sheet from below the screen keeps its real size so the flight aims at the whole row
 internal fun LayoutCoordinates.fullBoundsInWindow(): Rect {
     val root = findRootCoordinates()
     return root.localBoundingBoxOf(this, clipBounds = false).translate(root.positionInWindow())

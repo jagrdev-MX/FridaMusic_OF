@@ -31,16 +31,12 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
-// vivo's music card (com.vivo.musicwidgetmix), the player originos shows on the lock screen and in the atomic island ("origin player").
-// it drives any app with play, pause and skip; an app whose browser service also answers com.vivo.musicwidgetmix.support.service
-// (the manifest says so for MusicService) gets the heart, the loop button, lyrics and three lists too, read from keys of the card's
-// own. vivo doesn't document any of it: the keys are the ones the origin-island-patches project found taking the card (17.0.8.3) apart
+// vivo's music card the player originos shows on the lock scren and in the atomic island, it drives any app with play, pause and skip, and an app whose browser service also answers the support service gets the heart, loop button, lyrics and three lists too, read from keys of the card's own that vivo doesn't document and the origin island patches project found taking the card apart
 @UnstableApi
 internal object OriginCard {
     const val Package = com.mochyy.mochymusic.utils.VivoMusicCardPackage
 
-    // what the card may show and do, as bits of the metadata; without it the card greys everything out. play controls, title and
-    // artist, cover, lyrics, seeking, the heart, the loop button, then the queue, favourites and local lists (bit 5 is unused)
+    // what the card may show and do as bits of the metadata, without it the card greys everything out, play controls, title and artist, cover, lyrics, seeking, the heart, the loop button, then the queue, favourites and local lists
     private const val KeySupport = "vivomusicmix.media.metadata.support_event"
     private const val Support = 0b111_1101_1111L
 
@@ -99,8 +95,7 @@ internal object OriginCard {
         }
     }
 
-    // media3 only sends new metadata on when a field it compares has changed, and it never looks inside the extras, so the loop
-    // mode goes in the station too, which nothing shows and media3 doesn't pass to the card; the heart is the overall rating
+    // media3 only sends new metadata on when a field it compares has changed and never looks inside the extras, so the loop mode goes in the station too which nothing shows, and the heart is the overall rating
     fun withCardKeys(metadata: MediaMetadata, liked: Boolean, loopMode: Int): MediaMetadata {
         val extras = (metadata.extras?.let(::Bundle) ?: Bundle()).apply {
             putLong(KeySupport, Support)
@@ -123,8 +118,7 @@ internal object OriginCard {
         }
     }
 
-    // a list as the only page of it: every entry playable (the card plays whatever it shows) with its subtitle set (the card
-    // shows a missing one as a word), and the last one saying there's no other page
+    // a list as the only page of it, every entry playable since the card plays whatever it shows, with its subtitle set since the card shows a missing one as a word, and the last one saying there's no other page
     fun onePage(items: List<MediaItem>, emptyTitle: String, emptySubtitle: String): List<MediaItem> {
         val listed = items.take(MaxListSize).ifEmpty {
             listOf(
@@ -169,8 +163,7 @@ internal object OriginCard {
     }
 }
 
-// the session's player as everything outside the app sees it, with what vivo's music card reads put in the metadata: the heart
-// and the loop button. it's in the metadata for every phone, nothing but the card reads those keys
+// the session's player as everything outside the app sees it with what vivo's music card reads put in the metadata, the heart and the loop button, for every phone since nothing but the card reads those keys
 @UnstableApi
 class OriginCardPlayer(player: Player, private val liked: (mediaId: String) -> Boolean) : ForwardingPlayer(player) {
     // the session's own listeners, told when the heart or the loop mode changes since the player underneath never changes its metadata for those

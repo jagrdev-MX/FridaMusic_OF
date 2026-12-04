@@ -25,17 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.absoluteValue
 
-/**
- * Scrollable content with an action pinned to the bottom.
- *
- * Screens that used `Spacer(Modifier.weight(1f))` to push a button down look right at the default
- * display size and lose the button entirely at larger ones - the spacer collapses to zero and the
- * button is laid out past the bottom edge with no way to reach it. Here the content scrolls and
- * the action stays put.
- *
- * The scrim only appears when the content actually overflows, so a screen that fits shows a clean
- * background and only a scrolling one gets the fade under its button.
- */
+// scrollable content with an action pinned to the bottom, screens that pushed a button down with a weighted spacer lose it entirely at larger display sizes since the spacer collapses, here the content scrolls and the action stays put, and the scrim only appears when the content really overflows
 @Composable
 fun PinnedBottomScaffold(
     modifier: Modifier = Modifier,
@@ -48,8 +38,7 @@ fun PinnedBottomScaffold(
     val density = LocalDensity.current
     var bottomBarHeight by remember { mutableStateOf(0.dp) }
 
-    // maxValue is 0 until the content is taller than the viewport, which is exactly the condition
-    // the scrim should track.
+    // max value is 0 until the content is taller than the viewport which is exactly the condition the scrim should track
     val isScrollable = scrollState.maxValue > 0
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -75,11 +64,7 @@ fun PinnedBottomScaffold(
                 },
         ) {
             if (isScrollable) {
-                // matchParentSize, never fillMaxSize: fillMaxSize resolves against the *outer*
-                // Box's constraints, which stretched this bar to the full screen height. A
-                // full-height bar aligned to the bottom draws its content at the top - and the
-                // measured height fed straight back into the spacer below, so it also flickered.
-                // matchParentSize takes its size from the bar and does not influence it.
+                // match parent size and never fill max size, fill max size resolved against the outer box's constraints and stretched this bar to the full screen height, drawing its content at the top and flickering as the measured height fed back into the spacer
                 Spacer(
                     modifier = Modifier
                         .matchParentSize()

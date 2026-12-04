@@ -1,10 +1,4 @@
-// LibraryHomeScreen.kt
-//
-// The Library tab's landing page: collapsing title + search, then All / Local / Cached / History /
-// Genres / Imported. All has the import banner, Pinned, the four category cards, Recently
-// added and Liked; the others are in LibraryLocalTab.kt, LibraryCachedTab.kt, LibraryMoreTabs.kt and
-// LibraryImportedTab.kt. While songs download or files come in from the phone, a progress card sits
-// at the top of All and Local.
+// the library tab's landing page, a collapsing title and search then the all, local, cached, history, genres and imported tabs, all has the import banner, pinned, the four category cards, recently added and liked, and a progress card sits at the top of all and local whlie songs download or files come in
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -313,8 +307,7 @@ private fun LazyListScope.libraryAllTab(
     onUnpin: (String) -> Unit,
     navController: NavController,
 ) {
-    // Even in a library with nothing in it - that is when it matters most. Opens the import sheet,
-    // and is the import's progress bar while one runs.
+    // even in a library with nothing in it since that's when it matters most, it opens the import sheet and is the import's progress bar while one runs
     if (importBanner != null) {
         item(key = "import_banner") {
             importBanner()
@@ -328,8 +321,7 @@ private fun LazyListScope.libraryAllTab(
         return
     }
 
-    // Pinned disappears entirely when nothing is pinned rather than showing an empty 3x3 of
-    // placeholders, which on a fresh install would be the first thing on the screen.
+    // pinned disappears entirely when nothing is pinned instead of showing an empty grid of placeholders which on a fresh install would be the frist thing on screen
     if (pinnedItems.isNotEmpty()) {
         item(key = "pinned_header") {
             LibrarySectionTitle(stringResource(R.string.library_pinned))
@@ -338,8 +330,7 @@ private fun LazyListScope.libraryAllTab(
             Spacer(modifier = Modifier.height(16.dp))
         }
         item(key = "pinned_grid") {
-            // Chunked rows rather than a nested lazy grid: a scrolling grid inside a scrolling
-            // column has no bounded height, and nine items never needs its own scroller.
+            // chunked rows rather than a nested lazy grid, a scrolling grid inside a scrolling column has no bounded height and nine items never need their own scroller
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = SearchHorizontalPadding)) {
                 // three across on a phone held upright; on its side three filled the width and each tile was taller than the screen
                 val columns = ceil((maxWidth + PinnedGap) / (PinnedTileMax + PinnedGap)).toInt().coerceIn(3, 9)
@@ -409,10 +400,7 @@ private fun LazyListScope.libraryAllTab(
     }
 }
 
-/**
- * A song found on the Local or Cached tab plays among that tab's songs, from what is on this phone,
- * rather than as a radio that needs a connection.
- */
+// a song found on the local or cached tab plays among that tab's songs from what's on this phone, not as a radio that needs a connection
 private fun openShelfResult(
     item: CatalogItem,
     shelf: ShelfTabData,

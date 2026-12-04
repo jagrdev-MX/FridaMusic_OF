@@ -28,13 +28,7 @@ interface SpeedDialDao {
     fun isPinned(id: String): Flow<Boolean>
 
     companion object {
-        /**
-         * Pinning is meant to surface a handful of things you reach for constantly, on a Library
-         * home screen that only has room for a 3x3 grid — an unbounded list stops being a
-         * shortcut and starts being a second, worse library. Enforced centrally in
-         * [com.mochyy.mochymusic.db.MusicDatabase.pinToSpeedDial] rather than in each menu that
-         * offers "Pin to Speed dial", so every call site gets the cap automatically.
-         */
+        // pinning is meant to surface a handful of things you reach for constantly on a library home screen with room for only a 3 by 3 grid, an unbounded list stops being a shortcut and becomes a second worse library, enforced centrally in the database's pin function instead of in each menu so every call site gets the cap automatically
         const val MaxPinned = 9
     }
 }

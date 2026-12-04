@@ -74,9 +74,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-/**
- * Opens the Mix It Transition Editor bottom sheet for one consecutive song pair ([outSong] -> [inSong]).
- */
+// opens the mix it transition editor bottom sheet for one consecutive song pair
 internal fun PopupSheetState.showMixItTransitionEditor(
     playlistId: String,
     outSong: Song,
@@ -870,11 +868,7 @@ private fun EditPointTogglePill(
     }
 }
 
-/**
- * 3-line synced lyrics preview starting directly at the Start Box timestamp ([atMsProvider]),
- * showing the line at the start of the yellow box first, followed by the next 2 upcoming lines.
- * Derived on the active line index so 60 Hz preview playback only recomposes when the line advances.
- */
+// a 3 line synced lyrics preview starting right at the start box timestamp, showing the line at the start of the yellow box first then the next 2 upcoming lines, derived on the active line index so 60 hz preview playback only recomposes when the line advances
 @Composable
 private fun SyncedLyricsSnippet(
     lines: List<LyricsEntry>,
@@ -886,8 +880,7 @@ private fun SyncedLyricsSnippet(
     val startIdx by remember(lines) {
         androidx.compose.runtime.derivedStateOf {
             val atMs = currentAtMs()
-            // Prefer the first line beginning at/inside the start box (within 400ms tolerance),
-            // falling back to the active line being sung right at the start edge.
+            // prefer the first line beginning at or inside the start box within 400ms, falling back to the active line being sung right at the start edge
             val upcoming = lines.indexOfFirst { it.time >= atMs - 400L }
             when {
                 upcoming >= 0 && lines[upcoming].time <= atMs + 2_500L -> upcoming

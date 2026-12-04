@@ -86,12 +86,7 @@ import java.time.LocalDate
 
 private enum class AfterUnlock { Switch, Edit }
 
-/**
- * The profile sheet: everyone on this phone, edit/delete/export pills under each, and "Create new
- * profile". Every secondary action (Edit, Create, Delete, Passcode unlock) pushes a new frame onto
- * the same [popup] stack so the profile sheet smoothly recedes behind it instead of being replaced
- * or killed, and comes right back forward when dismissed.
- */
+// the profile sheet, everyone on this phone with edit, delete and export pills under each and create new profile, every secondary action pushes a new frame onto the same popup stack so the profile sheet recedes behind it insted of being replaced or killed and comes right back forward when dismissed
 @Composable
 internal fun ProfilesSheetContent(
     controller: ProfileSheetController,

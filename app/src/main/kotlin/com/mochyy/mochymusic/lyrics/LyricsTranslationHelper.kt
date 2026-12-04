@@ -123,25 +123,13 @@ object LyricsTranslationHelper {
         return false
     }
 
-    /**
-     * Whether translations should be on screen. This is the toggle the translate button flips.
-     *
-     * It used to be implicit: "on" meant "some line currently has a translation", and "off" only
-     * blanked the lines. Nothing remembered the choice, so the stored translation reappeared on
-     * the next database emission, a new song never translated, and changing the language had
-     * nothing to re-run against.
-     */
+    // whether translations should be on screen, the toggle the translate button flips, it used to be implicit so nothing remembered the choice and the stored translation came back on the next database emission and a new song never translated
     private val _translationOn = MutableStateFlow(false)
     val translationOn: StateFlow<Boolean> = _translationOn.asStateFlow()
 
     private var lastSongId: String? = null
 
-    /**
-     * What a stored translation is filed under. Just the target when the source is detected
-     * (as before, so existing stored translations still match), "source>target" when the user
-     * picked the source, so picking one after a bad detection really translates again instead of
-     * reloading the stored copy.
-     */
+    // what a stored translation is filed under, just the target when the source is detected so existing ones still match and source to target when the user picked the source so picking one after a bad detection really translates again
     fun languageTag(sourceLanguage: String, targetLanguage: String): String =
         if (sourceLanguage.isBlank() || sourceLanguage == "auto") targetLanguage else "$sourceLanguage>$targetLanguage"
 
@@ -158,10 +146,7 @@ object LyricsTranslationHelper {
         _clearTranslationsTrigger.tryEmit(Unit)
     }
 
-    /**
-     * Called when the playing song changes. Translation carries over to the next song only when
-     * "translate this whole session" is on; otherwise each song starts untranslated.
-     */
+    // called when the playing song changes, translation carries over to the next song only when translate this whole session is on and otherwise each song starts untranslated
     fun onSongChanged(songId: String?, sessionWide: Boolean) {
         if (songId == null) return
         if (lastSongId != null && lastSongId != songId && !sessionWide) {
@@ -494,13 +479,7 @@ object LyricsTranslationHelper {
         }
     }
 
-    /**
-     * Translates via Google Translate, which needs no API key.
-     *
-     * This exists so the translate toggle does something for a user who has not pasted an
-     * OpenRouter or DeepL key into settings — previously that user got silence. Callers should
-     * prefer this whenever no AI key is configured.
-     */
+    // translates via google translate which needs no api key, so the toggle does something for a user with no ai key set and callers should prefer this whenever none is configured
     fun translateWithGoogle(
         lyrics: List<LyricsEntry>,
         targetLanguage: String,
@@ -534,8 +513,7 @@ object LyricsTranslationHelper {
             }
 
             indexed.forEachIndexed { idx, (originalIndex, entry) ->
-                // A line already in the target language comes back unchanged; showing it twice
-                // only doubles the line.
+                // a line already in the target language comes back unchanged and showing it twice only doubles the line
                 lyrics[originalIndex].translatedTextFlow.value = translated.getOrNull(idx)
                     ?.takeUnless { it.trim().equals(entry.text.trim(), ignoreCase = true) }
             }
@@ -609,11 +587,7 @@ object LyricsTranslationHelper {
         return true
     }
 
-    /**
-     * Launches a translation job that cannot leave the status stuck on Translating. Jobs run in
-     * the lyrics screen's scope, so leaving the screen or switching language cancels them; before,
-     * a cancelled job left "Translating…" up for good, which disabled the translate button.
-     */
+    // launches a translation job that can't leave the status stuck on translating, jobs run in the lyrics screen's scope so leaving it or switching language cancels them, before a cancelled job left the dots up and disabled the translate button
     private fun CoroutineScope.launchTranslation(block: suspend CoroutineScope.() -> Unit): Job {
         val job = launch(Dispatchers.IO, block = block)
         job.invokeOnCompletion { cause ->

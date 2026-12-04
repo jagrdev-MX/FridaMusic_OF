@@ -1,9 +1,4 @@
-// LibraryAddMusicSheet.kt
-//
-// Picking songs in a sheet: "Add music" lists what a storage scan found on the phone (all ticked,
-// so bringing everything in is one tap), "Remove from list" lists the files already imported and
-// "Remove from cache" the cached songs (none ticked). All the same list with a search field and a
-// checkbox per song.
+// picking songs in a sheet, add music lists what a storage scan found on the phone all ticked so bringing everything in is one tap, remove from list lists the files already imported and remove from cache the cached songs with none ticked, all the same list with a search field and a checkbox per song
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -83,11 +78,7 @@ private class PickerSelection {
     }
 }
 
-/**
- * Lists the songs on the phone that aren't in the library yet (the scan must already be running,
- * see [LibraryImportViewModel.scanDevice]). Adding them starts the import and hands over to
- * [onStarted], which shows its progress.
- */
+// lists the songs on the phone that aren't in the library yet, the scan must already be running, adding them starts the import and hands over to the started callback which shows its progress
 fun PopupSheetState.showAddLocalMusicSheet(viewModel: LibraryImportViewModel, onStarted: () -> Unit) {
     val selection = PickerSelection()
     var sheet: PopupSheetHandle? = null
@@ -314,10 +305,7 @@ private fun PickerRow(song: PickerSong, checked: Boolean, onToggle: () -> Unit) 
     }
 }
 
-/**
- * The mock's square tick box, the same as the playlist Add music sheet's: soft grey when empty,
- * white with a dark tick when ticked.
- */
+// the mock's square tick box, the same as the playlist add music sheet's, soft grey when empty and white with a dark tick when ticked
 @Composable
 private fun PickerCheckbox(checked: Boolean) {
     val fill by animateFloatAsState(

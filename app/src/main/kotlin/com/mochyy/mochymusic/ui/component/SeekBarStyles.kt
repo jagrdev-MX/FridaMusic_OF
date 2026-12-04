@@ -27,12 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.mochyy.mochymusic.R
 import kotlin.math.sin
 
-/**
- * Seek bar appearance, chosen per player style.
- *
- * The wavy variants are drawn as a [Path] rather than an AGSL shader, so unlike the lyrics glow
- * they animate identically on every supported Android version.
- */
+// seek bar appearance chosen per player style, the wavy variants are drawn as a path and not a shader so they animate the same on every supported android version
 /** [displayName] is the plain English name; the UI shows [labelRes], which follows the app language. */
 enum class SeekBarStyle(val displayName: String, @StringRes val labelRes: Int) {
     DEFAULT("Default", R.string.pc_style_default),
@@ -57,12 +52,7 @@ private const val LoadingSweepPeak = 0.7f
 /** Eases in and out of each pass, so the light speeds across the middle and slows at the ends. */
 private val LoadingSweepEasing = CubicBezierEasing(0.45f, 0f, 0.25f, 1f)
 
-/**
- * Draws the seek bar for [style].
- *
- * [fraction] is playback position in 0..1. [active] lifts the bar while the user is dragging,
- * matching the existing default track's behaviour.
- */
+// draws the seek bar for the style, fraction is the playback position from 0 to 1 and active lifts the bar while the user is dragging like the default track
 @Composable
 fun SeekBarTrack(
     style: SeekBarStyle,
@@ -87,11 +77,7 @@ fun SeekBarTrack(
     )
 }
 
-/**
- * Same bar, but [fractionProvider] is read while drawing, so a moving position redraws the bar
- * without recomposing whatever holds it. [clockRunning] false holds the wave and sweep still
- * (the player is collapsed and the bar can't be seen).
- */
+// same bar but the fraction is read while drawing so a moving position redraws the bar without recomposing whatever holds it, a stopped clock holds the wave and sweep still when the player is collapsed
 @Composable
 fun SeekBarTrack(
     style: SeekBarStyle,
@@ -114,8 +100,7 @@ fun SeekBarTrack(
     )
     val expand = expandProvider ?: { ownExpand.value }
 
-    // The wave flattens out when playback is paused, the user grabs the bar, or the track is still
-    // loading, so the shape always reflects whether audio is actually moving.
+    // the wave flattens out when playback is paused, the user grabs the bar or the track is loading, so the shape always shows whether audio is moving
     val waveScale by animateFloatAsState(
         targetValue = if (animateWave && !active && !loading) 1f else 0f,
         animationSpec = tween(durationMillis = 320),
@@ -127,9 +112,7 @@ fun SeekBarTrack(
         label = "seekLoading",
     )
 
-    // One clock for the wave and the loading sweep, running only while one of them is on screen.
-    // This used to be an infinite transition that never stopped, so the bar - and the frame loop
-    // with it - redrew every frame even with the music paused and the bar flat.
+    // one clock for the wave and loading sweep running only while one of them is on screen, it used to be an infinite transition that redrew every frame even with the music paused
     val needsClock = (wavy && waveScale > 0f) || (wavy && animateWave && !active && !loading) ||
         loading || loadingAlpha > 0f
     val clockMs = remember { mutableLongStateOf(0L) }
@@ -198,10 +181,7 @@ fun SeekBarTrack(
     }
 }
 
-/**
- * A soft light running along the bar while the track loads. It fades in at its leading edge and
- * out at its tail, so it reads as light passing through the bar rather than a block moving on it.
- */
+// a soft light running along the bar while the track loads, fading in at its leading edge and out at its tail so it reads as light passing through the bar
 private fun DrawScope.drawLoadingSweep(progress: Float, color: Color, alpha: Float, thickness: Dp?) {
     val y = size.height / 2f
     val stroke = thickness?.toPx() ?: 4.dp.toPx()
@@ -281,10 +261,7 @@ private fun DrawScope.drawPlainTrack(fraction: Float, open: Float, activeColor: 
     drawCircle(color = activeColor, radius = thumbRadius, center = Offset(x, y))
 }
 
-/**
- * Material 3's expressive slider: the played portion ripples, the rest stays flat, and the thumb
- * sits on the boundary between them.
- */
+// material 3's expressive slider, the played part ripples, the rest stays flat and the thumb sits on the boundary between them
 private fun DrawScope.drawWavyTrack(
     path: Path,
     fraction: Float,
@@ -313,8 +290,7 @@ private fun DrawScope.drawWavyTrack(
         path.apply {
             moveTo(0f, y)
             var px = 0f
-            // 2dp steps: fine enough that the curve reads as smooth, coarse enough to stay cheap
-            // when this redraws every frame.
+            // 2dp steps are fine enough that the curve reads as smooth and coarse enough to stay cheap when this redraws every frame
             val step = 2.dp.toPx()
             while (px < x) {
                 val t = px / wavelength + phase * 2f

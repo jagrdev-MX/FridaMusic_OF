@@ -144,10 +144,7 @@ val YtPullHistoryKey = booleanPreferencesKey("ytPullHistory")
 val YtHistoryLastSeenKey = stringPreferencesKey("ytHistoryLastSeen")
 /** Whether YouTube sync keeps Liked music in step (onboarding's "What to sync" can leave it out). */
 val YtSyncLikedSongsKey = booleanPreferencesKey("ytSyncLikedSongs")
-/**
- * Set after the first full sync that marked what YouTube brought in. Syncs before that never
- * marked anything, so that one sync marks everything YouTube has, not just what is new.
- */
+// set after the first full sync that marked what youtube brought in, earlier syncs never marked anything so that one marks everything youtube has and not just what's new
 val YtSyncSourcesTaggedKey = booleanPreferencesKey("ytSyncSourcesTagged")
 /** Songs and playlists that came from other services stay on this phone, nothing goes up to YouTube for them. */
 val YtExcludeImportsKey = booleanPreferencesKey("ytExcludeImports")
@@ -358,8 +355,7 @@ val PauseListenHistoryKey = booleanPreferencesKey("pauseListenHistory")
 val PauseSearchHistoryKey = booleanPreferencesKey("pauseSearchHistory")
 val DisableScreenshotKey = booleanPreferencesKey("disableScreenshot")
 
-// Discord: signed in on Discord's own page in the browser (OAuth), so Mochy only ever holds a
-// token Discord gave it for this, never the account's password or login token
+// discord is signed in on its own page in the browser so mochy only ever holds a token discord gave it for this, never the password or login token
 val DiscordAccessTokenKey = stringPreferencesKey("discordAccessToken")
 val DiscordRefreshTokenKey = stringPreferencesKey("discordRefreshToken")
 val DiscordTokenExpiresAtKey = longPreferencesKey("discordTokenExpiresAt")
@@ -703,13 +699,7 @@ enum class PlayerCoverStyle {
     TURNTABLE,
 }
 
-/**
- * Whole-player presets, picked in the player selector (hold the player, or "edit player").
- *
- * The flagship [DEFAULT] can be edited, [TURNTABLE] (the flagship around a record player) has
- * its disc label and [POSTER] its visualizer; the others are complete designs of their own,
- * each of which can be turned sideways from its menu.
- */
+// whole player presets picked in the player selector, the flagship can be edited, the turntable has its disc label and the poster its visualizer, and the others are complete designs of their own that can each be turned sideways
 enum class PlayerStyle(val displayName: String, val selectorName: String) {
     // the flagship as it is now: frosted cover fade, moving cover colours, the new buttons and bottom bar
     FLAGSHIP("Flagship", "Flagship"),
@@ -887,14 +877,7 @@ val ButtonStyleKey = stringPreferencesKey("buttonStyle")
 
 val PlayerCoverStyleKey = stringPreferencesKey("playerCoverStyle")
 
-/**
- * Cover style to use when the user has not picked one.
- *
- * Edge-to-edge art leans on the backdrop blur behind it to separate the cover from the controls,
- * and that blur needs API 31. Below that the full-bleed art runs straight under the chrome with
- * nothing softening it, so squared reads far better there. This is only the *default* - an
- * explicit choice in Player customise still wins on every device.
- */
+// cover style to use when the user hasn't picked one, edge to edge art leans on the backdrop blur which needs api 31, so below that squared reads far better, and an explicit choice still wins on every device
 val DefaultPlayerCoverStyle: PlayerCoverStyle
     get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         PlayerCoverStyle.EDGE_TO_EDGE
@@ -986,10 +969,7 @@ val LyricsGlowEffectKey = booleanPreferencesKey("lyricsGlowEffect")
 val AppleMusicLyricsBlurKey = booleanPreferencesKey("appleMusicLyricsBlur")
 val LyricsStandardBlurKey = booleanPreferencesKey("lyricsStandardBlur")
 
-/**
- * How the active lyric line animates. A new key rather than [LyricsAnimationStyleKey]: that one
- * belonged to renderers that no longer exist and may still hold their old values on upgrade.
- */
+// how the active lyric line animates, a new key since the old one belonged to renderers that no longer exist and may still hold old values on upgrade
 val LyricsMotionStyleKey = stringPreferencesKey("lyricsMotionStyle")
 
 // risesWords: words rise and lines cascade (style 1's motion), shaded: the agsl glow and wave run on top
@@ -1330,12 +1310,7 @@ val EnableMonochromePlaybackBackendKey = booleanPreferencesKey("enableMonochrome
 val MonochromePlaybackApiUrlKey = stringPreferencesKey("monochromePlaybackApiUrl")
 val MonochromePlaybackApiTokenKey = stringPreferencesKey("monochromePlaybackApiToken")
 
-/**
- * Last Turnstile session JWT and its expiry, persisted so a solved challenge survives a restart.
- *
- * Without this the token lived only in memory, so every cold start paid a fresh WebView challenge
- * before Monochrome could play anything - which is what made it feel like it never loaded.
- */
+// last turnstile session token and its expiry saved so a solved challenge survives a restart, without it every cold start paid a fresh webview challenge before monochrome could play
 val MonochromeTurnstileJwtKey = stringPreferencesKey("monochromeTurnstileJwt")
 val MonochromeTurnstileJwtExpiryKey = longPreferencesKey("monochromeTurnstileJwtExpiry")
 
@@ -1365,11 +1340,7 @@ val HideAudioQualityBadgeKey = booleanPreferencesKey("hideAudioQualityBadge")
 
 val DisableBlurKey = booleanPreferencesKey("disableBlur")
 
-/**
- * How much work the glass blur does. Low is the lighter glass from before 8.1: the bottom bar
- * blurs only what's right under it with no grain on top, and glass draws its backdrop at a lower
- * resolution. High is the newer frosted glass.
- */
+// how much work the glass blur does, low is the lighter glass from before 8.1 that blurs only what's right under the bar with no grain and a lower resolution backdrop, high is the newer frosted glass
 val BlurQualityKey = stringPreferencesKey("blurQuality")
 
 enum class BlurQuality { LOW, HIGH }

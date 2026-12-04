@@ -1,8 +1,4 @@
-// SimilarDesign.kt
-//
-// "similar to <artist>" and Home's Artist list share one page: a blurred band from an artist's
-// photo with the title on it, START OF THE LINE, then everything grouped by kind: the artists,
-// the playlists they're on, their songs, their newest records.
+// similar to an artist and home's artist list share one page, a blurred band from an artist's photo with the title on it, then everything grouped by kind, the artists, the playlists they're on, their songs and their newest records
 
 package com.mochyy.mochymusic.ui.screens.artist
 
@@ -139,10 +135,7 @@ private val BigLineStyle: TextStyle get() = BigLineStyleCache.current()
 
 private val TallCardShape = RoundedCornerShape(20.dp)
 
-/**
- * the page both screens are. [groups] is null while the first answer is on its way, and
- * [deepLoading] holds bones where the songs and records will land.
- */
+// the page both screens are, groups is null while the frist answer is on its way and deep loading holds bones where the songs and records will land
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SimilarPage(
@@ -397,10 +390,7 @@ internal fun SimilarPage(
     }
 }
 
-/**
- * the photo, small and heavily softened (a 64px copy blurred once, so it looks the same on every
- * Android version and costs nothing to draw), fading into the page under the two title lines
- */
+// the photo small and heavily softened, a 64px copy blurred once so it looks the same on every android version and costs nothing to draw, fading into the page under the two title lines
 @Composable
 private fun SimilarTitleBand(
     imageUrl: String?,

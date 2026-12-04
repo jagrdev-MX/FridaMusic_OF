@@ -6,8 +6,7 @@ import android.content.Context
 import androidx.core.content.edit
 import org.json.JSONArray
 
-// for playlists that mirror youtube: tracks pending local additions/removals that haven't been confirmed on youtube yet,
-// plus what youtube had last time, so two-way sync keeps offline changes and mirrors remote additions/removals cleanly
+// for playlists that mirror youtube, tracks pending local additions and removals that haven't been confirmed on youtube yet plus what youtube had last time so two way sync keeps offline changes and mirrors remote additions and removals cleanly
 object PlaylistAddedHere {
     private const val Prefs = "playlist_added_here"
     private const val MaxRemembered = 300

@@ -98,10 +98,7 @@ import java.util.ArrayDeque
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
-/**
- * static gpu-dos check for module agsl/sksl shaders before skia compiles them.
- * blocks unbounded while/do loops, huge for-loop bounds, excessive texture taps, and directives.
- */
+// static gpu dos check for module shaders before skia compiles them, blocks unbounded loops, huge loop bounds, excessive texture taps and directives
 internal object ShaderSecurityGuard {
 
     const val MaxShaderBytes = 64 * 1024
@@ -154,10 +151,7 @@ internal object ShaderSecurityGuard {
         source.replace(BlockComment, " ").replace(LineComment, " ")
 }
 
-/**
- * strict allowlist of routes a module caller, button, menu item or custom settings page may open.
- * blocks login, backup, proxy, cipher, imports, diagnostics and any unknown or traversed route.
- */
+// strict allowlist of routes a module caller, button, menu item or custom settings page may open, blocks login, backup, proxy, cipher, imports, diagnostics and any unknown or traversed route
 internal object SafeModuleRoutes {
 
     private val PlainRoutes = setOf(
@@ -261,10 +255,7 @@ internal object SafeModuleRoutes {
     }
 }
 
-/**
- * strict allowlist of non-sensitive mochy preference keys a custom settings page may show and toggle.
- * accounts, cookies, passwords, tokens, proxy, backups, screenshot flags and dev tools are never here.
- */
+// strict allowlist of non sensitive preference keys a custom settings page may show and toggle, accounts, cookies, passwords, tokens, proxy, backups, screenshot flags and dev tools are never here
 internal object SafeAppSettings {
 
     sealed interface Spec {
@@ -550,9 +541,7 @@ internal object SafeAppSettings {
     }
 }
 
-/**
- * runtime rate-limiting, sheet-nesting cap, and final-url secret check for module callers.
- */
+// runtime rate limiting, sheet nesting cap and final url secret check for module callers
 internal object ModuleActionGuard {
 
     const val MaxModuleSheetDepth = 2

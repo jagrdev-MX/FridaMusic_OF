@@ -48,15 +48,9 @@ import com.mochyy.mochymusic.ui.player.menu.MenuRowSurface
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 
-/*
- * The pieces the "Add music" sheet is drawn from: a song row with its tick box, the two chips
- * under the search, and the loading bones and notes that stand in for an empty list.
- */
+// the pieces the add music sheet is drawn from, a song row with its tick box, the two chips under the search, and the loading bones and notes that stand in for an empty list
 
-/**
- * A song as the mock draws it: tick box, rounded cover, title and artists. A song that's already
- * in the playlist stays in the list, ticked and dimmed, so it's clear why it can't be picked.
- */
+// a song as the mock draws it with tick box, rounded cover, title and artists, a song already in the playlist stays in the list ticked and dimmed so it's clear why it can't be picked
 @Composable
 internal fun PickRow(
     id: String,

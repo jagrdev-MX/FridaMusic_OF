@@ -217,10 +217,7 @@ class PlayerConnection(
             database.song(it?.id)
         }
 
-    /**
-     * How many ms the current song's lyrics are shifted. Positive shows each line sooner, so it is
-     * added to the playback position wherever lyrics are timed.
-     */
+    // how many ms the current song's lyrics are shifted, positive shows each line sooner so it's added to the playback position wherever lyrics are timed
     val lyricsOffsetMs: StateFlow<Int> = currentSong
         .map { it?.song?.lyricsOffset ?: 0 }
         .distinctUntilChanged()
@@ -264,11 +261,7 @@ class PlayerConnection(
             database.format(mediaMetadata?.id)
         }
 
-    /**
-     * What [mediaId] is playing as, for the format badge: the service's facts (the decoder's
-     * format, a module's codec name) with YouTube's record of its format filling in until the
-     * decoder has it, unless a module plays it, whose stream that record doesn't describe.
-     */
+    // what the song is playing as for the format badge, the service's facts with youtube's record of its format filling in until the decoder has it, unless a module plays it whose stream that record doesn't describe
     fun streamFacts(mediaId: String): kotlinx.coroutines.flow.Flow<StreamFacts?> =
         combine(
             service.streamFacts.map { it[mediaId] }.distinctUntilChanged(),
@@ -287,12 +280,7 @@ class PlayerConnection(
     val currentMediaItemIndex = MutableStateFlow(-1)
     val currentWindowIndex = MutableStateFlow(-1)
 
-    /**
-     * The queue's items and the current song's position in them, published as one value from the
-     * same player callback. queueItems and currentWindowIndex arrive separately (one goes through
-     * a map on another dispatcher), so a reader pairing them saw the new index against the old
-     * list for a frame whenever both changed at once - clearing history, toggling shuffle.
-     */
+    // the queue's items and the current song's position in them published as one value from the same player callback, they used to arrive separately and a reader pairing them saw the new index against the old list for a frame
     val queueSnapshot = MutableStateFlow(com.mochyy.mochymusic.ui.player.models.QueueState())
     // reuse snapshot items instead of mapping a second copy of the whole queue
     val queueItems: kotlinx.coroutines.flow.StateFlow<List<com.mochyy.mochymusic.ui.player.models.QueueItemData>> = queueSnapshot
@@ -572,9 +560,7 @@ class PlayerConnection(
         )
     }
 
-    // Queue page operations. Items are addressed by the uid the queue list was built from
-    // (QueueItemData.uid) and looked up again at call time, so a timeline change between the
-    // tap and the call can't land the action on the wrong song.
+    // queue page operations, items are addressed by the uid the list was built from and looked up again at call time so a timeline change between the tap and the call cant land the action on the wrong song
 
     private fun mediaIndexOf(uid: Int): Int {
         val timeline = player.currentTimeline
@@ -658,8 +644,7 @@ class PlayerConnection(
         // kept for the Undo, which puts each one back where it was
         val removed = indices.map { it to player.getMediaItemAt(it) }
         try {
-            // Back to front in contiguous runs: one timeline change per run instead of per song,
-            // and earlier indices stay valid while later ones go.
+            // back to front in contiguous runs, one timeline change per run instead of per song, and earlier indices stay valid while later ones go
             var end = indices.size - 1
             while (end >= 0) {
                 var start = end

@@ -1,10 +1,4 @@
-// LikedCover.kt
-//
-// Liked songs' cover, the same everywhere it shows (Home, the Library, playlist lists, the Liked
-// page itself): the colours of the four songs liked last, blended softly corner to corner, with a
-// white heart on top. it's drawn rather than a picture, so it's a handful of gradients at any size
-// and doesn't need blur, which older phones can't do. LikedCoverImage saves the same drawing as a
-// picture for the places that only take an image link.
+// liked songs' cover the same everywhere it shows, the colours of the four songs liked last blended softly corner to corner with a white heart on top, drawn instead of a picture so it's a handful of gradients at any size and needs no blur which older phones cant do, and the image version saves the same drawing for places that only take an image link
 
 package com.mochyy.mochymusic.ui.component
 
@@ -91,8 +85,7 @@ object LikedCoverColors {
                 val bitmap = context.imageLoader.execute(request).image?.toBitmap() ?: return@withContext null
                 val argb = withContext(Dispatchers.Default) {
                     val palette = Palette.from(bitmap).maximumColorCount(12).generate()
-                    // the colour the cover is mostly made of, leaning towards ones with some colour in
-                    // them and away from near-black and near-white backgrounds
+                    // the colour the cover is mostly made of, leaning towards ones with some colour in them and away from near black and near white backgrounds
                     palette.swatches.maxByOrNull { swatch ->
                         val (_, saturation, lightness) = swatch.hsl
                         swatch.population * (0.35f + saturation) * (1.15f - abs(lightness - 0.45f) * 1.6f).coerceAtLeast(0.1f)
@@ -108,8 +101,7 @@ object LikedCoverColors {
         }
     }
 
-    // keeps the hue and evens out the rest, so no one cover shouts over the others and the heart
-    // always reads. a grey cover stays grey: lifting its saturation would turn it red (hue 0)
+    // keeps the hue and evens out the rest so no one cover shouts over the others and the heart always reads, a grey cover stays grey since lifting its saturation would turn it red
     private fun tone(argb: Int): Int {
         val hsl = FloatArray(3)
         ColorUtils.colorToHSL(argb, hsl)
@@ -142,10 +134,7 @@ fun rememberLikedCoverColors(): List<Color> {
 // where each colour sits: just inside its corner, so the four run into each other
 private val Anchors = listOf(Offset(0.1f, 0.08f), Offset(0.94f, 0.14f), Offset(0.06f, 0.9f), Offset(0.92f, 0.94f))
 
-/**
- * the cover itself; it fills [modifier]'s size and is clipped by the caller. [heartSize] is the
- * heart's width against the cover's.
- */
+// the cover itself, it fills the modifier's size and is clipped by the caller, heart size is the heart's width against the cover's
 @Composable
 fun LikedCover(
     modifier: Modifier = Modifier,

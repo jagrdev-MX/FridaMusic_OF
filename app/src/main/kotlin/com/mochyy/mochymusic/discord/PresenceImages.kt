@@ -30,10 +30,7 @@ sealed interface PresencePicture {
     data object Logo : PresencePicture
 }
 
-/**
- * Picks the picture for each image slot. The badge and logo are plain images in this repo
- * (assets/discord, drawn by scripts/discord_presence_images.py), which Discord fetches from GitHub.
- */
+// picks the picture for each image slot, the badge and logo are plain images in this repo that discord fetches from github
 object PresenceImages {
     /** the ring moves in 5% steps: finer than that doesn't show on a 40px badge */
     const val StatusSteps = 20

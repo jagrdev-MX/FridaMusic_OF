@@ -52,11 +52,7 @@ sealed interface DiscordLogin {
     data class Failed(val message: String) : DiscordLogin
 }
 
-/**
- * Signing in to Discord on Discord's own page, in the browser. It's OAuth with PKCE, so no secret
- * ships inside Mochy, and the password never passes through it. Discord sends the browser back
- * to discord-<id>:/authorize/callback, and [DiscordLoginActivity] hands that to [finish].
- */
+// signing in to discord on discord's own page in the browser, oauth with pkce so no secret ships inside mochy and the password never passes through it, discord sends the browser back to the callback and the login activity hands that to finish
 @Singleton
 class DiscordAuth @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -79,10 +75,7 @@ class DiscordAuth @Inject constructor(
         .distinctUntilChanged()
         .map { DiscordProfile.fromJson(it) }
 
-    /**
-     * The page to send the user to. The check value and the PKCE verifier are saved first, since
-     * Android may close Mochy while the browser is in front.
-     */
+    // the page to send the user to, the check value and the pkce verifier are saved first since android may close mochy while the browser is in front
     suspend fun loginUri(): Uri {
         val state = Pkce.randomCode(24)
         val verifier = Pkce.randomCode(64)
@@ -195,10 +188,7 @@ class DiscordAuth @Inject constructor(
         return renew(token)
     }
 
-    /**
-     * Discord turned [rejected] down. Renew it once; if Discord says the login itself is gone
-     * (the user removed Mochy from their authorised apps), sign out so the page says so.
-     */
+    // discord turned the token down so renew it once, and if discord says the login itself is gone because the user removed mochy from their authorised apps then sign out so the page says so
     suspend fun renew(rejected: String): String? = refreshing.withLock {
         val prefs = context.dataStore.data.first()
         val current = prefs[DiscordAccessTokenKey] ?: return@withLock null
@@ -258,10 +248,7 @@ class DiscordAuth @Inject constructor(
         }
     }
 
-    /**
-     * Older Mochy builds logged in by reading the account's own login token out of a web page.
-     * That token can do anything the account can, so it's wiped rather than left lying around.
-     */
+    // older mochy builds logged in by reading the account's own login token out of a web page, that token can do anything the account can so it's wiped rather than left lying around
     suspend fun forgetOldLogin() {
         val prefs = context.dataStore.data.first()
         if (LegacyKeys.none { prefs.contains(it) }) return
@@ -297,11 +284,7 @@ class DiscordAuth @Inject constructor(
         val ClientId: String get() = BuildConfig.DISCORD_CLIENT_ID
         val RedirectUri: String get() = "discord-$ClientId:/authorize/callback"
 
-        /**
-         * sdk.social_layer_presence is Discord's own bundle for apps that show what the user is
-         * doing. Any app can turn it on in the Developer Portal (Social SDK), unlike
-         * activities.write on its own, which needs Discord's approval.
-         */
+        // the social layer presence scope is discord's own bundle for apps that show what the user is doing, any app can turn it on in the developer portal unlike the activities write scope on its own which needs discord's approval
         private const val Scopes = "openid identify sdk.social_layer_presence"
 
         /** renew a little before Discord's deadline, so a long song never meets an expired token */

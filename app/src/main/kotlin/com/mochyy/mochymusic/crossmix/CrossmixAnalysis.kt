@@ -59,20 +59,14 @@ data class TrackAnalysis(
         return 0f
     }
 
-    /**
-     * Returns `(peak, body)` over `[startMs, endMs]` so each drawn waveform bar catches every
-     * kick/snare transient without aliasing and can render a brighter inner RMS core.
-     */
+    // returns the peak and body over the strat and end so each drawn waveform bar catches every kick and snare transient without aliasing and can render a brighter inner rms core
     fun waveformSlice(startMs: Long, endMs: Long): Pair<Float, Float> {
         val out = FloatArray(2)
         waveformSliceInto(startMs, endMs, out)
         return out[0] to out[1]
     }
 
-    /**
-     * Zero-allocation variant of [waveformSlice] writing `(peak, body)` into `out[0]` and `out[1]`
-     * for 120 Hz canvas drawing without per-bar boxing.
-     */
+    // zero allocation variant of the waveform slice writing the peak and body into the out array for 120 hz canvas drawing without per bar boxing
     fun waveformSliceInto(startMs: Long, endMs: Long, out: FloatArray) {
         if (endMs <= 0L) {
             out[0] = 0f

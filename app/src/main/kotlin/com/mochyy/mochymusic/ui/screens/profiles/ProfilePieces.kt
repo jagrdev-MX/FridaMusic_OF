@@ -158,10 +158,7 @@ internal fun ProfilePill(text: String, onClick: () -> Unit, modifier: Modifier =
     }
 }
 
-/**
- * "Enter passcode" for [profile]: six boxes that check themselves once full. A wrong code shakes
- * and clears; too many wrong ones make it wait. [onForgot] adds the backup question link.
- */
+// enter passcode for a profile, six boxes that check themselves once full, a wrong code shakes and clears, too many wrong ones make it wait, and on forgot adds the backup question link
 @Composable
 internal fun PasscodeEntry(
     profile: MochyProfile,

@@ -52,11 +52,7 @@ data class Rescan(val started: Boolean, val alreadyTold: Boolean)
 // a scan's longer notes (the folder cap, skipped formats) stay up long enough to read
 private const val LongNoticeMs = 5_000L
 
-/**
- * Backs the Library's import side: the progress of downloads and local imports, the storage scan
- * behind Add music, and the Manage sheets' undo and delete actions. Results are told with a toast
- * at the top, since the sheet that asked has usually closed by then.
- */
+// backs the library's import side, the progress of downloads and local imports, the storage scan behind add music and the manage sheets' undo and delete actions, results are told with a toast at the top since the sheet that asked has usually closed
 @HiltViewModel
 class LibraryImportViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -83,11 +79,7 @@ class LibraryImportViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Every file already in the library. With [withMediaStore], songs that came in through a
-     * picked folder also count by their MediaStore uri, so the phone-wide scan doesn't offer them
-     * a second time.
-     */
+    // every file already in the library, with the media store flag songs that came in through a picked folder also count by their media store uri so the phone wide scan doesn't offer them a second time
     private fun knownLocalUris(withMediaStore: Boolean): Set<String> {
         val uris = database.localUris()
         if (!withMediaStore) return uris.toSet()
@@ -98,10 +90,7 @@ class LibraryImportViewModel @Inject constructor(
         }
     }
 
-    /**
-     * A music folder the user just picked: kept for later re-scans, and its songs that aren't in
-     * the library yet are imported now. Returns false when there was nothing to start.
-     */
+    // a music folder the user just picked, kept for later re-scans and its songs that aren't in the library yet are imported now, false when there was nothing to start
     suspend fun addFolder(tree: Uri): Boolean {
         val scanned = withContext(Dispatchers.IO) {
             runCatching { LocalFolders.add(context, tree) }.getOrNull() ?: return@withContext null
@@ -119,10 +108,7 @@ class LibraryImportViewModel @Inject constructor(
         return started
     }
 
-    /**
-     * Re-scan: brings back covers that went missing, gives songs in the saved music folders the
-     * lyrics and covers sitting beside them, imports new files and offers to drop songs whose file is gone.
-     */
+    // re-scan brings back covers that went missing, gives songs in the saved music folders the lyrics and covers beside them, imports new files and offers to drop songs whose file is gone
     suspend fun refreshLocal(): Rescan {
         val (fixedCovers, scanned) = withContext(Dispatchers.IO) {
             val fixed = LocalArtwork.repair(context, database, includeMissing = true)
@@ -227,10 +213,7 @@ class LibraryImportViewModel @Inject constructor(
         "Removed ${songs(songIds.size)}. The files are still on your phone."
     }
 
-    /**
-     * Fills the playlist "Create playlist" just made with a finished batch. The create sheet saves
-     * the playlist on a background thread and doesn't wait for it, so this waits for it to exist.
-     */
+    // fills the playlist create playlist just made with a finished batch, the create sheet saves the playlist on a background thread and doesn't wait so this waits for it to exist
     fun fillPlaylist(playlistId: String, songIds: List<String>) {
         if (songIds.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {

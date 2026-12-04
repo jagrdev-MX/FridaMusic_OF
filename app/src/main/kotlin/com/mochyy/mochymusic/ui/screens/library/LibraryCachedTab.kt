@@ -1,8 +1,4 @@
-// LibraryCachedTab.kt
-//
-// The Library's Cached tab: songs the player kept whole while streaming them, so they play again
-// without a connection. The same cards as Local, counting only what is cached, then Manage cache,
-// then every cached song in one list, most recently played first.
+// the library's cached tab, songs the player kept whole while streaming them so they play again without a connection, the same cards as local counting only what is cached, then manage cache, then every cached song in one list most recently played first
 
 package com.mochyy.mochymusic.ui.screens.library
 
@@ -21,10 +17,7 @@ import com.mochyy.mochymusic.ui.component.SongSwipeBox
 import com.mochyy.mochymusic.ui.component.librarySwipeAction
 import com.mochyy.mochymusic.ui.component.queueSwipeAction
 
-/**
- * [nowPlayingId] and [isPlaying] are read inside each row, so a song starting or pausing only
- * redraws the rows, not the whole tab.
- */
+// now playing id and is playing are read inside each row so a song starting or pausing only redraws the rows and not the whole tab
 internal fun LazyListScope.libraryCachedTab(
     data: ShelfTabData,
     nowPlayingId: () -> String?,

@@ -74,21 +74,7 @@ private const val PreviewPixels = 480
 /** How long the title has to stay put before the covers are redrawn with it. */
 private const val TitleSettleMs = 250L
 
-/**
- * The cover picker of the create and edit sheets: a row of cards, the focused one centred and the
- * next one peeking in from the edge - the four generated styles, drawn live with the title typed so
- * far and the colours of [artworkUrl] (the playlist's top song), then a card for a picture of the
- * user's own.
- *
- * Whatever card rests in the middle is the choice, reported through [onChoice]:
- *  - a [CoverChoice.Generated] for a style card,
- *  - a [CoverChoice.Picked] for the picture card once a picture has been picked,
- *  - null when there is nothing to change - [keepAllowed] (editing a playlist that already has a
- *    cover) and the carousel not touched yet, or the picture card with no picture picked.
- *
- * @param startPage the card to open on: a style's ordinal, or the number of styles for the picture.
- * @param existingImage a picture already set as the cover, shown on the picture card.
- */
+// the cover picker of the create and edit sheets, a row of cards with the focused one centred and the next peeking in, the four generated styles drawn live from the title typed so far and the top song's colours then a card for the user's own picture, whichever card rests in the middle is the choice and it's null when there's nothing to change
 @Composable
 internal fun PlaylistCoverCarousel(
     title: String,
@@ -100,9 +86,7 @@ internal fun PlaylistCoverCarousel(
     onChoice: (CoverChoice?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The picture card comes first, at the far left, with the generated styles after it. The
-    // carousel still opens on the card asked for ([startPage] is a style's ordinal, or the number
-    // of styles for the picture), so a new playlist starts on its default style, not on the picker.
+    // the picture card comes first at the far left with the generated styles after it, and the carousel still opens on the card asked for so a new playlist starts on its default style and not on the picker
     val styles = PlaylistCoverStyle.entries
     val imagePage = 0
     val pageCount = styles.size + 1
@@ -122,8 +106,7 @@ internal fun PlaylistCoverCarousel(
         if (picked != null) pagerState.animateScrollToPage(imagePage)
     }
 
-    // With [keepAllowed] the cover stays as it is until the user so much as touches the carousel -
-    // opening the sheet and pressing Done must not swap their cover for whichever card is showing.
+    // with keep allowed the cover stays as it is until the user touches the carousel, so opening the sheet and pressing done must not swap thier cover for whichever card is showing
     var touched by remember { mutableStateOf(!keepAllowed) }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.isScrollInProgress }.first { it }
@@ -148,8 +131,7 @@ internal fun PlaylistCoverCarousel(
 
     Column(modifier = modifier.fillMaxWidth()) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            // About three fifths of the width, so the next card shows past the focused one on any
-            // screen - and never so big it pushes the fields off a short one.
+            // about three fifths of the width so the next card shows past the focused one on any screen and never so big it pushes the fields off a short one
             val card = (maxWidth * 0.62f).coerceIn(150.dp, 260.dp)
             HorizontalPager(
                 state = pagerState,
@@ -216,8 +198,7 @@ private fun CoverCard(
         modifier = Modifier
             .size(size)
             .graphicsLayer {
-                // The cards beside the focused one sit back a little. Read here, in the layer, so
-                // scrolling moves them without recomposing anything.
+                // the cards beside the focused one sit back a little, read here in the layer so scrolling moves them without recomposing anything
                 val distance = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
                     .absoluteValue
                     .coerceIn(0f, 1f)
@@ -273,11 +254,7 @@ private fun CoverCard(
     }
 }
 
-/**
- * Every style's cover for the playlist as it is now, redrawn off the main thread when the title
- * settles or the artwork arrives - and never blank in between: the last set stays until the next
- * one is ready.
- */
+// every style's cover for the playlist as it is now, redrawn off the main thread when the title settles or the artwork arrives and never blank in between since the last set stays until the next is ready
 @Composable
 private fun rememberStyleCovers(
     title: String,

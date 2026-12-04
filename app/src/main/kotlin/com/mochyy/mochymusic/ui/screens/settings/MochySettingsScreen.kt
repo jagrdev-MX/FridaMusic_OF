@@ -112,8 +112,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
     val recommendations = remember(context) { pickRecommendations(context) }
     val results = remember(query.text, context) { searchSettings(context, query.text) }
 
-    // Same latch-and-settle collapse as Library/Search: crossing the threshold always finishes
-    // the morph, even after the user stops scrolling mid-gesture.
+    // same latch and settle collapse as library and search, crossing the threshold always finishes the morph even after the user stops scrolling mid gesture
     val collapseProgress by rememberScrollCollapseProgress(scrollState)
 
     // Animated fade for content when search bar is tapped
@@ -335,9 +334,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
         }
         }
 
-        // Top bar: Mochy mark + "Settings" title slide away on scroll (progressive glass blur
-        // behind the gradient, matching Library/Search) while the search field glides up to sit
-        // beside the profile avatar.
+        // top bar, the mochy mark and settings title slide away on scroll with a progressive glass blur behind the gradient like library and search while the search field glides up to sit beside the profile avatar
         SearchGlassTopBar(
             glassState = glassState,
             progressProvider = { collapseProgress },

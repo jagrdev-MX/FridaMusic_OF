@@ -21,11 +21,7 @@ import com.mochyy.mochymusic.viewmodels.LibraryHomeViewModel
 import com.mochyy.mochymusic.viewmodels.LibraryImportedViewModel
 import com.mochyy.mochymusic.viewmodels.LibraryShelfKind
 
-/**
- * The library's albums, or with a [shelf] the Local or Cached tab's: only the albums one of that
- * tab's songs is from. Those can include an imported file's album, which is only a tag and has no
- * page - opening one plays its songs instead. With a [source], the albums one service's songs come from.
- */
+// the library's albums or with a shelf the local or cached tab's, only the albums one of that tab's sogns is from, which can include an imported file's album that's only a tag with no page so opening one plays its songs instead, and with a source the albums one service's songs come from
 @Composable
 fun LibraryAlbumsScreen(
     navController: NavController,
@@ -132,8 +128,7 @@ private fun ShelfAlbumsScreen(
                 )
             }
         },
-        // Every album here has its songs on hand, so these play them all for real: album by
-        // album, or every album's songs here shuffled together.
+        // every album here has its songs on hand so these play them all for real, album by album or every album's songs here shuffled together
         onPlay = { playAll(shuffle = false) },
         onShuffle = { playAll(shuffle = true) },
         modifier = modifier,

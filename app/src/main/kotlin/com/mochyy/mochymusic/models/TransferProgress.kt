@@ -1,7 +1,4 @@
-// TransferProgress.kt
-//
-// What the Library's progress card and progress sheet show, whichever job is running: songs being
-// downloaded for offline, or files being imported from the phone.
+// what the library's progress card and progress sheet show whichever job is running, sogns being downloaded for offline or files being imported from the phone
 
 package com.mochyy.mochymusic.models
 

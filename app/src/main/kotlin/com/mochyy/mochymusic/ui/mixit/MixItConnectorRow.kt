@@ -39,11 +39,7 @@ import com.mochyy.mochymusic.ui.component.detail.PlaylistInset
 import com.mochyy.mochymusic.ui.component.pressBounce
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 
-/**
- * Inline transition row placed between consecutive songs while Mix It mode is open on a playlist
- * (matching Screen 4 of the Mix It concept): hairline + current transition label on the left,
- * crisp "Edit transition" pill on the right.
- */
+// inline transition row placed between consecutive songs while mix it mode is open on a playlist like screen 4 of the concept, a hairline and the current transition label on the left and a crisp edit transition pill on the right
 @Composable
 internal fun MixItTransitionConnectorRow(
     transition: PlaylistTransition?,
@@ -140,10 +136,7 @@ internal fun MixItTransitionConnectorRow(
     }
 }
 
-/**
- * Compact status pill shown on a playlist when Mix It is active (outside edit mode), so the user
- * can tell at a glance their custom DJ transitions are live and tap straight into editing.
- */
+// compact status pill shown on a playlist when mix it is active outside edit mode so the user can tell at a glance their custom dj transitions are live and tap straight into editing
 @Composable
 internal fun MixItActiveBanner(
     customCount: Int,

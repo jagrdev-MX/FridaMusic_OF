@@ -1,7 +1,4 @@
-// LibraryMoreTabs.kt
-//
-// The Library's History and Genres tabs: the last few days of what you played, and the genres of
-// everything you keep or play, each with a way into its full page.
+// the library's history and genres tabs, the last few days of what you played and the genres of everything you keep or play, each with a way into its full page
 
 package com.mochyy.mochymusic.ui.screens.library
 

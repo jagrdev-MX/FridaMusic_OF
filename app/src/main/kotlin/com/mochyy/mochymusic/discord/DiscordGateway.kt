@@ -34,14 +34,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.random.Random
 
-/**
- * One live connection to Discord's gateway, signed in with the OAuth token, the way Discord's
- * own Social SDK does it. A status sent over it lasts only as long as the connection: when
- * Mochy is closed or killed, Discord drops it by itself rather than leaving an old song up.
- *
- * It doesn't reconnect on its own. When it closes it calls [onClosed] once, and the owner opens
- * a new one when there's something to show again.
- */
+// one live connection to discord's gateway signed in with the oauth token the way discord's own social sdk does it, a status sent over it lasts only as long as the connection so when mochy is closed or killed discord drops it by itself rather than leaving an old song up, it doesn't reconnect on its own and calls on closed once when it closes
 internal class DiscordGateway(
     private val token: String,
     private val onClosed: (code: Int) -> Unit,
@@ -191,8 +184,7 @@ internal class DiscordGateway(
         private const val OpHello = 10
         private const val OpHeartbeatAck = 11
 
-        // What the Social SDK sends. Friends' presence (1 shl 23) is left out: Mochy never reads
-        // it, and with many friends online it would keep the radio busy for nothing.
+        // what the social sdk sends, friends' presence is left out since mochy never reads it and with many friends online it would keep the radio busy for nothing
         private const val Capabilities = (1 shl 4) or (1 shl 5) or (1 shl 12) or (1 shl 16)
         private const val Intents = (1 shl 12) or (1 shl 18) or (1 shl 19) or (1 shl 22) or
             (1 shl 27) or (1 shl 28) or (1 shl 29)

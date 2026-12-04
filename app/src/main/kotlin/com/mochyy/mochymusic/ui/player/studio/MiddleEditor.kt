@@ -47,13 +47,7 @@ private val MenuLabelStyleCache = com.mochyy.mochymusic.ui.theme.globalTextStyle
 )
 private val MenuLabelStyle: TextStyle get() = MenuLabelStyleCache.current()
 
-/**
- * Where the middle part's camera goes and where every piece ends up, laid out for this screen the
- * way the concept has it: the camera closes in on the right-hand end of the middle part (the
- * buttons, the seek bar's end, the end time) and sets it left of centre, each piece in a tile of
- * its own with what it edits beside it. The menu then stacks its items over the chevron at the
- * bottom right, and the side button moves into a tile of its own beside it.
- */
+// where the middle part's camera goes and where every piece ends up as the concept has it, the camera closes in on the right hand end of the middle part and sets it left of centre with each piece in a tile of its own, then the menu stacks its items over the chevron at the bottom right and the side button moves into a tile of its own beside it
 private class MiddleStage(
     w: Float,
     h: Float,
@@ -183,13 +177,7 @@ private class MiddleStage(
     }
 }
 
-/**
- * The middle part and the menu, edited. The player is a still now (taken as it opened, its middle
- * pieces lifted out) and the camera closes in on it - the cover, the background and all - softening
- * as it lands. The pieces are the player's own: the side button, the chevron, the seek bar and the
- * end time ride the camera in and flow on to their tiles. The menu grows out of the chevron the
- * way the player's own menu does, at the camera's size.
- */
+// the middle part and the menu edited, the player is a still now taken as it opened with its middle pieces lifted out and the camera closes in on it softening as it lands, the side button, chevron, seek bar and end time ride the camera in and flow on to their tiles, and the menu grows out of the chevron the way the player's own menu does at the camera's size
 @Composable
 internal fun MiddleEditor(
     parts: StudioParts,

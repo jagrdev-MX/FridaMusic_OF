@@ -45,13 +45,7 @@ import com.mochyy.mochymusic.ui.player.takesSoftLight
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.utils.stableStatusBarsPadding
 
-/**
- * The song's whole lyrics over a style, from its menu: the flagship's own lyrics page on the
- * player's own background (the one the flagship's lyrics sit on, not the style seen through a
- * veil), with the cover and title where the flagship's header sits. Tapping the cover or the back
- * gesture closes it. [onCoveredChange] says when it fills the screen, so the style under it can
- * stop drawing.
- */
+// the song's whole lyrics over a style from its menu, the flagship's own lyrics page on the player's own background with the cover and title where the flagship's header sits, tapping the cover or the back gesture closes it, and on covered change says when it fills the screen so the style under it can stop drawing
 @Composable
 fun StyleLyricsPage(
     open: Boolean,

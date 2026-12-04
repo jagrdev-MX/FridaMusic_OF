@@ -1,8 +1,4 @@
-// LocalGenreViewModel.kt
-//
-// The Library's Genres tab and each genre's page. Files on your phone go by the genre in their tags
-// (a song tagged "Rock; Pop" sits in both); everything else goes by its artist's genre, the same
-// answers Stats uses, so a genre Stats shows always has a page here.
+// the library's genres tab and each genre's page, files on your phone go by the genre in their tags so a song tagged rock and pop sits in both and everything else goes by its artist's genre, the same answers stats uses so a genre stats shows always has a page here
 
 package com.mochyy.mochymusic.viewmodels
 

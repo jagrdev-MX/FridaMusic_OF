@@ -7,10 +7,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 
-/**
- * The studio's type: Inter at the app's own tracking, in a handful of sizes, so the selector, the
- * editor's header and its sheets read like the rest of the app rather than a poster.
- */
+// the studio's type, inter at the app's own tracking in a handful of sizes so the selector, the editor's header and its sheets read like the rest of the app rather than a poster
 internal object StudioType {
     /** the app's letter spacing (theme/Type.kt), on every studio text */
     val Tracking = (-0.05).em

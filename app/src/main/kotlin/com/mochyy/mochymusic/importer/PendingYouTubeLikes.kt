@@ -5,14 +5,7 @@ package com.mochyy.mochymusic.importer
 import android.content.Context
 import java.io.File
 
-/**
- * Local like/unlike changes that YouTube doesn't know about yet (from imports, offline taps, or failed requests).
- * Sync flushes these to YouTube BEFORE reconciling YouTube's remote liked list so local changes are never overwritten.
- *
- * Line format:
- *   - `videoId` or `+videoId` -> pending LIKE
- *   - `-videoId` -> pending UNLIKE
- */
+// local like and unlike changes that youtube doesn't know about yet from imports, offline taps or failed requests, sync flushes these to youtube before reconciling youtube's remote liked lsit so local changes are never overwritten, a line is the video id or plus the video id for a pending like and minus the video id for a pending unlike
 object PendingYouTubeLikes {
     private const val FILE_NAME = "yt_pending_likes.txt"
     private val lock = Any()

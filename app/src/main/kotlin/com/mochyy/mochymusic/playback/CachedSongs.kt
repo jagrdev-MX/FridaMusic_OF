@@ -1,7 +1,4 @@
-// CachedSongs.kt
-//
-// What the Library's Cached tab lists: the songs the player kept whole in its cache while
-// streaming them, so they play again without a connection.
+// what the library's cached tab lists, the sogns the player kept whole in its cache while streaming so they play again without a connection
 
 package com.mochyy.mochymusic.playback
 
@@ -33,10 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Downloads and imported files are left out on purpose: they are the Local tab, and keeping the
- * two apart means no song shows up on both.
- */
+// downloads and imported files are left out on purpose since they're the local tab and keeping the two apart means no song shows up on both
 @Singleton
 class CachedSongs
 @Inject
@@ -49,10 +43,7 @@ constructor(
     /** Bumped whenever we delete from the cache ourselves, so the list updates straight away. */
     private val edits = MutableStateFlow(0)
 
-    /**
-     * What the cache holds for each song. SimpleCache can't tell anyone when it changes, so this
-     * looks again every couple of seconds, and only while somebody is watching.
-     */
+    // what the cache holds for each song, the cache can't tell anyone when it changes so this looks again every couple of seconds and only while somebody is watching
     private val snapshots: SharedFlow<Map<String, CacheEntry>> = flow {
         while (true) {
             val seen = edits.value
@@ -63,10 +54,7 @@ constructor(
         .distinctUntilChanged()
         .shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
 
-    /**
-     * The songs cached whole, most recently played first. The database is only asked again when
-     * the set of songs in the cache changes, not on every look.
-     */
+    // the songs cached whole, most recently played first, the database is only asked again when the set of songs in the cache changes and not on every look
     @OptIn(ExperimentalCoroutinesApi::class)
     val songs: SharedFlow<List<Song>> = snapshots
         .map { it.keys }
@@ -114,20 +102,14 @@ constructor(
             .sortedByDescending { it.second }
             .map { it.first }
 
-    /**
-     * The player streams in short ranges, so the cache often never learns how long a song is. The
-     * length saved with the song's format fills in, the same way playback checks it.
-     */
+    // the player streams in short ranges so the cache often never learns how long a song is, the length saved with the song's format fills in the same way playback checks it
     private fun isWhole(song: Song, entry: CacheEntry): Boolean {
         val length = entry.length.takeIf { it > 0 } ?: song.format?.contentLength ?: return false
         return entry.cachedBytes >= length &&
             runCatching { playerCache.isCached(song.id, 0, length) }.getOrDefault(false)
     }
 
-    /**
-     * One song's place in the cache. [cachedBytes] grows while it streams, which is what makes a
-     * song show up as soon as its last byte lands. [lastUsed] is when it was last played or cached.
-     */
+    // one song's place in the cache, cached bytes grows while it streams which is what makes a song show up as soon as its last byte lands, last used is when it was last played or cached
     private data class CacheEntry(val length: Long, val cachedBytes: Long, val lastUsed: Long)
 
     private companion object {

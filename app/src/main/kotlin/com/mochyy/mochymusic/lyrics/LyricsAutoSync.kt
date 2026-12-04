@@ -19,15 +19,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executors
 import kotlin.math.abs
 
-/**
- * Lyrics auto offset: listens to the song, finds where it's being sung, and moves the lyrics so
- * each line lands on its singing (see [VocalActivityAnalyzer] and [LyricsAligner]). Only for
- * lyrics timed by line or by word; plain text has no timing to move.
- *
- * It runs here, in the music service, rather than in the sheet that asked: the service's data
- * source is the one that can read any song (streamed, cached, downloaded or on the phone), and a
- * sync that's under way still finishes and saves when the sheet is closed.
- */
+// lyrics auto offset listens to the song, finds where it's being sung and moves the lyrics so each line lands on its singing, only for lyrics timed by line or word, it runs in the music service because that data source can read any song and a sync under way still finishes and saves when the sheet is closed
 @UnstableApi
 class LyricsAutoSync(
     private val dataSourceFactory: () -> DataSource.Factory,
@@ -44,10 +36,7 @@ class LyricsAutoSync(
         /** Lining the lyrics up with what was heard. */
         data class Matching(override val songId: String) : State
 
-        /**
-         * Saved. [sure] is false for a best guess worth checking by ear. [driftMs] is how far the
-         * timing wanders over the song when it does, which one offset can't fully fix.
-         */
+        // saved, sure is false for a best guess worth checking by ear, and drift is how far the timing wanders over the song when it does which one offset can't fully fix
         data class Synced(
             override val songId: String,
             val offsetMs: Int,
@@ -81,10 +70,7 @@ class LyricsAutoSync(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, VocalActivity>?) = size > 3
     }
 
-    /**
-     * Syncs [lines] for [songId], reading the song from [uri] under [cacheKey]. [durationMs] only
-     * drives the progress shown; [previousOffsetMs] is kept for Undo.
-     */
+    // syncs the lines for a song reading it from the uri under the cache key, the duration only drives the progress shown and the previous offset is kept for undo
     fun start(
         songId: String,
         uri: Uri,

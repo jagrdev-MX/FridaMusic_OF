@@ -47,10 +47,7 @@ private val LargeCoverMinWidth = 96.dp
 /** the rounded play glyph from the Figma (Image 6), light grey with no circle behind it */
 val CoverGlyphColor = Color(0xFFD9D9D9)
 
-/**
- * five small equaliser bars. each one grows out from its middle, up and down at once, rather than
- * up from the floor, and wanders between heights on its own clock.
- */
+// five small equaliser bars, each grows out from its middle up and down at once rather than up from the floor and wanders betwen heights on its own clock
 @Composable
 fun PlayingIndicator(
     color: Color,
@@ -60,10 +57,7 @@ fun PlayingIndicator(
     spacing: Dp = 2.dp,
 ) {
     val levels = remember(bars) { List(bars) { Animatable(0.3f + 0.4f * Random.nextFloat()) } }
-    // Holds still while the player covers the app: the bars bounce forever otherwise, drawing a
-    // frame every few milliseconds behind it. Likewise while the page it's on is opening, closing
-    // or sinking behind another: that page is one cached picture then, and bars moving in it made
-    // the whole page render again for every one of their frames.
+    // holds still while the player covers the app or the bars would bounce forever drawing frames behind it, likewise while the page it's on is opening, closing or sinking behind another since that page is one cached picture then and moving bars made it render again every frame
     val obscured = com.mochyy.mochymusic.LocalAppContentObscured.current
     val navTransition = LocalNavAnimatedContentScope.current?.transition
     val held = remember(obscured, navTransition) {
@@ -90,8 +84,7 @@ fun PlayingIndicator(
         }
     }
 
-    // the bars move on every frame for as long as a song plays: bounded, that repaints these few
-    // pixels instead of the whole screen and the nav bar's and mini player's glass along with it
+    // the bars move every frame for as long as a song plays, bounded so it repaints these few pixels instead of the whole screen and the nav bar's and mini player's glass with it
     Canvas(modifier = modifier.width(barWidth * bars + spacing * (bars - 1)).damageBoundary()) {
         val w = barWidth.toPx()
         val gap = spacing.toPx()
@@ -108,11 +101,7 @@ fun PlayingIndicator(
     }
 }
 
-/**
- * what an active cover shows: the bars while it plays, the play glyph while it's paused.
- * big covers keep the art visible: a light dim, the bars at the left middle and the glyph down in
- * the bottom right corner. list thumbnails keep everything centred, just smaller than before.
- */
+// what an active cover shows, the bars while it plays and the play glyph while paused, big covers keep the art visible with a light dim, the bars at the left middle and the glyph in the bottom right, and list thumbnails keep everything centred and smaller than before
 @Composable
 fun PlayingIndicatorBox(
     modifier: Modifier = Modifier,

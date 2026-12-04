@@ -74,10 +74,7 @@ enum class PresenceButtonTarget(val label: String, @DrawableRes val icon: Int) {
 
 data class PresenceButton(val text: String, val target: PresenceButtonTarget)
 
-/**
- * Everything the user set on the Discord page. Text can use the placeholders in [PresenceText];
- * an empty one leaves that line off.
- */
+// everything the user set on the discord page, text can use the placeholders in the presence text and an empty one leaves that line off
 data class PresenceSettings(
     val enabled: Boolean = true,
     val kind: PresenceKind = PresenceKind.LISTENING,
@@ -139,10 +136,7 @@ data class PresenceSettings(
         const val MaxSpinSeconds = 20
         const val DefaultSpinSeconds = 8
 
-        /**
-         * The frame rates a GIF can really play. Its frame times are whole hundredths of a second
-         * (10, 8, 7 ... 2), and viewers slow anything under 2 right down, so 50 is the top.
-         */
+        // the frame rates a gif can realy play, its frame times are whole hundredths of a second and viewers slow anything under 2 right down so 50 is the top
         val SpinFpsSteps = listOf(10, 12, 14, 17, 20, 25, 33, 50)
         const val DefaultSpinFps = 25
 

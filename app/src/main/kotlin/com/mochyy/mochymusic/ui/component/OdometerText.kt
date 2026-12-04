@@ -33,10 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 
-/**
- * Layout-stable Weatheify-style odometer digit counter component.
- * Animates numbers smoothly using vertical digit reels with motion blur alpha gradient masks.
- */
+// layout stable odometer digit counter that animates numbers smoothly using vertical digit reels with motion blur alpha gradient masks
 @Composable
 fun OdometerNumber(
     value: String,

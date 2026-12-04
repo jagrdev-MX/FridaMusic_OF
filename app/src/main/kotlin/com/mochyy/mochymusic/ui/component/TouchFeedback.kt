@@ -32,11 +32,7 @@ import kotlinx.coroutines.launch
 /** the pressed row from the Figma: #1E1E1E on the black pages, and the same lift on any darker colour */
 val HighlightColor = Color.White.copy(alpha = 0.12f)
 
-/**
- * a soft rounded box that fades in behind whatever is pressed, in place of material's square
- * ripple. it's drawn under the content so nothing gets clipped, and it can spill past the bounds
- * (or sit inside them, with a negative spill) so a card or a row gets some room around it.
- */
+// a soft rounded box that fades in behind whatever is pressed in place of material's square ripple, darwn under the content so nothing gets clipped and it can spill past the bounds or sit inside them so a card or row gets some room around it
 @Immutable
 class RoundedHighlight(
     private val cornerRadius: Dp,
@@ -165,10 +161,7 @@ private val RemoteFocusStroke = 2.dp
 fun Modifier.backdropClick(onClick: () -> Unit = {}): Modifier =
     focusProperties { canFocus = false }.clickable(interactionSource = null, indication = null, onClick = onClick)
 
-/**
- * squishes under the finger and springs back with a little overshoot. a quick tap inside a list
- * reports its press and release together, so the release plays the squish first when it never showed.
- */
+// squishes under the finger and springs back with a little overshoot, a quick tap inside a list reports its press and release together so the release plays the squish first when it never showed
 @Composable
 fun Modifier.pressBounce(
     interactionSource: InteractionSource,

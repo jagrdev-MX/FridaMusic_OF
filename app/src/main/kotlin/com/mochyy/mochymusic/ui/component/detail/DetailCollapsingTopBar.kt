@@ -255,8 +255,7 @@ fun DetailCollapsingTopBar(
                         )
                         .graphicsLayer {
                             compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-                            // DECAL is API 31: read only behind the check, or Android 11 and
-                            // older throw NoSuchFieldError here (no blur below 31 either way)
+                            // decal is api 31 so read it only behind the check or android 11 and older throw nosuchfielderror here, and there's no blur below 31 either way
                             renderEffect = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                                 com.mochyy.mochymusic.ui.component.BlurEffectCache.element(
                                     motionBlurRadius,

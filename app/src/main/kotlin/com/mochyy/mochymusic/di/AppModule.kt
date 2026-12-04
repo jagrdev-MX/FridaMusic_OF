@@ -47,8 +47,7 @@ object AppModule {
     ): InternalDatabase = Room
         // on a tv each profile has its own library; everywhere else this is the one database
         .databaseBuilder(context, InternalDatabase::class.java, com.mochyy.mochymusic.link.tv.TvProfiles.databaseName(context))
-        // The one list in MusicDatabase.kt. This copy used to be its own, stopped at 35 -> 36, and
-        // every later version reached the phone as "no migration path" -> all tables dropped.
+        // the one list in the music database file, this copy used to be its own and stopped at 35 to 36 so every later version reached the phone as no migration path and all tables were dropped
         .addMigrations(*com.mochyy.mochymusic.db.AllMigrations)
         .fallbackToDestructiveMigration(dropAllTables = true)
         .setJournalMode(androidx.room.RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
