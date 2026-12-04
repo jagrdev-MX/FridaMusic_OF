@@ -26,6 +26,8 @@ data class CloudBackupFile(
 /** what every cloud does with backups, always inside mochy's own folder there */
 interface BackupCloud {
     suspend fun upload(file: File, name: String, onProgress: (Float) -> Unit)
+
+    // every file in mochy's folder, backups and a paired computer's uploads alike
     suspend fun list(): List<CloudBackupFile>
     suspend fun download(backup: CloudBackupFile, into: File, onProgress: (Float) -> Unit)
     suspend fun delete(backup: CloudBackupFile)
@@ -55,4 +57,13 @@ object BackupNames {
     fun isFrom(name: String, device: String): Boolean = isBackup(name) && deviceOf(name) == device
 
     fun deviceOf(name: String): String = name.removePrefix(Prefix).removeSuffix(Suffix).replace(Stamp, "")
+}
+
+/** what a paired computer puts in the same folder: mochy-computer-<its link id>-<date>-<time>.json, its likes, plays and playlists */
+object ComputerDropNames {
+    private const val Prefix = "mochy-computer-"
+    private const val Suffix = ".json"
+
+    // the stamp at the end sorts by time, so the newest of one computer's is the last by name
+    fun isFrom(name: String, computerId: String): Boolean = name.startsWith("$Prefix$computerId-") && name.endsWith(Suffix)
 }

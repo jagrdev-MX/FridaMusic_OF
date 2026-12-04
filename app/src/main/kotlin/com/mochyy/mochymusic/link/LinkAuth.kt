@@ -155,5 +155,24 @@ object LinkAuth {
         hex(digest.digest())
     }.getOrNull()
 
+    // a secret for one paired device only, locked with a key made from the one they share, since the link itself is plain http on the wi-fi
+    fun seal(key: String, text: String): String {
+        val nonce = ByteArray(SealNonceBytes).also(random::nextBytes)
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, SecretKeySpec(sealKey(key), "AES"), javax.crypto.spec.GCMParameterSpec(SealTagBits, nonce))
+        return Base64.encodeToString(nonce + cipher.doFinal(text.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+    }
+
+    // its own key, so the one that signs calls never locks anything too
+    private fun sealKey(key: String): ByteArray {
+        val mac = Mac.getInstance(MacName)
+        mac.init(SecretKeySpec(key.toByteArray(Charsets.UTF_8), MacName))
+        return mac.doFinal(SealLabel.toByteArray(Charsets.UTF_8))
+    }
+
+    private const val SealLabel = "mochy-seal-v1"
+    private const val SealNonceBytes = 12
+    private const val SealTagBits = 128
+
     private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
 }

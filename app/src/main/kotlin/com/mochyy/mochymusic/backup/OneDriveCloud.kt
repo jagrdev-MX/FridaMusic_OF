@@ -60,7 +60,7 @@ internal class OneDriveCloud(private val session: OAuthSession) : BackupCloud {
             val items = page.optJSONArray("value")
             for (i in 0 until (items?.length() ?: 0)) {
                 val item = items!!.getJSONObject(i)
-                if (!item.has("file") || !BackupNames.isBackup(item.optString("name"))) continue
+                if (!item.has("file")) continue
                 found += CloudBackupFile(
                     id = item.getString("id"),
                     name = item.getString("name"),

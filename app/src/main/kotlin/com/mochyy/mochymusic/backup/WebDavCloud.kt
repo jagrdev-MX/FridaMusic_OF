@@ -36,7 +36,7 @@ internal class WebDavCloud(account: CloudAccount) : BackupCloud {
         val reply = CloudHttp.text(request(folder).header("Depth", "1").method("PROPFIND", PropfindBody.toRequestBody(XmlType)).build())
         if (reply.code == 404) return emptyList()
         if (!reply.ok) throw CloudException(problemOf(reply.code))
-        return parseListing(reply.body).filter { BackupNames.isBackup(it.name) }
+        return parseListing(reply.body)
     }
 
     override suspend fun download(backup: CloudBackupFile, into: File, onProgress: (Float) -> Unit) {

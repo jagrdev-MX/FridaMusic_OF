@@ -110,7 +110,7 @@ internal class PhoneLibraryRoutes(
             // the songs the tv talks about, so a play of something new to this phone has a row to point at
             val rows = changes.optJSONObject("rows") ?: JSONObject()
             for (table in ParentTables) LinkRows.write(db, table, rows.optJSONArray(table), SQLiteDatabase.CONFLICT_IGNORE)
-            val plays = changes.optJSONArray("plays") ?: JSONArray()
+            val plays = unheard(db, changes.optJSONArray("plays") ?: JSONArray())
             LinkRows.write(db, "event", plays, SQLiteDatabase.CONFLICT_IGNORE, skip = setOf("id"))
             for (i in 0 until plays.length()) {
                 val play = plays.optJSONObject(i) ?: continue
@@ -128,6 +128,17 @@ internal class PhoneLibraryRoutes(
         }
         // written past room, so its screens are told by hand
         internalDatabase.invalidationTracker.refreshVersionsAsync()
+    }
+
+    // a computer's play can come over the wi-fi and through the cloud both, so one already here at the same moment isn't counted twice
+    private fun unheard(db: SupportSQLiteDatabase, plays: JSONArray): JSONArray {
+        val out = JSONArray()
+        for (i in 0 until plays.length()) {
+            val play = plays.optJSONObject(i) ?: continue
+            val known = db.query("SELECT 1 FROM event WHERE songId = ? AND timestamp = ? LIMIT 1", arrayOf<Any?>(play.optString("songId"), play.optLong("timestamp"))).use { it.moveToFirst() }
+            if (!known) out.put(play)
+        }
+        return out
     }
 
     // a short sum of what a tv shows from this library: likes, library songs, saved albums and artists, playlists and their order; plays leave it alone

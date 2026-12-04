@@ -29,6 +29,7 @@ import com.mochyy.mochymusic.utils.dataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -74,6 +75,9 @@ class PhoneLinkHost @Inject constructor(
     // a device that wasn't around a moment ago and just turned up, for "take control when it connects"
     private val _arrivals = MutableSharedFlow<LiveDevice>(extraBufferCapacity = 4)
     val arrivals: SharedFlow<LiveDevice> = _arrivals.asSharedFlow()
+
+    // when computers were last caught up from the backup cloud
+    @Volatile private var cloudCaughtUpAt = 0L
 
     // when each tv last streamed a song from this phone, for the notification's "streaming" line
     private val _lastStream = MutableStateFlow<Map<String, Long>>(emptyMap())
@@ -211,6 +215,20 @@ class PhoneLinkHost @Inject constructor(
         _foreground.value = true
         scope.launch(Dispatchers.IO) {
             if (_devices.value.isNotEmpty()) refresh()
+            // a moment for the computer to say hello first, since one on this wi-fi syncs straight over it
+            delay(CloudCatchUpWaitMs)
+            if (_foreground.value && System.currentTimeMillis() - cloudCaughtUpAt >= CloudShare.everyMinutes(context) * 60_000L) catchUpFromCloud()
+        }
+    }
+
+    // computers that aren't on this wi-fi are caught up from what they last put in the backup cloud, on the backup's own timer
+    suspend fun catchUpFromCloud() {
+        val away = _devices.value.filter { it.kind == DeviceKind.Desktop && it.mirrorLibrary && liveDevice(it.id) == null }.map { it.id }
+        if (away.isEmpty()) return
+        cloudCaughtUpAt = System.currentTimeMillis()
+        CloudShare.manager(context).takeComputerDrops(away) { id, changes ->
+            library.applyChanges(changes, id)
+            revision.incrementAndGet()
         }
     }
 
@@ -443,6 +461,13 @@ class PhoneLinkHost @Inject constructor(
                 }
                 LinkResponse.json("{}")
             }
+            // a computer keeps in step through this phone's backup cloud while they're apart; the login goes over sealed with their own key
+            request.path == "/cloud" -> {
+                if (device.kind != DeviceKind.Desktop || !device.mirrorLibrary) return LinkResponse.status(403, "library sharing is off")
+                val payload = runBlocking { CloudShare.payload(context) }
+                val answer = JSONObject().apply { if (payload != null) put("sealed", LinkAuth.seal(device.key, payload.toString())) }
+                LinkResponse.json(answer.toString())
+            }
             request.path == "/unlink" && request.method == "POST" -> {
                 forget(device.id)
                 LinkResponse.json("{}")
@@ -556,6 +581,9 @@ class PhoneLinkHost @Inject constructor(
 
         // how many devices one phone keeps; past this the list is a chore and the wi-fi gets chatty
         const val MaxDevices = 10
+
+        // a little longer than a hello takes to come round, so a computer here isn't looked for in the cloud
+        private const val CloudCatchUpWaitMs = 30_000L
 
         // what a phone in pairing mode answers when it already has all the devices it takes
         internal const val FullReply = "full"

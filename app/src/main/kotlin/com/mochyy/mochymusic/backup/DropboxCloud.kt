@@ -39,7 +39,7 @@ internal class DropboxCloud(private val session: OAuthSession) : BackupCloud {
             val entries = page.optJSONArray("entries")
             for (i in 0 until (entries?.length() ?: 0)) {
                 val entry = entries!!.getJSONObject(i)
-                if (entry.optString(".tag") != "file" || !BackupNames.isBackup(entry.optString("name"))) continue
+                if (entry.optString(".tag") != "file") continue
                 found += CloudBackupFile(
                     id = entry.getString("id"),
                     name = entry.getString("name"),

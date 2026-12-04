@@ -31,7 +31,10 @@ class CloudBackupWorker(context: Context, params: WorkerParameters) : CoroutineW
             if (!on) return Result.success()
         }
         val manager = EntryPointAccessors.fromApplication(applicationContext, CloudBackupEntryPoint::class.java).cloudBackupManager()
-        return when (manager.backUpOnSchedule()) {
+        val outcome = manager.backUpOnSchedule()
+        // on the same timer, a paired computer that's away has its own uploads taken in
+        runCatching { EntryPointAccessors.fromApplication(applicationContext, CloudBackupEntryPoint::class.java).phoneLinkHost().catchUpFromCloud() }
+        return when (outcome) {
             BackupOutcome.Retry -> if (runAttemptCount < MaxRetries) Result.retry() else Result.success()
             // signed out or nothing to do: the next run comes around on its own, after the user signs in again
             BackupOutcome.Done, BackupOutcome.Skipped, BackupOutcome.Stopped -> Result.success()
