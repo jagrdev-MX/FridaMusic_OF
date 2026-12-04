@@ -40,6 +40,9 @@
 > [!WARNING]
 > Mochy is still in beta, expect some bugs! Reporting them helps a lot.
 
+> [!WARNING]
+> Only download from here or [Mochy web](https://mochy.fun) if you are visiting or from [Mochy.app-inpersonator](https://mochy.app) **This is not our site!!! if you are the owner please contact me, that just blatant mispersonating.. We DONT provide Flac/Hi res sources OFFICIALLY!**
+
 **Full documentation:** [mochy.fun/wiki](https://mochy.fun/wiki/),
 
 ---
