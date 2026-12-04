@@ -1,47 +1,61 @@
 name: Release
 
-# a tag like mochy-10.0.0 builds the signed release and leaves it as a draft; started by hand without a tag it only builds a signed arm64 apk to download
+# a tag like mochy-10.0.0 builds the signed release and leaves it as a draft; started by hand without a tag it builds one apk to download, no release
 on:
   push:
     tags: [ 'mochy-*' ]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to release, like mochy-10.0.0. Leave empty to only build an arm64 apk to download'
+        description: 'Tag to release, like mochy-10.0.0. Leave empty to only build an apk to download'
         required: false
         default: ''
+      build:
+        description: 'What to build when there is no tag'
+        type: choice
+        options: [ release-arm64, debug-arm64, release-universal ]
+        default: release-arm64
 
 permissions:
   contents: write
 
 jobs:
   release:
-    name: Build signed release
+    name: Build signed APKs
     runs-on: ubuntu-latest
-    # forks never get the key, and a release built without it would be signed with a throwaway one
+    # forks never get the keys, and a build without them would be signed with a throwaway one
     if: github.repository == 'realidkroo/Mochy-Music'
     env:
       TAG: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+      BUILD: ${{ github.event.inputs.build || 'release-arm64' }}
       # sha-256 of mochy's release certificate; the 8.5.x updater only hands over to an apk signed with exactly this
       RELEASE_CERT_SHA256: 76660fe9afde54a5850c1ea32753d3d49e9f5667dc7af09feaa1fd823de7da6a
+      # the debug key from the dev mac, so these debug builds install over the ones built there
+      DEBUG_CERT_SHA256: a0ed962891984c29e8b7cbc06349795841d52ab20c93ae2d5adf118384bb1ba2
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ env.TAG }}
 
-      - name: Check the tag matches the app version
+      - name: Work out what to build
         run: |
           version=$(grep 'versionName =' app/build.gradle.kts | head -n 1 | sed 's/.*versionName = "\(.*\)".*/\1/; s/ build#.*//')
           echo "VERSION=$version" >> "$GITHUB_ENV"
-          if [ -z "$TAG" ]; then
-            echo "ABIS=arm64" >> "$GITHUB_ENV"
+          if [ -n "$TAG" ]; then
+            if [ "$TAG" != "mochy-$version" ]; then
+              echo "::error::tag $TAG doesn't match versionName $version in app/build.gradle.kts"
+              exit 1
+            fi
+            echo "VARIANT=release" >> "$GITHUB_ENV"
+            echo "ABIS=arm64 universal" >> "$GITHUB_ENV"
             exit 0
           fi
-          if [ "$TAG" != "mochy-$version" ]; then
-            echo "::error::tag $TAG doesn't match versionName $version in app/build.gradle.kts"
-            exit 1
-          fi
-          echo "ABIS=arm64 universal" >> "$GITHUB_ENV"
+          case "$BUILD" in
+            release-arm64) echo "VARIANT=release" >> "$GITHUB_ENV"; echo "ABIS=arm64" >> "$GITHUB_ENV" ;;
+            debug-arm64) echo "VARIANT=debug" >> "$GITHUB_ENV"; echo "ABIS=arm64" >> "$GITHUB_ENV" ;;
+            release-universal) echo "VARIANT=release" >> "$GITHUB_ENV"; echo "ABIS=universal" >> "$GITHUB_ENV" ;;
+            *) echo "::error::don't know how to build $BUILD"; exit 1 ;;
+          esac
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -54,21 +68,32 @@ jobs:
         with:
           cache-disabled: true
 
-      - name: Put the release key in place
+      - name: Put the signing key in place
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          for name in RELEASE_KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+          if [ "$VARIANT" = "debug" ]; then
+            needed="DEBUG_KEYSTORE_BASE64"
+          else
+            needed="RELEASE_KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD"
+          fi
+          for name in $needed; do
             if [ -z "${!name}" ]; then
               echo "::error::the $name secret is missing, so this build can't be signed with mochy's key"
               exit 1
             fi
           done
-          mkdir -p app/keystore
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > app/keystore/release.keystore
+          if [ "$VARIANT" = "debug" ]; then
+            mkdir -p ~/.android
+            echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
+          else
+            mkdir -p app/keystore
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > app/keystore/release.keystore
+          fi
 
       - name: Warn about missing service keys
         env:
@@ -83,7 +108,7 @@ jobs:
           done
           true
 
-      - name: Build release APKs
+      - name: Build the APKs
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -98,23 +123,32 @@ jobs:
           ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
         run: |
           chmod +x gradlew
-          tasks=":app:assembleArm64FossRelease"
-          case " $ABIS " in *" universal "*) tasks="$tasks :app:assembleUniversalFossRelease" ;; esac
+          suffix="FossRelease"
+          [ "$VARIANT" = "debug" ] && suffix="FossDebug"
+          tasks=""
+          for abi in $ABIS; do
+            case "$abi" in
+              arm64) tasks="$tasks :app:assembleArm64$suffix" ;;
+              universal) tasks="$tasks :app:assembleUniversal$suffix" ;;
+            esac
+          done
           ./gradlew $tasks --no-configuration-cache --console=plain --warning-mode summary
 
-      - name: Check the APKs carry the release key
+      - name: Check the APKs carry the right key
         run: |
+          expected="$RELEASE_CERT_SHA256"
+          [ "$VARIANT" = "debug" ] && expected="$DEBUG_CERT_SHA256"
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner
           mkdir -p out
           for abi in $ABIS; do
-            apk=$(find app/build/outputs/apk -name "app-$abi-foss-release.apk" | head -n 1)
+            apk=$(find app/build/outputs/apk -name "app-$abi-foss-$VARIANT.apk" | head -n 1)
             if [ -z "$apk" ]; then
-              echo "::error::no $abi release apk was built"
+              echo "::error::no $abi $VARIANT apk was built"
               exit 1
             fi
             digest=$("$apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256 digest' | head -n 1 | awk '{print $NF}')
-            if [ "$digest" != "$RELEASE_CERT_SHA256" ]; then
-              echo "::error::$abi apk is signed with $digest, not the release key"
+            if [ "$digest" != "$expected" ]; then
+              echo "::error::$abi apk is signed with $digest, not mochy's $VARIANT key"
               exit 1
             fi
             cp "$apk" out/
@@ -124,7 +158,7 @@ jobs:
         if: env.TAG == ''
         uses: actions/upload-artifact@v4
         with:
-          name: mochy-${{ env.VERSION }}-arm64
+          name: mochy-${{ env.VERSION }}-${{ env.BUILD }}
           path: out/*.apk
           retention-days: 14
 
@@ -139,6 +173,6 @@ jobs:
             gh release create "$TAG" out/*.apk --draft --title "Mochy $VERSION" --notes "Mochy $VERSION"
           fi
 
-      - name: Remove the key from the runner
+      - name: Remove the keys from the runner
         if: always()
-        run: rm -f app/keystore/release.keystore
+        run: rm -f app/keystore/release.keystore ~/.android/debug.keystore
