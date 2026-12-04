@@ -12,10 +12,10 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.pages.AlbumPage
-import com.music.innertube.pages.ArtistPage
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.AlbumPage
+import com.mochyy.mochymusic.module.catalog.ArtistPage
 import com.mochyy.mochymusic.constants.AlbumSortType
 import com.mochyy.mochymusic.constants.ArtistSongSortType
 import com.mochyy.mochymusic.constants.ArtistSortType

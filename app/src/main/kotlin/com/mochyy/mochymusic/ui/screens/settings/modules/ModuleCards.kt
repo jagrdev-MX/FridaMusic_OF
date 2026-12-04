@@ -72,7 +72,10 @@ internal fun EnableCard(entry: ModuleEntry, onChange: (Boolean) -> Unit) {
     val on = entry.enabled && signedIn
     val what = buildList {
         if (entry.adds(ModuleFeature.AudioSource)) add(stringResource(R.string.module_use_songs, name))
+        if (entry.adds(ModuleFeature.Catalog)) add(stringResource(R.string.module_adds_catalog))
         if (entry.adds(ModuleFeature.Lyrics)) add(stringResource(R.string.module_use_lyrics))
+        if (entry.adds(ModuleFeature.Cover)) add(stringResource(R.string.module_adds_cover))
+        if (entry.adds(ModuleFeature.Canvas)) add(stringResource(R.string.module_adds_canvas))
         if (entry.adds(ModuleFeature.Metadata)) add(stringResource(R.string.module_use_metadata))
         if (entry.adds(ModuleFeature.Look)) add(stringResource(R.string.module_use_look))
         if (entry.adds(ModuleFeature.AudioProcessor)) add(stringResource(R.string.module_use_audio))
@@ -114,6 +117,7 @@ internal fun InfoCard(entry: ModuleEntry, onRaise: () -> Unit) {
         is ModuleOrigin.Web -> origin.base.substringAfter("://")
         is ModuleOrigin.File -> origin.fileName
         is ModuleOrigin.Code -> origin.fileName
+        is ModuleOrigin.Pack -> "${origin.packName} (${stringResource(if (origin.official) R.string.modules_pack_verified else R.string.modules_pack_community)})"
     }
     PageCard(padding = 18) {
         Text(stringResource(R.string.module_info), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = PageSoftText)

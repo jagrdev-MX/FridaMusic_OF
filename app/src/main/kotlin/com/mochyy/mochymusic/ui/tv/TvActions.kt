@@ -7,12 +7,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.db.entities.Album
 import com.mochyy.mochymusic.db.entities.Artist
@@ -67,7 +67,7 @@ internal class TvActions(
     val openPlayer: () -> Unit,
     val switchProfile: () -> Unit,
 ) {
-    fun open(item: YTItem) {
+    fun open(item: CatalogItem) {
         when (item) {
             is SongItem -> player()?.playQueue(YouTubeQueue(WatchEndpoint(videoId = item.id), item.toMediaMetadata()))
             is AlbumItem -> navController.navigate("album/${item.browseId}")

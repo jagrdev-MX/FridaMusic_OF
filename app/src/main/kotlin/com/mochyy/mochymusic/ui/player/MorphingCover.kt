@@ -115,7 +115,7 @@ import com.mochyy.mochymusic.ui.player.flagship.SkipCycleState
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.isActive
-import com.mochyy.mochymusic.canvas.CanvasArtwork
+import com.mochyy.mochymusic.module.catalog.CanvasArtwork
 import com.mochyy.mochymusic.LocalGlassState
 import com.mochyy.mochymusic.constants.CanvasThumbnailAnimationKey
 import com.mochyy.mochymusic.constants.CanvasWifiOnlyKey

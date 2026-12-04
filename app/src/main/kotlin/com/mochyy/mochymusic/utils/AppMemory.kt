@@ -1,23 +1,23 @@
+// frees ui caches and asks active backend packs to release idle memory when hidden or low on ram
+
 package com.mochyy.mochymusic.utils
 
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import coil3.SingletonImageLoader
+import com.mochyy.mochymusic.backend.CanvasBackend
+import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.lyrics.LyricsUtils
 import com.mochyy.mochymusic.ui.component.BlurEffectCache
 import com.mochyy.mochymusic.ui.player.video.YouTubeVideoSessions
-import com.mochyy.mochymusic.utils.cipher.CipherDeobfuscator
-import com.mochyy.mochymusic.utils.sabr.EjsNTransformSolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-// frees caches and ui-only engines when the screen hides or the system runs short, leaving playback and dac output untouched
 object AppMemory {
     private val listeners = java.util.concurrent.CopyOnWriteArrayList<(Int) -> Unit>()
 
-    // lets services and ui layers drop their own idle buffers on memory trims without coupling them to App
     fun register(listener: (Int) -> Unit): () -> Unit {
         listeners.add(listener)
         return { listeners.remove(listener) }
@@ -56,19 +56,18 @@ object AppMemory {
         YouTubeVideoSessions.releaseIdle()
         LyricsUtils.releaseKuromoji()
         ArtistPageCache.clear()
+        ArtistImageResolver.clearCache()
         SongVersions.trimMemory()
         com.mochyy.mochymusic.ui.player.info.SongAboutLoader.trimMemory()
-        com.mochyy.mochymusic.canvas.SpotifyCanvasProvider.trimMemory()
+        CanvasBackend.trimMemory()
         com.mochyy.mochymusic.ui.player.CanvasLookupStore.trimMemory()
         PlaybackLogManager.trimMemory()
         scope.launch(Dispatchers.Main) {
-            YTPlayerUtils.releaseWebViews()
-            CipherDeobfuscator.releaseWebView()
-            EjsNTransformSolver.close()
+            CatalogBackend.releaseWebViews()
         }
         scope.launch(Dispatchers.IO) {
             // closing idle tls sockets writes close_notify; keep socket/http teardown off the main thread
-            runCatching { YTPlayerUtils.trimMemory() }
+            runCatching { CatalogBackend.trimMemory() }
             runCatching { AppProxy.connectionPool.evictAll() }
             runCatching { SQLiteDatabase.releaseMemory() }
         }

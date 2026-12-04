@@ -36,9 +36,9 @@ import com.mochyy.mochymusic.constants.DataSyncIdKey
 import com.mochyy.mochymusic.constants.InnerTubeCookieKey
 import com.mochyy.mochymusic.constants.VisitorDataKey
 import com.mochyy.mochymusic.utils.dataStore
-import com.music.innertube.YouTube
-import com.music.innertube.models.AccountInfo
-import com.music.innertube.utils.parseCookieString
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.AccountInfo
+import com.mochyy.mochymusic.module.catalog.parseCookieString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -112,15 +112,15 @@ fun YouTubeLoginWebContent(
             scope.launch(Dispatchers.IO) {
                 try {
                     // account details need the new session, the app would set these from prefs anyway
-                    YouTube.cookie = cookie
-                    visitorData?.let { YouTube.visitorData = it }
-                    YouTube.dataSyncId =
+                    CatalogBackend.cookie = cookie
+                    visitorData?.let { CatalogBackend.visitorData = it }
+                    CatalogBackend.dataSyncId =
                         dataSyncId?.let {
                             it.takeIf { !it.contains("||") }
                                 ?: it.takeIf { it.endsWith("||") }?.substringBefore("||")
                                 ?: it.substringAfter("||")
                         }
-                    val info = YouTube.accountInfo().getOrNull()
+                    val info = CatalogBackend.accountInfo().getOrNull()
                     context.dataStore.edit { settings ->
                         settings[InnerTubeCookieKey] = cookie
                         visitorData?.let { settings[VisitorDataKey] = it }

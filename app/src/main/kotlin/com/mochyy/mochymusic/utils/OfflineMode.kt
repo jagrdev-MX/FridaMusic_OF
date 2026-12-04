@@ -1,14 +1,9 @@
-// OfflineMode.kt
+// offline mode state shared across playback, lyrics, and any installed catalog backend
 
 package com.mochyy.mochymusic.utils
 
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 
-/**
- * Offline mode as the rest of the app reads it, without waiting on the data store: the player,
- * the lyrics lookup and the YouTube client all check it at the moment they would go online. App
- * sets it at startup and on every change of the setting.
- */
 object OfflineMode {
     @Volatile
     var isOn: Boolean = false
@@ -16,6 +11,6 @@ object OfflineMode {
 
     fun set(on: Boolean) {
         isOn = on
-        YouTube.offline = on
+        CatalogBackend.offline = on
     }
 }

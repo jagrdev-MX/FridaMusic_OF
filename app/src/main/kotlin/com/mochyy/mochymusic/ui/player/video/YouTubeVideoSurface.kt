@@ -39,8 +39,9 @@ import com.mochyy.mochymusic.ui.player.LetterboxStabilizer
 import com.mochyy.mochymusic.ui.player.SongVideo
 import com.mochyy.mochymusic.ui.player.VideoLetterbox
 import com.mochyy.mochymusic.ui.player.videoCropTransform
-import com.mochyy.mochymusic.utils.YTPlayerUtils
+import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.utils.rememberEnumPreference
+import com.mochyy.mochymusic.utils.toVideoStreams
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
@@ -104,7 +105,7 @@ fun DriveYouTubeVideo(
     LaunchedEffect(session) {
         snapshotFlow { session.failures }.filter { it in 1..MaxRefreshes }.collectLatest { count ->
             delay(1_000L * count * count)
-            YTPlayerUtils.resolveVideoStreams(session.videoId).getOrNull()?.let { streams = it }
+            CatalogBackend.resolveVideoStreams(session.videoId).getOrNull()?.toVideoStreams()?.let { streams = it }
         }
     }
 

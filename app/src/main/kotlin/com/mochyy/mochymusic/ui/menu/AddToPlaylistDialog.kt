@@ -56,8 +56,8 @@ import com.mochyy.mochymusic.ui.component.SheetSearchField
 import com.mochyy.mochymusic.extensions.isUserLoggedIn
 import com.mochyy.mochymusic.importer.PlaylistAddedHere
 import com.mochyy.mochymusic.viewmodels.PlaylistsViewModel
-import com.music.innertube.YouTube
-import com.music.innertube.utils.completed
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.backend.completed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -136,7 +136,7 @@ internal suspend fun addToPlaylistKeepingSync(
     val nonLocalIds = database.getSongsByIds(ids).filterNot { it.song.isLocal }.map { it.id }.ifEmpty { ids }
     if (nonLocalIds.isEmpty()) return
 
-    YouTube.addVideosToPlaylistWithSetVideoIds(browseId, nonLocalIds)
+    CatalogBackend.addVideosToPlaylistWithSetVideoIds(browseId, nonLocalIds)
         .onSuccess { addedPairs ->
             PlaylistAddedHere.confirmAdded(context, playlist.id, nonLocalIds)
             if (addedPairs.isNotEmpty()) {
@@ -174,7 +174,7 @@ internal suspend fun removeFromPlaylistKeepingSync(
 
     val resolvedSetVideoId = setVideoId
         ?: database.getSetVideoId(songId)?.setVideoId
-        ?: YouTube.playlist(browseId).completed().getOrNull()
+        ?: CatalogBackend.playlist(browseId).completed().getOrNull()
             ?.songs?.firstOrNull { it.id == songId && it.setVideoId != null }?.setVideoId
 
     if (resolvedSetVideoId == null) {
@@ -182,7 +182,7 @@ internal suspend fun removeFromPlaylistKeepingSync(
         return
     }
 
-    YouTube.removeFromPlaylist(browseId, songId, resolvedSetVideoId)
+    CatalogBackend.removeFromPlaylist(browseId, songId, resolvedSetVideoId)
         .onSuccess {
             PlaylistAddedHere.confirmRemoved(context, playlistId, listOf(songId))
         }

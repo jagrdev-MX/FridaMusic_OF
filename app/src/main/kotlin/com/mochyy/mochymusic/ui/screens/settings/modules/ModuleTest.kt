@@ -56,7 +56,7 @@ import com.mochyy.mochymusic.modules.ModuleEntry
 import com.mochyy.mochymusic.playback.queues.YouTubeQueue
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.viewmodels.ModulesViewModel
-import com.music.innertube.models.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 
 /** a song the test can run with: what the module is asked for, and what the row shows */
 private class TestSong(val id: String?, val track: TrackQuery, val cover: String?, val subtitle: String)

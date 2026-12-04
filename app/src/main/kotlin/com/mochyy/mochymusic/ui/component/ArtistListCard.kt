@@ -36,13 +36,13 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.models.ArtistGroup
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 
 @Composable
 fun ArtistListCard(
     group: ArtistGroup,
     onClick: () -> Unit,
-    onItemClick: (YTItem) -> Unit,
+    onItemClick: (CatalogItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tintCovers = remember(group) {

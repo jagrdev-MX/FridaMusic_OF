@@ -5,8 +5,8 @@ package com.mochyy.mochymusic.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,13 +19,13 @@ class BrowseViewModel @Inject constructor(
 ) : ViewModel() {
     private val browseId: String? = savedStateHandle.get<String>("browseId")
 
-    val items = MutableStateFlow<List<YTItem>?>(emptyList())
+    val items = MutableStateFlow<List<CatalogItem>?>(emptyList())
     val title = MutableStateFlow<String?>("")
 
     init {
         viewModelScope.launch {
             browseId?.let {
-                YouTube.browse(browseId, null).onSuccess { result ->
+                CatalogBackend.browse(browseId, null).onSuccess { result ->
 
                     title.value = result.title
 

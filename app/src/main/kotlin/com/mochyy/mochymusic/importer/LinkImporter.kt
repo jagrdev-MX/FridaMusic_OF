@@ -2,9 +2,9 @@
 
 package com.mochyy.mochymusic.importer
 
-import com.music.innertube.YouTube
-import com.music.innertube.models.Artist
-import com.music.innertube.utils.completed
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.CatalogArtistRef as Artist
+import com.mochyy.mochymusic.backend.completed
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -335,7 +335,7 @@ object LinkImporter {
 
     suspend fun fetchYouTubePlaylist(playlistId: String): ParsedImport {
         if (playlistId.startsWith("RD")) throw LinkImportException("That's a YouTube mix, which changes every time — save it as a playlist first.")
-        val page = YouTube.playlist(playlistId).completed().getOrElse {
+        val page = CatalogBackend.playlist(playlistId).completed().getOrElse {
             throw LinkImportException("Couldn't open that YouTube playlist. Is it public or unlisted?")
         }
         val tracks = page.songs.map { it.toImportedTrack() }
@@ -350,7 +350,7 @@ object LinkImporter {
     }
 
     private suspend fun fetchYouTubeAlbum(browseId: String): ParsedImport {
-        val page = YouTube.album(browseId).getOrElse {
+        val page = CatalogBackend.album(browseId).getOrElse {
             throw LinkImportException("Couldn't open that YouTube Music album.")
         }
         val tracks = page.songs.map { it.toImportedTrack() }
@@ -367,7 +367,7 @@ object LinkImporter {
     /** the channel's picture comes from its own page; youtube's own lists have no channel id, so just a name */
     private suspend fun youTubeAuthor(channel: Artist): PlaylistAuthor {
         val id = channel.id
-        val avatar = id?.let { optional { YouTube.artist(it).getOrNull()?.artist?.thumbnail } }
+        val avatar = id?.let { optional { CatalogBackend.artist(it).getOrNull()?.artist?.thumbnail } }
         return PlaylistAuthor(channel.name, avatar, id?.let { "https://music.youtube.com/channel/$it" })
     }
 

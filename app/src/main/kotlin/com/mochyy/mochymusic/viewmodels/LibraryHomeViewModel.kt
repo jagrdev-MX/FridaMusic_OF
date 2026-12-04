@@ -25,8 +25,8 @@ import com.mochyy.mochymusic.playback.CachedSongs
 import com.mochyy.mochymusic.ui.component.TopToaster
 import com.mochyy.mochymusic.utils.ArtistImageResolver
 import com.mochyy.mochymusic.utils.dataStore
-import com.music.innertube.YouTube
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -226,7 +226,7 @@ constructor(
             }
             .forEach { artist ->
                 val preferred = ArtistImageResolver.resolveThumbnail(artist)
-                YouTube.artist(artist.id)
+                CatalogBackend.artist(artist.id)
                     .onSuccess { page ->
                         database.query { update(artist, page, preferred) }
                     }
@@ -259,7 +259,7 @@ constructor(
         }
     }
 
-    fun pin(item: YTItem) {
+    fun pin(item: CatalogItem) {
         viewModelScope.launch(Dispatchers.IO) {
             database.pinToSpeedDial(SpeedDialItem.fromYTItem(item))
         }

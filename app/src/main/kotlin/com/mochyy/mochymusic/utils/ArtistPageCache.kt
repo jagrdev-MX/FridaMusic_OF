@@ -3,7 +3,7 @@
 package com.mochyy.mochymusic.utils
 
 import com.mochyy.mochymusic.models.ArtistGroup
-import com.music.innertube.pages.ArtistPage
+import com.mochyy.mochymusic.module.catalog.ArtistPage
 import java.util.concurrent.ConcurrentHashMap
 
 /**

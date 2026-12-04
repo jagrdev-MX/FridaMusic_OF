@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.lyrics.EmbeddedLyrics
 import com.mochyy.mochymusic.lyrics.LyricsProviderRegistry
-import com.mochyy.mochymusic.lyrics.UnisonLyricsProvider
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.utils.safeOpenUri
 import com.mochyy.mochymusic.viewmodels.LyricsMenuViewModel
@@ -83,9 +82,9 @@ internal fun LyricsSourceFooter(
     val uriHandler = LocalUriHandler.current
     val project = remember(provider) { LyricsProviderRegistry.getProject(provider) }
     val website = remember(provider) { LyricsProviderRegistry.getWebsite(provider) }
-    // unison's license asks for both the song page and the submitter's profile to be linked here
+    // some community lyrics providers include a header credit line for song and submitter links
     val unisonCredit = remember(provider, rawLyrics) {
-        if (provider == UnisonLyricsProvider.name) UnisonLyricsProvider.parseCredit(rawLyrics) else null
+        if (provider == "Unison") parseLyricsCredit(rawLyrics) else null
     }
     val sourceUrl = unisonCredit?.songUrl ?: website
 
@@ -213,4 +212,23 @@ private fun FooterButton(
 @Composable
 private fun FooterIcon(icon: ImageVector, tint: Color) {
     Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
+}
+
+internal data class LyricsCredit(val songUrl: String?, val submitterName: String?, val submitterUrl: String?)
+
+internal fun parseLyricsCredit(raw: String?): LyricsCredit? {
+    if (raw.isNullOrBlank()) return null
+    val line = raw.lineSequence().firstOrNull { it.trim().startsWith("[unison:") }?.trim() ?: return null
+    val inner = line.removePrefix("[unison:").removeSuffix("]")
+    val parts = inner.split("|", limit = 3)
+    if (parts.size != 3) return null
+    val videoId = parts[0].trim().takeIf { it.isNotEmpty() }
+    val keyId = parts[1].trim().takeIf { it.isNotEmpty() }
+    val displayName = parts[2].trim().takeIf { it.isNotEmpty() }
+    if (videoId == null && displayName == null) return null
+    return LyricsCredit(
+        songUrl = videoId?.let { "https://unison.betterlyrics.org/song/$it" } ?: "https://unison.betterlyrics.org",
+        submitterName = displayName,
+        submitterUrl = keyId?.let { "https://unison.betterlyrics.org/curator/$it" },
+    )
 }

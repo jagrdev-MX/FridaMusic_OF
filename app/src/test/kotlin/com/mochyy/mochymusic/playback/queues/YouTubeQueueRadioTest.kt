@@ -1,6 +1,6 @@
 package com.mochyy.mochymusic.playback.queues
 
-import com.music.innertube.models.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 import com.mochyy.mochymusic.models.MediaMetadata
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

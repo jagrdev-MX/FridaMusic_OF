@@ -1,9 +1,13 @@
-// the module api as json both ways, for the bridge; anything missing reads as its default, so an older or newer side still gets along
+// the module api as json both ways for the bridge; anything missing reads as its default so older and newer packs stay compatible
 
 package com.mochyy.mochymusic.module.bridge
 
 import com.mochyy.mochymusic.module.AccountState
+import com.mochyy.mochymusic.module.CanvasModule
+import com.mochyy.mochymusic.module.CatalogModule
+import com.mochyy.mochymusic.module.CoverModule
 import com.mochyy.mochymusic.module.DiagnosticStep
+import com.mochyy.mochymusic.module.ExtendedMetadataModule
 import com.mochyy.mochymusic.module.FieldKind
 import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.ItemListModule
@@ -14,11 +18,12 @@ import com.mochyy.mochymusic.module.MatchedTrack
 import com.mochyy.mochymusic.module.MochyModule
 import com.mochyy.mochymusic.module.ModuleArt
 import com.mochyy.mochymusic.module.ModuleChoice
-import com.mochyy.mochymusic.module.ModuleField
 import com.mochyy.mochymusic.module.ModuleFeature
+import com.mochyy.mochymusic.module.ModuleField
 import com.mochyy.mochymusic.module.ModuleInfo
 import com.mochyy.mochymusic.module.ModuleItem
 import com.mochyy.mochymusic.module.ModuleServer
+import com.mochyy.mochymusic.module.MultiLyricsModule
 import com.mochyy.mochymusic.module.ResolveResult
 import com.mochyy.mochymusic.module.ServerListModule
 import com.mochyy.mochymusic.module.ServerProblem
@@ -29,6 +34,7 @@ import com.mochyy.mochymusic.module.StreamFormat
 import com.mochyy.mochymusic.module.StreamOption
 import com.mochyy.mochymusic.module.TrackMetadata
 import com.mochyy.mochymusic.module.TrackQuery
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -55,11 +61,31 @@ internal object Wire {
         val itemsAbout: String,
         val icon: String? = null,
         val banner: String? = null,
+        val isCatalog: Boolean = false,
+        val isMultiLyrics: Boolean = false,
+        val isCover: Boolean = false,
+        val isCanvas: Boolean = false,
+        val isExtendedMetadata: Boolean = false,
     )
 
     val Empty = JsonObject(emptyMap())
 
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        encodeDefaults = true
+        explicitNulls = false
+    }
+
+    inline fun <reified T> encode(value: T): JsonElement = json.parseToJsonElement(json.encodeToString(value))
+
+    inline fun <reified T> decodeOrNull(element: JsonElement?): T? {
+        if (element == null || element is JsonNull) return null
+        return runCatching { json.decodeFromString<T>(element.toString()) }.getOrNull()
+    }
+
+    inline fun <reified T> decodeOrDefault(element: JsonElement?, default: T): T = decodeOrNull<T>(element) ?: default
 
     fun parse(text: String): JsonElement = runCatching { json.parseToJsonElement(text) }.getOrDefault(JsonNull)
 
@@ -81,6 +107,11 @@ internal object Wire {
             put("icon", module.icon)
             put("banner", module.banner)
         }
+        put("isCatalog", module is CatalogModule)
+        put("isMultiLyrics", module is MultiLyricsModule)
+        put("isCover", module is CoverModule)
+        put("isCanvas", module is CanvasModule)
+        put("isExtendedMetadata", module is ExtendedMetadataModule)
     }
 
     fun aboutFrom(o: JsonObject) = About(
@@ -93,6 +124,11 @@ internal object Wire {
         itemsAbout = o.text("itemsAbout").orEmpty(),
         icon = o.text("icon"),
         banner = o.text("banner"),
+        isCatalog = o.bool("isCatalog"),
+        isMultiLyrics = o.bool("isMultiLyrics"),
+        isCover = o.bool("isCover"),
+        isCanvas = o.bool("isCanvas"),
+        isExtendedMetadata = o.bool("isExtendedMetadata"),
     )
 
     private fun infoToJson(info: ModuleInfo) = buildJsonObject {
@@ -105,7 +141,6 @@ internal object Wire {
         put("author", info.author)
     }
 
-    // a module too old to say its api version reads as version 0, and mochy turns that away
     private fun infoFrom(o: JsonObject) = ModuleInfo(
         id = o.text("id").orEmpty(),
         name = o.text("name").orEmpty(),
@@ -202,7 +237,6 @@ internal object Wire {
         },
     )
 
-    // a kind this mochy doesn't know yet reads as a line to type in, the one every value fits
     fun fieldsFrom(element: JsonElement): List<ModuleField> = element.objects().mapNotNull { o ->
         val id = o.text("id")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
         ModuleField(
@@ -263,7 +297,6 @@ internal object Wire {
         videoId = o.text("videoId"),
     )
 
-    /** a stream's license server can't cross as json, so it goes as an id the module hands out and mochy asks back with */
     fun resultToJson(result: ResolveResult, licenseId: (LicenseServer) -> String) = buildJsonObject {
         when (result) {
             is ResolveResult.Found -> put("found", streamToJson(result.stream, licenseId))
@@ -348,7 +381,6 @@ internal object Wire {
 
     fun serversFrom(element: JsonElement) = element.objects().map { ModuleServer(it.text("url").orEmpty(), it.text("name").orEmpty(), it.bool("builtIn")) }
 
-    // a problem a newer module knows and this mochy doesn't still reads as one
     fun serverProblemFrom(element: JsonElement): ServerProblem? =
         (element as? JsonPrimitive)?.contentOrNull?.let { enumOrNull<ServerProblem>(it) ?: ServerProblem.NotAServer }
 
@@ -413,15 +445,19 @@ internal object Wire {
 
     fun JsonObject.obj(key: String): JsonObject = this[key] as? JsonObject ?: Empty
 
+    fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull == true
+
+    fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.longOrNull?.toInt()
+
+    fun JsonObject.double(key: String): Double? = (this[key] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
+
+    fun JsonObject.strings(key: String): List<String> = (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+
     private fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
-
-    private fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull == true
-
-    private fun JsonObject.strings(key: String): List<String> = (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
 
     private fun JsonElement?.objects(): List<JsonObject> = (this as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
 
-    private fun strings(values: Iterable<String>) = JsonArray(values.map(::JsonPrimitive))
+    fun strings(values: Iterable<String>) = JsonArray(values.map(::JsonPrimitive))
 
     private inline fun <reified T : Enum<T>> enumOrNull(name: String): T? = enumValues<T>().firstOrNull { it.name == name }
 

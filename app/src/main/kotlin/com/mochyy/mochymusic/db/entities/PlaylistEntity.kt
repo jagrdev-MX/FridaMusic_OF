@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,7 +31,7 @@ data class PlaylistEntity(
     val isLocal: Boolean = false,
     @ColumnInfo(name = "isAutoSync", defaultValue = false.toString())
     val isAutoSync: Boolean = false,
-    /** Free text the owner wrote about the playlist. Local only - never sent to YouTube. */
+    /** Free text the owner wrote about the playlist. Local only - never sent to CatalogBackend. */
     val description: String? = null,
     /** Whether Mix It custom transitions are active for this playlist. */
     @ColumnInfo(name = "mixItEnabled", defaultValue = "0")
@@ -61,7 +61,7 @@ data class PlaylistEntity(
     fun toggleLike() = localToggleLike().also {
         CoroutineScope(Dispatchers.IO).launch {
             if (browseId != null)
-                YouTube.likePlaylist(browseId, bookmarkedAt == null)
+                CatalogBackend.likePlaylist(browseId, bookmarkedAt == null)
         }
     }
 }

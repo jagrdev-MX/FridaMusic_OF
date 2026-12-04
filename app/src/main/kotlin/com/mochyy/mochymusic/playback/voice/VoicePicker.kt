@@ -4,15 +4,15 @@ package com.mochyy.mochymusic.playback.voice
 
 import android.content.Context
 import androidx.media3.common.MediaItem
-import com.music.innertube.YouTube
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.filterExplicit
-import com.music.innertube.models.filterVideoSongs
-import com.music.innertube.pages.ArtistPage
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.filterExplicit
+import com.mochyy.mochymusic.module.catalog.filterVideoSongs
+import com.mochyy.mochymusic.module.catalog.ArtistPage
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
@@ -127,14 +127,14 @@ class VoicePicker(
     }
 
     private suspend fun artist(name: String, shuffle: Boolean): Queue? {
-        val found = YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST).getOrThrow().items.filterIsInstance<ArtistItem>()
+        val found = CatalogBackend.search(name, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_ARTIST).getOrThrow().items.filterIsInstance<ArtistItem>()
         val best = found.firstOrNull { VoiceSearch.nameMatch(it.title, name) >= 3 } ?: found.firstOrNull() ?: return null
         return artistQueue(best, shuffle)
     }
 
     // the artist's top songs, like the play button on their page, or their radio when the page has none
     private suspend fun artistQueue(artist: ArtistItem, shuffle: Boolean): Queue? {
-        val page = YouTube.artist(artist.id).getOrThrow()
+        val page = CatalogBackend.artist(artist.id).getOrThrow()
         songsQueue(page.artist.title, topSongs(page), shuffle)?.let { return it }
         val endpoint = (if (shuffle) page.artist.shuffleEndpoint else null)
             ?: page.artist.radioEndpoint
@@ -148,34 +148,34 @@ class VoicePicker(
         val section = page.sections.firstOrNull { (it.items.firstOrNull() as? SongItem)?.album != null } ?: return emptyList()
         val shown = section.items.filterIsInstance<SongItem>()
         val more = section.moreEndpoint ?: return shown
-        val all = withTimeoutOrNull(MoreSongsTimeoutMs) { YouTube.artistItems(more).getOrNull() }
+        val all = withTimeoutOrNull(MoreSongsTimeoutMs) { CatalogBackend.artistItems(more).getOrNull() }
             ?.items?.filterIsInstance<SongItem>()
         return all?.takeIf { it.isNotEmpty() } ?: shown
     }
 
     private suspend fun album(title: String, artist: String?, shuffle: Boolean): Queue? {
         val query = listOfNotNull(title, artist).joinToString(" ")
-        val found = YouTube.search(query, YouTube.SearchFilter.FILTER_ALBUM).getOrThrow().items.filterIsInstance<AlbumItem>()
+        val found = CatalogBackend.search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_ALBUM).getOrThrow().items.filterIsInstance<AlbumItem>()
         val best = found.firstOrNull { VoiceSearch.nameMatch(it.title, title) >= 3 } ?: found.firstOrNull() ?: return null
         return albumQueue(best, shuffle)
     }
 
     private suspend fun albumQueue(album: AlbumItem, shuffle: Boolean): Queue? {
-        val page = YouTube.album(album.browseId).getOrThrow()
+        val page = CatalogBackend.album(album.browseId).getOrThrow()
         return songsQueue(page.album.title, page.songs, shuffle)
     }
 
     private suspend fun foundPlaylist(name: String, shuffle: Boolean): Queue? {
-        val filters = listOf(YouTube.SearchFilter.FILTER_FEATURED_PLAYLIST, YouTube.SearchFilter.FILTER_COMMUNITY_PLAYLIST)
+        val filters = listOf(com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_FEATURED_PLAYLIST, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_COMMUNITY_PLAYLIST)
         val item = filters.firstNotNullOfOrNull { filter ->
-            YouTube.search(name, filter).getOrThrow().items.filterIsInstance<PlaylistItem>().firstOrNull()
+            CatalogBackend.search(name, filter).getOrThrow().items.filterIsInstance<PlaylistItem>().firstOrNull()
         } ?: return null
         return youtubePlaylist(item.id, item.title, shuffle)
     }
 
     // loaded here so a playlist that turns out empty never stops what's playing; the rest pages in as it plays, like on the playlist's page
     private suspend fun youtubePlaylist(id: String, title: String, shuffle: Boolean): Queue? {
-        val page = YouTube.playlist(id).getOrThrow()
+        val page = CatalogBackend.playlist(id).getOrThrow()
         val songs = page.songs.filterExplicit(hideExplicit).filterVideoSongs(hideVideos)
         if (songs.isEmpty()) return null
         return YouTubePlaylistQueue(
@@ -188,7 +188,7 @@ class VoicePicker(
 
     // the best song for the words, playing right away with its radio after it, like a song tapped in search
     private suspend fun song(text: String): Queue? {
-        val found = YouTube.search(text, YouTube.SearchFilter.FILTER_SONG).getOrThrow().items
+        val found = CatalogBackend.search(text, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG).getOrThrow().items
             .filterIsInstance<SongItem>()
             .filterExplicit(hideExplicit)
             .filterVideoSongs(hideVideos)
@@ -197,7 +197,7 @@ class VoicePicker(
 
     // whatever search puts on top, played the way tapping it would
     private suspend fun top(text: String, shuffle: Boolean): Queue? {
-        val summary = YouTube.searchSummary(text).getOrThrow()
+        val summary = CatalogBackend.searchSummary(text).getOrThrow()
             .filterExplicit(hideExplicit)
             .filterVideoSongs(hideVideos)
         val candidates = summary.summaries.firstOrNull()?.items.orEmpty().take(TopCandidates)

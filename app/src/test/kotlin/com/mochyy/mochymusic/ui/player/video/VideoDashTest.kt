@@ -1,11 +1,12 @@
 package com.mochyy.mochymusic.ui.player.video
 
+import com.mochyy.mochymusic.module.catalog.BackendVideoFormat
+import com.mochyy.mochymusic.module.catalog.BackendVideoStreams
 import com.mochyy.mochymusic.ui.player.videoCropTransform
 import com.mochyy.mochymusic.utils.VideoStreams
 import com.mochyy.mochymusic.utils.VideoTrack
-import com.mochyy.mochymusic.utils.pickVideoFamily
+import com.mochyy.mochymusic.utils.toVideoStreams
 import com.mochyy.mochymusic.utils.videoLines
-import com.music.innertube.models.response.PlayerResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -13,29 +14,21 @@ import org.junit.Test
 
 class VideoDashTest {
     private fun format(itag: Int, mime: String, width: Int?, height: Int?, fps: Int = 30, bitrate: Int = 1_000_000) =
-        PlayerResponse.StreamingData.Format(
+        BackendVideoFormat(
             itag = itag,
             url = "https://example.googlevideo.com/videoplayback?itag=$itag&a=1",
             mimeType = mime,
             bitrate = bitrate,
-            width = width,
-            height = height,
-            contentLength = 1_000_000L,
-            quality = "",
+            width = width ?: 0,
+            height = height ?: 0,
             fps = fps,
-            qualityLabel = null,
-            averageBitrate = null,
-            audioQuality = null,
-            approxDurationMs = "200000",
-            audioSampleRate = null,
-            audioChannels = null,
-            loudnessDb = null,
-            lastModified = null,
-            signatureCipher = null,
-            cipher = null,
-            audioTrack = null,
-            initRange = PlayerResponse.StreamingData.Format.ByteRange("0", "740"),
-            indexRange = PlayerResponse.StreamingData.Format.ByteRange("741", "1500"),
+            contentLength = 1_000_000L,
+            durationMs = 200_000L,
+            initRangeStart = 0L,
+            initRangeEnd = 740L,
+            indexRangeStart = 741L,
+            indexRangeEnd = 1500L,
+            isAudioOnly = width == null || height == null,
         )
 
     private fun track(itag: Int, height: Int, chunked: Boolean = true) = VideoTrack(
@@ -66,7 +59,7 @@ class VideoDashTest {
             format(299, "video/mp4; codecs=\"avc1.64002a\"", 1920, 1080, fps = 60),
             format(136, "video/mp4; codecs=\"avc1.4d401f\"", 1280, 720),
         )
-        val picked = pickVideoFamily(formats)
+        val picked = BackendVideoStreams("abc", formats).toVideoStreams()!!.tracks
         assertEquals(listOf(136, 137), picked.map { it.itag })
     }
 
@@ -85,7 +78,8 @@ class VideoDashTest {
             format(247, "video/webm; codecs=\"vp9\"", 1280, 720),
             format(244, "video/webm; codecs=\"vp9\"", 854, 480),
         )
-        assertEquals(listOf(244, 247), pickVideoFamily(formats).map { it.itag })
+        val picked = BackendVideoStreams("abc", formats).toVideoStreams()!!.tracks
+        assertEquals(listOf(244, 247), picked.map { it.itag })
     }
 
     @Test

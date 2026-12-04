@@ -4,23 +4,18 @@ package com.mochyy.mochymusic.utils
 
 import com.mochyy.mochymusic.ui.player.normalizeCanvasArtistName
 import com.mochyy.mochymusic.ui.player.normalizeCanvasSongTitle
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
-import com.music.innertube.models.YTItem
-import kotlinx.coroutines.Dispatchers
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.backend.CoverBackend
+import com.mochyy.mochymusic.module.TrackQuery
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint.Companion.MUSIC_VIDEO_TYPE_ATV
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONObject
-import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /**
@@ -37,19 +32,12 @@ object SongVersions {
     private val resolved = ConcurrentHashMap<String, SongItem>()
     private val gate = Semaphore(4)
 
-    private val client by lazy {
-        AppProxy.sharedClient.newBuilder()
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(8, TimeUnit.SECONDS)
-            .build()
-    }
-
     // drops cached video-to-song lookups when the ui hides so session maps stay bounded
     fun trimMemory() {
         resolved.clear()
     }
 
-    suspend fun preferSongs(items: List<YTItem>): List<YTItem> = coroutineScope {
+    suspend fun preferSongs(items: List<CatalogItem>): List<CatalogItem> = coroutineScope {
         items.map { item ->
             async {
                 if (item is SongItem && item.isVideoSong) songVersion(item) else item
@@ -76,8 +64,8 @@ object SongVersions {
         if (name.length < 2 || artist.length < 2) return emptyList()
 
         val found = coroutineScope {
-            listOf(YouTube.SearchFilter.FILTER_SONG, YouTube.SearchFilter.FILTER_VIDEO).map { filter ->
-                async { YouTube.search("$name $artist", filter).getOrNull()?.items.orEmpty() }
+            listOf(com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_VIDEO).map { filter ->
+                async { CatalogBackend.search("$name $artist", filter).getOrNull()?.items.orEmpty() }
             }.awaitAll().flatten()
         }
         val wantsOtherTake = OtherTake.containsMatchIn(title)
@@ -102,7 +90,7 @@ object SongVersions {
         val title = normalizeCanvasSongTitle(stripArtistPrefix(videoTitle, artist))
         if (title.length < 2 || artist.length < 2) return null
 
-        val songs = YouTube.search("$title $artist", YouTube.SearchFilter.FILTER_SONG).getOrNull()
+        val songs = CatalogBackend.search("$title $artist", com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG).getOrNull()
             ?.items.orEmpty()
             .filterIsInstance<SongItem>()
             .filterNot { it.isVideoSong }
@@ -112,35 +100,22 @@ object SongVersions {
         }
     }
 
-    private suspend fun withItunesCover(video: SongItem): SongItem? = withContext(Dispatchers.IO) {
+    private suspend fun withItunesCover(video: SongItem): SongItem? {
+        if (!CoverBackend.isAvailable.value) return null
         val artist = normalizeCanvasArtistName(video.artists.joinToString { it.name })
         val title = normalizeCanvasSongTitle(stripArtistPrefix(video.title, artist))
-        if (title.length < 2 || artist.length < 2) return@withContext null
+        if (title.length < 2 || artist.length < 2) return null
 
-        val cover = runCatching {
-            val term = URLEncoder.encode("$title $artist", Charsets.UTF_8.name())
-            val request = Request.Builder()
-                .url("https://itunes.apple.com/search?term=$term&media=music&entity=song&limit=5")
-                .header("User-Agent", "Mozilla/5.0")
-                .build()
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@use null
-                val results = JSONObject(response.body.string()).optJSONArray("results")
-                    ?: return@use null
-                (0 until results.length())
-                    .mapNotNull { results.optJSONObject(it) }
-                    .firstOrNull { track ->
-                        sameTitle(normalizeCanvasSongTitle(track.optString("trackName")), title) &&
-                            sameArtist(normalizeCanvasArtistName(track.optString("artistName")), artist)
-                    }
-                    ?.optString("artworkUrl100")
-                    ?.takeIf { it.isNotBlank() }
-                    // the same artwork at full size
-                    ?.replace("100x100bb", "1200x1200bb")
-            }
-        }.getOrNull() ?: return@withContext null
+        val cover = CoverBackend.searchCovers(
+            TrackQuery(
+                title = title,
+                artists = video.artists.map { it.name }.ifEmpty { listOf(artist) },
+                album = video.album?.name,
+                durationMs = video.duration?.times(1000L),
+            ),
+        ).firstOrNull()?.url?.takeIf { it.isNotBlank() } ?: return null
 
-        video.copy(thumbnail = cover, musicVideoType = MUSIC_VIDEO_TYPE_ATV)
+        return video.copy(thumbnail = cover, musicVideoType = MUSIC_VIDEO_TYPE_ATV)
     }
 
     // "Artist - Title" is how most video titles read

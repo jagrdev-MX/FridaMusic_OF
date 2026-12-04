@@ -2,7 +2,7 @@
 
 package com.mochyy.mochymusic.lyrics
 
-import com.music.innertube.CaptionCue
+import com.mochyy.mochymusic.module.catalog.CaptionCue
 import java.text.Normalizer
 import kotlin.math.abs
 import kotlin.math.min

@@ -6,10 +6,10 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.models.BrowseEndpoint
-import com.music.innertube.models.filterExplicit
-import com.music.innertube.models.filterVideoSongs
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.BrowseEndpoint
+import com.mochyy.mochymusic.module.catalog.filterExplicit
+import com.mochyy.mochymusic.module.catalog.filterVideoSongs
 import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.models.ItemsPage
@@ -50,7 +50,7 @@ constructor(
 
     private fun load() {
         viewModelScope.launch {
-            YouTube
+            CatalogBackend
                 .artistItems(
                     BrowseEndpoint(
                         browseId = browseId,
@@ -82,7 +82,7 @@ constructor(
         val continuation = oldItemsPage.continuation ?: return
         loadingMore = true
         viewModelScope.launch {
-            YouTube
+            CatalogBackend
                 .artistItemsContinuation(continuation)
                 .onSuccess { artistItemsContinuationPage ->
                     val hideExplicit = context.dataStore.get(HideExplicitKey, false)

@@ -2,11 +2,11 @@
 
 package com.mochyy.mochymusic.models
 
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 
 data class ArtistGroup(
     val artistName: String,
     val artistId: String?,
     val artistThumbnailUrl: String?,
-    val items: List<YTItem>,
+    val items: List<CatalogItem>,
 )

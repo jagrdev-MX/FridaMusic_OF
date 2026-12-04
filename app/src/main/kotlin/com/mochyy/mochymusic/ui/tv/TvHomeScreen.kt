@@ -71,7 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
@@ -115,7 +115,7 @@ private sealed interface TvHomeRow {
     val key: String
     val title: String
 
-    data class Online(override val key: String, override val title: String, val items: List<YTItem>) : TvHomeRow
+    data class Online(override val key: String, override val title: String, val items: List<CatalogItem>) : TvHomeRow
     data class Library(override val key: String, override val title: String, val items: List<LocalItem>) : TvHomeRow
 }
 
@@ -397,7 +397,7 @@ private fun rememberHomeRows(viewModel: HomeViewModel, keepListening: List<Local
             fun addLocal(key: String, title: String, items: List<LocalItem>?) {
                 if (!items.isNullOrEmpty()) add(TvHomeRow.Library(key, title, items))
             }
-            fun addOnline(key: String, title: String, items: List<YTItem>?) {
+            fun addOnline(key: String, title: String, items: List<CatalogItem>?) {
                 if (!items.isNullOrEmpty()) add(TvHomeRow.Online(key, title, items))
             }
 

@@ -10,11 +10,11 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.models.filterExplicit
-import com.music.innertube.models.filterVideoSongs
-import com.music.innertube.models.filterYoutubeShorts
-import com.music.innertube.pages.SearchSummaryPage
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.filterExplicit
+import com.mochyy.mochymusic.module.catalog.filterVideoSongs
+import com.mochyy.mochymusic.module.catalog.filterYoutubeShorts
+import com.mochyy.mochymusic.module.catalog.SearchSummaryPage
 import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.constants.HideYoutubeShortsKey
@@ -37,7 +37,7 @@ constructor(
 ) : ViewModel() {
     // navigation already decoded it, decoding again turned a typed + into a space
     val query = savedStateHandle.get<String>("query").orEmpty()
-    val filter = MutableStateFlow<YouTube.SearchFilter?>(null)
+    val filter = MutableStateFlow<com.mochyy.mochymusic.module.catalog.SearchFilter?>(null)
     var summaryPage by mutableStateOf<SearchSummaryPage?>(null)
     val viewStateMap = mutableStateMapOf<String, ItemsPage?>()
 
@@ -46,7 +46,7 @@ constructor(
             filter.collect { filter ->
                 if (filter == null) {
                     if (summaryPage == null) {
-                        YouTube
+                        CatalogBackend
                             .searchSummary(query)
                             .onSuccess {
                                 val hideExplicit = context.dataStore.get(HideExplicitKey, false)
@@ -62,7 +62,7 @@ constructor(
                     }
                 } else {
                     if (viewStateMap[filter.value] == null) {
-                        YouTube
+                        CatalogBackend
                             .search(query, filter)
                             .onSuccess { result ->
                                 val hideExplicit = context.dataStore.get(HideExplicitKey, false)
@@ -100,7 +100,7 @@ constructor(
             val continuation = viewState.continuation
             if (continuation != null) {
                 val searchResult =
-                    YouTube.searchContinuation(continuation).getOrNull() ?: return@launch
+                    CatalogBackend.searchContinuation(continuation).getOrNull() ?: return@launch
                 val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                 val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                 val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, true)

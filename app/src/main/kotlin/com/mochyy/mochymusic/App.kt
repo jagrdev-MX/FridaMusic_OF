@@ -19,10 +19,9 @@ import coil3.svg.SvgDecoder
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.crossfade
-import com.music.innertube.YouTube
-import com.music.innertube.models.IpVersion
-import com.music.innertube.models.YouTubeLocale
-import com.music.kugou.KuGou
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.CatalogLocale
+import com.mochyy.mochymusic.module.catalog.IpVersion
 import com.mochyy.mochymusic.constants.*
 import com.mochyy.mochymusic.di.ApplicationScope
 import com.mochyy.mochymusic.i18n.AppLanguage
@@ -30,10 +29,8 @@ import com.mochyy.mochymusic.extensions.toEnum
 import com.mochyy.mochymusic.ui.theme.AppFonts
 import com.mochyy.mochymusic.utils.CrashHandler
 import com.mochyy.mochymusic.utils.PreferencesCache
-import com.mochyy.mochymusic.utils.cipher.CipherDeobfuscator
 import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.AppProxy
-import com.mochyy.mochymusic.utils.BotDetectionMitigator
 import com.mochyy.mochymusic.utils.isMainProcess
 import com.mochyy.mochymusic.utils.reportException
 import dagger.hilt.android.HiltAndroidApp
@@ -74,6 +71,8 @@ class App : Application(), SingletonImageLoader.Factory {
     }
 
     override fun onCreate() {
+        // the pack sandbox is a locked process with no files, so none of mochy's start-up can run in it
+        if (com.mochyy.mochymusic.modules.pack.sandbox.PackSandbox.isSandboxProcess()) return
         // init random-key vault first so transfer restore and settings can use it right away
         com.mochyy.mochymusic.utils.SecretVault.init(this)
         com.mochyy.mochymusic.importer.transfer.TransferRestore.applyPending(this)
@@ -83,10 +82,6 @@ class App : Application(), SingletonImageLoader.Factory {
 
         AppLanguage.initialize(this)
         CrashHandler.install(this)
-
-        // share one okhttp connection pool and dispatcher between innertube, coil, and the rest of the app
-        YouTube.configureSharedPool(AppProxy.connectionPool, AppProxy.dispatcher)
-        CipherDeobfuscator.initialize(this)
 
         if (BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "fast") {
             Timber.plant(Timber.DebugTree())
@@ -186,7 +181,7 @@ class App : Application(), SingletonImageLoader.Factory {
         val locale = AppLanguage.systemLocale(this)
         val languageTag = locale.language
 
-        YouTube.locale = YouTubeLocale(
+        CatalogBackend.locale = CatalogLocale(
             gl = settings[ContentCountryKey]?.takeIf { it != SYSTEM_DEFAULT }
                 ?: locale.country.takeIf { it in CountryCodeToName }
                 ?: "US",
@@ -196,19 +191,14 @@ class App : Application(), SingletonImageLoader.Factory {
                 ?: "en"
         )
 
-        if (languageTag == "zh-TW") {
-            KuGou.useTraditionalChinese = true
-        }
-
-        // before anything asks youtube, so the first requests already go through the proxy
         AppProxy.apply(AppProxy.configFrom(settings))
 
-        YouTube.useLoginForBrowse = settings[UseLoginForBrowse] ?: true
-        YouTube.ipVersion = settings[IpVersionKey]?.toEnum(defaultValue = IpVersion.AUTO) ?: IpVersion.AUTO
-        com.mochyy.mochymusic.utils.YTPlayerUtils.backend =
-            settings[StreamBackendKey]?.toEnum(defaultValue = StreamBackend.INNERTUBEX) ?: StreamBackend.INNERTUBEX
-        com.mochyy.mochymusic.utils.YTPlayerUtils.accountIsPremium = settings[YtAccountIsPremiumKey]
-        com.mochyy.mochymusic.utils.YTPlayerUtils.onPremiumDetected = { isPremium ->
+        CatalogBackend.useLoginForBrowse = settings[UseLoginForBrowse] ?: true
+        CatalogBackend.ipVersion = settings[IpVersionKey]?.toEnum(defaultValue = IpVersion.AUTO) ?: IpVersion.AUTO
+        val savedEngine = settings[StreamBackendKey]?.toEnum(defaultValue = StreamBackend.INNERTUBEX) ?: StreamBackend.INNERTUBEX
+        CatalogBackend.streamEngine = if (savedEngine == StreamBackend.CLASSIC) "legacy" else "innertubex"
+        CatalogBackend.accountIsPremium = settings[YtAccountIsPremiumKey]
+        CatalogBackend.onPremiumDetected = { isPremium ->
             applicationScope.launch(Dispatchers.IO) {
                 runCatching { dataStore.edit { it[YtAccountIsPremiumKey] = isPremium } }
             }
@@ -240,11 +230,10 @@ class App : Application(), SingletonImageLoader.Factory {
                 .map { it[VisitorDataKey] }
                 .distinctUntilChanged()
                 .collect { visitorData ->
-                    YouTube.visitorData = visitorData?.takeIf { it != "null" }
-                        ?: YouTube.visitorData().getOrNull()?.also { newVisitorData ->
-                            dataStore.edit { settings ->
-                                settings[VisitorDataKey] = newVisitorData
-                            }
+                    val cleaned = visitorData?.takeIf { it != "null" && it.isNotBlank() }
+                    CatalogBackend.visitorData = cleaned
+                        ?: CatalogBackend.refreshVisitorData().getOrNull()?.also { newVisitorData ->
+                            dataStore.edit { settings -> settings[VisitorDataKey] = newVisitorData }
                         }
                 }
         }
@@ -254,7 +243,7 @@ class App : Application(), SingletonImageLoader.Factory {
                 .map { it[DataSyncIdKey] }
                 .distinctUntilChanged()
                 .collect { dataSyncId ->
-                    YouTube.dataSyncId = dataSyncId?.let {
+                    CatalogBackend.dataSyncId = dataSyncId?.let {
                         it.takeIf { !it.contains("||") }
                             ?: it.takeIf { it.endsWith("||") }?.substringBefore("||")
                             ?: it.substringAfter("||")
@@ -268,7 +257,7 @@ class App : Application(), SingletonImageLoader.Factory {
                 .distinctUntilChanged()
                 .collect { cookie ->
                     try {
-                        YouTube.cookie = cookie?.takeIf { it.isNotBlank() }
+                        CatalogBackend.cookie = cookie?.takeIf { it.isNotBlank() }
                     } catch (e: Exception) {
                         Timber.e(e, "Could not parse cookie. Clearing existing cookie.")
                         forgetAccount(this@App)
@@ -281,7 +270,7 @@ class App : Application(), SingletonImageLoader.Factory {
                 .map { it[YtAccountIsPremiumKey] }
                 .distinctUntilChanged()
                 .collect { isPremium ->
-                    com.mochyy.mochymusic.utils.YTPlayerUtils.accountIsPremium = isPremium
+                    CatalogBackend.accountIsPremium = isPremium
                 }
         }
 
@@ -290,9 +279,8 @@ class App : Application(), SingletonImageLoader.Factory {
                 .map { it[ContentCountryKey] to it[ContentLanguageKey] }
                 .distinctUntilChanged()
                 .collect { (contentCountry, contentLanguage) ->
-                    // UI language must not silently change content preferences.
                     val systemLocale = AppLanguage.systemLocale(this@App)
-                    YouTube.locale = YouTubeLocale(
+                    CatalogBackend.locale = CatalogLocale(
                         gl = contentCountry?.takeIf { it != SYSTEM_DEFAULT }
                             ?: systemLocale.country.takeIf { it in CountryCodeToName }
                             ?: "US",
@@ -309,8 +297,7 @@ class App : Application(), SingletonImageLoader.Factory {
                 .map { AppProxy.configFrom(it) }
                 .distinctUntilChanged()
                 .collect { config ->
-                    // a new way out gets a fresh guest session too, the old one may be what youtube flagged
-                    if (AppProxy.apply(config) && YouTube.cookie == null) BotDetectionMitigator.rotateGuestSession()
+                    if (AppProxy.apply(config) && CatalogBackend.cookie == null) CatalogBackend.clearGuestSession()
                 }
         }
 
@@ -319,7 +306,7 @@ class App : Application(), SingletonImageLoader.Factory {
                 .map { it[IpVersionKey] }
                 .distinctUntilChanged()
                 .collect { ipVersion ->
-                    YouTube.ipVersion = ipVersion?.toEnum(defaultValue = IpVersion.AUTO) ?: IpVersion.AUTO
+                    CatalogBackend.ipVersion = ipVersion?.toEnum(defaultValue = IpVersion.AUTO) ?: IpVersion.AUTO
                 }
         }
 
@@ -328,7 +315,7 @@ class App : Application(), SingletonImageLoader.Factory {
                 .map { it[StreamBackendKey]?.toEnum(defaultValue = StreamBackend.INNERTUBEX) ?: StreamBackend.INNERTUBEX }
                 .distinctUntilChanged()
                 .collectIndexed { _, backend ->
-                    com.mochyy.mochymusic.utils.YTPlayerUtils.backend = backend
+                    CatalogBackend.streamEngine = if (backend == StreamBackend.CLASSIC) "legacy" else "innertubex"
                 }
         }
     }
@@ -392,10 +379,10 @@ class App : Application(), SingletonImageLoader.Factory {
             Timber.d("forgetAccount: DataStore preferences cleared")
 
             Timber.d("forgetAccount: Clearing YouTube object auth state")
-            YouTube.cookie = null
-            YouTube.visitorData = null
-            YouTube.dataSyncId = null
-            com.mochyy.mochymusic.utils.YTPlayerUtils.accountIsPremium = null
+            CatalogBackend.cookie = null
+            CatalogBackend.visitorData = null
+            CatalogBackend.dataSyncId = null
+            CatalogBackend.accountIsPremium = null
             com.mochyy.mochymusic.importer.YouTubeLikesMemory.clear(context)
             com.mochyy.mochymusic.importer.PendingYouTubeLikes.clear(context)
             com.mochyy.mochymusic.importer.PlaylistAddedHere.clearAll(context)

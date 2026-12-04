@@ -46,7 +46,7 @@ import com.mochyy.mochymusic.db.entities.SpeedDialItem
 import com.mochyy.mochymusic.db.entities.SortedSongAlbumMap
 import com.mochyy.mochymusic.db.entities.SortedSongArtistMap
 import com.mochyy.mochymusic.extensions.toSQLiteQuery
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import timber.log.Timber
@@ -78,7 +78,7 @@ class MusicDatabase(
     }
 
     // pins with each library playlist's cover as it is now: a redrawn cover deletes the file the pin saved, and the pin went blank on Home
-    fun pinnedItems(): Flow<List<YTItem>> =
+    fun pinnedItems(): Flow<List<CatalogItem>> =
         combine(speedDialDao.getAll(), playlistsByCreateDateAsc()) { pinned, playlists ->
             val covers = playlists.associate { it.id to it.thumbnailUrl }
             pinned.map { item ->

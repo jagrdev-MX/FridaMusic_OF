@@ -50,7 +50,7 @@ import com.mochyy.mochymusic.ui.component.DefaultDialog
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.viewmodels.ImportSyncViewModel
 import com.mochyy.mochymusic.viewmodels.PendingImport
-import com.music.innertube.utils.parseCookieString
+import com.mochyy.mochymusic.module.catalog.parseCookieString
 
 const val ImportSyncRoute = "import_sync"
 const val ImportProvidersRoute = "import_providers"

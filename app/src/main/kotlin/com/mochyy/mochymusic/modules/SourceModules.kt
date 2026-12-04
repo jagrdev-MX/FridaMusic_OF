@@ -4,6 +4,7 @@ package com.mochyy.mochymusic.modules
 
 import android.content.Context
 import androidx.core.content.edit
+import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.module.AccountState
 import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.ResolveResult
@@ -99,14 +100,18 @@ class SourceModules @Inject constructor(
         return current.map { if (it in shown && reordered.isNotEmpty()) reordered.removeFirst() else it } + reordered
     }
 
-    /** whether [id] can play anything now: YouTube while it's on, a module when on and signed in */
+    /** whether [id] can play anything now: catalog backend when a pack is active, a module when on and signed in */
     fun isUsable(id: String): Boolean = isEnabled(id) &&
-        (id == YouTubeId || module(id)?.accountState() is AccountState.SignedIn)
+        ((id == YouTubeId && CatalogBackend.isAvailable.value) || module(id)?.accountState() is AccountState.SignedIn)
 
-    /** whether [id] can give a download: youtube always, since downloads have always fallen back to it, a module when on and signed in */
-    fun isUsableForDownload(id: String): Boolean = id == YouTubeId || isUsable(id)
+    /** whether [id] can give a download: active catalog pack when available, or a module when on and signed in */
+    fun isUsableForDownload(id: String): Boolean = (id == YouTubeId && CatalogBackend.isAvailable.value) || isUsable(id)
 
-    fun nameOf(id: String): String = if (id == YouTubeId) "YouTube Music" else module(id)?.info?.name ?: id
+    fun nameOf(id: String): String = if (id == YouTubeId) {
+        CatalogBackend.activeProviderName.value ?: "Catalog source"
+    } else {
+        module(id)?.info?.name ?: id
+    }
 
     /** where a song plays from */
     sealed interface Route {
@@ -153,10 +158,12 @@ class SourceModules @Inject constructor(
         picksFor: (id: String, module: SourceModule) -> Map<String, String>,
         accept: (id: String, stream: SourceStream) -> Boolean,
     ): Route = withContext(Dispatchers.IO) {
-        // the providers worth asking, in order, up to youtube, which needs no asking
+        // the providers worth asking, in order, up to the catalog slot which routes through CatalogBackend
+        val activeCatalogId = CatalogBackend.activeModuleId
         val asked = mutableListOf<String>()
         for (id in order) {
             if (id in skip || !usable(id)) continue
+            if (id == activeCatalogId && YouTubeId in order && usable(YouTubeId)) continue
             asked += id
             if (id == YouTubeId) break
         }

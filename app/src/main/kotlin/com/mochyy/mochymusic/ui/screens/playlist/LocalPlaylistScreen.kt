@@ -156,9 +156,9 @@ import com.mochyy.mochymusic.utils.makeTimeString
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.viewmodels.LocalPlaylistViewModel
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
-import com.music.innertube.utils.completed
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.backend.completed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
@@ -370,7 +370,7 @@ fun LocalPlaylistScreen(
                             playlist?.let { delete(it.playlist) }
                         }
                         viewModel.viewModelScope.launch(Dispatchers.IO) {
-                            playlist?.playlist?.browseId?.let { YouTube.deletePlaylist(it) }
+                            playlist?.playlist?.browseId?.let { CatalogBackend.deletePlaylist(it) }
                             // Its generated or picked cover is no use to anyone now.
                             PlaylistCoverStore.deleteStale(context.applicationContext, viewModel.playlistId, null)
                         }
@@ -420,7 +420,7 @@ fun LocalPlaylistScreen(
                         val successorSetVideoId = playlistSongMap.getOrNull(successorIndex)?.setVideoId
 
                         playlistSongMap.getOrNull(from)?.setVideoId?.let { setVideoId ->
-                            YouTube.moveSongPlaylist(
+                            CatalogBackend.moveSongPlaylist(
                                 viewModel.playlist.value?.playlist?.browseId!!,
                                 setVideoId,
                                 successorSetVideoId
@@ -497,7 +497,7 @@ fun LocalPlaylistScreen(
                     },
                     onSync = {
                         coroutineScope.launch(Dispatchers.IO) {
-                            val playlistPage = YouTube.playlist(currentPlaylist.playlist.browseId!!)
+                            val playlistPage = CatalogBackend.playlist(currentPlaylist.playlist.browseId!!)
                                 .completed()
                                 .getOrNull() ?: return@launch
                             database.transaction {
@@ -755,7 +755,7 @@ fun LocalPlaylistScreen(
                             playlist?.playlist?.browseId?.let { browseId ->
                                 val setVideoId = getSetVideoId(currentItem.map.songId)
                                 setVideoId?.setVideoId?.let { setVideoIdValue ->
-                                    YouTube.removeFromPlaylist(browseId, currentItem.map.songId, setVideoIdValue)
+                                    CatalogBackend.removeFromPlaylist(browseId, currentItem.map.songId, setVideoIdValue)
                                 }
                             }
                         }
@@ -785,7 +785,7 @@ fun LocalPlaylistScreen(
                                     move(removed.map.playlistId, Int.MAX_VALUE, removed.map.position)
                                 }
                                 // a synced playlist gets it back on YouTube too (at the end there)
-                                browseId?.let { launch(Dispatchers.IO) { YouTube.addToPlaylist(it, removed.map.songId) } }
+                                browseId?.let { launch(Dispatchers.IO) { CatalogBackend.addToPlaylist(it, removed.map.songId) } }
                             }
                         },
                     )

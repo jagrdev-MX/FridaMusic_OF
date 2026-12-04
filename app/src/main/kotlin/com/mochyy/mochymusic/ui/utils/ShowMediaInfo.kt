@@ -46,8 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.music.innertube.YouTube
-import com.music.innertube.models.MediaInfo
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.MediaInfo
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
@@ -73,7 +73,7 @@ fun ShowMediaInfo(videoId: String) {
     val clipboardManager = LocalClipboard.current
 
     LaunchedEffect(Unit, videoId) {
-        info = YouTube.getMediaInfo(videoId).getOrNull()
+        info = CatalogBackend.getMediaInfo(videoId).getOrNull()
     }
     LaunchedEffect(Unit, videoId) {
         database.song(videoId).collect { song = it }

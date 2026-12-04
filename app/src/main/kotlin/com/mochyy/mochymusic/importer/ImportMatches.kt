@@ -3,8 +3,8 @@
 package com.mochyy.mochymusic.importer
 
 import android.content.Context
-import com.music.innertube.models.Artist
-import com.music.innertube.models.SongItem
+import com.mochyy.mochymusic.module.catalog.CatalogArtistRef as Artist
+import com.mochyy.mochymusic.module.catalog.SongItem
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString

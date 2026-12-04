@@ -46,7 +46,6 @@ import com.mochyy.mochymusic.core.updater.saveUpdateNotificationsSetting
 import com.mochyy.mochymusic.i18n.AppLanguage
 import com.mochyy.mochymusic.i18n.activityOrNull
 import com.mochyy.mochymusic.lyrics.LyricsProviderRegistry
-import com.mochyy.mochymusic.lyrics.YouTubeCaptionsLyricsProvider
 import com.mochyy.mochymusic.ui.component.AppSwitch
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.component.SettingsItem
@@ -259,9 +258,8 @@ private fun lyricsItems(): List<SettingsItem> {
     val (savedOrder, setSavedOrder) = rememberPreference(LyricsProviderOrderKey, defaultValue = "")
     val (preferred) = rememberEnumPreference(PreferredLyricsProviderKey, defaultValue = PreferredLyricsProvider.YOULYPLUS)
     val overlay = LocalZoomOutOverlayState.current
-    // auto captions are only asked when nobody else has lyrics, so dragging them anywhere would change nothing
     val order = remember(savedOrder, preferred) {
-        LyricsProviderRegistry.effectiveProviderOrder(savedOrder, preferred).filter { it != YouTubeCaptionsLyricsProvider.name }
+        LyricsProviderRegistry.effectiveProviderOrder(savedOrder, preferred).filterNot(LyricsProviderRegistry::isLastResort)
     }
     val openSheet = {
         overlay.showLyricsProviderSortSheet(order) { sorted ->

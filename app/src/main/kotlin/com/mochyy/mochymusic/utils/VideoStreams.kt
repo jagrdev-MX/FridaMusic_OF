@@ -1,39 +1,35 @@
+// source-agnostic video stream selector built from a backend pack's resolved formats
+
 package com.mochyy.mochymusic.utils
 
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
-import com.music.innertube.models.response.PlayerResponse
+import com.mochyy.mochymusic.module.catalog.BackendVideoFormat
+import com.mochyy.mochymusic.module.catalog.BackendVideoStreams
 
-// one youtube video's pictures, each track the same picture at another size, with what the requests have to carry
 data class VideoStreams(
     val videoId: String,
-    // smallest first
     val tracks: List<VideoTrack>,
     val headers: Map<String, String>,
     val expiresAtMs: Long,
     val durationMs: Long,
-    // the same picture past what tracks reach (1440p, 4k), which youtube only serves as vp9 or av1; empty when this phone can't decode it in hardware
     val sharpTracks: List<VideoTrack> = emptyList(),
 ) {
-    // a minute early, so a video that is just starting doesn't run into a dead link halfway
+    // expire a minute early so a video just starting doesn't hit a dead link mid-stream
     val isExpired: Boolean get() = System.currentTimeMillis() > expiresAtMs - 60_000L
 
-    // every size there is by youtube's own names (1080 for 1080p), biggest first
     val sizes: List<Int> get() = (tracks + sharpTracks).map { it.lines }.distinct().sortedDescending()
 
-    // h264 for anything it has, the sharper family only once a size past it is picked
     fun tracksFor(lines: Int): List<VideoTrack> =
         if (sharpTracks.isNotEmpty() && lines > (tracks.lastOrNull()?.lines ?: 0)) sharpTracks else tracks
 
-    // the largest track named at or under lines, or the smallest when none is
     fun trackFor(lines: Int): VideoTrack? {
         val family = tracksFor(lines)
         return family.lastOrNull { it.lines <= lines } ?: family.firstOrNull()
     }
 }
 
-// every size can be fetched in small pieces, so the player can switch between them as the connection changes
 val List<VideoTrack>.chunked: Boolean get() = isNotEmpty() && all { it.chunked }
 
 data class VideoTrack(
@@ -48,22 +44,20 @@ data class VideoTrack(
     val initRange: LongRange?,
     val indexRange: LongRange?,
     val contentLength: Long?,
-    // the size youtube names this by (1080 for 1080p), so a wide 1920x800 video still lists as 1080p
     val lines: Int = videoLines(width, height),
 ) {
     val shortSide: Int get() = minOf(width, height)
-
     val chunked: Boolean get() = initRange != null && indexRange != null
 }
 
 private val CodecsPattern = Regex("codecs=\"([^\"]+)\"")
-
-private val LinesPattern = Regex("(\\d+)p")
-
-// the sizes youtube names its videos by
 private val LineSteps = intArrayOf(144, 240, 360, 480, 720, 1080, 1440, 2160, 4320)
+private val CodecFamilies = listOf("avc1", "vp9", "vp09", "av01")
+private val SharpFamilies = listOf(
+    listOf("vp9", "vp09") to "video/x-vnd.on2.vp9",
+    listOf("av01") to "video/av01",
+)
 
-// a wide picture is named by its width (1920 wide is 1080p) and a narrow or upright one by its short side, snapped to youtube's steps
 internal fun videoLines(width: Int, height: Int): Int {
     val shortSide = minOf(width, height)
     if (shortSide <= 0) return 0
@@ -72,72 +66,76 @@ internal fun videoLines(width: Int, height: Int): Int {
     return LineSteps.minBy { kotlin.math.abs(it - raw) }
 }
 
-// youtube's own label ("1080p60", "2160p HDR") when it sent one, worked out from the size otherwise
-internal fun PlayerResponse.StreamingData.Format.lines(): Int =
-    qualityLabel?.let { LinesPattern.find(it)?.groupValues?.get(1)?.toIntOrNull() }
-        ?: videoLines(width ?: 0, height ?: 0)
-
-internal fun PlayerResponse.StreamingData.Format.containerType(): String = mimeType.substringBefore(';').trim()
-
-internal fun PlayerResponse.StreamingData.Format.codecs(): String =
-    CodecsPattern.find(mimeType)?.groupValues?.get(1).orEmpty()
-
-internal fun PlayerResponse.StreamingData.Format.ByteRange.toLongRange(): LongRange? {
-    val first = start.toLongOrNull() ?: return null
-    val last = end.toLongOrNull() ?: return null
-    return if (last >= first) first..last else null
+/** turns a backend pack's raw video formats into device-filtered video tracks */
+fun BackendVideoStreams.toVideoStreams(): VideoStreams? {
+    val pictures = formats.filter { !it.isAudioOnly && it.width > 0 && it.height > 0 && it.bitrate > 0 }
+    if (pictures.isEmpty()) return null
+    val mainRaw = pickFamily(pictures)
+    if (mainRaw.isEmpty()) return null
+    val mainTracks = mainRaw.map { it.toTrack() }
+    val maxMain = mainTracks.maxOf { it.lines }
+    val sharpTracks = pickSharp(pictures, maxMain).map { it.toTrack() }
+    val durationMs = pictures.firstNotNullOfOrNull { it.durationMs?.takeIf { d -> d > 0 } } ?: 0L
+    return VideoStreams(
+        videoId = videoId,
+        tracks = mainTracks,
+        headers = headers,
+        expiresAtMs = System.currentTimeMillis() + expiresInSeconds * 1000L,
+        durationMs = durationMs,
+        sharpTracks = sharpTracks,
+    )
 }
 
-// h264 has a hardware decoder on every phone, so it wins; vp9 and av1 only stand in for a video that has no h264
-private val CodecFamilies = listOf("avc1", "vp9", "vp09", "av01")
+private fun BackendVideoFormat.codecs(): String = CodecsPattern.find(mimeType)?.groupValues?.get(1).orEmpty()
 
-// what youtube serves past 1080p, with the decoder type each one needs; vp9 first, far more phones decode it in hardware than av1
-private val SharpFamilies = listOf(
-    listOf("vp9", "vp09") to "video/x-vnd.on2.vp9",
-    listOf("av01") to "video/av01",
-)
+private fun BackendVideoFormat.toTrack(): VideoTrack {
+    val init = if (initRangeStart != null && initRangeEnd != null && initRangeEnd!! >= initRangeStart!!) initRangeStart!!..initRangeEnd!! else null
+    val index = if (indexRangeStart != null && indexRangeEnd != null && indexRangeEnd!! >= indexRangeStart!!) indexRangeStart!!..indexRangeEnd!! else null
+    return VideoTrack(
+        itag = itag,
+        url = url,
+        mimeType = mimeType.substringBefore(';').trim(),
+        codecs = codecs(),
+        width = width,
+        height = height,
+        fps = fps ?: 30,
+        bitrate = bitrate,
+        initRange = init,
+        indexRange = index,
+        contentLength = contentLength,
+        lines = videoLines(width, height),
+    )
+}
 
-// the picture-only formats of one codec, one per size, smallest first; 30fps beats 60 at the same size, it's half the decoding behind lyrics
-internal fun pickVideoFamily(formats: List<PlayerResponse.StreamingData.Format>): List<PlayerResponse.StreamingData.Format> {
-    val pictures = formats.pictures()
+private fun pickFamily(pictures: List<BackendVideoFormat>): List<BackendVideoFormat> {
     for (family in CodecFamilies) {
-        val inFamily = pictures.filter { it.codecs().startsWith(family) }
-        if (inFamily.isEmpty()) continue
-        return inFamily.onePerSize()
+        val matches = pictures.filter { it.codecs().startsWith(family) }
+        if (matches.isNotEmpty()) return matches.onePerSize()
     }
-    return emptyList()
+    return pictures.onePerSize()
 }
 
-// the same picture bigger than [aboveLines], in the first family this phone's hardware can decode at that size; a software decoder can't keep up with 4k
-internal fun pickSharpFamily(
-    formats: List<PlayerResponse.StreamingData.Format>,
-    aboveLines: Int,
-): List<PlayerResponse.StreamingData.Format> {
-    val pictures = formats.pictures()
+private fun pickSharp(pictures: List<BackendVideoFormat>, aboveLines: Int): List<BackendVideoFormat> {
     for ((prefixes, decoderType) in SharpFamilies) {
-        val inFamily = pictures.filter { format -> prefixes.any { format.codecs().startsWith(it) } }
+        val matches = pictures
+            .filter { f -> prefixes.any { f.codecs().startsWith(it) } }
             .onePerSize()
-            .filter { HardwareDecoders.canPlay(decoderType, it.width!!, it.height!!, it.fps ?: 30) }
-        if (inFamily.any { it.lines() > aboveLines }) return inFamily
+            .filter { HardwareDecoders.canPlay(decoderType, it.width, it.height, it.fps ?: 30) }
+        if (matches.any { videoLines(it.width, it.height) > aboveLines }) return matches
     }
     return emptyList()
 }
 
-private fun List<PlayerResponse.StreamingData.Format>.pictures() =
-    filter { !it.isAudio && (it.width ?: 0) > 0 && (it.height ?: 0) > 0 && it.bitrate > 0 }
+private fun List<BackendVideoFormat>.onePerSize(): List<BackendVideoFormat> =
+    groupBy { videoLines(it.width, it.height) }
+        .map { (_, same) -> same.minWith(compareBy({ it.fps ?: 30 }, { it.bitrate })) }
+        .sortedBy { videoLines(it.width, it.height) }
 
-private fun List<PlayerResponse.StreamingData.Format>.onePerSize() =
-    groupBy { it.lines() }
-        .map { (_, sameSize) -> sameSize.minWith(compareBy({ it.fps ?: 30 }, { it.bitrate })) }
-        .sortedBy { it.lines() }
-
-// which picture sizes this phone decodes in hardware, read from the codec list once per type
 private object HardwareDecoders {
     private val byType = java.util.concurrent.ConcurrentHashMap<String, List<MediaCodecInfo.VideoCapabilities>>()
 
     fun canPlay(type: String, width: Int, height: Int, fps: Int): Boolean =
         byType.getOrPut(type) { find(type) }.any { caps ->
-            // some decoders only list landscape sizes, so a portrait video is checked turned on its side too
             runCatching {
                 caps.areSizeAndRateSupported(width, height, fps.toDouble()) ||
                     caps.areSizeAndRateSupported(height, width, fps.toDouble())
@@ -151,7 +149,6 @@ private object HardwareDecoders {
                 .mapNotNull { runCatching { it.getCapabilitiesForType(type).videoCapabilities }.getOrNull() }
         }.getOrDefault(emptyList())
 
-    // android 10 says so outright; before that the software decoders are the ones google ships under its own names
     private fun MediaCodecInfo.isHardware(): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return isHardwareAccelerated
         val lower = name.lowercase()

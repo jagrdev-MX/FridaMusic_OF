@@ -8,8 +8,8 @@ import com.mochyy.mochymusic.constants.ProxyPasswordKey
 import com.mochyy.mochymusic.constants.ProxyTypeKey
 import com.mochyy.mochymusic.constants.ProxyUrlKey
 import com.mochyy.mochymusic.constants.ProxyUsernameKey
+import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.extensions.toEnum
-import com.music.innertube.YouTube
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
@@ -61,7 +61,7 @@ object AppProxy {
     // with no proxy of ours the phone's own proxy setting still counts, as it did before
     internal val selector = object : ProxySelector() {
         override fun select(uri: URI?): List<Proxy> =
-            YouTube.proxy?.let { listOf(it) }
+            CatalogBackend.proxy?.let { listOf(it) }
                 ?: ProxySelector.getDefault()?.select(uri)
                 ?: listOf(Proxy.NO_PROXY)
 
@@ -83,11 +83,10 @@ object AppProxy {
     /** sends youtube through config, or straight out when it's null, false when nothing changed */
     fun apply(config: ProxyConfig?): Boolean {
         if (config == current) return false
-        YouTube.proxyAuth = config?.takeIf { it.type == Proxy.Type.HTTP && it.hasLogin }
+        CatalogBackend.proxyAuth = config?.takeIf { it.type == Proxy.Type.HTTP && it.hasLogin }
             ?.let { Credentials.basic(it.username, it.password) }
         useSocksLogin(config)
-        // after the login: the youtube client rebuilds itself here and takes the login with it
-        YouTube.proxy = config?.let { Proxy(it.type, it.address) }
+        CatalogBackend.proxy = config?.let { Proxy(it.type, it.address) }
         current = config
         connectionPool.evictAll()
         return true
@@ -128,7 +127,7 @@ object AppProxy {
                 .readTimeout(10, TimeUnit.SECONDS)
                 .build()
             val started = System.nanoTime()
-            client.newCall(Request.Builder().url("https://www.youtube.com/generate_204").build()).execute().use { response ->
+            client.newCall(Request.Builder().url("https://connectivitycheck.gstatic.com/generate_204").build()).execute().use { response ->
                 if (!response.isSuccessful) throw ProxyRefusedException(response.code)
             }
             TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
@@ -167,7 +166,7 @@ class ProxyRefusedException(val code: Int) : IOException("HTTP $code")
 fun OkHttpClient.Builder.followAppProxy(): OkHttpClient.Builder =
     proxySelector(AppProxy.selector)
         .proxyAuthenticator { _, response ->
-            val auth = YouTube.proxyAuth
+            val auth = CatalogBackend.proxyAuth
             // already sent once and still refused, asking again would only loop
             if (auth == null || response.request.header(ProxyAuthHeader) != null) {
                 null

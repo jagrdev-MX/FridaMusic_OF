@@ -55,10 +55,10 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import coil3.compose.AsyncImage
-import com.music.innertube.YouTube
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.utils.completed
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.backend.completed
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.LocalDownloadUtil
 import com.mochyy.mochymusic.LocalPlayerConnection
@@ -118,7 +118,7 @@ fun MusicDatabase.toggleSavedPlaylist(
             insert(playlistEntity)
             coroutineScope.launch(Dispatchers.IO) {
                 songs.ifEmpty {
-                    YouTube.playlist(playlist.id).completed()
+                    CatalogBackend.playlist(playlist.id).completed()
                         .getOrNull()?.songs.orEmpty()
                 }.map { it.toMediaMetadata() }
                     .onEach(::insert)
@@ -174,7 +174,7 @@ fun YouTubePlaylistMenu(
         onGetSong = { targetPlaylist ->
             val allSongs = songs
                 .ifEmpty {
-                    YouTube.playlist(targetPlaylist.id).completed().getOrNull()?.songs.orEmpty()
+                    CatalogBackend.playlist(targetPlaylist.id).completed().getOrNull()?.songs.orEmpty()
                 }.map {
                     it.toMediaMetadata()
                 }
@@ -183,7 +183,7 @@ fun YouTubePlaylistMenu(
             }
             coroutineScope.launch(Dispatchers.IO) {
                 targetPlaylist.playlist.browseId?.let { playlistId ->
-                    YouTube.addPlaylistToPlaylist(playlistId, targetPlaylist.id)
+                    CatalogBackend.addPlaylistToPlaylist(playlistId, targetPlaylist.id)
                 }
             }
             allSongs.map { it.id }
@@ -275,7 +275,7 @@ fun YouTubePlaylistMenu(
         onGetSong = {
             val allSongs = songs
                 .ifEmpty {
-                    YouTube.playlist(playlist.id).completed().getOrNull()?.songs.orEmpty()
+                    CatalogBackend.playlist(playlist.id).completed().getOrNull()?.songs.orEmpty()
                 }.map {
                     it.toMediaMetadata()
                 }
@@ -438,7 +438,7 @@ fun YouTubePlaylistMenu(
                                     songs
                                         .ifEmpty {
                                             withContext(Dispatchers.IO) {
-                                                YouTube
+                                                CatalogBackend
                                                     .playlist(playlist.id)
                                                     .completed()
                                                     .getOrNull()
@@ -471,7 +471,7 @@ fun YouTubePlaylistMenu(
                                     songs
                                         .ifEmpty {
                                             withContext(Dispatchers.IO) {
-                                                YouTube
+                                                CatalogBackend
                                                     .playlist(playlist.id)
                                                     .completed()
                                                     .getOrNull()

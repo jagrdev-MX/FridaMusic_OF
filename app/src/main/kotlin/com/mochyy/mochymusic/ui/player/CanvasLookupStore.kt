@@ -5,7 +5,7 @@ package com.mochyy.mochymusic.ui.player
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import com.mochyy.mochymusic.canvas.CanvasArtwork
+import com.mochyy.mochymusic.module.catalog.CanvasArtwork
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

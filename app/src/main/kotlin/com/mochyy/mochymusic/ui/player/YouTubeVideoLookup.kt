@@ -1,4 +1,4 @@
-// YouTubeVideoLookup.kt
+// video lookup and timeline alignment backed solely by whichever catalog .mochypck is installed
 
 package com.mochyy.mochymusic.ui.player
 
@@ -10,26 +10,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.mochyy.mochymusic.LocalPlayerConnection
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.constants.YtVideoBackgroundLyricsSyncKey
+import com.mochyy.mochymusic.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
+import com.mochyy.mochymusic.module.catalog.SearchFilter
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.songedit.SongEdits
+import com.mochyy.mochymusic.utils.VideoStreams
+import com.mochyy.mochymusic.utils.rememberPreference
+import com.mochyy.mochymusic.utils.toVideoStreams
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_OMV
-import com.mochyy.mochymusic.LocalPlayerConnection
-import com.mochyy.mochymusic.constants.YtVideoBackgroundLyricsSyncKey
-import com.mochyy.mochymusic.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
-import com.mochyy.mochymusic.songedit.SongEdits
-import com.mochyy.mochymusic.utils.VideoStreams
-import com.mochyy.mochymusic.utils.YTPlayerUtils
-import com.mochyy.mochymusic.utils.rememberPreference
 
 data class OfficialMusicVideo(
     val videoId: String,
     val streams: VideoStreams,
 )
 
-// a song's video and where on it the song is right now; positionAt is null when the two simply run side by side
 @Immutable
 class SongVideo(
     val videoId: String,
@@ -41,10 +41,8 @@ object YouTubeVideoUrlCache {
     private const val maxSize = 64
     private val map = LinkedHashMap<String, OfficialMusicVideo>(maxSize, 0.75f, true)
 
-    // only resolved streams are cached: a lookup miss can be a temporary network failure, not a song with no video
     @Synchronized
-    fun contains(mediaId: String): Boolean =
-        map[mediaId]?.streams?.isExpired == false
+    fun contains(mediaId: String): Boolean = map[mediaId]?.streams?.isExpired == false
 
     @Synchronized
     fun get(mediaId: String): OfficialMusicVideo? = map[mediaId]
@@ -58,41 +56,31 @@ object YouTubeVideoUrlCache {
             if (it.hasNext()) {
                 it.next()
                 it.remove()
-            } else {
-                break
-            }
+            } else break
         }
     }
 }
 
 suspend fun findOfficialMusicVideo(title: String, artist: String): OfficialMusicVideo? {
     val videoId = findOfficialMusicVideoId(title, artist) ?: return null
-    val streams = YTPlayerUtils.resolveVideoStreams(videoId).getOrNull() ?: return null
+    val streams = CatalogBackend.resolveVideoStreams(videoId).getOrNull()?.toVideoStreams() ?: return null
     return OfficialMusicVideo(videoId = videoId, streams = streams)
 }
 
-private val ArtistNameSeparators = Regex(
-    """\s*(?:,|&|×|\bx\b|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b)\s*""",
-    RegexOption.IGNORE_CASE,
-)
+private val ArtistNameSeparators = Regex("""\s*(?:,|&|×|\bx\b|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b)\s*""", RegexOption.IGNORE_CASE)
 
-// keep every credited artist: the YouTube result can list the same collaborators in another order
 private fun normalizedArtistNames(raw: String): List<String> =
-    raw.split(ArtistNameSeparators)
-        .map(::normalizeCanvasArtistName)
-        .filter { it.isNotBlank() }
+    raw.split(ArtistNameSeparators).map(::normalizeCanvasArtistName).filter { it.isNotBlank() }
 
-// a track that is a video itself plays its own stream, which lines up with the audio exactly
 suspend fun ownMusicVideo(mediaId: String): OfficialMusicVideo? =
-    YTPlayerUtils.resolveVideoStreams(mediaId).getOrNull()?.let { OfficialMusicVideo(mediaId, it) }
+    CatalogBackend.resolveVideoStreams(mediaId).getOrNull()?.toVideoStreams()?.let { OfficialMusicVideo(mediaId, it) }
 
-// just the official video's id, for when its captions are wanted and not its picture; misses are kept too, so a song is searched once
 suspend fun findOfficialMusicVideoId(title: String, artist: String): String? {
-    if (title.isBlank() || artist.isBlank()) return null
+    if (title.isBlank() || artist.isBlank() || !CatalogBackend.isAvailable.value) return null
     val key = "$title|$artist"
     if (OfficialVideoIdCache.contains(key)) return OfficialVideoIdCache.get(key)
 
-    val results = YouTube.search(query = "$title $artist", filter = YouTube.SearchFilter.FILTER_VIDEO)
+    val results = CatalogBackend.search(query = "$title $artist", filter = SearchFilter.FILTER_VIDEO)
         .getOrElse { return null }.items
 
     val normalizedTitle = normalizeCanvasSongTitle(title)
@@ -100,7 +88,7 @@ suspend fun findOfficialMusicVideoId(title: String, artist: String): String? {
 
     val match = results
         .filterIsInstance<SongItem>()
-        .filter { it.musicVideoType == MUSIC_VIDEO_TYPE_OMV }
+        .filter { it.musicVideoType == WatchEndpoint.MUSIC_VIDEO_TYPE_OMV }
         .firstOrNull { candidate ->
             val candidateTitle = normalizeCanvasSongTitle(candidate.title)
             val candidateArtists = candidate.artists.flatMap { normalizedArtistNames(it.name) }
@@ -132,11 +120,9 @@ private object OfficialVideoIdCache {
     }
 }
 
-// a song's video once found, and whether it's still being looked for
 @Immutable
 class SongVideoLookup(val video: SongVideo?, val searching: Boolean)
 
-// finds the video for a song (its own when it is a video, the official one otherwise) and lines the two up; null while looking or when there is none
 @Composable
 fun rememberSongVideo(
     mediaId: String,
@@ -154,17 +140,15 @@ fun rememberSongVideoLookup(
     isVideoSong: Boolean,
     enabled: Boolean,
 ): SongVideoLookup {
-    // a video picked in "select video" (or none) changes what's looked up, so it keys everything below
     val edits by SongEdits.all.collectAsState()
     val pick = edits[mediaId]?.let { if (it.noVideo) NoVideoPick else it.videoId }
-    // the first song takes its video straight from the cache, so the cover's video turning into the full video mode never gaps; later songs settle first
     val firstId = remember { mediaId }
     var found by remember(mediaId, pick) {
         mutableStateOf(if (enabled && mediaId == firstId) cachedVideo(mediaId, isVideoSong) else null)
     }
     var searching by remember(mediaId, pick) { mutableStateOf(enabled && found == null) }
     LaunchedEffect(mediaId, title, artist, enabled, isVideoSong, pick) {
-        if (!enabled || mediaId.isBlank()) {
+        if (!enabled || mediaId.isBlank() || !CatalogBackend.isAvailable.value) {
             found = null
             searching = false
             return@LaunchedEffect
@@ -174,7 +158,6 @@ fun rememberSongVideoLookup(
             return@LaunchedEffect
         }
         searching = true
-        // skipping through songs shouldn't look up, and then start a decoder for, every song passed on the way
         delay(LookupSettleMs)
         found = lookUpVideo(mediaId, title, artist, isVideoSong)
         searching = false
@@ -185,9 +168,7 @@ fun rememberSongVideoLookup(
     return remember(songVideo, searching) { SongVideoLookup(songVideo, searching) }
 }
 
-// how long a song has to stay before its video is looked up
 private const val LookupSettleMs = 500L
-
 private const val NoVideoPick = "none"
 
 private fun videoCacheKey(mediaId: String, isVideoSong: Boolean): String {
@@ -205,14 +186,13 @@ private fun cachedVideo(mediaId: String, isVideoSong: Boolean): OfficialMusicVid
     return if (YouTubeVideoUrlCache.contains(key)) YouTubeVideoUrlCache.get(key) else null
 }
 
-// what the menus offer for a song's video: "wrong video?" once one was found, "find video" when the lookup came back empty or it was turned off
 fun hasFoundVideo(mediaId: String, isVideoSong: Boolean): Boolean = cachedVideo(mediaId, isVideoSong) != null
 
-// one lookup at a time: the mini player and the full video mode both ask for the playing song, and the second finds the first's answer cached
 private val lookupLock = Mutex()
 
 internal suspend fun lookUpVideo(mediaId: String, title: String, artist: String, isVideoSong: Boolean): OfficialMusicVideo? =
     lookupLock.withLock {
+        if (!CatalogBackend.isAvailable.value) return@withLock null
         val edit = SongEdits.of(mediaId)
         if (edit?.noVideo == true) return@withLock null
         val key = videoCacheKey(mediaId, isVideoSong)
@@ -228,11 +208,9 @@ internal suspend fun lookUpVideo(mediaId: String, title: String, artist: String,
         resolved
     }
 
-// where a separately found video is for each moment of the song: a first guess from its captions, then the exact answer from listening to both
 @Composable
 private fun rememberVideoTimeline(mediaId: String, videoId: String): ((Long) -> Long)? {
     val playerConnection = LocalPlayerConnection.current ?: return null
-    // the track's own video is already in step with it
     if (videoId == mediaId) return null
     val lyricsSyncEnabled by rememberPreference(YtVideoBackgroundLyricsSyncKey, defaultValue = true)
     val currentLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
@@ -265,14 +243,12 @@ private fun rememberVideoTimeline(mediaId: String, videoId: String): ((Long) -> 
             }
         }
         lyricTimeline = timeline
-        // only listen to both audio streams when the captions couldn't line the video up
         audioMap = if (timeline == null) playerConnection.service.matchSongToVideo(mediaId, videoId) else null
     }
 
     return remember(lyricTimeline, audioMap) {
         audioMap?.let { map -> { songMs: Long -> map.videoMsAt(songMs) } }
             ?: lyricTimeline?.let { timeline ->
-                // the lyrics' own offset counts too: it's what puts the lyrics, and so the video, on the song
                 { songMs: Long -> timeline.videoMsAt(songMs + playerConnection.lyricsOffsetMs.value) }
             }
     }

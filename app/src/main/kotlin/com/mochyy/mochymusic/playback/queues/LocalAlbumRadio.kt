@@ -3,8 +3,8 @@
 package com.mochyy.mochymusic.playback.queues
 
 import androidx.media3.common.MediaItem
-import com.music.innertube.YouTube
-import com.music.innertube.models.WatchEndpoint
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 import com.mochyy.mochymusic.db.entities.AlbumWithSongs
 import com.mochyy.mochymusic.extensions.toMediaItem
 import com.mochyy.mochymusic.models.MediaMetadata
@@ -39,15 +39,15 @@ class LocalAlbumRadio(
 
     override suspend fun nextPage(): List<MediaItem> = withContext(IO) {
         if (!firstTimeLoaded) {
-            playlistId = YouTube.album(albumWithSongs.album.id).getOrThrow().album.playlistId
-            val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
+            playlistId = CatalogBackend.album(albumWithSongs.album.id).getOrThrow().album.playlistId
+            val nextResult = CatalogBackend.next(endpoint, continuation).getOrThrow()
             continuation = nextResult.continuation
             firstTimeLoaded = true
             return@withContext nextResult.items
                 .drop(albumWithSongs.songs.size)
                 .map { it.toMediaItem() }
         }
-        val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
+        val nextResult = CatalogBackend.next(endpoint, continuation).getOrThrow()
         continuation = nextResult.continuation
         nextResult.items.map { it.toMediaItem() }
     }

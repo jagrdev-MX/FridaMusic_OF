@@ -2,7 +2,7 @@
 
 package com.mochyy.mochymusic.importer
 
-import com.music.innertube.models.SongItem
+import com.mochyy.mochymusic.module.catalog.SongItem
 
 data class ImportedTrack(
     val title: String,

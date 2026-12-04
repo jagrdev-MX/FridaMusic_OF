@@ -44,8 +44,8 @@ fun Modifier.homeSharedElement(
  * grows from ("album-<id>" in AlbumScreen, "playlist-<id>" in the playlist screens). anything that
  * doesn't open a cover page has none.
  */
-fun coverTransitionKey(item: com.music.innertube.models.YTItem): String? = when (item) {
-    is com.music.innertube.models.AlbumItem -> "album-${item.id}"
-    is com.music.innertube.models.PlaylistItem -> "playlist-${item.id}"
+fun coverTransitionKey(item: com.mochyy.mochymusic.module.catalog.CatalogItem): String? = when (item) {
+    is com.mochyy.mochymusic.module.catalog.AlbumItem -> "album-${item.id}"
+    is com.mochyy.mochymusic.module.catalog.PlaylistItem -> "playlist-${item.id}"
     else -> null
 }

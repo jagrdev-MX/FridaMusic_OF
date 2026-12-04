@@ -29,10 +29,10 @@ import com.mochyy.mochymusic.viewmodels.HistoryViewModel
 import com.mochyy.mochymusic.viewmodels.LocalPlaylistViewModel
 import com.mochyy.mochymusic.viewmodels.OnlinePlaylistViewModel
 import com.mochyy.mochymusic.viewmodels.TopPlaylistViewModel
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

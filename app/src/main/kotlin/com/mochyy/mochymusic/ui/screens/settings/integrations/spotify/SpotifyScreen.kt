@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.canvas.SpotifyCanvasProvider
+import com.mochyy.mochymusic.backend.CanvasBackend
 import com.mochyy.mochymusic.constants.SpotifyCanvasKey
 import com.mochyy.mochymusic.importer.account.AccountService
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
@@ -61,7 +61,7 @@ fun SpotifyScreen(navController: NavController) {
     var signedIn by remember { mutableStateOf(false) }
     // the cookie store can wake the whole web view engine, so it's asked off the main thread
     LaunchedEffect(signingIn) {
-        if (!signingIn) signedIn = withContext(Dispatchers.IO) { SpotifyCanvasProvider.signedInCookie() != null }
+        if (!signingIn) signedIn = withContext(Dispatchers.IO) { CanvasBackend.hasSpotifySession() }
     }
 
     val overlay = LocalZoomOutOverlayState.current
@@ -86,10 +86,10 @@ fun SpotifyScreen(navController: NavController) {
                 onHeader = { _, _, _ -> },
                 onTick = { view ->
                     // wait until spotify finishes login redirects and sets sp_dc so 2fa or captcha steps aren't cut short
-                    if (isSpotifyPostLoginUrl(view.url) && SpotifyCanvasProvider.signedInCookie() != null && done.compareAndSet(false, true)) {
+                    if (isSpotifyPostLoginUrl(view.url) && CanvasBackend.hasSpotifySession() && done.compareAndSet(false, true)) {
                         CookieManager.getInstance().flush()
                         close()
-                        SpotifyCanvasProvider.warmUp(context)
+                        CanvasBackend.warmUp()
                     }
                 },
                 onExit = close,
@@ -123,7 +123,7 @@ fun SpotifyScreen(navController: NavController) {
             checked = enabled,
             onCheckedChange = { on ->
                 setEnabled(on)
-                if (on) SpotifyCanvasProvider.warmUp(context)
+                if (on) CanvasBackend.warmUp()
             },
         )
 
@@ -137,7 +137,7 @@ fun SpotifyScreen(navController: NavController) {
             onSignIn = ::signIn,
             onSignOut = {
                 clearWebSession(AccountService.SPOTIFY.webOrigins)
-                SpotifyCanvasProvider.forget()
+                CanvasBackend.forgetSession()
                 signedIn = false
             },
         )

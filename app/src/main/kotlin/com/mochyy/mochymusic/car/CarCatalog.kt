@@ -4,12 +4,12 @@ package com.mochyy.mochymusic.car
 
 import android.content.Context
 import androidx.media3.common.MediaItem
-import com.music.innertube.YouTube
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.constants.SongSortType
 import com.mochyy.mochymusic.db.MusicDatabase
@@ -81,7 +81,7 @@ class CarCatalog(
         val cache = HomeFeedCache(context)
         val categories = cache.loadCategories().orEmpty().map { Triple(it.title, it.thumbnailUrl, it.items) }
         val sections = categories.ifEmpty {
-            val home = cache.loadHomePage() ?: YouTube.home().getOrNull()
+            val home = cache.loadHomePage() ?: CatalogBackend.home().getOrNull()
             home?.sections.orEmpty().map { Triple(it.title, it.thumbnail, it.items) }
         }
         sections.mapNotNull { (title, thumbnail, items) -> shelf(title, thumbnail, items) }
@@ -118,7 +118,7 @@ class CarCatalog(
     fun listFrom(title: String, songs: List<CarSong>, index: Int): Queue =
         ListQueue(title = title, items = songs.map { it.item }, startIndex = index.coerceIn(0, (songs.size - 1).coerceAtLeast(0)))
 
-    private fun shelf(title: String, thumbnail: String?, items: List<YTItem>): CarShelf? {
+    private fun shelf(title: String, thumbnail: String?, items: List<CatalogItem>): CarShelf? {
         val songs = items.filterIsInstance<SongItem>().map { it.toCarSong() }
         val collections = items.mapNotNull { item ->
             when (item) {
@@ -177,14 +177,14 @@ class CarCatalog(
         title = title,
         subtitle = artists?.joinToString { it.name },
         thumbnail = thumbnail,
-    ) { io { YouTube.album(browseId).getOrNull()?.songs.orEmpty().map { it.toCarSong() } } }
+    ) { io { CatalogBackend.album(browseId).getOrNull()?.songs.orEmpty().map { it.toCarSong() } } }
 
     private fun PlaylistItem.toCollection() = CarCollection(
         key = "yt-playlist/$id",
         title = title,
         subtitle = author?.name,
         thumbnail = thumbnail,
-    ) { io { YouTube.playlist(id).getOrNull()?.songs.orEmpty().map { it.toCarSong() } } }
+    ) { io { CatalogBackend.playlist(id).getOrNull()?.songs.orEmpty().map { it.toCarSong() } } }
 
     private suspend fun <T> io(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
 

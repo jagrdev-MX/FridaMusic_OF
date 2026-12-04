@@ -96,7 +96,7 @@ import com.mochyy.mochymusic.ui.utils.backToMain
 import com.mochyy.mochymusic.utils.makeTimeString
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.viewmodels.AlbumViewModel
-import com.music.innertube.models.AlbumItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable

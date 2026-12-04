@@ -1,4 +1,4 @@
-// where each yearly song starts: the part people replay most on youtube, past the opening everyone starts with, or part way in when there's no graph
+// where each yearly song starts: the part people replay most, past the opening everyone starts with, or part way in when there's no graph
 
 package com.mochyy.mochymusic.ui.screens.recap
 
@@ -6,8 +6,8 @@ import android.content.Context
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.utils.DataSaver
 import com.mochyy.mochymusic.utils.youtubeIdOrNull
-import com.music.innertube.YouTube
-import com.music.innertube.models.ReplayMarker
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.ReplayMarker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -36,11 +36,11 @@ internal fun bestMomentMs(markers: List<ReplayMarker>): Long? {
     return (markers[best].startMs - LeadInMs).coerceAtLeast(0L)
 }
 
-// youtube's most replayed part of a song; nothing is asked with data saver on or for a song that isn't on youtube
+// the source pack's most replayed part of a song; nothing is asked with data saver on or for a song that isn't on youtube
 internal suspend fun replayStartMs(context: Context, songId: String): Long? {
     if (DataSaver.isActive(context)) return null
     val videoId = youtubeIdOrNull(songId) ?: return null
-    val markers = YouTube.mostReplayed(videoId).getOrNull() ?: return null
+    val markers = CatalogBackend.mostReplayed(videoId).getOrNull() ?: return null
     return withContext(Dispatchers.Default) { bestMomentMs(markers) }
 }
 

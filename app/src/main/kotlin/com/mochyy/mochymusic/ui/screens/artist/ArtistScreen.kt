@@ -78,7 +78,7 @@ import com.mochyy.mochymusic.LocalDetailAccentColor
 import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.canvas.appleArtworkUrl
+import com.mochyy.mochymusic.ui.player.appleArtworkUrl
 import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.constants.ProfilePicUriKey
 import com.mochyy.mochymusic.constants.ShowArtistBackgroundVideoKey
@@ -126,14 +126,14 @@ import com.mochyy.mochymusic.utils.ArtistVideos
 import com.mochyy.mochymusic.utils.makeTimeString
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.viewmodels.ArtistViewModel
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.BrowseEndpoint
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.YTItem
-import com.music.innertube.pages.ArtistSection
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.BrowseEndpoint
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.CatalogItem
+import com.mochyy.mochymusic.module.catalog.ArtistSection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.mochyy.mochymusic.ui.component.RemoteFocus
@@ -309,7 +309,7 @@ fun ArtistScreen(
         }
     }
 
-    fun showItemMenu(item: YTItem) {
+    fun showItemMenu(item: CatalogItem) {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         menuState.show {
             when (item) {
@@ -326,7 +326,7 @@ fun ArtistScreen(
         }
     }
 
-    fun openItem(item: YTItem) {
+    fun openItem(item: CatalogItem) {
         when (item) {
             is SongItem -> playSong(item)
             is AlbumItem -> navController.navigate("album/${item.id}")
@@ -594,8 +594,8 @@ private fun LazyListScope.artistShelves(
     artistName: String,
     revealSeen: com.mochyy.mochymusic.ui.component.RevealSeenState,
     onOpenMore: (BrowseEndpoint?) -> Unit,
-    onOpen: (YTItem) -> Unit,
-    onMenu: (YTItem) -> Unit,
+    onOpen: (CatalogItem) -> Unit,
+    onMenu: (CatalogItem) -> Unit,
     onPlaySong: (SongItem) -> Unit,
     onSimilarTitle: () -> Unit,
     topSongsMenu: @Composable (dismiss: () -> Unit) -> Unit,
@@ -752,14 +752,14 @@ private fun LazyListScope.artistShelves(
 private fun LazyListScope.coverShelf(
     key: String,
     title: String,
-    items: List<YTItem>,
+    items: List<CatalogItem>,
     moreEndpoint: BrowseEndpoint?,
     revealSeen: com.mochyy.mochymusic.ui.component.RevealSeenState,
     mediaAlbumId: () -> String?,
     isPlaying: () -> Boolean,
     onOpenMore: (BrowseEndpoint?) -> Unit,
-    onOpen: (YTItem) -> Unit,
-    onMenu: (YTItem) -> Unit,
+    onOpen: (CatalogItem) -> Unit,
+    onMenu: (CatalogItem) -> Unit,
 ) {
     val distinct = items.distinctBy { it.id }
     if (distinct.isEmpty()) return
@@ -817,7 +817,7 @@ private fun LazyListScope.videoShelf(
     isPlaying: () -> Boolean,
     onOpenMore: (BrowseEndpoint?) -> Unit,
     onPlay: (SongItem) -> Unit,
-    onMenu: (YTItem) -> Unit,
+    onMenu: (CatalogItem) -> Unit,
 ) {
     if (videos.isEmpty()) return
     item(key = "${key}_title", contentType = "shelf_title") {

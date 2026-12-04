@@ -105,12 +105,11 @@ constructor(
         }
 
         val providers = resolveLyricsProviders()
+        if (providers.isEmpty()) return LyricsWithProvider(LYRICS_NOT_FOUND, "Unknown")
         val orderFirst = isOrderOverridden()
-        // YouTube's auto captions only count when nothing else has lyrics (see [eligible]), so
-        // they're only asked for then: asked every time, they cost every song YouTube requests
-        // whose answer was nearly always thrown away.
+        // last-resort sources (such as auto-captions from a pack) only run when nothing else answered
         val (lastResort, regular) = providers.withIndex()
-            .partition { it.value.name == YouTubeCaptionsLyricsProvider.name }
+            .partition { LyricsProviderRegistry.isLastResort(it.value.name) }
         var candidates = fetchIndexed(mediaMetadata, regular)
         // picking parses every candidate's lyrics, so it runs off the main thread the player calls from
         var best = withContext(Dispatchers.Default) { pickBest(mediaMetadata, candidates, providers.size, orderFirst) }
@@ -435,7 +434,7 @@ constructor(
         songLanguage: String?,
     ): List<ProviderCandidate> {
         val (chinese, rest) = candidates.partition { it.providerName in ChineseSources }
-        val (captions, main) = rest.partition { it.providerName == YouTubeCaptionsLyricsProvider.name }
+        val (captions, main) = rest.partition { LyricsProviderRegistry.isLastResort(it.providerName) }
         val wordTimedOriginals = chinese.filter { c ->
             c.sync == LyricsUtils.SyncKind.WORD && c.script != LyricsUtils.Script.HAN &&
                 songLanguage != null && languageKey(c, songLanguage) == songLanguage
@@ -453,7 +452,7 @@ constructor(
      */
     private fun songLanguage(referenceScript: LyricsUtils.Script?, candidates: List<ProviderCandidate>): String? {
         if (referenceScript != null) return referenceScript.name
-        val others = candidates.filter { it.providerName !in ChineseSources && it.providerName != YouTubeCaptionsLyricsProvider.name }
+        val others = candidates.filter { it.providerName !in ChineseSources && !LyricsProviderRegistry.isLastResort(it.providerName) }
         return majorityLanguage(languageKeys(others), minVotes = 1)
     }
 
@@ -564,12 +563,8 @@ constructor(
         private val LanguageReferenceProviders = setOf("YouTubeMusic", "YouTubeSubtitle")
         private val PreferredHindiProviders = setOf("BetterLyrics", "YouLyPlus")
 
-        /** Chinese services: trusted first-hand only for Chinese songs; see [eligible]. */
-        private val ChineseSources = setOf(
-            KuGouLyricsProvider.name,
-            NetEaseLyricsProvider.name,
-            QQMusicLyricsProvider.name,
-        )
+        /** chinese lyrics providers supplied by packs: trusted first-hand only for chinese songs */
+        private val ChineseSources = setOf("Kugou", "NetEase", "QQMusic")
 
         /** Marks a language key as a Latin-script language: "latin:en", "latin:id". */
         private const val LatinPrefix = "latin:"

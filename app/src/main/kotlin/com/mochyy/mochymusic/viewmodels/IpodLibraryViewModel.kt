@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.constants.AlbumSortType
 import com.mochyy.mochymusic.constants.ArtistSongSortType
 import com.mochyy.mochymusic.constants.ArtistSortType
@@ -172,7 +172,7 @@ class IpodLibraryViewModel @Inject constructor(
     private suspend fun albumTracks(id: String): IpodList {
         val stored = database.albumWithSongs(id).first()?.songs.orEmpty()
         if (stored.isNotEmpty()) return songs(stored, art = false)
-        val page = withTimeoutOrNull(FetchTimeoutMs) { YouTube.album(id).getOrNull() }
+        val page = withTimeoutOrNull(FetchTimeoutMs) { CatalogBackend.album(id).getOrNull() }
             ?: return IpodList(listOf(IpodRow("empty", "Couldn't load this album, check your connection", null)))
         val existing = database.album(id).first()
         database.withTransaction {

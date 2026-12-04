@@ -71,7 +71,7 @@ import com.mochyy.mochymusic.ui.menu.AddToPlaylistDialog
 import com.mochyy.mochymusic.ui.player.menu.MenuRowSurface
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.utils.makeTimeString
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
@@ -456,7 +456,7 @@ private fun SaveToPlaylist(song: MediaMetadata?, onDone: (Boolean) -> Unit) {
             val picked = song ?: return@AddToPlaylistDialog emptyList()
             database.withTransaction { insert(picked) }
             playlist.playlist.browseId?.let { browseId ->
-                scope.launch(Dispatchers.IO) { runCatching { YouTube.addToPlaylist(browseId, picked.id) } }
+                scope.launch(Dispatchers.IO) { runCatching { CatalogBackend.addToPlaylist(browseId, picked.id) } }
             }
             added = true
             listOf(picked.id)

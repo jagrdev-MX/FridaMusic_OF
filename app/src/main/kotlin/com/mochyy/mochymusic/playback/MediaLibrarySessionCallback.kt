@@ -29,11 +29,11 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
-import com.music.innertube.YouTube
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.filterExplicit
-import com.music.innertube.models.filterVideoSongs
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.filterExplicit
+import com.mochyy.mochymusic.module.catalog.filterVideoSongs
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.car.CarLyricsSource
 import com.mochyy.mochymusic.constants.HideExplicitKey
@@ -272,7 +272,7 @@ constructor(
                         val likedSongCount = database.likedSongsCount().first()
                         val downloadedSongCount = downloadUtil.downloads.value.size
                         val youtubePlaylists = try {
-                            YouTube.home().getOrNull()?.sections
+                            CatalogBackend.home().getOrNull()?.sections
                                 ?.flatMap { it.items }
                                 ?.filterIsInstance<PlaylistItem>()
                                 ?.take(10)
@@ -345,7 +345,7 @@ constructor(
                             parentId.startsWith("${MusicService.YOUTUBE_PLAYLIST}/") -> {
                                 val playlistId = parentId.removePrefix("${MusicService.YOUTUBE_PLAYLIST}/")
                                 try {
-                                    val songs = YouTube.playlist(playlistId).getOrNull()?.songs
+                                    val songs = CatalogBackend.playlist(playlistId).getOrNull()?.songs
                                         ?.take(100)
                                         ?.filterExplicit(context.dataStore.get(HideExplicitKey, false))
                                         ?.filterVideoSongs(context.dataStore.get(HideVideoSongsKey, false))
@@ -435,7 +435,7 @@ constructor(
                 }
 
                 try {
-                    val onlineResults = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
+                    val onlineResults = CatalogBackend.search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG)
                         .getOrNull()
                         ?.items
                         ?.filterIsInstance<SongItem>()
@@ -569,7 +569,7 @@ constructor(
                     val playlistId = path.getOrNull(1) ?: return@future defaultResult
 
                     val songs = try {
-                        YouTube.playlist(playlistId).getOrNull()?.songs?.map {
+                        CatalogBackend.playlist(playlistId).getOrNull()?.songs?.map {
                             it.toMediaItem()
                         } ?: emptyList()
                     } catch (e: Exception) {
@@ -626,7 +626,7 @@ constructor(
                     searchResults.addAll(allLocalSongs)
 
                     try {
-                        val onlineResults = YouTube.search(searchQuery, YouTube.SearchFilter.FILTER_SONG)
+                        val onlineResults = CatalogBackend.search(searchQuery, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG)
                             .getOrNull()
                             ?.items
                             ?.filterIsInstance<SongItem>()
@@ -910,7 +910,7 @@ constructor(
 
     private suspend fun youtubePlaylistMediaItem(playlistId: String): MediaItem =
         try {
-            YouTube.playlist(playlistId).getOrNull()?.playlist?.toBrowsableMediaItem()
+            CatalogBackend.playlist(playlistId).getOrNull()?.playlist?.toBrowsableMediaItem()
         } catch (e: Exception) {
             reportException(e)
             null
@@ -928,7 +928,7 @@ constructor(
         songId: String,
     ): MediaItem? =
         try {
-            YouTube.playlist(playlistId).getOrNull()?.songs
+            CatalogBackend.playlist(playlistId).getOrNull()?.songs
                 ?.firstOrNull { it.id == songId }
                 ?.toMediaItem("${MusicService.YOUTUBE_PLAYLIST}/$playlistId")
         } catch (e: Exception) {

@@ -3,10 +3,10 @@
 package com.mochyy.mochymusic.playback.queues
 
 import androidx.media3.common.MediaItem
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.pages.NextResult
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.WatchEndpoint
+import com.mochyy.mochymusic.module.catalog.NextResult
 import com.mochyy.mochymusic.extensions.toMediaItem
 import com.mochyy.mochymusic.models.MediaMetadata
 import com.mochyy.mochymusic.utils.NotRecommended
@@ -39,14 +39,14 @@ class YouTubeQueue(
 
             for (attempt in 0..MAX_RETRIES) {
                 try {
-                    var nextResult = YouTube.next(endpoint, continuation).getOrThrow()
+                    var nextResult = CatalogBackend.next(endpoint, continuation).getOrThrow()
 
                     // A bare videoId endpoint (or a signed-out / unpersonalized session) often returns
                     // just the song itself — sometimes even with a non-null continuation that yields
                     // nothing similar. Always upgrade to the song's RDAMVM radio station when <= 1 item.
                     if (nextResult.items.size <= 1) {
                         radioEndpoint()?.let { radio ->
-                            YouTube.next(radio).getOrNull()
+                            CatalogBackend.next(radio).getOrNull()
                                 ?.takeIf { it.items.size > nextResult.items.size }
                                 ?.let { nextResult = it }
                         }
@@ -55,7 +55,7 @@ class YouTubeQueue(
                     // Conversely, if RDAMVM itself came back with <= 1 song, try bare videoId (which can
                     // resolve via automixPreviewVideoRenderer) before falling back to related / artist songs.
                     if (nextResult.items.size <= 1 && isSongRadioEndpoint(endpoint) && seedId != null) {
-                        YouTube.next(WatchEndpoint(videoId = seedId)).getOrNull()
+                        CatalogBackend.next(WatchEndpoint(videoId = seedId)).getOrNull()
                             ?.takeIf { it.items.size > nextResult.items.size }
                             ?.let { nextResult = it }
                     }
@@ -107,7 +107,7 @@ class YouTubeQueue(
                 }
             }
 
-            // Final fallback: even if YouTube.next failed on all retries, try Related / Artist tracks
+            // Final fallback: even if CatalogBackend.next failed on all retries, try Related / Artist tracks
             // so Start Radio still queues similar songs around the selected track.
             if (seedId != null && isMix()) {
                 val extra = fallbackSimilarItems(seedId, relatedEndpoint = null)
@@ -132,19 +132,19 @@ class YouTubeQueue(
 
     private suspend fun fallbackSimilarItems(
         seedId: String,
-        relatedEndpoint: com.music.innertube.models.BrowseEndpoint?,
+        relatedEndpoint: com.mochyy.mochymusic.module.catalog.BrowseEndpoint?,
     ): List<MediaItem> {
         val resolvedRelated = relatedEndpoint
-            ?: runCatching { YouTube.next(WatchEndpoint(videoId = seedId)).getOrNull()?.relatedEndpoint }.getOrNull()
+            ?: runCatching { CatalogBackend.next(WatchEndpoint(videoId = seedId)).getOrNull()?.relatedEndpoint }.getOrNull()
         val relatedSongs = resolvedRelated?.let { ep ->
-            runCatching { YouTube.related(ep).getOrNull()?.songs.orEmpty().map { it.toMediaItem() } }
+            runCatching { CatalogBackend.related(ep).getOrNull()?.songs.orEmpty().map { it.toMediaItem() } }
                 .getOrDefault(emptyList())
         }.orEmpty()
         if (relatedSongs.isNotEmpty()) return relatedSongs
 
         val artistId = preloadItem?.artists?.firstNotNullOfOrNull { it.id } ?: return emptyList()
         return runCatching {
-            YouTube.artist(artistId).getOrNull()?.sections.orEmpty()
+            CatalogBackend.artist(artistId).getOrNull()?.sections.orEmpty()
                 .flatMap { it.items }
                 .filterIsInstance<SongItem>()
                 .map { it.toMediaItem() }
@@ -161,7 +161,7 @@ class YouTubeQueue(
 
             for (attempt in 0..MAX_RETRIES) {
                 try {
-                    val nextResult = YouTube.next(endpoint, currentContinuation).getOrThrow()
+                    val nextResult = CatalogBackend.next(endpoint, currentContinuation).getOrThrow()
                     endpoint = nextResult.endpoint
                     continuation = nextResult.continuation
                     failedPageLoads = 0

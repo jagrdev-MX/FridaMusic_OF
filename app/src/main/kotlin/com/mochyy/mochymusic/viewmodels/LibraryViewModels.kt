@@ -10,7 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.constants.AlbumFilter
 import com.mochyy.mochymusic.constants.AlbumFilterKey
 import com.mochyy.mochymusic.constants.AlbumSortDescendingKey
@@ -151,7 +151,7 @@ constructor(
                     ) > Duration.ofDays(10)
                 }.forEach { artist ->
                     val preferredThumbnailUrl = ArtistImageResolver.resolveThumbnail(artist)
-                    YouTube.artist(artist.id).onSuccess { artistPage ->
+                    CatalogBackend.artist(artist.id).onSuccess { artistPage ->
                         database.query {
                             update(artist, artistPage, preferredThumbnailUrl)
                         }
@@ -213,7 +213,7 @@ constructor(
                 .filter {
                     it.album.songCount == 0
                 }.forEach { album ->
-                    YouTube
+                    CatalogBackend
                         .album(album.id)
                         .onSuccess { albumPage ->
                             database.query {
@@ -348,7 +348,7 @@ constructor(
                 .filter {
                     it.album.songCount == 0
                 }.forEach { album ->
-                    YouTube
+                    CatalogBackend
                         .album(album.id)
                         .onSuccess { albumPage ->
                             database.query {
@@ -376,7 +376,7 @@ constructor(
                             ) > Duration.ofDays(10)
                 }.forEach { artist ->
                     val preferredThumbnailUrl = ArtistImageResolver.resolveThumbnail(artist)
-                    YouTube.artist(artist.id).onSuccess { artistPage ->
+                    CatalogBackend.artist(artist.id).onSuccess { artistPage ->
                         database.query {
                             update(artist, artistPage, preferredThumbnailUrl)
                         }

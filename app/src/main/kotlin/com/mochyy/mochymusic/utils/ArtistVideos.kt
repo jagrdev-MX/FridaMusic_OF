@@ -2,9 +2,9 @@
 
 package com.mochyy.mochymusic.utils
 
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
-import com.music.innertube.pages.ArtistSection
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
+import com.mochyy.mochymusic.module.catalog.ArtistSection
 import kotlinx.serialization.Serializable
 
 /** the kinds of video row YouTube's own Home feed sends */
@@ -85,7 +85,7 @@ object ArtistVideos {
      * "Live performances" and "Music videos for you" are the same rows Home already builds, so they
      * fold into those rather than showing twice.
      */
-    fun feedShelfKind(title: String, items: List<YTItem>): FeedVideoKind? {
+    fun feedShelfKind(title: String, items: List<CatalogItem>): FeedVideoKind? {
         val videos = items.count { it is SongItem && isVideo(it) }
         if (videos == 0 || videos * 4 < items.size * 3) return null
         return when {

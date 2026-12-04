@@ -44,8 +44,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.music.innertube.YouTube
-import com.music.innertube.models.ArtistItem
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.ArtistItem
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.db.entities.ArtistEntity
 import com.mochyy.mochymusic.db.entities.EditedArtist
@@ -77,7 +77,7 @@ internal fun SongArtistPicker(state: SongEditState, sidePadding: Dp) {
         }
         delay(SearchSettleMs)
         val found = withContext(Dispatchers.IO) {
-            YouTube.search(text, YouTube.SearchFilter.FILTER_ARTIST).getOrNull()?.items.orEmpty()
+            CatalogBackend.search(text, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_ARTIST).getOrNull()?.items.orEmpty()
                 .filterIsInstance<ArtistItem>()
                 .map { EditedArtist(it.id, it.title, it.thumbnail?.resize(240, 240)) }
         }

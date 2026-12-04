@@ -171,6 +171,26 @@
     <string name="onb_import_csv_title">Import from .csv</string>
     <string name="onb_import_csv_desc">A playlist file from TuneMyMusic, Exportify or Mochy</string>
 
+    <!-- essential modulepack -->
+    <string name="onb_pack_title">Let\'s pick an essential modulepack</string>
+    <string name="onb_pack_body">Say you want to stream online. A modulepack can bring its own streaming backend, its search, and a bunch of features. Next, we\'ll only show you modulepacks that are essential for streaming online. You can skip this and install one anytime from the module store. Until an essential modulepack is installed, Mochy still works fully as an offline, local-only player.</string>
+    <string name="onb_pack_note">Modulepacks come from third parties, so removal requests go to their owners. Mochy only gives modulepacks a place to run.</string>
+    <string name="onb_pack_skip">nah, skip. I\'ll stay offline</string>
+    <string name="essentials_title">Essentials</string>
+    <string name="essentials_subtitle">For now, you can only pick one</string>
+    <string name="essentials_by">by %1$s</string>
+    <string name="essentials_by_version">by %1$s · %2$s</string>
+    <string name="essentials_loading">Finding essential packs…</string>
+    <string name="essentials_unavailable">Couldn\'t load the list. Check your connection and try again.</string>
+    <string name="essentials_empty">No essential packs yet. Skip for now and add one later from the module store.</string>
+    <string name="essentials_installing">Installing…</string>
+    <string name="essentials_installed">Installed</string>
+    <string name="essentials_install_changed">This pack\'s file changed since it was approved, so it wasn\'t installed.</string>
+    <string name="essentials_install_broken">Couldn\'t install this pack. Try again in a bit.</string>
+    <string name="essentials_install_offline">Couldn\'t download this pack. Check your connection and try again.</string>
+    <string name="essentials_install_not_signed">This pack isn\'t signed for this version of Mochy.</string>
+    <string name="essentials_install_no_release">This pack has no release to install yet.</string>
+
     <!-- tutorial -->
     <string name="tutorial_title">Tutorial</string>
     <string name="tutorial_subtitle">The basics of using Mochy</string>

@@ -711,7 +711,7 @@ echo "built build/neon-night.mochyymodule.zip"</code></pre>
 <div class="cards">
   <div><b>From a link</b><span>paste a server's link (<code>https://my-flac.example</code>) or the link to any manifest.json. both work.</span></div>
   <div><b>From GitHub</b><span>paste a github project's link. mochy grabs the module zip from its newest release. <a href="#modules-github">how to set that up</a></span></div>
-  <div><b>From a file</b><span>pick a module's .zip that someone sent you on discord, telegram or as a download.</span></div>
+  <div><b>From a file</b><span>pick a module's .zip, or a <a href="#packs"><code>.mochypck</code> pack</a>, that someone sent you on discord, telegram or as a download.</span></div>
   <div><b>From the catalog</b><span>the list under the link box, read straight from github so it grows without an app update.</span></div>
 </div>
 
@@ -3844,7 +3844,8 @@ module.exports = {
 <p class="sub">a <code>.mochypck</code> brings the online stuff, you pick which one</p>
 <p>a <b>pack</b> is one file that adds the parts of mochy that need the internet: search, home, artist and album pages, streaming, lyrics, covers, animated canvas and song info. without one, mochy is a local player that plays the music on your phone. add a pack and all of that switches on. remove it and mochy goes back to local only, nothing else changes.</p>
 <div class="note warn">packs need a mochy with <b>settings → modules → module packs (.mochypck)</b>. if you don't see that row, your mochy is too old for packs.</div>
-<p>a pack is different from the other modules in one big way: it's real kotlin code that runs inside mochy, not a json file mochy reads. that's why it can do things a manifest can't, like a whole catalog with its own login. and that's why mochy checks it so carefully before it runs anything.</p>
+<p>a pack is different from the other modules in one big way: it's real kotlin code, not a json file mochy reads. that's why it can do things a manifest can't, like a whole catalog with its own login. and that's why mochy checks it so carefully, and keeps anyone else's code locked away in a <a href="#packs--how-mochy-keeps-it-safe">sandbox</a>.</p>
+<p>a pack can also <a href="#packs-modules">bring modules along</a>: looks, players, bars and pages inside the pack, or ones from the module store. you pick which ones you want when you add it.</p>
 
 <h2>What a pack can add</h2>
 <p>one pack can hold several <b>providers</b>, each adding one or more of these. they share one copy of their code and one connection, so a pack with five providers is not five times slower.</p>
@@ -3862,23 +3863,26 @@ module.exports = {
 <ol>
   <li>open <b>settings → modules → module packs</b>, or tap <b>manage modules &amp; packs</b> on the offline home screen.</li>
   <li>tap <b>choose .mochypck or .zip</b> and pick the file, or paste the link to a github project that has a pack in its newest release.</li>
-  <li>mochy checks the file and shows you what it adds, its providers, who made it and its sha-256 fingerprint. tap <b>add</b>.</li>
+  <li>mochy checks the file and shows you what it adds, its providers, who made it and its sha-256 fingerprint. if it brings modules, each one has a switch, so turn off the ones you don't want. tap <b>add</b>.</li>
 </ol>
-<p>everything the pack adds works straight away. to take it out, tap remove on its card on the same page.</p>
+<p>everything the pack adds works straight away. to take it out, tap remove on its card on the same page. if it added modules, mochy asks whether those go too, and keeps them unless you say so.</p>
 
 <h2>Official and community packs</h2>
 <div class="cards">
-  <div><b>✅ Verified official pack</b><span>signed with mochy's own key, so it comes from me. you get the green badge.</span></div>
-  <div><b>⚠️ Community pack</b><span>made by anyone else. mochy shows an amber warning with everything the pack can do, and only adds it once you say yes. only add packs from people you trust.</span></div>
+  <div><b>✅ Verified official pack</b><span>signed with mochy's own key, so it comes from me. you get the green badge, and its code runs right inside mochy like mochy's own.</span></div>
+  <div><b>⚠️ Community pack</b><span>made by anyone else. mochy shows an amber warning with everything the pack can do, and only adds it once you say yes. its code runs in the sandbox, never inside mochy.</span></div>
 </div>
 
 <h2>How mochy keeps it safe</h2>
 <ul>
   <li><b>every byte is checked.</b> the file carries a sha-256 for itself, its index and every file inside. if one byte is off, mochy refuses it before a single line of its code runs.</li>
   <li><b>checked again on every launch.</b> mochy remembers the fingerprint you said yes to, and a pack that changed since then doesn't load.</li>
-  <li><b>it can't reach the rest of the app.</b> pack code only sees android, java and mochy's bridge. it can't touch your library, your saved logins or mochy's screens, it only answers what mochy asks it.</li>
+  <li><b>community code runs in a sandbox.</b> it gets its own locked process from android, with no files, no keys and no internet of its own. it can't read your library, your saved logins, mochy's settings or anything else on the phone. the only thing it can do is answer what mochy asks.</li>
+  <li><b>its internet goes through mochy.</b> every request a community pack makes is sent by mochy for it, and mochy turns away any request that carries one of your logins or tokens.</li>
+  <li><b>it can't pose as another module.</b> a community pack can't use the id of a module you already have, so it can never take over that module's saved sign-in.</li>
   <li><b>read-only on the phone.</b> the code mochy unpacks is locked read-only before it's loaded, which is also what android 14 and newer ask for.</li>
 </ul>
+<div class="note">because of the sandbox, a community pack needs android 8 or newer (8.1 when its code is split over several dex files), and it can't bring native <code>.so</code> libraries, keep files of its own or open a webview. packs signed with mochy's key don't have those limits. a community pack can still see what mochy asks it, like the songs you search for, so only add packs from people you trust.</div>
 </article>
 
 <article class="page" id="packs-make" data-group="Module packs" data-title="Make your own pack">
@@ -4001,6 +4005,45 @@ mochypck extract my-pack.mochypck --out ./unpacked</code></pre>
 <pre><code>gh release create v1.0.0 my-pack.mochypck --title "My Pack 1.0.0"</code></pre>
 </article>
 
+<article class="page" id="packs-modules" data-group="Module packs" data-title="Bring modules along">
+<h1>Bring modules along</h1>
+<p class="sub">a pack can set up the look too, not only the sources</p>
+<p>next to its providers, a pack can bring <b>modules</b>: a look, a player, a nav bar, pages, anything that lives on the phone. put the zips inside the pack, or name modules from the module store. when someone adds your pack they see the list with a switch on each, and every one they leave on is added like any other module. after that it's a normal module: they can change its settings or remove it on its own.</p>
+<div class="flow"><div>pack.json<small>"modules": [...]</small></div><i>→</i><div>mochypck compile<small>checks every zip</small></div><i>→</i><div>add sheet<small>a switch for each</small></div><i>→</i><div>added one by one<small>checked again</small></div></div>
+
+<h2>In pack.json</h2>
+<pre><code class="json">"modules": [
+  { "zip": "modules/neon-night.mochyymodule.zip" },
+  { "zip": "modules/glass-bar.zip", "name": "Glass bar", "selected": false },
+  { "store": "1311234567890123456", "item": "glass", "name": "Liquid Glass" }
+]</code></pre>
+<ul>
+  <li><code>zip</code> is a module zip next to <code>pack.json</code>. the tool copies it into the pack and takes its name from the zip's manifest, unless you give one.</li>
+  <li><code>store</code> is the number of a module's post in the module store, and <code>item</code> picks one module out of a store pack. mochy fetches it from the store when the pack is added, so give it a <code>name</code> people can read before that.</li>
+  <li><code>selected</code> is whether its switch starts on. default true.</li>
+  <li>up to 32 modules per pack, and each zip up to 40 MB.</li>
+</ul>
+
+<h2>What a zip in a pack can be</h2>
+<p>a zip inside a pack has to be something that only lives on the phone. the tool checks this when it builds the pack, and mochy checks it all again when the pack is added, so a pack made some other way gets the same answer.</p>
+<div class="tbl"><table>
+<tr><th>in the zip</th><th>ok?</th></tr>
+<tr><td>a manifest.json, pictures, fonts, shaders, json for a look, player, bar or pages</td><td>yes ✓</td></tr>
+<tr><td><code>"code"</code> in the manifest, or any <code>.apk</code>, <code>.dex</code>, <code>.jar</code> or <code>.so</code></td><td>no, code only comes in as a provider</td></tr>
+<tr><td><code>"url"</code> in the manifest</td><td>no, a pack can't point mochy at a server of its choosing</td></tr>
+<tr><td>another zip, apk or jar inside, even renamed to <code>.png</code></td><td>no, mochy looks at what a file is, not just its name</td></tr>
+<tr><td>paths like <code>../</code> that climb out of the folder</td><td>no</td></tr>
+</table></div>
+
+<h2>What mochy does when someone adds it</h2>
+<ul>
+  <li><b>it never replaces a module you have.</b> if one of the modules is already on the phone and didn't come from this pack, its switch is off with "you already have it". an update of your own pack can update the modules it added itself.</li>
+  <li><b>store modules come only from the store.</b> a pack can name a store post by its number and nothing else, mochy fetches it with its own store sign-in, and it's checked exactly like adding it from the store. if you're not signed in to the store, the switch says so.</li>
+  <li><b>a module that doesn't go in doesn't stop the rest.</b> the pack and the other modules are still added, and a note says which one didn't and why.</li>
+  <li><b>removing the pack asks.</b> the remove dialog has a switch to take the modules it added too. it's off, so they stay unless you say so.</li>
+</ul>
+</article>
+
 <article class="page" id="packs-json" data-group="Module packs" data-title="pack.json">
 <h1>pack.json</h1>
 <p class="sub">every field, and every capability</p>
@@ -4019,6 +4062,7 @@ mochypck extract my-pack.mochypck --out ./unpacked</code></pre>
 <tr><td><code>assetsDir</code></td><td>a folder next to pack.json whose files go into the pack (icons, banners).</td></tr>
 <tr><td><code>icon</code>, <code>banner</code></td><td>paths inside that folder.</td></tr>
 <tr><td><code>providers</code></td><td>at least one, see below.</td></tr>
+<tr><td><code>modules</code></td><td>modules the pack brings along, see <a href="#packs-modules">bring modules along</a>.</td></tr>
 </table></div>
 
 <h2>Each provider</h2>
@@ -4034,6 +4078,15 @@ mochypck extract my-pack.mochypck --out ./unpacked</code></pre>
 <tr><td><code>isLastResort</code></td><td>for lyrics: only asked when no other source found any, handy for auto captions.</td></tr>
 <tr><td><code>icon</code>, <code>banner</code>, <code>projectName</code>, <code>projectUrl</code>, <code>websiteUrl</code></td><td>for the provider's own page, so people know where the data comes from.</td></tr>
 <tr><td><code>choices</code>, <code>fields</code></td><td>settings for the provider: <code>choices</code> are picks from a list (like a quality), <code>fields</code> are text boxes and switches (like a server link).</td></tr>
+</table></div>
+
+<h2>Each module</h2>
+<div class="tbl"><table>
+<tr><th>field</th><th>what it is</th></tr>
+<tr><td><code>zip</code></td><td>a module zip next to pack.json. use this or <code>store</code>, not both.</td></tr>
+<tr><td><code>store</code>, <code>item</code></td><td>a module store post's number, and which module of a store pack.</td></tr>
+<tr><td><code>name</code></td><td>what the add sheet shows. needed for a store module, taken from the manifest for a zip.</td></tr>
+<tr><td><code>selected</code></td><td>whether its switch starts on. default true.</td></tr>
 </table></div>
 
 <h2>Capabilities</h2>

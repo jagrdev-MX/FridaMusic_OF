@@ -39,12 +39,12 @@ import com.mochyy.mochymusic.ui.screens.search.SearchGlassTopBar
 import com.mochyy.mochymusic.ui.screens.search.SearchHorizontalPadding
 import com.mochyy.mochymusic.ui.screens.search.searchTopBarHeight
 import com.mochyy.mochymusic.viewmodels.ShelfAlbum
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.Artist as InnertubeArtist
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.CatalogArtistRef as InnertubeArtist
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 
 /**
  * Shared page frame for every Library screen: collapsing title/subtitle, a pinned search pill, and
@@ -122,9 +122,9 @@ fun LibraryScaffold(
 // ---------------------------------------------------------------------------------------------
 
 internal fun androidx.compose.foundation.lazy.LazyListScope.librarySearchResults(
-    results: List<YTItem>,
+    results: List<CatalogItem>,
     query: String,
-    onOpen: (YTItem) -> Unit,
+    onOpen: (CatalogItem) -> Unit,
 ) {
     if (results.isEmpty()) {
         item(key = "no_results") {
@@ -164,7 +164,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.librarySearchResults
  * plays from its file instead - starting a radio with it would fail on the spot.
  */
 internal fun openLibraryItem(
-    item: YTItem,
+    item: CatalogItem,
     navController: NavController,
     playerConnection: com.mochyy.mochymusic.playback.PlayerConnection?,
     librarySongs: List<Song> = emptyList(),
@@ -193,9 +193,9 @@ internal fun searchLibrary(
     artists: List<Artist>,
     albums: List<Album>,
     playlists: List<Playlist>,
-): List<YTItem> {
+): List<CatalogItem> {
     val q = query.lowercase()
-    val results = ArrayList<YTItem>()
+    val results = ArrayList<CatalogItem>()
     songs.filter { it.song.title.lowercase().contains(q) }.take(8).forEach {
         results += SongItem(
             id = it.id,
@@ -249,7 +249,7 @@ internal fun searchShelf(
     artists: List<Artist>,
     albums: List<ShelfAlbum>,
     playlists: List<Playlist>,
-): List<YTItem> {
+): List<CatalogItem> {
     val q = query.lowercase()
     val albumHits = albums
         .filter { it.albumId != null && it.title.lowercase().contains(q) }

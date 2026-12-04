@@ -80,11 +80,11 @@ import androidx.media3.exoplayer.offline.Download.STATE_DOWNLOADING
 import androidx.media3.exoplayer.offline.Download.STATE_QUEUED
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.LocalDownloadUtil
 import com.mochyy.mochymusic.LocalPlayerConnection
@@ -930,7 +930,7 @@ fun MediaMetadataListItem(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun YouTubeListItem(
-    item: YTItem,
+    item: CatalogItem,
     modifier: Modifier = Modifier,
     albumIndex: Int? = null,
     isSelected: Boolean = false,
@@ -997,7 +997,7 @@ fun YouTubeListItem(
 
 @Composable
 fun YouTubeGridItem(
-    item: YTItem,
+    item: CatalogItem,
     modifier: Modifier = Modifier,
     coroutineScope: CoroutineScope? = null,
     isLiked: Boolean? = null,

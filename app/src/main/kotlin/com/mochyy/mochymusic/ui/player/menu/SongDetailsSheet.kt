@@ -55,7 +55,7 @@ import com.mochyy.mochymusic.ui.player.info.AboutPreviewCard
 import com.mochyy.mochymusic.ui.player.info.SongAbout
 import com.mochyy.mochymusic.ui.player.info.SongAboutLoader
 import com.mochyy.mochymusic.ui.utils.resize
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -338,7 +338,7 @@ private fun rememberArtistAvatar(artistId: String): State<String?> {
         if (value != null) return@produceState
         val url = withContext(Dispatchers.IO) {
             database.artist(artistId).first()?.artist?.thumbnailUrl
-                ?: YouTube.artist(artistId).getOrNull()?.artist?.thumbnail
+                ?: CatalogBackend.artist(artistId).getOrNull()?.artist?.thumbnail
         }?.resize(120, 120)
         if (url != null) {
             ArtistAvatars[artistId] = url

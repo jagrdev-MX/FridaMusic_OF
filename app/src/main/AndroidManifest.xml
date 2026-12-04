@@ -95,6 +95,13 @@
             android:name="org.apache.http.legacy"
             android:required="false" />
 
+        <!-- community .mochypck code runs here: its own isolated process with no files, keys or network of its own -->
+        <service
+            android:name=".modules.pack.sandbox.PackSandboxService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":pack_sandbox" />
+
         <activity
             android:name=".ui.screens.CrashActivity"
             android:exported="false"

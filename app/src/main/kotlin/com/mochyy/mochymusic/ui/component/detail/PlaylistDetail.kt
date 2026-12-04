@@ -142,7 +142,7 @@ import com.mochyy.mochymusic.ui.utils.SoftBlurTransformation
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
-import com.music.innertube.YouTube
+import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
@@ -1697,7 +1697,7 @@ fun rememberArtistThumbnail(artistId: String?, artistName: String): State<String
         if (state.value != null) return@LaunchedEffect
         val url = withContext(Dispatchers.IO) {
             database.artist(id).firstOrNull()?.artist?.thumbnailUrl
-                ?: YouTube.artist(id).getOrNull()?.artist?.thumbnail?.also { fetched ->
+                ?: CatalogBackend.artist(id).getOrNull()?.artist?.thumbnail?.also { fetched ->
                     database.query {
                         insert(ArtistEntity(id = id, name = artistName, thumbnailUrl = fetched))
                     }

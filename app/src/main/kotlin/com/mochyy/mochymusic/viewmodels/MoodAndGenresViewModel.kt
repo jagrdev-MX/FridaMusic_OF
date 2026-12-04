@@ -5,9 +5,9 @@ package com.mochyy.mochymusic.viewmodels
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.models.YTItem
-import com.music.innertube.pages.MoodAndGenres
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.CatalogItem
+import com.mochyy.mochymusic.module.catalog.MoodAndGenres
 import com.mochyy.mochymusic.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +37,7 @@ constructor() : ViewModel() {
     init {
         // on io: the page is parsed where it's read, and on the main thread that hitched the search tab opening
         viewModelScope.launch(Dispatchers.IO) {
-            YouTube
+            CatalogBackend
                 .moodAndGenres()
                 .onSuccess {
                     moodAndGenres.value = it
@@ -52,12 +52,12 @@ constructor() : ViewModel() {
         if (!MoodCoverCache.requested.add(key)) return
         viewModelScope.launch(Dispatchers.IO) {
             gate.withPermit {
-                YouTube.browse(browseId, params)
+                CatalogBackend.browse(browseId, params)
                     .onSuccess { result ->
                         val urls = result.items
                             .asSequence()
                             .flatMap { it.items.asSequence() }
-                            .mapNotNull(YTItem::thumbnail)
+                            .mapNotNull(CatalogItem::thumbnail)
                             .distinct()
                             .take(2)
                             .toList()

@@ -25,7 +25,8 @@ import com.mochyy.mochymusic.ui.player.normalizeCanvasSongTitle
 import com.mochyy.mochymusic.ui.player.share.coverPalette
 import com.mochyy.mochymusic.ui.utils.SoftBlurTransformation
 import com.mochyy.mochymusic.ui.utils.resize
-import com.mochyy.mochymusic.utils.YTPlayerUtils
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.utils.toVideoStreams
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -136,7 +137,7 @@ internal suspend fun matchMusicVideo(session: SongShareSession, service: MusicSe
 
 // resolves streams for a YouTube video picked from search inside Song Share; returns false if no playable video stream was found
 internal suspend fun loadPickedYouTubeVideo(session: SongShareSession, videoId: String, title: String): Boolean {
-    val streams = YTPlayerUtils.resolveVideoStreams(videoId).getOrNull() ?: return false
+    val streams = CatalogBackend.resolveVideoStreams(videoId).getOrNull()?.toVideoStreams() ?: return false
     if (streams.tracks.isEmpty()) return false
     session.pickedYouTubeTitle = title
     session.pickedYouTubeVideo = Fetched.Found(ShareMusicVideo(videoId, streams) { it })
@@ -171,6 +172,6 @@ internal fun youtubeClipWindow(video: ShareMusicVideo, songStartMs: Long, window
 // links run out after a few hours; an export fetches fresh ones first if they have
 internal suspend fun freshMusicVideo(video: ShareMusicVideo): ShareMusicVideo {
     if (!video.streams.isExpired) return video
-    val streams = YTPlayerUtils.resolveVideoStreams(video.videoId).getOrNull() ?: return video
+    val streams = CatalogBackend.resolveVideoStreams(video.videoId).getOrNull()?.toVideoStreams() ?: return video
     return ShareMusicVideo(video.videoId, streams, video.videoMsAt)
 }

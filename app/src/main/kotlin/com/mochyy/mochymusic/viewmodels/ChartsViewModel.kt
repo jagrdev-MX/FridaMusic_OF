@@ -4,8 +4,8 @@ package com.mochyy.mochymusic.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.pages.ChartsPage
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.ChartsPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,7 +28,7 @@ class ChartsViewModel @Inject constructor() : ViewModel() {
             _isLoading.value = true
             _error.value = null
 
-            YouTube.getChartsPage()
+            CatalogBackend.getChartsPage()
                 .onSuccess { page ->
                     _chartsPage.value = page
                 }
@@ -44,7 +44,7 @@ class ChartsViewModel @Inject constructor() : ViewModel() {
         viewModelScope.launch {
             _chartsPage.value?.continuation?.let { continuation ->
                 _isLoading.value = true
-                YouTube.getChartsPage(continuation)
+                CatalogBackend.getChartsPage(continuation)
                     .onSuccess { newPage ->
                         _chartsPage.value = _chartsPage.value?.copy(
                             sections = _chartsPage.value?.sections.orEmpty() + newPage.sections,

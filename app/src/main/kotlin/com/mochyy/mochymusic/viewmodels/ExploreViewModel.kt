@@ -5,9 +5,9 @@ package com.mochyy.mochymusic.viewmodels
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.models.filterExplicit
-import com.music.innertube.pages.ExplorePage
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.filterExplicit
+import com.mochyy.mochymusic.module.catalog.ExplorePage
 import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.utils.dataStore
@@ -31,7 +31,7 @@ constructor(
     val explorePage = MutableStateFlow<ExplorePage?>(null)
 
     private suspend fun load() {
-        YouTube
+        CatalogBackend
             .explore()
             .onSuccess { page ->
                 val artists: MutableMap<Int, String> = mutableMapOf()

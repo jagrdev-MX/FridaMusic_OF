@@ -68,18 +68,18 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import android.os.Build
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import com.music.innertube.YouTube
-import com.music.innertube.YouTube.SearchFilter.Companion.FILTER_ALBUM
-import com.music.innertube.YouTube.SearchFilter.Companion.FILTER_ARTIST
-import com.music.innertube.YouTube.SearchFilter.Companion.FILTER_COMMUNITY_PLAYLIST
-import com.music.innertube.YouTube.SearchFilter.Companion.FILTER_FEATURED_PLAYLIST
-import com.music.innertube.YouTube.SearchFilter.Companion.FILTER_SONG
-import com.music.innertube.YouTube.SearchFilter.Companion.FILTER_VIDEO
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
+import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.module.catalog.SearchFilter.Companion.FILTER_ALBUM
+import com.mochyy.mochymusic.module.catalog.SearchFilter.Companion.FILTER_ARTIST
+import com.mochyy.mochymusic.module.catalog.SearchFilter.Companion.FILTER_COMMUNITY_PLAYLIST
+import com.mochyy.mochymusic.module.catalog.SearchFilter.Companion.FILTER_FEATURED_PLAYLIST
+import com.mochyy.mochymusic.module.catalog.SearchFilter.Companion.FILTER_SONG
+import com.mochyy.mochymusic.module.catalog.SearchFilter.Companion.FILTER_VIDEO
+import com.mochyy.mochymusic.module.catalog.AlbumItem
+import com.mochyy.mochymusic.module.catalog.ArtistItem
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
+import com.mochyy.mochymusic.module.catalog.SongItem
+import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import com.mochyy.mochymusic.LocalPlayerConnection
@@ -139,6 +139,7 @@ fun OnlineSearchResult(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
 
     val searchFilter by viewModel.filter.collectAsState()
+    val catalogAvailable by CatalogBackend.isAvailable.collectAsState()
     val summary = viewModel.summaryPage
     val itemsPage by remember(searchFilter) {
         derivedStateOf { searchFilter?.value?.let { viewModel.viewStateMap[it] } }
@@ -191,7 +192,7 @@ fun OnlineSearchResult(
     }
 
     val recentContext = androidx.compose.ui.platform.LocalContext.current
-    val onItemClick: (YTItem) -> Unit = { item ->
+    val onItemClick: (CatalogItem) -> Unit = { item ->
         // kept for the search page's recent searches
         RecentSearches.add(recentContext, item)
         when (item) {
@@ -209,7 +210,7 @@ fun OnlineSearchResult(
         }
     }
 
-    val onItemLongClick: (YTItem) -> Unit = { item ->
+    val onItemLongClick: (CatalogItem) -> Unit = { item ->
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         menuState.show {
             when (item) {
@@ -255,7 +256,16 @@ fun OnlineSearchResult(
                     bottom = bottomInset + 24.dp,
                 ),
             ) {
-                if (searchFilter == null) {
+                if (!catalogAvailable) {
+                    item(key = "byos_online_search_notice") {
+                        com.mochyy.mochymusic.ui.screens.ByosOfflineBanner(
+                            onOpenModules = {
+                                navController.navigate(com.mochyy.mochymusic.ui.screens.settings.modules.ModulesRoute)
+                            },
+                            modifier = Modifier.padding(horizontal = SearchHorizontalPadding, vertical = 16.dp),
+                        )
+                    }
+                } else if (searchFilter == null) {
 
                     val page = summary
                     if (page == null) {
@@ -421,7 +431,7 @@ fun OnlineSearchResult(
 }
 
 // youtube's own first pick, unless another result matches the typed words clearly better; taking the first song anywhere showed songs nobody searched for
-private fun pickTopResult(items: List<YTItem>, query: String): YTItem? {
+private fun pickTopResult(items: List<CatalogItem>, query: String): CatalogItem? {
     if (items.isEmpty()) return null
     val words = searchWords(query)
     if (words.isEmpty()) return items.first()
@@ -432,7 +442,7 @@ private fun pickTopResult(items: List<YTItem>, query: String): YTItem? {
         ?.let { return it }
 
     // the highest score wins, and on a tie the one youtube put first
-    var best: YTItem? = null
+    var best: CatalogItem? = null
     var bestScore = 0
     items.forEach { item ->
         val score = matchScore(item, words, typed)
@@ -445,7 +455,7 @@ private fun pickTopResult(items: List<YTItem>, query: String): YTItem? {
 }
 
 // how well an item's title and credits cover the typed words: all of them beats some, the exact title beats both, and a music video gives way to the song
-private fun matchScore(item: YTItem, words: List<String>, typed: String): Int {
+private fun matchScore(item: CatalogItem, words: List<String>, typed: String): Int {
     val title = searchWords(item.title)
     val credits = when (item) {
         is SongItem -> item.artists.flatMap { searchWords(it.name) }
@@ -473,7 +483,7 @@ private val WordBreaks = Regex("[^\\p{L}\\p{N}]+")
 
 @Composable
 private fun TopResultCard(
-    item: YTItem,
+    item: CatalogItem,
     isActive: Boolean,
     isPlaying: Boolean,
     onClick: () -> Unit,
@@ -602,11 +612,11 @@ private fun TopResultCard(
 
 @Composable
 private fun ResultRowChunk(
-    items: List<YTItem>,
+    items: List<CatalogItem>,
     columns: Int,
     mediaMetadataId: String?,
-    onItemClick: (YTItem) -> Unit,
-    onItemLongClick: (YTItem) -> Unit,
+    onItemClick: (CatalogItem) -> Unit,
+    onItemLongClick: (CatalogItem) -> Unit,
 ) {
     if (columns > 1) {
         Row(
@@ -645,7 +655,7 @@ private fun ResultRowChunk(
 // no play state here: rows only tint the active title, so a play or pause leaves every row alone
 @Composable
 private fun ResultRow(
-    item: YTItem,
+    item: CatalogItem,
     isActive: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
