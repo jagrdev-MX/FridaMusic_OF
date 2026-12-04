@@ -1,0 +1,127 @@
+name: Release
+
+# a tag like mochy-10.0.0 builds the signed release and leaves it as a draft, so the notes get written before anyone sees it
+on:
+  push:
+    tags: [ 'mochy-*' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build, like mochy-10.0.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build signed release
+    runs-on: ubuntu-latest
+    # forks never get the key, and a release built without it would be signed with a throwaway one
+    if: github.repository == 'realidkroo/Mochy-Music'
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      # sha-256 of mochy's release certificate; the 8.5.x updater only hands over to an apk signed with exactly this
+      RELEASE_CERT_SHA256: 76660fe9afde54a5850c1ea32753d3d49e9f5667dc7af09feaa1fd823de7da6a
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Check the tag matches the app version
+        run: |
+          version=$(grep 'versionName =' app/build.gradle.kts | head -n 1 | sed 's/.*versionName = "\(.*\)".*/\1/; s/ build#.*//')
+          if [ "$TAG" != "mochy-$version" ]; then
+            echo "::error::tag $TAG doesn't match versionName $version in app/build.gradle.kts"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set Up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+
+      - name: Put the release key in place
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for name in RELEASE_KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::the $name secret is missing, so this build can't be signed with mochy's key"
+              exit 1
+            fi
+          done
+          mkdir -p app/keystore
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > app/keystore/release.keystore
+
+      - name: Warn about missing service keys
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LIBREFM_API_KEY: ${{ secrets.LIBREFM_API_KEY }}
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          MODULE_STORE_KEY: ${{ secrets.MODULE_STORE_KEY }}
+        run: |
+          for name in LASTFM_API_KEY LIBREFM_API_KEY DISCORD_CLIENT_ID DROPBOX_APP_KEY MODULE_STORE_KEY; do
+            [ -z "${!name}" ] && echo "::warning::the $name secret is missing, that feature won't work in this build"
+          done
+          true
+
+      - name: Build release APKs
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          MODULE_STORE_KEY: ${{ secrets.MODULE_STORE_KEY }}
+          LIBREFM_API_KEY: ${{ secrets.LIBREFM_API_KEY }}
+          LIBREFM_SECRET: ${{ secrets.LIBREFM_SECRET }}
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleArm64FossRelease :app:assembleUniversalFossRelease --no-configuration-cache --console=plain --warning-mode summary
+
+      - name: Check the APKs carry the release key
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner
+          mkdir -p out
+          for abi in arm64 universal; do
+            apk=$(find app/build/outputs/apk -name "app-$abi-foss-release.apk" | head -n 1)
+            if [ -z "$apk" ]; then
+              echo "::error::no $abi release apk was built"
+              exit 1
+            fi
+            digest=$("$apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256 digest' | head -n 1 | awk '{print $NF}')
+            if [ "$digest" != "$RELEASE_CERT_SHA256" ]; then
+              echo "::error::$abi apk is signed with $digest, not the release key"
+              exit 1
+            fi
+            cp "$apk" out/
+          done
+
+      - name: Make the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/*.apk --clobber
+          else
+            gh release create "$TAG" out/*.apk --draft --title "Mochy $VERSION" --notes "Mochy $VERSION"
+          fi
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f app/keystore/release.keystore
