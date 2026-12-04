@@ -63,7 +63,6 @@ import androidx.core.graphics.ColorUtils
 import androidx.media3.common.Player
 import com.mochyy.mochymusic.LocalArtworkColor
 import com.mochyy.mochymusic.LocalPlayerConnection
-import com.mochyy.mochymusic.extensions.toggleRepeatMode
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.component.LocalPlayerBottomSheetState
 import kotlinx.coroutines.flow.collectLatest
@@ -567,14 +566,12 @@ fun BoxScope.StyleMenu(
         val transport = connection?.uiState?.transportState?.collectAsState()?.value
         // the styles have no shuffle or repeat buttons of their own, so each is a row of the list here, staying open when tapped so the change shows
         val shuffleAndRepeat = if (connection != null && transport != null) listOf(
-            MenuItem(androidx.compose.ui.res.stringResource(R.string.shuffle), R.drawable.shuffle, active = transport.shuffleModeEnabled) {
-                connection.player.shuffleModeEnabled = !connection.player.shuffleModeEnabled
-            },
+            MenuItem(androidx.compose.ui.res.stringResource(R.string.shuffle), R.drawable.shuffle, active = transport.shuffleModeEnabled) { connection.toggleShuffle() },
             MenuItem(
                 label = androidx.compose.ui.res.stringResource(if (transport.repeatMode == Player.REPEAT_MODE_ONE) R.string.ps_style_repeat_one else R.string.repeat),
                 icon = if (transport.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.repeat_one else R.drawable.repeat,
                 active = transport.repeatMode != Player.REPEAT_MODE_OFF,
-            ) { connection.player.toggleRepeatMode() },
+            ) { connection.toggleRepeat() },
         ) else emptyList()
         val queueLabel = androidx.compose.ui.res.stringResource(R.string.queue)
         val turnLabel = androidx.compose.ui.res.stringResource(

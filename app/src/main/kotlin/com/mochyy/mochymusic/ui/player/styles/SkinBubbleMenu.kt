@@ -56,7 +56,6 @@ import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.extensions.toggleRepeatMode
 import com.mochyy.mochymusic.modules.skin.SkinMenuLayout
 import com.mochyy.mochymusic.modules.skin.SkinMenuStyle
 import com.mochyy.mochymusic.ui.component.GlassPillBackground
@@ -230,16 +229,14 @@ private fun rememberBubbleEntries(
         actions.onQueue?.let { open -> add(BubbleEntry(queueLabel, R.drawable.queue_music) { onOpenChange(false); open() }) }
         if (connection != null && transport != null) {
             add(
-                BubbleEntry(shuffleLabel, R.drawable.shuffle, active = transport.shuffleModeEnabled) {
-                    connection.player.shuffleModeEnabled = !connection.player.shuffleModeEnabled
-                },
+                BubbleEntry(shuffleLabel, R.drawable.shuffle, active = transport.shuffleModeEnabled) { connection.toggleShuffle() },
             )
             add(
                 BubbleEntry(
                     repeatLabel,
                     if (transport.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.repeat_one else R.drawable.repeat,
                     active = transport.repeatMode != Player.REPEAT_MODE_OFF,
-                ) { connection.player.toggleRepeatMode() },
+                ) { connection.toggleRepeat() },
             )
         }
     }

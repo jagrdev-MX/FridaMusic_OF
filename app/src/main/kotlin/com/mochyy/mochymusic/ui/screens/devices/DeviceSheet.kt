@@ -153,6 +153,13 @@ private fun ColumnScope.DeviceSheetContent(link: DevicesLink, deviceId: String, 
             Spacer(Modifier.height(12.dp))
         }
         Card {
+            // the pill over the mini player opens this, so steering starts and stops here too
+            if (device.remoteControl) {
+                val steering = target?.id == device.id
+                ActionRow(stringResource(if (steering) R.string.remote_stop else R.string.devices_control), enabled = steering || around != null) {
+                    if (steering) link.remote.stop() else link.remote.start(device, handOver = true)
+                }
+            }
             if (device.kind.isTv && device.mirrorLibrary) {
                 ActionRow(stringResource(R.string.devices_sync_now), enabled = around != null) {
                     val tv = around ?: return@ActionRow

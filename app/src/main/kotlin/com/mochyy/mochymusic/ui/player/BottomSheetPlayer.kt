@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.media3.common.Player
 import com.mochyy.mochymusic.constants.PlayerHorizontalPadding
-import com.mochyy.mochymusic.extensions.toggleRepeatMode
 import com.mochyy.mochymusic.ui.component.BlurEffectCache
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -893,9 +892,8 @@ private fun PlayerSheet(
                 }
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SLEEP_TIMER -> showSleepTimer = true
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SEE_VIDEO -> seeVideo = !seeVideo
-                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.REPEAT -> playerConnection.player.toggleRepeatMode()
-                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SHUFFLE ->
-                    playerConnection.player.shuffleModeEnabled = !playerConnection.player.shuffleModeEnabled
+                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.REPEAT -> playerConnection.toggleRepeat()
+                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SHUFFLE -> playerConnection.toggleShuffle()
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LYRICS -> transition.open(PlayerPage.LYRICS)
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.QUEUE -> transition.open(PlayerPage.QUEUE)
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SPEED -> showPlaybackSpeed = true
@@ -1589,7 +1587,7 @@ private fun PlayerSheet(
                                         icon = R.drawable.shuffle,
                                         tint = if (shuffleOn) Color.White else Color.White.copy(alpha = 0.85f),
                                         containerColor = if (shuffleOn) Color.White.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.15f),
-                                        onClick = { playerConnection.player.shuffleModeEnabled = !shuffleOn },
+                                        onClick = playerConnection::toggleShuffle,
                                         hasShadow = false,
                                         modifier = Modifier.graphicsLayer {
                                             openOutFromChevron(queuePageProgress, PageButtonStep.toPx())

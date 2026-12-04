@@ -425,7 +425,7 @@ fun rememberSongCarousel(connection: PlayerConnection): SongCarousel {
     val carousel = remember(scope) { SongCarousel(scope) }
     SideEffect {
         carousel.swipeSkip = { forward -> if (forward) connection.seekToNext() else connection.skipToPreviousSong() }
-        carousel.swipeChangesAfterMs = { connection.service.transport.skipDelayMs() }
+        carousel.swipeChangesAfterMs = { connection.skipDelayMs() }
     }
     SongCarouselFeed(carousel, connection)
     return carousel

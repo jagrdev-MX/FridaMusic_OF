@@ -32,6 +32,12 @@ import com.mochyy.mochymusic.models.MediaMetadata
 import com.mochyy.mochymusic.songedit.SongEdits
 import com.mochyy.mochymusic.playback.MusicService.MusicBinder
 import com.mochyy.mochymusic.link.isTelevision
+import com.mochyy.mochymusic.link.remote.RemoteControl
+import com.mochyy.mochymusic.link.remote.RemoteControlEntryPoint
+import com.mochyy.mochymusic.link.remote.RemoteNow
+import com.mochyy.mochymusic.link.remote.RemoteQueueItem
+import com.mochyy.mochymusic.link.remote.RemoteTarget
+import com.mochyy.mochymusic.extensions.toggleRepeatMode
 import com.mochyy.mochymusic.playback.queues.Queue
 import com.mochyy.mochymusic.utils.NotRecommended
 import com.mochyy.mochymusic.utils.reportException
@@ -134,12 +140,33 @@ class PlayerConnection(
         Timber.tag(TAG).d("PlayerConnection state flows initialized successfully")
     }
 
+    // a device this phone steers takes the songs picked here and the buttons pressed; never on a tv, which steers nothing
+    private val remote: RemoteControl? by lazy {
+        if (context.isTelevision()) null
+        else dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, RemoteControlEntryPoint::class.java).remoteControl()
+    }
+    private val steerTarget: StateFlow<RemoteTarget?> = remote?.target ?: MutableStateFlow(null)
+    private val steerNow: StateFlow<RemoteNow?> = remote?.now ?: MutableStateFlow(null)
+
+    // the song the steered device plays, null while nothing is steered or it plays nothing
+    val steeredSongId: kotlinx.coroutines.flow.Flow<String?> =
+        combine(steerTarget, steerNow) { target, now -> if (target == null) null else now?.song?.id }.distinctUntilChanged()
+
+    // the remote while it steers something, so every button below knows where it goes
+    private fun steering(): RemoteControl? = remote?.takeIf { steerTarget.value != null }
+
     val isEffectivelyPlaying = combine(
         isPlaying,
         service.castConnectionHandler?.isCasting ?: MutableStateFlow(false),
-        service.castConnectionHandler?.castIsPlaying ?: MutableStateFlow(false)
-    ) { localPlaying, isCasting, castPlaying ->
-        if (isCasting) castPlaying else localPlaying
+        service.castConnectionHandler?.castIsPlaying ?: MutableStateFlow(false),
+        steerTarget,
+        steerNow,
+    ) { localPlaying, isCasting, castPlaying, target, now ->
+        when {
+            target != null -> now?.playing == true
+            isCasting -> castPlaying
+            else -> localPlaying
+        }
     }.stateIn(
         scope,
         SharingStarted.Lazily,
@@ -150,17 +177,24 @@ class PlayerConnection(
         playbackState,
         service.castConnectionHandler?.isCasting ?: MutableStateFlow(false),
         service.castConnectionHandler?.castIsBuffering ?: MutableStateFlow(false),
-    ) { localState, casting, castBuffering ->
-        if (casting) {
-            if (castBuffering) Player.STATE_BUFFERING else Player.STATE_READY
-        } else {
-            localState
+        steerTarget,
+        steerNow,
+    ) { localState, casting, castBuffering, target, now ->
+        when {
+            target != null -> when {
+                now == null -> Player.STATE_BUFFERING
+                now.song == null -> Player.STATE_IDLE
+                else -> Player.STATE_READY
+            }
+            casting -> if (castBuffering) Player.STATE_BUFFERING else Player.STATE_READY
+            else -> localState
         }
     }.stateIn(scope, SharingStarted.Lazily, player.playbackState)
 
     /** Current playback position in ms, following the cast receiver while casting. */
     val effectivePositionMs: Long
         get() {
+            if (steerTarget.value != null) return steerNow.value?.positionAt(System.currentTimeMillis())?.coerceAtLeast(0L) ?: 0L
             val cast = service.castConnectionHandler
             if (cast?.isCasting?.value == true) return cast.currentPositionNow().coerceAtLeast(0L)
             return attachedPlayer?.currentPosition?.coerceAtLeast(0L) ?: 0L
@@ -169,6 +203,10 @@ class PlayerConnection(
     /** Current track duration in ms, following the cast receiver (or track metadata) while casting. */
     val effectiveDurationMs: Long
         get() {
+            if (steerTarget.value != null) {
+                val now = steerNow.value
+                return now?.duration?.takeIf { it > 0L } ?: ((now?.song?.duration ?: 0) * 1000L).coerceAtLeast(0L)
+            }
             val cast = service.castConnectionHandler
             if (cast?.isCasting?.value == true) {
                 val castDur = cast.castDuration.value
@@ -184,6 +222,7 @@ class PlayerConnection(
     /** Whether playback is actively advancing right now (not paused, not buffering). */
     val isEffectivelyPlayingNow: Boolean
         get() {
+            if (steerTarget.value != null) return steerNow.value?.playing == true
             val cast = service.castConnectionHandler
             if (cast?.isCasting?.value == true) {
                 return cast.castIsPlaying.value && !cast.castIsBuffering.value
@@ -193,6 +232,7 @@ class PlayerConnection(
 
     val effectivePlaybackSpeed: Float
         get() {
+            if (steerTarget.value != null) return 1f
             val cast = service.castConnectionHandler
             if (cast?.isCasting?.value == true) return 1f
             return attachedPlayer?.playbackParameters?.speed ?: 1f
@@ -204,12 +244,25 @@ class PlayerConnection(
 
     init {
         // a song edited while it's already in the queue shows the edit straight away
-        scope.launch { SongEdits.all.collect { mediaMetadata.value = queueMetadata?.let(SongEdits::applyTo) } }
+        scope.launch { SongEdits.all.collect { publishMetadata() } }
     }
+
+    // this phone's own song, as it shows when nothing is steered, for a paired device that asks what plays here
+    val localMetadata: MediaMetadata? get() = queueMetadata?.let(SongEdits::applyTo)
 
     private fun showMetadata(metadata: MediaMetadata?) {
         queueMetadata = metadata
-        mediaMetadata.value = metadata?.let(SongEdits::applyTo)
+        publishMetadata()
+    }
+
+    // what the player shows: the steered device's song while there is one, this phone's own otherwise
+    private fun publishMetadata() {
+        val shown = when {
+            steerTarget.value == null -> queueMetadata
+            // still asking the device, so the player keeps what it shows until it answers
+            else -> (steerNow.value ?: return).song
+        }
+        mediaMetadata.value = shown?.let(SongEdits::applyTo)
     }
 
     val currentSong =
@@ -305,6 +358,7 @@ class PlayerConnection(
     }
 
     private fun publishQueueSnapshot() {
+        if (steerTarget.value != null) return
         val windows = queueWindows.value
         // A song change moves the index but not the list: only remap when the windows changed.
         if (windows !== snapshotWindows) {
@@ -328,7 +382,18 @@ class PlayerConnection(
                 var moving = false
                 try {
                     val cast = service.castConnectionHandler
-                    if (cast?.isCasting?.value == true) {
+                    if (steerTarget.value != null) {
+                        val position = effectivePositionMs
+                        val duration = effectiveDurationMs
+                        moving = steerNow.value?.playing == true
+                        trySend(
+                            com.mochyy.mochymusic.ui.player.models.ProgressState(
+                                position = position,
+                                duration = duration,
+                                percentage = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                            )
+                        )
+                    } else if (cast?.isCasting?.value == true) {
                         val position = cast.currentPositionNow().coerceAtLeast(0L)
                         val duration = effectiveDurationMs
                         moving = cast.castIsPlaying.value || cast.castIsBuffering.value
@@ -465,12 +530,69 @@ class PlayerConnection(
                 }
             }
 
+            // the player follows the steered device: its song, queue, shuffle and repeat, and back to this phone's own when steering stops
+            scope.launch {
+                combine(steerTarget, steerNow) { target, now -> target to now }.collect { (target, now) -> followSteered(target, now) }
+            }
+
             Timber.tag(TAG).d("PlayerConnection flow observer registered")
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Failed to initialize PlayerConnection listener or state")
 
             throw e
         }
+    }
+
+    private fun followSteered(target: RemoteTarget?, now: RemoteNow?) {
+        if (target == null) {
+            val local = attachedPlayer
+            publishMetadata()
+            if (local != null) {
+                shuffleModeEnabled.value = local.shuffleModeEnabled
+                repeatMode.value = local.repeatMode
+            }
+            snapshotWindows = null
+            publishQueueSnapshot()
+            updateCanSkipPreviousAndNext()
+            progressNudge.tryEmit(Unit)
+            return
+        }
+        if (now == null) return
+        publishMetadata()
+        shuffleModeEnabled.value = now.shuffle
+        repeatMode.value = now.repeat
+        canSkipPrevious.value = now.song != null
+        canSkipNext.value = now.upNext.isNotEmpty()
+        queueSnapshot.value = steeredQueue(target, now)
+        progressNudge.tryEmit(Unit)
+    }
+
+    // the steered device's song and what plays after it, as the queue page, the song row and the swipe read a queue
+    private fun steeredQueue(target: RemoteTarget, now: RemoteNow): com.mochyy.mochymusic.ui.player.models.QueueState {
+        val song = now.song ?: return com.mochyy.mochymusic.ui.player.models.QueueState(title = target.name)
+        val items = (listOf(RemoteQueueItem(now.index, song)) + now.upNext).map { item ->
+            com.mochyy.mochymusic.ui.player.models.QueueItemData(
+                uid = steeredUid(item),
+                mediaId = item.song.id,
+                title = item.song.title,
+                artist = item.song.artists.joinToString { it.name },
+                artworkUri = item.song.thumbnailUrl?.let(android.net.Uri::parse),
+                duration = item.song.duration * 1000L,
+                isAutoplay = false,
+                isManual = false,
+            )
+        }
+        return com.mochyy.mochymusic.ui.player.models.QueueState(items = items, currentIndex = 0, title = target.name)
+    }
+
+    // the same song in the same spot keeps its uid between asks, so the swipe sees the next song arrive instead of a new queue
+    private fun steeredUid(item: RemoteQueueItem): Int = "steered:${item.index}:${item.song.id}".hashCode()
+
+    // a row of the queue page while steering, found again by the uid the page was built from
+    private fun steeredIndexOf(uid: Int): Int? {
+        val now = steerNow.value ?: return null
+        val song = now.song ?: return null
+        return (listOf(RemoteQueueItem(now.index, song)) + now.upNext).firstOrNull { steeredUid(it) == uid }?.index
     }
 
     private fun updateAttachedPlayer(newPlayer: Player) {
@@ -485,21 +607,14 @@ class PlayerConnection(
         queueWindows.value = newPlayer.getQueueWindows()
         currentWindowIndex.value = newPlayer.getCurrentQueueIndex()
         currentMediaItemIndex.value = newPlayer.currentMediaItemIndex
-        shuffleModeEnabled.value = newPlayer.shuffleModeEnabled
-        repeatMode.value = newPlayer.repeatMode
+        if (steerTarget.value == null) {
+            shuffleModeEnabled.value = newPlayer.shuffleModeEnabled
+            repeatMode.value = newPlayer.repeatMode
+        }
         publishQueueSnapshot()
         progressNudge.tryEmit(Unit)
 
         Timber.tag(TAG).d("Attached to new player instance: $newPlayer")
-    }
-
-    // a device this phone steers takes the songs picked here; never on a tv, which steers nothing
-    private val remote: com.mochyy.mochymusic.link.remote.RemoteControl? by lazy {
-        if (context.isTelevision()) null
-        else dagger.hilt.android.EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            com.mochyy.mochymusic.link.remote.RemoteControlEntryPoint::class.java,
-        ).remoteControl()
     }
 
     fun playQueue(queue: Queue) {
@@ -587,6 +702,10 @@ class PlayerConnection(
 
     // a tap in the queue is picked like a song from a list, or blended in; the uid is looked up again when the song really changes
     fun playQueueItem(uid: Int) {
+        steering()?.let { steer ->
+            steeredIndexOf(uid)?.takeIf { it != steerNow.value?.index }?.let(steer::jump)
+            return
+        }
         if (mediaIndexOf(uid) == C.INDEX_UNSET) return
         try {
             service.transport.pickFromQueue { mediaIndexOf(uid) }
@@ -597,6 +716,8 @@ class PlayerConnection(
 
     /** Moves a song to play straight after [afterUid]. */
     fun moveQueueItem(uid: Int, afterUid: Int) {
+        // the steered device can't be told a new order
+        if (steering() != null) return
         val from = mediaIndexOf(uid)
         val after = mediaIndexOf(afterUid)
         if (from == C.INDEX_UNSET || after == C.INDEX_UNSET || from == after) return
@@ -619,6 +740,7 @@ class PlayerConnection(
 
     /** Takes a song out of wherever it is in the queue and puts it next, as one the user queued. */
     fun playQueueItemNext(uid: Int) {
+        if (steering() != null) return
         val index = mediaIndexOf(uid)
         if (index == C.INDEX_UNSET || index == player.currentMediaItemIndex) return
         try {
@@ -633,6 +755,11 @@ class PlayerConnection(
     /** Removes songs from the queue. The one playing is never removed. */
     fun removeQueueItems(uids: Collection<Int>) {
         if (uids.isEmpty()) return
+        steering()?.let { steer ->
+            // the playing song stays, the same as on this phone's own queue
+            steer.remove(uids.mapNotNull(::steeredIndexOf).filter { it != steerNow.value?.index })
+            return
+        }
         val wanted = uids.toHashSet()
         val timeline = player.currentTimeline
         val window = Timeline.Window()
@@ -684,11 +811,39 @@ class PlayerConnection(
     }
 
     fun toggleLike() {
+        steering()?.let { likeSteered(it); return }
+        toggleLikeHere()
+    }
+
+    fun toggleLikeHere() {
         try {
             service.toggleLike()
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in toggleLike")
         }
+    }
+
+    // the steered device's song is liked here and there together, set to what this phone's heart showed so the two agree
+    private fun likeSteered(steer: RemoteControl) {
+        val song = mediaMetadata.value ?: return
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val stored = database.getSongByIdBlocking(song.id)?.song
+            val liked = stored?.liked != true
+            database.transaction {
+                if (stored == null) insert(song) { it.toggleLike() } else update(stored.toggleLike())
+            }
+            steer.like(liked)
+        }
+    }
+
+    fun toggleShuffle() {
+        steering()?.let { it.shuffle(!shuffleModeEnabled.value); return }
+        player.shuffleModeEnabled = !player.shuffleModeEnabled
+    }
+
+    fun toggleRepeat() {
+        steering()?.let { it.repeat(com.mochyy.mochymusic.link.remote.nextRepeat(repeatMode.value)); return }
+        player.toggleRepeatMode()
     }
 
     fun toggleMute() {
@@ -708,6 +863,11 @@ class PlayerConnection(
     }
 
     fun togglePlayPause() {
+        steering()?.let { it.toggle(); return }
+        togglePlayPauseHere()
+    }
+
+    fun togglePlayPauseHere() {
         try {
             val castHandler = service.castConnectionHandler
             if (castHandler?.isCasting?.value == true) {
@@ -725,6 +885,11 @@ class PlayerConnection(
     }
 
     fun play() {
+        steering()?.let { it.play(); return }
+        playHere()
+    }
+
+    fun playHere() {
         try {
             val castHandler = service.castConnectionHandler
             if (castHandler?.isCasting?.value == true) {
@@ -738,6 +903,12 @@ class PlayerConnection(
     }
 
     fun pause() {
+        steering()?.let { it.pause(); return }
+        pauseHere()
+    }
+
+    // this phone's own player goes quiet, whatever it steers
+    fun pauseHere() {
         try {
             val castHandler = service.castConnectionHandler
             if (castHandler?.isCasting?.value == true) {
@@ -751,6 +922,15 @@ class PlayerConnection(
     }
 
     fun seekTo(position: Long) {
+        steering()?.let {
+            it.seek(position)
+            progressNudge.tryEmit(Unit)
+            return
+        }
+        seekToHere(position)
+    }
+
+    fun seekToHere(position: Long) {
         try {
             val castHandler = service.castConnectionHandler
             if (castHandler?.isCasting?.value == true) {
@@ -766,6 +946,11 @@ class PlayerConnection(
     }
 
     fun seekToNext() {
+        steering()?.let { it.next(); return }
+        seekToNextHere()
+    }
+
+    fun seekToNextHere() {
         try {
 
             val castHandler = service.castConnectionHandler
@@ -782,8 +967,12 @@ class PlayerConnection(
 
     var onRestartSong: (() -> Unit)? = null
 
+    // how long a swipe's skip takes to change the song; the steered device answers over the wi-fi, so there's no fade to wait for here
+    fun skipDelayMs(): Long = if (steering() != null) 0L else service.transport.skipDelayMs()
+
     // a swipe back: always the song before, never a restart, faded or blended like a skip
     fun skipToPreviousSong() {
+        steering()?.let { it.previous(); return }
         try {
             val castHandler = service.castConnectionHandler
             if (castHandler?.isCasting?.value == true) {
@@ -797,6 +986,11 @@ class PlayerConnection(
     }
 
     fun seekToPrevious() {
+        steering()?.let { it.previous(); return }
+        seekToPreviousHere()
+    }
+
+    fun seekToPreviousHere() {
         try {
 
             val castHandler = service.castConnectionHandler
@@ -933,7 +1127,7 @@ class PlayerConnection(
     }
 
     override fun onShuffleModeEnabledChanged(enabled: Boolean) {
-        shuffleModeEnabled.value = enabled
+        if (steerTarget.value == null) shuffleModeEnabled.value = enabled
         queueWindows.value = player.getQueueWindows()
         currentWindowIndex.value = player.getCurrentQueueIndex()
         publishQueueSnapshot()
@@ -942,7 +1136,7 @@ class PlayerConnection(
     }
 
     override fun onRepeatModeChanged(mode: Int) {
-        repeatMode.value = mode
+        if (steerTarget.value == null) repeatMode.value = mode
         updateCanSkipPreviousAndNext()
     }
 
@@ -954,6 +1148,7 @@ class PlayerConnection(
     }
 
     private fun updateCanSkipPreviousAndNext() {
+        if (steerTarget.value != null) return
         if (!player.currentTimeline.isEmpty) {
             val window =
                 player.currentTimeline.getWindow(player.currentMediaItemIndex, Timeline.Window())

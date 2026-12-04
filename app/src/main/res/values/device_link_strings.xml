@@ -81,6 +81,7 @@
     <string name="remote_settings_retry">Try again</string>
     <string name="remote_setting_failed">Couldn\'t change that on %1$s</string>
     <string name="remote_seconds">%1$d s</string>
+    <string name="remote_settings_follow">While you control %1$s, the settings you change here change there too.</string>
 
     <!-- the settings a controlling phone sees, sent by the device that has them -->
     <string name="link_section_playback">Playback</string>
@@ -114,4 +115,13 @@
     <string name="link_setting_studio_for_videos">Play the studio version of music videos</string>
     <string name="link_setting_data_saver">Data saver</string>
     <string name="link_setting_player_style">Player look</string>
+    <string name="link_section_now_playing">Now playing</string>
+    <string name="link_setting_pause_on_mute">Pause when muted</string>
+    <string name="link_setting_remember_state">Remember the queue</string>
+    <string name="link_setting_keep_shuffle">Keep shuffle on</string>
+    <string name="link_setting_hide_explicit">Hide explicit songs</string>
+    <string name="link_setting_lyrics_blur">Blur the lyric lines further away</string>
+    <string name="link_setting_animated_covers">Animated covers</string>
+    <string name="link_setting_animated_covers_best">Sharpest animated covers</string>
+    <string name="link_setting_video_background">Music video behind the player</string>
 </resources>

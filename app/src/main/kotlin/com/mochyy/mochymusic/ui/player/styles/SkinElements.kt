@@ -52,7 +52,6 @@ import com.mochyy.mochymusic.constants.FloatingLyricsKey
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.db.entities.SpeedDialItem
 import com.mochyy.mochymusic.di.ModulesEntryPoint
-import com.mochyy.mochymusic.extensions.toggleRepeatMode
 import com.mochyy.mochymusic.modules.security.ModuleActionGuard
 import com.mochyy.mochymusic.modules.security.SafeAppSettings
 import com.mochyy.mochymusic.modules.skin.ActionTarget
@@ -399,8 +398,8 @@ private fun runControl(
         ButtonKind.Previous -> connection?.seekToPrevious()
         ButtonKind.Next -> connection?.seekToNext()
         ButtonKind.Like -> connection?.toggleLike()
-        ButtonKind.Shuffle -> connection?.let { it.player.shuffleModeEnabled = !it.player.shuffleModeEnabled }
-        ButtonKind.Repeat -> connection?.player?.toggleRepeatMode()
+        ButtonKind.Shuffle -> connection?.toggleShuffle()
+        ButtonKind.Repeat -> connection?.toggleRepeat()
         ButtonKind.Lyrics -> context.actions.onLyrics?.invoke()
         ButtonKind.Queue -> context.actions.onQueue?.invoke()
         ButtonKind.Forward -> {

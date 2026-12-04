@@ -98,29 +98,38 @@ internal class LinkControlRoutes(
                 ok()
             }
             "/settings" -> {
-                if (request.method == "POST" && !settings.write(body.optString("key"), body.opt("value"))) return LinkResponse.status(400)
+                // a controller's settings land here as a whole set, one key at a time from an older phone
+                val values = body.optJSONObject("values")
+                when {
+                    request.method != "POST" -> Unit
+                    values != null -> settings.writeAll(values)
+                    !settings.write(body.optString("key"), body.opt("value")) -> return LinkResponse.status(400)
+                }
                 LinkResponse.json(JSONObject().put("settings", settings.read()).toString())
             }
             else -> LinkResponse.status(404)
         }
     }
 
+    // always this phone's own player, so one that is itself steering something doesn't pass the button on
     private fun control(connection: PlayerConnection, body: JSONObject): LinkResponse {
         val position = body.optLong("position", -1L)
-        when (body.optString("action")) {
+        when (val action = body.optString("action")) {
             "sync" -> onSync()
+            "like" -> like(connection, if (body.has("value")) body.optBoolean("value") else null)
             else -> onMain {
-                when (body.optString("action")) {
+                when (action) {
                     "toggle" -> connection.player.togglePlayPause()
-                    "play" -> connection.play()
-                    "pause" -> connection.pause()
-                    "next" -> connection.seekToNext()
-                    "previous" -> connection.seekToPrevious()
-                    "seek" -> if (position >= 0) connection.seekTo(position)
+                    "play" -> connection.playHere()
+                    "pause" -> connection.pauseHere()
+                    "next" -> connection.seekToNextHere()
+                    "previous" -> connection.seekToPreviousHere()
+                    "seek" -> if (position >= 0) connection.seekToHere(position)
                     "volume" -> setVolume(connection, body.optDouble("value", -1.0))
                     "volume_up" -> stepVolume(connection, up = true)
                     "volume_down" -> stepVolume(connection, up = false)
-                    "like" -> connection.toggleLike()
+                    "shuffle" -> connection.player.shuffleModeEnabled = body.optBoolean("value", !connection.player.shuffleModeEnabled)
+                    "repeat" -> body.optInt("value", -1).takeIf { it in Player.REPEAT_MODE_OFF..Player.REPEAT_MODE_ALL }?.let { connection.player.repeatMode = it }
                     "open" -> onOpenPlayer()
                 }
             }
@@ -128,14 +137,24 @@ internal class LinkControlRoutes(
         return ok()
     }
 
+    // a controller that says which way it wants the heart only flips it when it isn't that way yet, so the two can't end up opposite
+    private fun like(connection: PlayerConnection, wanted: Boolean?) {
+        var songId: String? = null
+        onMainAndWait { songId = connection.player.currentMediaItem?.mediaId }
+        val liked = songId?.let { id -> runCatching { connection.database.getSongByIdBlocking(id)?.song?.liked }.getOrNull() } == true
+        if (wanted == null || wanted != liked) onMain { connection.toggleLikeHere() }
+    }
+
     // what this device is playing and what comes after it, read on the main thread where the player lives
     private fun now(connection: PlayerConnection): JSONObject {
         var json = JSONObject()
         onMainAndWait {
             val player = connection.player
-            val song = connection.mediaMetadata.value
+            val song = connection.localMetadata
             json = JSONObject()
                 .put("playing", connection.isPlaying.value)
+                .put("shuffle", player.shuffleModeEnabled)
+                .put("repeat", player.repeatMode)
                 .put("position", player.currentPosition.coerceAtLeast(0L))
                 .put("duration", player.duration.coerceAtLeast(0L))
                 .put("index", player.currentMediaItemIndex)

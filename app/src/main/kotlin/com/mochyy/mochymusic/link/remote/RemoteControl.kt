@@ -4,6 +4,7 @@ package com.mochyy.mochymusic.link.remote
 
 import android.content.Context
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.di.ApplicationScope
 import com.mochyy.mochymusic.extensions.metadata
@@ -22,8 +23,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,7 +45,7 @@ interface RemoteControlEntryPoint {
     fun remoteControl(): RemoteControl
 }
 
-// the phone as a remote: which paired device it steers, what that device plays, and the songs picked here that go there instead
+// the phone as a remote: which paired device it steers, what that device plays, and the songs and buttons pressed here that go there instead
 @Singleton
 class RemoteControl @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -59,9 +60,6 @@ class RemoteControl @Inject constructor(
 
     private val _reachable = MutableStateFlow(true)
     val reachable: StateFlow<Boolean> = _reachable.asStateFlow()
-
-    // how many remotes are open; while one is, the device is asked every second instead of now and then
-    private val watchers = MutableStateFlow(0)
 
     // the volume slider's latest spot; only the newest waits while one is on its way, so a drag isn't a request every frame
     private val wantedVolume = MutableSharedFlow<Float>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -83,17 +81,19 @@ class RemoteControl @Inject constructor(
                     if (list.none { it.id == steered.id && it.remoteControl }) stop()
                 }
             }
+            SettingsFollow(context, this, scope).start()
             // mochy may open after the device already turned up, which is an arrival too
             host.liveDevices().firstOrNull { live -> autoControls(live.id) }?.let(::onArrival)
         }
     }
 
-    // steer a device from here on, and when asked, what this phone is playing moves there first
+    // steer a device from here on; this phone goes quiet since its player now shows the device, and when asked what it played moves there first
     fun start(device: PairedDevice, handOver: Boolean) {
         _target.value = RemoteTarget(device.id, device.name, device.kind)
         _now.value = null
         _reachable.value = host.liveDevice(device.id) != null
-        if (handOver && LinkPlayer.connection?.isPlaying?.value == true) handOver()
+        val playing = LinkPlayer.connection?.isPlaying?.value == true
+        if (handOver && playing) handOver() else if (playing) LinkPlayer.connection?.pauseHere()
     }
 
     fun stop() {
@@ -103,9 +103,6 @@ class RemoteControl @Inject constructor(
 
     fun isSteering(id: String) = _target.value?.id == id
 
-    // the remote sheet asks for a lively position while it's open
-    fun watch(open: Boolean) = watchers.update { (it + if (open) 1 else -1).coerceAtLeast(0) }
-
     fun toggle() {
         val now = System.currentTimeMillis()
         // the button answers at once, the device's own answer follows a moment later
@@ -113,7 +110,23 @@ class RemoteControl @Inject constructor(
         command("toggle")
     }
 
-    fun next() = command("next")
+    fun play() {
+        val now = System.currentTimeMillis()
+        _now.update { it?.copy(playing = true, position = it.positionAt(now), readAt = now) }
+        command("play")
+    }
+
+    fun pause() {
+        val now = System.currentTimeMillis()
+        _now.update { it?.copy(playing = false, position = it.positionAt(now), readAt = now) }
+        command("pause")
+    }
+
+    // the next song shows straight away so the player's slide doesn't wait on the wi-fi
+    fun next() {
+        _now.update { now -> now?.upNext?.firstOrNull()?.let { now.movedTo(it) } ?: now }
+        command("next")
+    }
 
     fun previous() = command("previous")
 
@@ -122,9 +135,20 @@ class RemoteControl @Inject constructor(
         command("seek", JSONObject().put("position", position))
     }
 
-    fun like() {
-        _now.update { it?.copy(liked = !it.liked) }
-        command("like")
+    // the heart is set to what this phone shows, so the two can't end up flipped the other way round
+    fun like(liked: Boolean) {
+        _now.update { it?.copy(liked = liked) }
+        command("like", JSONObject().put("value", liked))
+    }
+
+    fun shuffle(on: Boolean) {
+        _now.update { it?.copy(shuffle = on) }
+        command("shuffle", JSONObject().put("value", on))
+    }
+
+    fun repeat(mode: Int) {
+        _now.update { it?.copy(repeat = mode) }
+        command("repeat", JSONObject().put("value", mode))
     }
 
     fun setVolume(volume: Float) {
@@ -150,18 +174,16 @@ class RemoteControl @Inject constructor(
     // a tv pulls the phone's library now, so a playlist change made here shows there straight away
     fun syncLibrary() = command("sync")
 
-    fun jump(index: Int) = send("/jump", JSONObject().put("index", index))
-
-    fun remove(index: Int) {
-        _now.update { now -> now?.copy(upNext = now.upNext.filterNot { it.index == index }) }
-        send("/remove", JSONObject().put("index", index))
+    fun jump(index: Int) {
+        _now.update { now -> now?.upNext?.firstOrNull { it.index == index }?.let { now.movedTo(it) } ?: now }
+        send("/jump", JSONObject().put("index", index))
     }
 
-    // the steered device's settings, in its own words; null when it couldn't be reached
-    suspend fun settings(): List<RemoteSetting>? = ask("/settings", null)?.let(RemoteSetting::listFromJson)
-
-    suspend fun changeSetting(key: String, value: Any): List<RemoteSetting>? =
-        ask("/settings", JSONObject().put("key", key).put("value", value))?.let(RemoteSetting::listFromJson)
+    fun remove(indexes: Collection<Int>) {
+        _now.update { now -> now?.copy(upNext = now.upNext.filterNot { it.index in indexes }) }
+        // back to front, so the earlier places stay where they were while the later ones go
+        indexes.sortedDescending().forEach { send("/remove", JSONObject().put("index", it)) }
+    }
 
     // a queue picked anywhere in the app plays on the steered device instead; false when nothing is steered
     fun takeQueue(queue: Queue): Boolean {
@@ -203,10 +225,13 @@ class RemoteControl @Inject constructor(
         val body = JSONObject().put("songs", LinkSongs.listToJson(songs)).put("index", 0).put("position", player.currentPosition)
         scope.launch {
             val sent = ask("/play", body)
-            if (sent != null) withContext(Dispatchers.Main) { connection.pause() }
+            if (sent != null) withContext(Dispatchers.Main) { connection.pauseHere() }
             announce(target, sent, R.string.tv_menu_sent, songs.first())
         }
     }
+
+    // the steered device's own settings take these values, the ones that follow this phone
+    internal suspend fun applySettings(values: JSONObject): Boolean = ask("/settings", JSONObject().put("values", values)) != null
 
     private fun takeSongs(items: List<MediaItem>, path: String, done: Int): Boolean {
         val target = _target.value ?: return false
@@ -253,34 +278,52 @@ class RemoteControl @Inject constructor(
         if (answer != null) _now.value = RemoteNow.fromJson(answer, System.currentTimeMillis())
     }
 
-    // only while mochy is on screen, quick while a remote is open and slow otherwise, so the pill knows the device is still there
+    // every second while mochy is on screen, since the player itself shows the device now; never while it's hidden
     private suspend fun poll() {
-        combine(_target, host.foreground, watchers) { target, shown, open -> Triple(target, shown, open > 0) }
+        combine(_target, host.foreground) { target, shown -> target to shown }
             .distinctUntilChanged()
-            .collectLatest { (target, shown, open) ->
+            .collectLatest { (target, shown) ->
                 if (target == null || !shown) return@collectLatest
                 while (true) {
                     refresh(target)
-                    delay(if (open) FastPollMs else SlowPollMs)
+                    delay(PollMs)
                 }
             }
     }
 
     private fun autoControls(id: String) = host.devices.value.any { it.id == id && it.autoControl && it.remoteControl }
 
-    // a device that just turned up is taken over when it asked for that and nothing else is steered
+    // a device that just turned up is taken over when it asked for that, nothing else is steered, and this phone isn't busy playing its own music
     private fun onArrival(device: LiveDevice) {
         if (_target.value != null || !autoControls(device.id)) return
+        if (LinkPlayer.connection?.isPlaying?.value == true) return
         val paired = host.devices.value.firstOrNull { it.id == device.id } ?: return
         start(paired, handOver = false)
         TopToaster.show(context.getString(R.string.remote_controlling, paired.name), iconRes = R.drawable.cast_connected)
     }
 
     private companion object {
-        const val FastPollMs = 1_000L
+        const val PollMs = 1_000L
         const val VolumeEveryMs = 120L
-        const val SlowPollMs = 5_000L
         const val MaxSent = 300
         const val MaxBefore = 50
     }
+}
+
+// the device moved on to one of its queued songs, so what played before it drops off the front
+private fun RemoteNow.movedTo(item: RemoteQueueItem): RemoteNow = copy(
+    song = item.song,
+    index = item.index,
+    upNext = upNext.dropWhile { it.index != item.index }.drop(1),
+    position = 0L,
+    duration = (item.song.duration.takeIf { it > 0 } ?: 0) * 1000L,
+    liked = false,
+    readAt = System.currentTimeMillis(),
+)
+
+// the player shows the device's repeat with the same three modes it has for its own
+internal fun nextRepeat(mode: Int): Int = when (mode) {
+    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+    else -> Player.REPEAT_MODE_OFF
 }

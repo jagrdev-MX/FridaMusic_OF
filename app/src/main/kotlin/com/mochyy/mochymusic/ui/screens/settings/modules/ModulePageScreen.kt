@@ -69,7 +69,6 @@ import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.db.entities.SpeedDialItem
 import com.mochyy.mochymusic.di.ModulesEntryPoint
-import com.mochyy.mochymusic.extensions.toggleRepeatMode
 import com.mochyy.mochymusic.models.MediaMetadata
 import com.mochyy.mochymusic.modules.ModuleEntry
 import com.mochyy.mochymusic.modules.security.ModuleActionGuard
@@ -597,8 +596,8 @@ internal fun rememberPageActionRunner(page: PageContext): (ActionTarget) -> Unit
                     ButtonKind.Previous -> connection?.seekToPrevious()
                     ButtonKind.Next -> connection?.seekToNext()
                     ButtonKind.Like -> connection?.toggleLike()
-                    ButtonKind.Shuffle -> connection?.player?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
-                    ButtonKind.Repeat -> connection?.player?.toggleRepeatMode()
+                    ButtonKind.Shuffle -> connection?.toggleShuffle()
+                    ButtonKind.Repeat -> connection?.toggleRepeat()
                     ButtonKind.Forward -> connection?.let { it.seekTo((it.player.currentPosition + 10_000L).coerceAtLeast(0L)) }
                     ButtonKind.Rewind -> connection?.let { it.seekTo((it.player.currentPosition - 10_000L).coerceAtLeast(0L)) }
                     ButtonKind.Forward30 -> connection?.let { it.seekTo((it.player.currentPosition + 30_000L).coerceAtLeast(0L)) }

@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.lerp
 import com.mochyy.mochymusic.LocalGlassState
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.extensions.toggleRepeatMode
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -261,13 +260,13 @@ fun WideBarExtras(
                 icon = R.drawable.shuffle,
                 on = shuffle,
                 label = stringResource(R.string.shuffle),
-                onClick = { connection.player.shuffleModeEnabled = !connection.player.shuffleModeEnabled },
+                onClick = connection::toggleShuffle,
             )
             WideBarToggle(
                 icon = if (repeatMode == Player.REPEAT_MODE_ONE) R.drawable.repeat_one else R.drawable.repeat,
                 on = repeatMode != Player.REPEAT_MODE_OFF,
                 label = stringResource(R.string.repeat),
-                onClick = { connection.player.toggleRepeatMode() },
+                onClick = connection::toggleRepeat,
             )
         }
     }

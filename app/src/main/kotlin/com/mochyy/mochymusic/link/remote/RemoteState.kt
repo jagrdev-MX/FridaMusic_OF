@@ -3,12 +3,13 @@
 package com.mochyy.mochymusic.link.remote
 
 import androidx.compose.runtime.Immutable
+import androidx.media3.common.Player
 import com.mochyy.mochymusic.link.DeviceKind
 import com.mochyy.mochymusic.link.LinkSongs
 import com.mochyy.mochymusic.models.MediaMetadata
 import org.json.JSONObject
 
-// the device a phone is steering, as the pill and the remote show it
+// the device a phone is steering, as the pill and the player show it
 @Immutable
 data class RemoteTarget(val id: String, val name: String, val kind: DeviceKind)
 
@@ -28,6 +29,10 @@ data class RemoteNow(
     val readAt: Long,
     // the device's volume, 0 to 1; null from a device too old to say
     val volume: Float? = null,
+    // where the playing song sits in the device's own queue
+    val index: Int = 0,
+    val shuffle: Boolean = false,
+    val repeat: Int = Player.REPEAT_MODE_OFF,
 ) {
     // where the song is now, carried on from the last answer while it plays
     fun positionAt(now: Long): Long {
@@ -52,53 +57,10 @@ data class RemoteNow(
                 },
                 readAt = readAt,
                 volume = if (json.has("volume")) json.optDouble("volume").toFloat().coerceIn(0f, 1f) else null,
+                index = json.optInt("index"),
+                shuffle = json.optBoolean("shuffle"),
+                repeat = json.optInt("repeat", Player.REPEAT_MODE_OFF).coerceIn(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL),
             )
-        }
-    }
-}
-
-// one setting on the steered device, as that device described it, in its own words
-@Immutable
-data class RemoteSetting(
-    val key: String,
-    val section: String,
-    val title: String,
-    val type: Type,
-    val value: Any?,
-    val options: List<Pair<String, String>>,
-    val min: Float,
-    val max: Float,
-    val step: Float,
-) {
-    enum class Type { Switch, Choice, Seconds }
-
-    companion object {
-        fun listFromJson(json: JSONObject): List<RemoteSetting> {
-            val array = json.optJSONArray("settings") ?: return emptyList()
-            return (0 until array.length()).mapNotNull { i ->
-                val item = array.optJSONObject(i) ?: return@mapNotNull null
-                val type = when (item.optString("type")) {
-                    "switch" -> Type.Switch
-                    "choice" -> Type.Choice
-                    "seconds" -> Type.Seconds
-                    // a newer device may have kinds this phone can't draw yet
-                    else -> return@mapNotNull null
-                }
-                val options = item.optJSONArray("options")
-                RemoteSetting(
-                    key = item.optString("key"),
-                    section = item.optString("section"),
-                    title = item.optString("title"),
-                    type = type,
-                    value = item.opt("value"),
-                    options = (0 until (options?.length() ?: 0)).mapNotNull { o ->
-                        options?.optJSONObject(o)?.let { it.optString("value") to it.optString("label") }
-                    },
-                    min = item.optDouble("min", 0.0).toFloat(),
-                    max = item.optDouble("max", 1.0).toFloat(),
-                    step = item.optDouble("step", 1.0).toFloat(),
-                )
-            }
         }
     }
 }

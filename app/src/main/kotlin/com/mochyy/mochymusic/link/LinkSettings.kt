@@ -7,15 +7,23 @@ import androidx.annotation.StringRes
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.constants.AppleMusicLyricsBlurKey
 import com.mochyy.mochymusic.constants.AudioNormalizationKey
 import com.mochyy.mochymusic.constants.AudioQuality
 import com.mochyy.mochymusic.constants.AudioQualityKey
+import com.mochyy.mochymusic.constants.CanvasBestQualityKey
+import com.mochyy.mochymusic.constants.CanvasThumbnailAnimationKey
 import com.mochyy.mochymusic.constants.CrossfadeDurationKey
 import com.mochyy.mochymusic.constants.CrossfadeEnabledKey
 import com.mochyy.mochymusic.constants.CrossmixMode
 import com.mochyy.mochymusic.constants.CrossmixModeKey
 import com.mochyy.mochymusic.constants.DataSaverKey
+import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.constants.InfiniteQueueKey
+import com.mochyy.mochymusic.constants.PauseOnMute
+import com.mochyy.mochymusic.constants.PersistentQueueKey
+import com.mochyy.mochymusic.constants.PersistentShuffleAcrossQueuesKey
+import com.mochyy.mochymusic.constants.PlayVideoBackgroundKey
 import com.mochyy.mochymusic.constants.PlayerStyle
 import com.mochyy.mochymusic.constants.PlayerStyleKey
 import com.mochyy.mochymusic.constants.SkipSilenceKey
@@ -32,6 +40,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -44,7 +55,7 @@ internal interface LinkSettingsEntryPoint {
     fun audioLabStore(): AudioLabStore
 }
 
-// the settings a controlling phone may change on this device, sent with their labels so the phone draws whatever this one has
+// the settings a controlling device may change on this one, sent with their labels, and the ones that follow a controller onto whatever it steers
 internal class LinkSettings(context: Context) {
     private val context = context.applicationContext
     private val audioLab: AudioLabStore by lazy {
@@ -66,9 +77,29 @@ internal class LinkSettings(context: Context) {
     // false when the key is unknown here or the value doesn't fit it
     fun write(key: String, value: Any?): Boolean = runBlocking {
         val setting = available.firstOrNull { it.key == key } ?: return@runBlocking false
-        // audio lab's processors are fed from the main thread everywhere else, so they are here too
-        runCatching { withContext(Dispatchers.Main) { setting.write(context, audioLab, value) } }.getOrDefault(false)
+        writeOne(setting, value)
     }
+
+    // a controller's whole set at once; keys this device doesn't have or values that don't fit are let go, the rest still land
+    fun writeAll(values: JSONObject) = runBlocking {
+        val keys = values.keys().asSequence().toList().sortedBy { key -> WrittenFirst.indexOf(key).let { if (it < 0) WrittenFirst.size else it } }
+        for (key in keys) {
+            val setting = available.firstOrNull { it.key == key } ?: continue
+            writeOne(setting, values.opt(key))
+        }
+    }
+
+    // the values that follow this device onto one it steers, again whenever any of them changes
+    fun followed(): Flow<Map<String, Any>> {
+        val lab = combine(audioLab.eq, audioLab.loudness, audioLab.reverb, audioLab.spatial, audioLab.playback) { _, _, _, _, _ -> }
+        return combine(context.dataStore.data, lab) { prefs, _ ->
+            available.filter { it.follows }.associate { it.key to it.valueOf(prefs, audioLab) }
+        }.distinctUntilChanged()
+    }
+
+    // audio lab's processors are fed from the main thread everywhere else, so they are here too
+    private suspend fun writeOne(setting: LinkSetting, value: Any?): Boolean =
+        runCatching { withContext(Dispatchers.Main) { setting.write(context, audioLab, value) } }.getOrDefault(false)
 
     private fun all(): List<LinkSetting> = listOf(
         LinkSetting.Choice(
@@ -117,6 +148,9 @@ internal class LinkSettings(context: Context) {
         LinkSetting.Switch("skipSilence", R.string.link_section_playback, R.string.link_setting_skip_silence, read = { prefs, _ -> prefs[SkipSilenceKey] ?: false }, write = preference(SkipSilenceKey)),
         LinkSetting.Switch("normalize", R.string.link_section_playback, R.string.link_setting_normalize, read = { prefs, _ -> prefs[AudioNormalizationKey] ?: true }, write = preference(AudioNormalizationKey)),
         LinkSetting.Switch("autoplay", R.string.link_section_playback, R.string.link_setting_autoplay, read = { prefs, _ -> prefs[InfiniteQueueKey] ?: true }, write = preference(InfiniteQueueKey)),
+        LinkSetting.Switch("pauseOnMute", R.string.link_section_playback, R.string.link_setting_pause_on_mute, read = { prefs, _ -> prefs[PauseOnMute] ?: false }, write = preference(PauseOnMute)),
+        LinkSetting.Switch("rememberState", R.string.link_section_playback, R.string.link_setting_remember_state, read = { prefs, _ -> prefs[PersistentQueueKey] ?: true }, write = preference(PersistentQueueKey)),
+        LinkSetting.Switch("keepShuffle", R.string.link_section_playback, R.string.link_setting_keep_shuffle, read = { prefs, _ -> prefs[PersistentShuffleAcrossQueuesKey] ?: true }, write = preference(PersistentShuffleAcrossQueuesKey)),
 
         LinkSetting.Switch("eq", R.string.link_section_audio_lab, R.string.link_setting_eq, read = { _, lab -> lab.eq.value.enabled }, write = { _, lab, on -> lab.updateEq { it.copy(enabled = on) } }),
         LinkSetting.Choice(
@@ -183,11 +217,19 @@ internal class LinkSettings(context: Context) {
         ),
         LinkSetting.Switch("studioForVideos", R.string.link_section_youtube, R.string.link_setting_studio_for_videos, read = { prefs, _ -> prefs[StudioForVideosKey] ?: false }, write = preference(StudioForVideosKey)),
         LinkSetting.Switch("dataSaver", R.string.link_section_youtube, R.string.link_setting_data_saver, phoneOnly = true, read = { prefs, _ -> prefs[DataSaverKey] ?: false }, write = preference(DataSaverKey)),
+        LinkSetting.Switch("hideExplicit", R.string.link_section_youtube, R.string.link_setting_hide_explicit, read = { prefs, _ -> prefs[HideExplicitKey] ?: false }, write = preference(HideExplicitKey)),
 
+        LinkSetting.Switch("lyricsBlur", R.string.link_section_now_playing, R.string.link_setting_lyrics_blur, read = { prefs, _ -> prefs[AppleMusicLyricsBlurKey] ?: true }, write = preference(AppleMusicLyricsBlurKey)),
+        LinkSetting.Switch("animatedCovers", R.string.link_section_now_playing, R.string.link_setting_animated_covers, read = { prefs, _ -> prefs[CanvasThumbnailAnimationKey] ?: true }, write = preference(CanvasThumbnailAnimationKey)),
+        LinkSetting.Switch("animatedCoversBest", R.string.link_section_now_playing, R.string.link_setting_animated_covers_best, read = { prefs, _ -> prefs[CanvasBestQualityKey] ?: true }, write = preference(CanvasBestQualityKey)),
+        LinkSetting.Switch("videoBackground", R.string.link_section_now_playing, R.string.link_setting_video_background, read = { prefs, _ -> prefs[PlayVideoBackgroundKey] ?: false }, write = preference(PlayVideoBackgroundKey)),
+
+        // a look is each screen's own, a tv only has the big screen ones, so it never follows a controller
         LinkSetting.Choice(
             key = "playerStyle",
             section = R.string.link_section_player,
             title = R.string.link_setting_player_style,
+            follows = false,
             options = { context, _ -> stylesOn(context).map { it.name to it.selectorName } },
             read = { prefs, _ -> prefs[PlayerStyleKey] ?: PlayerStyle.FLAGSHIP.name },
             write = { context, _, value ->
@@ -202,6 +244,8 @@ internal class LinkSettings(context: Context) {
 
     companion object {
         private const val AutoCrossfadeSeconds = 5f
+        // a length moves the transition to crossfade and a curve turns the equalizer on, so both go before the switches they'd undo
+        private val WrittenFirst = listOf("crossfadeSeconds", "eqPreset")
         private val Speeds = listOf(0.75f, 1f, 1.25f, 1.5f)
         // 4k and 1440p too, or a phone set to one showed no pick at all on the other screen
         private val VideoQualities = listOf(VideoQuality.AUTO, VideoQuality.Q2160, VideoQuality.Q1440, VideoQuality.Q1080, VideoQuality.Q720, VideoQuality.Q480, VideoQuality.Q360)
@@ -224,8 +268,11 @@ internal sealed class LinkSetting(
     @StringRes val section: Int,
     @StringRes val title: Int,
     val phoneOnly: Boolean,
+    val follows: Boolean,
 ) {
     abstract suspend fun write(context: Context, lab: AudioLabStore, value: Any?): Boolean
+
+    abstract fun valueOf(prefs: Preferences, lab: AudioLabStore): Any
 
     protected abstract fun fill(json: JSONObject, context: Context, prefs: Preferences, lab: AudioLabStore)
 
@@ -243,12 +290,15 @@ internal sealed class LinkSetting(
         @StringRes section: Int,
         @StringRes title: Int,
         phoneOnly: Boolean = false,
+        follows: Boolean = true,
         read: (Preferences, AudioLabStore) -> Boolean,
         write: suspend (Context, AudioLabStore, Boolean) -> Unit,
-    ) : LinkSetting(key, section, title, phoneOnly) {
+    ) : LinkSetting(key, section, title, phoneOnly, follows) {
         private val reader = read
         private val writer = write
         override val type = "switch"
+
+        override fun valueOf(prefs: Preferences, lab: AudioLabStore): Any = reader(prefs, lab)
 
         override fun fill(json: JSONObject, context: Context, prefs: Preferences, lab: AudioLabStore) {
             json.put("value", reader(prefs, lab))
@@ -265,13 +315,16 @@ internal sealed class LinkSetting(
         @StringRes section: Int,
         @StringRes title: Int,
         phoneOnly: Boolean = false,
+        follows: Boolean = true,
         private val options: (Context, AudioLabStore) -> List<Pair<String, String>>,
         read: (Preferences, AudioLabStore) -> String,
         write: suspend (Context, AudioLabStore, String) -> Unit,
-    ) : LinkSetting(key, section, title, phoneOnly) {
+    ) : LinkSetting(key, section, title, phoneOnly, follows) {
         private val reader = read
         private val writer = write
         override val type = "choice"
+
+        override fun valueOf(prefs: Preferences, lab: AudioLabStore): Any = reader(prefs, lab)
 
         override fun fill(json: JSONObject, context: Context, prefs: Preferences, lab: AudioLabStore) {
             json.put("value", reader(prefs, lab))
@@ -291,15 +344,18 @@ internal sealed class LinkSetting(
         @StringRes section: Int,
         @StringRes title: Int,
         phoneOnly: Boolean = false,
+        follows: Boolean = true,
         private val min: Float,
         private val max: Float,
         private val step: Float,
         read: (Preferences, AudioLabStore) -> Float,
         write: suspend (Context, AudioLabStore, Float) -> Unit,
-    ) : LinkSetting(key, section, title, phoneOnly) {
+    ) : LinkSetting(key, section, title, phoneOnly, follows) {
         private val reader = read
         private val writer = write
         override val type = "seconds"
+
+        override fun valueOf(prefs: Preferences, lab: AudioLabStore): Any = reader(prefs, lab).toDouble()
 
         override fun fill(json: JSONObject, context: Context, prefs: Preferences, lab: AudioLabStore) {
             json.put("value", reader(prefs, lab).toDouble()).put("min", min.toDouble()).put("max", max.toDouble()).put("step", step.toDouble())

@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -74,7 +75,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import com.mochyy.mochymusic.ui.utils.isWideLayout
 import com.mochyy.mochymusic.link.isTelevision
-import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import com.mochyy.mochymusic.ui.utils.stableSystemBars
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
@@ -844,6 +844,17 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // the steered device's song brings the mini player up even with nothing of this phone's own loaded, and it goes again once steering stops
+                LaunchedEffect(playerConnection) {
+                    val connection = playerConnection ?: return@LaunchedEffect
+                    connection.steeredSongId.collect { song ->
+                        when {
+                            song != null -> if (playerBottomSheetState.isDismissed) playerBottomSheetState.collapseSoft()
+                            connection.player.currentMediaItem == null -> if (!playerBottomSheetState.isDismissed) playerBottomSheetState.dismiss()
+                        }
+                    }
+                }
+
                 DisposableEffect(playerConnection, playerBottomSheetState) {
                     val player = playerConnection?.player ?: return@DisposableEffect onDispose { }
                     val listener = object : Player.Listener {
@@ -1381,15 +1392,23 @@ class MainActivity : ComponentActivity() {
                     }
                     }
 
-                    // "controlling living room tv" sits over the app at the top left, and steps aside while the player is open
+                    // the steered device's little pill rides just above the mini player, or the tabs with nothing playing, and steps aside while the player is open
                     val playerOpen by remember { derivedStateOf { playerBottomSheetState.progress > 0.2f } }
+                    val steerPillLift = androidx.compose.animation.core.animateDpAsState(
+                        targetValue = 8.dp + when {
+                            wideBar != null -> bottomInset + navRowHeight
+                            playerBottomSheetState.isDismissed -> bottomInset + navPadding
+                            else -> bottomInset + navPadding + MiniPlayerHeight
+                        },
+                        label = "steerPillLift",
+                    )
                     if (!playerOpen) {
                         Box(Modifier.fillMaxSize()) {
                             com.mochyy.mochymusic.ui.screens.devices.ControllingPill(
                                 Modifier
-                                    .align(Alignment.TopStart)
-                                    .windowInsetsPadding(WindowInsets.stableStatusBars)
-                                    .padding(start = 12.dp, top = 4.dp),
+                                    .align(Alignment.BottomStart)
+                                    .padding(start = miniPill.start)
+                                    .offset { androidx.compose.ui.unit.IntOffset(0, -steerPillLift.value.roundToPx()) },
                             )
                         }
                     }

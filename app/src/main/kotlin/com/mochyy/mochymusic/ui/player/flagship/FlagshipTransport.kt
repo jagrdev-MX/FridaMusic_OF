@@ -56,7 +56,6 @@ import androidx.media3.common.Player
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.FlagshipTransportLayout
-import com.mochyy.mochymusic.extensions.toggleRepeatMode
 import com.mochyy.mochymusic.ui.component.tapOrHold
 import com.mochyy.mochymusic.ui.player.HoldFastFactor
 import com.mochyy.mochymusic.ui.player.HoldSlowFactor
@@ -213,7 +212,7 @@ fun FlagshipTransportRow(
                         RepeatButton(
                             repeatMode = transportState.repeatMode,
                             iconSize = DpSize(unit * RepeatIconWidth, unit * RepeatIconHeight),
-                            onClick = playerConnection.player::toggleRepeatMode,
+                            onClick = playerConnection::toggleRepeat,
                             description = stringResource(R.string.flagship_repeat),
                             touch = fiveOuterTouch,
                         )
