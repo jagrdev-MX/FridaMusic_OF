@@ -22,7 +22,6 @@ import java.security.MessageDigest
  *  - Sanitizes release asset names to prevent path traversal.
  *  - Verifies package name AND signing certificate SHA-256 digest against the installed Mochy APK
  *    before prompting Android's package installer.
- *  - The new Mochy (10.0.0 on) is the one other app it accepts, pinned to its own id and release key.
  */
 object ApkVerifier {
     const val MaxApkBytes = 250L * 1024 * 1024
@@ -127,17 +126,8 @@ object ApkVerifier {
         throw IOException("Too many redirects while downloading update")
     }
 
-    /** an app other than this one an apk may be, pinned by its id and the sha-256 of its signing certificates */
-    data class OtherApp(val packageName: String, val certDigests: Set<String>)
-
-    // the new mochy from 10.0.0 on: its own id and its own release key, the only other app this one will ever hand to the installer
-    val NewMochy = OtherApp(
-        packageName = "com.mochy.mochymusic",
-        certDigests = setOf("76660fe9afde54a5850c1ea32753d3d49e9f5667dc7af09feaa1fd823de7da6a"),
-    )
-
-    /** true when [apk] sits in the private updates folder and is this app signed with its own keys, or exactly [other] when one is given */
-    fun verifyUpdateApk(context: Context, apk: File, other: OtherApp? = null): Boolean {
+    /** true when [apk] sits in the private updates folder and is this app signed with its own keys */
+    fun verifyUpdateApk(context: Context, apk: File): Boolean {
         if (!apk.isFile || apk.length() <= 0L || apk.length() > MaxApkBytes) {
             Timber.w("Update APK missing or invalid size")
             return false
@@ -150,8 +140,8 @@ object ApkVerifier {
         }
 
         val pm = context.packageManager
-        val expectedPackage = other?.packageName ?: context.packageName
-        val expectedDigests = other?.certDigests ?: installedSigningDigests(pm, context.packageName)
+        val expectedPackage = context.packageName
+        val expectedDigests = installedSigningDigests(pm, context.packageName)
         if (expectedDigests.isEmpty()) {
             Timber.w("Could not read installed app signing certificate")
             return false

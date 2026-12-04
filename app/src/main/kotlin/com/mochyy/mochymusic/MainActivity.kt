@@ -1767,10 +1767,6 @@ private fun HomeUpdatePrompt(currentRoute: String?) {
     if (noticeHidden) return
 
     val updateState by com.mochyy.mochymusic.ui.screens.update.rememberUpdateState()
-    // once the new mochy is out its migration sheet asks first; waiting for that answer keeps this app's update sheet from flashing up before it
-    val newMochyState by com.mochyy.mochymusic.ui.screens.update.rememberNewMochyState()
-    if (newMochyState is com.mochyy.mochymusic.core.updater.UpdateState.Checking) return
-    if (com.mochyy.mochymusic.ui.screens.update.HomeNewMochyPrompt(newMochyState)) return
 
     val (snoozedAt, setSnoozedAt) = rememberPreference(
         com.mochyy.mochymusic.constants.UpdatePromptSnoozedAtKey,
