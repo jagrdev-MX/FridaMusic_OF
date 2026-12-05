@@ -130,6 +130,7 @@ class EssentialPacks @Inject constructor(
 
     /** true when any essential pack, .mochypck pack, or active catalog source is installed on this phone */
     suspend fun hasAnyPack(): Boolean = withContext(Dispatchers.IO) {
+        registry.awaitStartup()
         if (hasOne()) return@withContext true
         registry.all()
         registry.installedPacks.value.isNotEmpty() || com.mochyy.mochymusic.backend.CatalogBackend.isAvailable.value

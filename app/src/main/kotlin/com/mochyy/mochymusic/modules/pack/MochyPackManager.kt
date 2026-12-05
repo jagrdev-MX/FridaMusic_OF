@@ -51,6 +51,8 @@ data class InstalledPackInfo(
     val providerIds: List<String>,
     val installedAt: Long,
     val iconPath: String?,
+    /** it came inside mochy's own apk, so it can be switched off but not removed */
+    val preinstalled: Boolean = false,
 )
 
 /** a verified .mochypck waiting in cache for user confirmation before installation */
@@ -65,6 +67,7 @@ data class PreparedPack(
     val alreadyInstalled: Boolean,
     /** the modules it brings along, each with the reason it can't be added when the phone's own check turned it away */
     val bundled: List<BundledModule> = emptyList(),
+    val preinstalled: Boolean = false,
 )
 
 /** one module a pack brings, as the add sheet shows it */
@@ -108,16 +111,27 @@ internal object MochyPackManager {
         uri: Uri,
         fileName: String,
         installedPackIds: Set<String>,
+    ): PackCheckOutcome = check(context, fileName, installedPackIds, preinstalled = false) { context.contentResolver.openInputStream(uri) }
+
+    /** the same checks for a pack inside mochy's own apk, which is trusted like mochy's own code whatever key signed it */
+    fun checkPreinstalled(context: Context, assetPath: String, installedPackIds: Set<String>): PackCheckOutcome =
+        check(context, assetPath.substringAfterLast('/'), installedPackIds, preinstalled = true) { context.assets.open(assetPath) }
+
+    private fun check(
+        context: Context,
+        fileName: String,
+        installedPackIds: Set<String>,
+        preinstalled: Boolean,
+        open: () -> InputStream?,
     ): PackCheckOutcome {
-        val stageDir = File(context.cacheDir, "pack_check").apply {
+        // a folder of its own for the preinstalled one, so a pack being added by hand at the same moment isn't wiped
+        val stageDir = File(context.cacheDir, if (preinstalled) "pack_preinstall" else "pack_check").apply {
             deleteRecursively()
             mkdirs()
         }
         val stagedFile = File(stageDir, "candidate.mochypck")
         val copied = runCatching {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                copyCapped(input, stagedFile, MaxPackBytes)
-            } ?: false
+            open()?.use { input -> copyCapped(input, stagedFile, MaxPackBytes) } ?: false
         }.getOrDefault(false)
         if (!copied) {
             stagedFile.delete()
@@ -151,7 +165,8 @@ internal object MochyPackManager {
             val extracted = MochyPackReader.extractPayload(stagedFile, verified.header, tempDir)
             val apk = extracted[verified.index.codePath]
             if (apk != null && apk.isFile) {
-                official = CodeModules.signedLikeMochy(context, apk)
+                // the apk's own signature already covers a pack inside it, and debug builds aren't signed with the release key
+                official = preinstalled || CodeModules.signedLikeMochy(context, apk)
                 signerSha256 = CodeModules.signerFingerprints(context, apk).firstOrNull() ?: signerSha256
                 dexCount = dexEntries(apk).size
             }
@@ -189,6 +204,7 @@ internal object MochyPackManager {
                 stagedFile = stagedFile,
                 alreadyInstalled = verified.index.packId in installedPackIds,
                 bundled = bundled,
+                preinstalled = preinstalled,
             ),
         )
     }
@@ -236,6 +252,7 @@ internal object MochyPackManager {
             providerIds = prepared.index.providers.map { it.id },
             installedAt = now,
             iconPath = iconDest,
+            preinstalled = prepared.preinstalled,
         )
 
         val loaded = loadPack(context, info)
@@ -475,7 +492,8 @@ internal object MochyPackManager {
                     .put("capabilities", p.capabilities)
                     .put("providerIds", JSONArray(p.providerIds))
                     .put("installedAt", p.installedAt)
-                    .put("iconPath", p.iconPath),
+                    .put("iconPath", p.iconPath)
+                    .put("preinstalled", p.preinstalled),
             )
         }
         return arr.toString()
@@ -506,6 +524,7 @@ internal object MochyPackManager {
             providerIds = providerIds,
             installedAt = obj.optLong("installedAt", 0L),
             iconPath = obj.optString("iconPath").takeIf { it.isNotBlank() },
+            preinstalled = obj.optBoolean("preinstalled", false),
         )
     }
 }

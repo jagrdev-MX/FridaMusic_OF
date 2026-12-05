@@ -47,6 +47,7 @@ import com.mochyy.mochymusic.modules.local.LocalModule
 import com.mochyy.mochymusic.modules.pack.InstalledPackInfo
 import com.mochyy.mochymusic.modules.pack.MochyPackManager
 import com.mochyy.mochymusic.modules.pack.PackCheckOutcome
+import com.mochyy.mochymusic.modules.pack.PreinstalledPacks
 import com.mochyy.mochymusic.modules.pack.PreparedPack
 import com.mochyy.mochymusic.modules.pack.sandbox.PackSandbox
 import com.mochyy.mochymusic.modules.security.ModuleSanitizer
@@ -106,6 +107,8 @@ sealed interface ModuleOrigin {
         val packSha256: String,
         val official: Boolean,
         val iconPath: String? = null,
+        /** came inside mochy's apk, so it's switched off instead of removed */
+        val preinstalled: Boolean = false,
     ) : ModuleOrigin
 }
 
@@ -219,6 +222,9 @@ class ModuleRegistry @Inject constructor(
     /** installed .mochypck binary packs shown in modules settings */
     val installedPacks: StateFlow<List<InstalledPackInfo>> = _installedPacks.asStateFlow()
 
+    // the first load and the preinstalled pack, done in the background as mochy starts
+    private val startup: Job
+
     init {
         // the module player picked last time, kept here beside the switches
         ActiveSkin.restorePick(prefs.getString(PlayerPickKey, null).orEmpty())
@@ -226,8 +232,23 @@ class ModuleRegistry @Inject constructor(
         // the sandbox takes a moment to start, so it starts now when a community pack will need it
         if (MochyPackManager.savedPacks(prefs).any { !it.official }) PackSandbox.warm(context)
         // lyrics modules have to be in the lyrics sources before the first song asks for lyrics
-        scope.launch { refresh() }
+        startup = scope.launch {
+            refresh()
+            // after the first load, so its tidy-up can't sweep away the folder the install is writing
+            preinstall()
+        }
     }
+
+    // mochy essentials comes inside the app, so it goes in on the first start without anyone picking it
+    private fun preinstall() {
+        runCatching {
+            val prepared = PreinstalledPacks.due(context, prefs) ?: return
+            if (installPack(prepared) != null) PreinstalledPacks.markChecked(context, prefs) else prepared.stagedFile.delete()
+        }.onFailure { Timber.w(it, "Couldn't put the preinstalled pack in") }
+    }
+
+    /** waits until the pack that comes with mochy is in, so a first start or an update doesn't ask for a pack it already has */
+    suspend fun awaitStartup() = startup.join()
 
     fun module(id: String): MochyModule? = modules.firstOrNull { it.first.info.id == id }?.first
 
@@ -700,6 +721,7 @@ class ModuleRegistry @Inject constructor(
             packSha256 = installed.info.packSha256,
             official = installed.info.official,
             iconPath = installed.info.iconPath,
+            preinstalled = installed.info.preinstalled,
         )
         // an official pack may stand in for a module with the same id; a community one only ever replaces its own older copy
         val newIds = if (installed.info.official) installed.providers.map { it.module.info.id }.toSet() else emptySet()
@@ -722,6 +744,17 @@ class ModuleRegistry @Inject constructor(
         refresh()
         return installed.providers.map { it.module.info.id }
     }
+
+    /** turns every provider in a pack on or off at once, the way a preinstalled pack is put away */
+    fun setPackEnabled(packId: String, on: Boolean) {
+        val ids = providersOf(packId)
+        if (ids.isEmpty()) return
+        prefs.edit { ids.forEach { putBoolean("enabled_$it", on) } }
+        refresh()
+    }
+
+    private fun providersOf(packId: String): List<String> =
+        modules.filter { (_, o) -> (o as? ModuleOrigin.Pack)?.packId == packId }.map { it.first.info.id }
 
     /** a zip an installed pack brought along, only while it still matches the pack's own hash */
     fun bundledZip(packId: String, zipPath: String): java.io.File? = MochyPackManager.bundledZip(context, prefs, packId, zipPath)
@@ -863,6 +896,7 @@ class ModuleRegistry @Inject constructor(
                 packSha256 = pack.info.packSha256,
                 official = pack.info.official,
                 iconPath = pack.info.iconPath,
+                preinstalled = pack.info.preinstalled,
             )
             pack.providers.map { it.module to origin }
         }
