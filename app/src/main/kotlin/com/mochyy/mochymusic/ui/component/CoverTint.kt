@@ -24,6 +24,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.theme.PlayerColorExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -51,6 +52,10 @@ fun Modifier.coverTintBackground(
     // how far each stop leans to black; something already dimmed on top can keep more colour
     darkening: FloatArray = CardTintDarkening,
 ): Modifier {
+    if (LookTheme.noCoverTint) {
+        val flat = LookTheme.cardFill(Color.Black)
+        return drawBehind { drawRect(flat) }
+    }
     val context = LocalContext.current
     var tint by remember(thumbnails) { mutableStateOf(readTints[thumbnails].orEmpty()) }
     LaunchedEffect(thumbnails) {

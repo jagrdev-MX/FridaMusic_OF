@@ -129,6 +129,7 @@ fun AutoPlaylistScreen(
     viewModel: AutoPlaylistViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val downloadUtil = com.mochyy.mochymusic.LocalDownloadUtil.current
     val menuState = LocalMenuState.current
     val haptic = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
@@ -335,7 +336,9 @@ fun AutoPlaylistScreen(
                         when (downloadState) {
                             Download.STATE_COMPLETED -> showRemoveDownloadDialog = true
                             Download.STATE_DOWNLOADING -> {
-                                current.forEach { song ->
+                                // cancel stops what's still downloading and leaves songs that already finished on the phone
+                                val finished = downloadUtil.downloads.value
+                                current.filterNot { finished[it.song.id]?.state == Download.STATE_COMPLETED }.forEach { song ->
                                     DownloadService.sendRemoveDownload(context, ExoDownloadService::class.java, song.song.id, false)
                                 }
                             }

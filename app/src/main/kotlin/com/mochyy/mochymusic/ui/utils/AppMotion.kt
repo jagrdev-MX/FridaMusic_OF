@@ -31,7 +31,10 @@ object AppMotion {
     var speed by mutableFloatStateOf(1f)
 
     /** false: lyric lines, title morphs, menus and page wipes stay sharp, glass blur isn't touched */
-    var elementBlur by mutableStateOf(true)
+    private var _elementBlur by mutableStateOf(true)
+    var elementBlur: Boolean
+        get() = _elementBlur && !LookTheme.noBlur
+        set(value) { _elementBlur = value }
 
     private var systemScale by mutableFloatStateOf(1f)
 

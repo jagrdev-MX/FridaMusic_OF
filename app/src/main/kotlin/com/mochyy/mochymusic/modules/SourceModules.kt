@@ -63,6 +63,9 @@ class SourceModules @Inject constructor(
         val full = (ids + _order.value).distinct()
         prefs.edit { putString("provider_order", full.joinToString(",")) }
         _order.value = full
+        // keep the modules screen in step so opening or sorting there never snaps the streaming order back
+        val moduleIds = full.filter { it != YouTubeId }
+        if (moduleIds.isNotEmpty()) registry.setOrder(moduleIds)
     }
 
     /** a new order for the providers a page shows; the ones it hides (modules switched off) keep their places */

@@ -72,8 +72,8 @@ import com.mochyy.mochymusic.ui.component.rememberSheetGrabberBend
 import com.mochyy.mochymusic.ui.component.underSheetHandle
 import com.mochyy.mochymusic.modules.skin.ActiveSkin
 
-val MenuSurface = Color(0xFF0B0B0C)
-val MenuRowSurface = Color(0xFF161619)
+val MenuSurface: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardFill(Color(0xFF0B0B0C))
+val MenuRowSurface: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardFill(Color(0xFF161619))
 
 /** resolved sheet surface/row/dim/corner colours from an active look module, clamped so sheets always stay readable */
 @Composable
@@ -351,11 +351,11 @@ fun MenuSheetSurface(
         val sheetBaseColor = resolvedSheetSurface()
         val sheetRecedeColor = resolvedSheetRowSurface()
         val sheetDim = activeSheet?.sheet?.dim ?: 0.6f
-        val sheetStroke = activeSheet?.sheet?.stroke
+        val sheetStroke = activeSheet?.sheet?.stroke ?: com.mochyy.mochymusic.ui.theme.LookTheme.outline.takeIf { it > 0.dp }
         val sheetStrokeColor = activeSheet?.sheet?.strokeColor?.onChrome(
             androidx.compose.material3.MaterialTheme.colorScheme.primary,
             activeSheet.values,
-        ) ?: Color.White.copy(alpha = 0.16f)
+        ) ?: com.mochyy.mochymusic.ui.theme.LookTheme.line ?: Color.White.copy(alpha = 0.16f)
 
         // the sheet's colour, stepping up to the row gray as it recedes; the fade behind its bar matches it
         val surfaceColor: () -> Color = remember(stack, entry, sheetBaseColor, sheetRecedeColor) {
@@ -516,13 +516,24 @@ fun MenuSheetSurface(
                             depth = entries.depthAbove(index)
                         }
                     }
-                    translationY = offsetPx.floatValue + shift
-                    if (depth > 0f) {
-                        val scale = 1f - (1f - RecedeScale) * depth.coerceAtMost(2f)
+                    val depthAlpha = if (depth > 0f) 1f - (depth - 1f).coerceIn(0f, 1f) else 1f
+                    val scale = if (depth > 0f) 1f - (1f - RecedeScale) * depth.coerceAtMost(2f) else 1f
+                    if (com.mochyy.mochymusic.ui.theme.LookTheme.flickerMotion && !pulling && offsetPx.floatValue > restingOffsetPx + 1f) {
+                        val vis = revealFraction().coerceIn(0f, 1f)
+                        val q = com.mochyy.mochymusic.ui.theme.stepProgress(vis, 300)
+                        translationY = restingOffsetPx + shift
+                        translationX = com.mochyy.mochymusic.ui.theme.glitchJitterDp(q).dp.toPx()
                         scaleX = scale
-                        scaleY = scale
-                        transformOrigin = TransformOrigin(0.5f, 0f)
-                        alpha = 1f - (depth - 1f).coerceIn(0f, 1f)
+                        scaleY = scale * com.mochyy.mochymusic.ui.theme.glitchScaleY(q)
+                        alpha = depthAlpha * com.mochyy.mochymusic.ui.theme.flickerOf(q)
+                    } else {
+                        translationY = offsetPx.floatValue + shift
+                        if (depth > 0f) {
+                            scaleX = scale
+                            scaleY = scale
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                            alpha = depthAlpha
+                        }
                     }
                     shape = sheetShape
                     clip = true

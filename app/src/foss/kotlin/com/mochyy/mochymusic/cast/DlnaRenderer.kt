@@ -34,6 +34,7 @@ class DlnaRenderer(
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile private var polledAt = 0L
+    @Volatile private var loadStartedAt = 0L
     // a stop we asked for isn't the song ending
     @Volatile private var sawPlaying = false
     @Volatile private var stopping = false
@@ -83,6 +84,7 @@ class DlnaRenderer(
         runCatching { soap(avTransportUrl, AvTransport, "Stop", listOf("InstanceID" to "0")) }
         sawPlaying = false
         polledAt = SystemClock.elapsedRealtime()
+        loadStartedAt = polledAt
         _state.update {
             it.copy(
                 playing = true,
@@ -199,10 +201,16 @@ class DlnaRenderer(
             val length = tag(position, "TrackDuration")?.let(::parseClock)?.takeIf { it > 0 }
             val playing = transport == "PLAYING"
             val transitioning = transport == "TRANSITIONING"
-            val errored = status.equals("ERROR_OCCURRED", ignoreCase = true)
+            val nowMs = SystemClock.elapsedRealtime()
+            val loadAgeMs = if (loadStartedAt > 0L) nowMs - loadStartedAt else 0L
+            // samsung tizen often reports stopped with ok or stays transitioning forever when it rejects a track
+            val stalled = !sawPlaying && loadStartedAt > 0L && (
+                (transitioning && loadAgeMs >= LoadTimeoutMs) ||
+                    ((transport == "STOPPED" || transport == "NO_MEDIA_PRESENT") && loadAgeMs >= RejectGraceMs)
+                )
+            val errored = status.equals("ERROR_OCCURRED", ignoreCase = true) || stalled
             if (playing) sawPlaying = true
 
-            val nowMs = SystemClock.elapsedRealtime()
             val keepSeekTarget = at != null && seekTargetMs >= 0L && nowMs < seekGuardUntil && abs(at - seekTargetMs) > SeekLandedToleranceMs
             if (at != null && seekTargetMs >= 0L && abs(at - seekTargetMs) <= SeekLandedToleranceMs) {
                 seekTargetMs = -1L
@@ -273,6 +281,8 @@ class DlnaRenderer(
         const val StartSeekTries = 8
         const val SeekGuardMs = 2500L
         const val SeekLandedToleranceMs = 2500L
+        const val LoadTimeoutMs = 20_000L
+        const val RejectGraceMs = 4_000L
     }
 }
 

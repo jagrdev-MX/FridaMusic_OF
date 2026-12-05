@@ -584,6 +584,12 @@ sealed interface SkinBlock {
         val translation: Boolean = false,
         /** tap a flowing line to seek to it */
         val seek: Boolean = false,
+        /** terminal readout mode: timestamps, blinking cursor and optional inverted active highlight */
+        val terminal: Boolean = false,
+        val timestamps: Boolean = false,
+        val cursor: Boolean = false,
+        val activeFill: SkinColor? = null,
+        val activeInk: SkinColor? = null,
     ) : SkinBlock
     /** a standalone frosted or progressive blur band over the player's captured backdrop */
     data class Blur(
@@ -654,7 +660,7 @@ sealed interface SkinBlock {
         val gap: Dp,
         val glassConfig: SkinGlassConfig? = null,
     ) : SkinBlock
-    /** upcoming songs straight inside the player, each row tapping to jump there, open the queue, or just read */
+    /** upcoming songs (or full interactive ASCII tree) straight inside a module player or queuePage */
     data class QueueList(
         val limit: Int,
         val covers: Boolean,
@@ -668,6 +674,12 @@ sealed interface SkinBlock {
         val tap: QueueTap,
         val height: Dp?,
         val empty: String?,
+        val tree: Boolean = false,
+        val showCurrent: Boolean = false,
+        val showHistory: Boolean = false,
+        val collapsible: Boolean = true,
+        val reorder: Boolean = false,
+        val remove: Boolean = false,
     ) : SkinBlock
     /** a panel holding blocks in a column (or a row): a fill, a gradient or frosted glass of [glass] dp behind them, a border, round corners, and an optional tap [target] */
     data class Box(

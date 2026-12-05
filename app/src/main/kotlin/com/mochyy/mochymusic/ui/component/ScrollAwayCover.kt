@@ -42,6 +42,7 @@ internal fun smoothstep(from: Float, to: Float, x: Float): Float {
 /** whether glass can blur here: android 12 and up, and the user hasn't turned blur off */
 @Composable
 fun rememberCoverBlurAvailable(): Boolean {
+    if (com.mochyy.mochymusic.ui.theme.LookTheme.noBlur) return false
     val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
     return !disableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 }
@@ -49,6 +50,7 @@ fun rememberCoverBlurAvailable(): Boolean {
 // whether a thing can blur itself (the cover zooming away, a ring fading out): android 12 and up, with element blur on
 @Composable
 fun rememberElementBlurAvailable(): Boolean {
+    if (com.mochyy.mochymusic.ui.theme.LookTheme.noBlur) return false
     val (elementBlur) = rememberPreference(ElementBlurKey, defaultValue = true)
     return elementBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 }

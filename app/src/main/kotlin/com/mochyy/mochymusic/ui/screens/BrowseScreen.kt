@@ -138,6 +138,7 @@ import com.mochyy.mochymusic.module.catalog.PlaylistItem
          }
      }
 
+     if (!com.mochyy.mochymusic.ui.theme.LookTheme.hideTopBar) {
      TopAppBar(
          title = { Text(title ?: "") },
          navigationIcon = {
@@ -152,4 +153,5 @@ import com.mochyy.mochymusic.module.catalog.PlaylistItem
              }
          }
      )
+     }
  }

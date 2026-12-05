@@ -201,7 +201,7 @@ private fun ResultRow(song: TestSong, running: Boolean, enabled: Boolean, onTest
             ) {
                 Icon(painterResource(R.drawable.more_horiz), null, tint = Color.White, modifier = Modifier.size(20.dp))
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            com.mochyy.mochymusic.ui.component.LookDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.module_run_test)) },
                     enabled = enabled,

@@ -76,6 +76,10 @@
     <string name="lib_transfer_import_idle">Nothing is being imported right now.</string>
     <string name="lib_transfer_n_of_m">%1$d of %2$d</string>
     <string name="lib_transfer_failed">Couldn\'t add this one</string>
+    <string name="lib_transfer_failed_offline">No internet connection</string>
+    <string name="lib_transfer_failed_no_source">No download source available</string>
+    <string name="lib_transfer_failed_unavailable">Stream expired or unavailable</string>
+    <string name="lib_transfer_failed_storage">Not enough storage space</string>
     <string name="lib_transfer_cancel_all">Cancel all downloads</string>
     <string name="lib_transfer_create_playlist">Create playlist</string>
 

@@ -88,6 +88,7 @@ internal fun ModuleList(
     val byId = entries.associateBy { it.id }
     var order by remember { mutableStateOf(entries.map { it.id }) }
     var dragging by remember { mutableStateOf<String?>(null) }
+    var orderBeforeDrag by remember { mutableStateOf<List<String>?>(null) }
     // a saved order or a new module coming in mustn't yank the list while a row is held
     LaunchedEffect(entries.map { it.id }) { if (dragging == null) order = entries.map { it.id } }
     var dragOffset by remember { mutableFloatStateOf(0f) }
@@ -117,6 +118,7 @@ internal fun ModuleList(
                 // the same pick-up, move and drop whether the card was held or its lines were grabbed
                 fun startDrag() {
                     dragging = id
+                    orderBeforeDrag = currentOrder
                     dragOffset = 0f
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 }
@@ -132,9 +134,12 @@ internal fun ModuleList(
                     }
                 }
                 fun endDrag() {
+                    val before = orderBeforeDrag
                     dragging = null
+                    orderBeforeDrag = null
                     dragOffset = 0f
-                    currentOnReorder(currentOrder)
+                    // only save when a card actually changed slots, so a long-press alone never rewrites provider order
+                    if (before != null && currentOrder != before) currentOnReorder(currentOrder)
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

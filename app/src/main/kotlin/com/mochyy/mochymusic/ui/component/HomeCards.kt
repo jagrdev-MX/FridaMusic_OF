@@ -48,7 +48,9 @@ import com.mochyy.mochymusic.LocalGridItemSize
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.GridItemSize
 import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.lookFill
 import com.mochyy.mochymusic.ui.theme.globalTextStyle
 import com.mochyy.mochymusic.ui.theme.headingTextStyle
 import com.mochyy.mochymusic.ui.theme.squarable
@@ -537,7 +539,7 @@ fun HomeHopInCard(
         modifier = modifier
             .height(HopInCardHeight)
             .clip(shape)
-            .background(HopInCardBg)
+            .lookFill(LookTheme.cardFill(HopInCardBg), shape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,

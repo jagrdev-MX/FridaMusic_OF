@@ -19,6 +19,8 @@ data class TransferItem(
     val progress: Float = 0f,
     /** The song in the library once there is one, for "Create playlist". */
     val songId: String? = null,
+    // short reason shown under the song title when a download fails
+    val error: String? = null,
 )
 
 /** Every song of one batch, in the order they were started. */

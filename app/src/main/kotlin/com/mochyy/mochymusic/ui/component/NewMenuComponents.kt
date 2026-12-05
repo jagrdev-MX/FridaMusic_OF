@@ -75,11 +75,12 @@ private fun rememberTapTrigger(action: NewAction): () -> Unit {
 /** The actions bring icons tinted for the old grey buttons; this draws them white whatever they ask for. */
 @Composable
 private fun WhiteIcon(size: Dp, icon: @Composable () -> Unit) {
+    val tint = com.mochyy.mochymusic.ui.theme.LookTheme.ink ?: Color.White
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(size)
-            .graphicsLayer { colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn) },
+            .graphicsLayer { colorFilter = ColorFilter.tint(tint, BlendMode.SrcIn) },
     ) {
         icon()
     }

@@ -11,7 +11,9 @@ import android.net.ConnectivityManager
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.media3.database.DatabaseProvider
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
+import com.mochyy.mochymusic.R
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.offline.Download
@@ -86,6 +88,7 @@ constructor(
     private val lyricsHelper: LyricsHelper,
 ) {
     private val connectivityManager = context.getSystemService<ConnectivityManager>()!!
+    private val appContext = context.applicationContext
     private val downloadQuality by enumPreference(context, DownloadQualityKey, DownloadQuality.HIGH)
     private val ipVersion by enumPreference(context, IpVersionKey, IpVersion.AUTO)
     /** Each song's stream url and when it stops working (ms since 1970); read on the download threads. */
@@ -93,6 +96,9 @@ constructor(
 
     // the providers each song's download already failed from, so its next try goes further down the download order
     private val failedProviders = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
+
+    // short reason shown in the download sheet when a song fails, cleared as soon as it tries again
+    private val failureReasons = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /** Per-track stream request headers, so a cached url is replayed with its client's Origin. */
     private val songStreamHeaders = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
@@ -259,16 +265,22 @@ constructor(
 
                         scope.launch {
                             when (download.state) {
+                                Download.STATE_QUEUED,
+                                Download.STATE_DOWNLOADING -> {
+                                    failureReasons.remove(download.request.id)
+                                }
                                 Download.STATE_COMPLETED -> {
                                     database.markDownloaded(download.request.id, LocalDateTime.now())
                                     recordDownloadedLength(download)
                                     moduleDownloads.remove(download.request.id)
                                     failedProviders.remove(download.request.id)
+                                    failureReasons.remove(download.request.id)
                                     downloadItags.remove(download.request.id)
                                     saveLyrics(download.request.id)
                                 }
                                 Download.STATE_FAILED -> {
                                     database.updateDownloadedInfo(download.request.id, false, null)
+                                    failureReasons[download.request.id] = friendlyFailureReason(finalException)
                                     forgetStream(download.request.id)
                                     // kept by R8 in release builds, unlike Timber: the reason is the only clue
                                     android.util.Log.w(LOG_TAG, "Download of ${download.request.id} failed", finalException)
@@ -276,11 +288,21 @@ constructor(
                                 Download.STATE_STOPPED,
                                 Download.STATE_REMOVING -> {
                                     database.updateDownloadedInfo(download.request.id, false, null)
+                                    clearRetryState(download.request.id)
                                 }
                                 else -> {
                                 }
                             }
                         }
+                    }
+
+                    // drop removed entries from memory right away so cancelling and re-downloading starts clean
+                    override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
+                        val id = download.request.id
+                        downloads.update { map ->
+                            if (id in map) map.toMutableMap().apply { remove(id) } else map
+                        }
+                        clearRetryState(id)
                     }
                 }
             )
@@ -303,6 +325,7 @@ constructor(
                 songUrlCache.entries.removeIf { it.value.second <= now }
                 songStreamHeaders.keys.retainAll(songUrlCache.keys)
                 failedProviders.clear()
+                failureReasons.clear()
                 moduleDownloads.clear()
                 downloadItags.clear()
             }
@@ -330,13 +353,47 @@ constructor(
         }
     }
 
-    // a failed download retries with a fresh stream from the next provider down, and drops its bytes so two formats never get glued together
+    // a failed download retries with a fresh stream from the next provider down, and resets once every provider has had a turn
     private fun forgetStream(mediaId: String) {
         songUrlCache.remove(mediaId)
         songStreamHeaders.remove(mediaId)
         downloadItags.remove(mediaId)
-        moduleDownloads.remove(mediaId)?.let { failed -> failedProviders.merge(mediaId, setOf(failed.providerId)) { a, b -> a + b } }
+        val failedModule = moduleDownloads.remove(mediaId)
+        if (failedModule != null) {
+            failedProviders.merge(mediaId, setOf(failedModule.providerId)) { a, b -> a + b }
+        } else {
+            failedProviders.remove(mediaId)
+        }
         runCatching { downloadCache.removeResource(mediaId) }
+    }
+
+    // a cancelled or removed download drops all cached urls and failed providers so a retry starts fresh
+    private fun clearRetryState(mediaId: String) {
+        songUrlCache.remove(mediaId)
+        songStreamHeaders.remove(mediaId)
+        downloadItags.remove(mediaId)
+        moduleDownloads.remove(mediaId)
+        failedProviders.remove(mediaId)
+        failureReasons.remove(mediaId)
+    }
+
+    // turn the raw download exception into a short reason the user can act on in the progress sheet
+    private fun friendlyFailureReason(error: Exception?): String {
+        if (OfflineMode.isOn) return appContext.getString(R.string.lib_transfer_failed_offline)
+        val chain = generateSequence<Throwable>(error) { it.cause }.take(6).toList()
+        if (chain.any { it is java.net.UnknownHostException || it is java.net.ConnectException || it is java.net.SocketTimeoutException || it is java.net.NoRouteToHostException }) {
+            return appContext.getString(R.string.lib_transfer_failed_offline)
+        }
+        if (chain.any { it is HttpDataSource.InvalidResponseCodeException && it.responseCode in setOf(403, 404, 410) }) {
+            return appContext.getString(R.string.lib_transfer_failed_unavailable)
+        }
+        val msg = chain.mapNotNull { it.message?.lowercase() }.joinToString(" ")
+        return when {
+            "enospc" in msg || "no space" in msg -> appContext.getString(R.string.lib_transfer_failed_storage)
+            "no source" in msg || "no provider" in msg || "essentials" in msg -> appContext.getString(R.string.lib_transfer_failed_no_source)
+            "403" in msg || "404" in msg || "410" in msg || "unavailable" in msg || "expired" in msg -> appContext.getString(R.string.lib_transfer_failed_unavailable)
+            else -> appContext.getString(R.string.lib_transfer_failed)
+        }
     }
 
     /** the first module in the download order with a whole file of [mediaId]; null when youtube comes first or nothing else has it */
@@ -500,6 +557,7 @@ constructor(
             // unknown until the server says how big the file is
             progress = ((download?.percentDownloaded ?: 0f) / 100f).coerceIn(0f, 1f),
             songId = id,
+            error = failureReasons[id],
         )
 
     fun getDownload(songId: String): Flow<Download?> =

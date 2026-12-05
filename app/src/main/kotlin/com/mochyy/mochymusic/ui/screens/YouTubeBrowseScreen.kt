@@ -155,6 +155,7 @@ fun YouTubeBrowseScreen(
         }
     }
 
+    if (!com.mochyy.mochymusic.ui.theme.LookTheme.hideTopBar) {
     TopAppBar(
         title = { Text(browseResult?.title.orEmpty()) },
         navigationIcon = {
@@ -169,4 +170,5 @@ fun YouTubeBrowseScreen(
             }
         }
     )
+    }
 }

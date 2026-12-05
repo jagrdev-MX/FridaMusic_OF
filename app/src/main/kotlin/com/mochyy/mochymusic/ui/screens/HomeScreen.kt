@@ -1777,6 +1777,7 @@ fun HomeScreen(
             }
             }
 
+            if (!com.mochyy.mochymusic.ui.theme.LookTheme.hideTopBar) {
             Box(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1849,7 +1850,7 @@ fun HomeScreen(
                         Icon(
                             painter = painterResource(R.drawable.ic_mochy_mark),
                             contentDescription = "Mochy",
-                            tint = Color.White,
+                            tint = com.mochyy.mochymusic.ui.theme.LookTheme.ink ?: Color.White,
                             modifier = Modifier
                                 .launchMarkTarget()
                                 .size(HomeMarkWidth, HomeMarkHeight)
@@ -1871,7 +1872,7 @@ fun HomeScreen(
                                 fontSize = 32.sp,
                                 letterSpacing = (-0.06).em,
                             ),
-                            color = Color.White,
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.ink ?: Color.White,
                             maxLines = 1,
                             modifier = Modifier.graphicsLayer {
                                 alpha = topBarProgress
@@ -1929,6 +1930,7 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
             }
         }
 

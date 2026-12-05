@@ -4,7 +4,9 @@ package com.mochyy.mochymusic.ui.player.styles
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,6 +62,9 @@ import com.mochyy.mochymusic.modules.skin.SkinMenuLayout
 import com.mochyy.mochymusic.modules.skin.SkinMenuStyle
 import com.mochyy.mochymusic.ui.component.GlassPillBackground
 import com.mochyy.mochymusic.ui.player.chevronMenuLabelStyle
+import com.mochyy.mochymusic.ui.theme.LookShapes
+import com.mochyy.mochymusic.ui.theme.LookTheme
+import com.mochyy.mochymusic.ui.theme.applyLookTransition
 
 private class BubbleEntry(
     val label: String,
@@ -99,18 +104,22 @@ internal fun BoxScope.SkinBubbleMenu(
     }
     val reveal = remember { Animatable(0f) }
     LaunchedEffect(open) {
-        reveal.animateTo(if (open) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 420f))
+        if (LookTheme.flickerMotion) {
+            reveal.animateTo(if (open) 1f else 0f, tween(if (open) 300 else 180, easing = LinearEasing))
+        } else {
+            reveal.animateTo(if (open) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 420f))
+        }
     }
 
     val itemSize = style.size ?: (itemBase + 6.dp)
     val itemFill = style.fill.map(context::color)
-    val activeFill = style.activeFill?.let(context::color) ?: Color.White.copy(alpha = 0.32f)
-    val ink = style.ink?.let(context::color) ?: context.tones.ink
+    val activeFill = style.activeFill?.let(context::color) ?: LookTheme.accent?.copy(alpha = 0.28f) ?: Color.White.copy(alpha = 0.32f)
+    val ink = style.ink?.let(context::color) ?: LookTheme.ink ?: context.tones.ink
     val labelColor = style.labelColor?.let(context::color) ?: ink
     val labelFill = style.labelFill?.let(context::color)
-    val strokeColor = style.strokeColor?.let(context::color) ?: Color.White.copy(alpha = 0.22f)
+    val strokeColor = style.strokeColor?.let(context::color) ?: LookTheme.line ?: Color.White.copy(alpha = 0.22f)
     val actions = context.actions
-    val glass = context.glass
+    val glass = if (LookTheme.noBlur) null else context.glass
 
     // Flip only when crossing visibility threshold so opening/closing animates purely in draw/graphicsLayer.
     val menuVisible = remember(reveal) { androidx.compose.runtime.derivedStateOf { reveal.value > 0.001f } }
@@ -281,14 +290,18 @@ private fun BubbleStackLayout(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.graphicsLayer {
-                    val delay = (order * 0.08f).coerceAtMost(0.5f)
-                    val p = ((reveal.value - delay) / (1f - delay)).coerceIn(0f, 1.2f)
-                    alpha = p.coerceIn(0f, 1f)
-                    translationY = (1f - p) * 24.dp.toPx() * if (atBottom) 1f else -1f
-                    val s = 0.72f + 0.28f * p
-                    scaleX = s
-                    scaleY = s
-                    transformOrigin = TransformOrigin(if (atStart) 0f else 1f, 0.5f)
+                    if (LookTheme.flickerMotion) {
+                        applyLookTransition(reveal.value)
+                    } else {
+                        val delay = (order * 0.08f).coerceAtMost(0.5f)
+                        val p = ((reveal.value - delay) / (1f - delay)).coerceIn(0f, 1.2f)
+                        alpha = p.coerceIn(0f, 1f)
+                        translationY = (1f - p) * 24.dp.toPx() * if (atBottom) 1f else -1f
+                        val s = 0.72f + 0.28f * p
+                        scaleX = s
+                        scaleY = s
+                        transformOrigin = TransformOrigin(if (atStart) 0f else 1f, 0.5f)
+                    }
                 },
             ) {
                 val label = @Composable {
@@ -309,7 +322,7 @@ private fun BubbleStackLayout(
                 if (!atStart) label()
                 BubbleSurface(
                     shape = bubbleShape,
-                    fill = if (entry.active) listOf(entry.accent ?: activeFill) else itemFill.ifEmpty { listOf(Color.White.copy(alpha = 0.16f)) },
+                    fill = if (entry.active) listOf(entry.accent ?: activeFill) else itemFill.ifEmpty { listOf(LookTheme.cardFill(Color.White.copy(alpha = 0.16f))) },
                     glassRadius = style.glass,
                     glass = glass,
                     stroke = style.stroke,
@@ -354,21 +367,25 @@ private fun BubblePillLayout(
             val order = if (atBottom) entries.size - 1 - index else index
             BubbleSurface(
                 shape = pillShape,
-                fill = if (entry.active) listOf(entry.accent ?: activeFill) else itemFill.ifEmpty { listOf(Color(0xCC18181B)) },
+                fill = if (entry.active) listOf(entry.accent ?: activeFill) else itemFill.ifEmpty { listOf(LookTheme.cardFill(Color(0xCC18181B))) },
                 glassRadius = style.glass,
                 glass = glass,
                 stroke = style.stroke ?: 1.dp,
                 strokeColor = strokeColor,
                 modifier = Modifier
                     .graphicsLayer {
-                        val delay = (order * 0.08f).coerceAtMost(0.5f)
-                        val p = ((reveal.value - delay) / (1f - delay)).coerceIn(0f, 1.2f)
-                        alpha = p.coerceIn(0f, 1f)
-                        translationY = (1f - p) * 20.dp.toPx() * if (atBottom) 1f else -1f
-                        val s = 0.8f + 0.2f * p
-                        scaleX = s
-                        scaleY = s
-                        transformOrigin = TransformOrigin(if (atStart) 0f else 1f, 0.5f)
+                        if (LookTheme.flickerMotion) {
+                            applyLookTransition(reveal.value)
+                        } else {
+                            val delay = (order * 0.08f).coerceAtMost(0.5f)
+                            val p = ((reveal.value - delay) / (1f - delay)).coerceIn(0f, 1.2f)
+                            alpha = p.coerceIn(0f, 1f)
+                            translationY = (1f - p) * 20.dp.toPx() * if (atBottom) 1f else -1f
+                            val s = 0.8f + 0.2f * p
+                            scaleX = s
+                            scaleY = s
+                            transformOrigin = TransformOrigin(if (atStart) 0f else 1f, 0.5f)
+                        }
                     }
                     .clickable(onClick = entry.onClick),
             ) {
@@ -411,7 +428,7 @@ private fun BubbleCardLayout(
     val cardShape = RoundedCornerShape(style.corner ?: 24.dp)
     BubbleSurface(
         shape = cardShape,
-        fill = itemFill.ifEmpty { listOf(Color(0xE6141417)) },
+        fill = itemFill.ifEmpty { listOf(LookTheme.cardFill(Color(0xE6141417))) },
         glassRadius = style.glass,
         glass = glass,
         stroke = style.stroke ?: 1.dp,
@@ -419,12 +436,16 @@ private fun BubbleCardLayout(
         modifier = anchorPad
             .widthIn(min = 210.dp, max = 270.dp)
             .graphicsLayer {
-                val p = reveal.value.coerceIn(0f, 1.15f)
-                alpha = p.coerceIn(0f, 1f)
-                val s = 0.82f + 0.18f * p
-                scaleX = s
-                scaleY = s
-                transformOrigin = TransformOrigin(if (atStart) 0f else 1f, if (atBottom) 1f else 0f)
+                if (LookTheme.flickerMotion) {
+                    applyLookTransition(reveal.value)
+                } else {
+                    val p = reveal.value.coerceIn(0f, 1.15f)
+                    alpha = p.coerceIn(0f, 1f)
+                    val s = 0.82f + 0.18f * p
+                    scaleX = s
+                    scaleY = s
+                    transformOrigin = TransformOrigin(if (atStart) 0f else 1f, if (atBottom) 1f else 0f)
+                }
             },
     ) {
         Column(
@@ -479,7 +500,7 @@ private fun BubbleGridLayout(
     val cols = style.columns.coerceIn(2, 3)
     BubbleSurface(
         shape = cardShape,
-        fill = itemFill.ifEmpty { listOf(Color(0xE6141417)) },
+        fill = itemFill.ifEmpty { listOf(LookTheme.cardFill(Color(0xE6141417))) },
         glassRadius = style.glass,
         glass = glass,
         stroke = style.stroke ?: 1.dp,
@@ -487,12 +508,16 @@ private fun BubbleGridLayout(
         modifier = anchorPad
             .widthIn(min = 220.dp, max = 300.dp)
             .graphicsLayer {
-                val p = reveal.value.coerceIn(0f, 1.15f)
-                alpha = p.coerceIn(0f, 1f)
-                val s = 0.82f + 0.18f * p
-                scaleX = s
-                scaleY = s
-                transformOrigin = TransformOrigin(if (atStart) 0f else 1f, if (atBottom) 1f else 0f)
+                if (LookTheme.flickerMotion) {
+                    applyLookTransition(reveal.value)
+                } else {
+                    val p = reveal.value.coerceIn(0f, 1.15f)
+                    alpha = p.coerceIn(0f, 1f)
+                    val s = 0.82f + 0.18f * p
+                    scaleX = s
+                    scaleY = s
+                    transformOrigin = TransformOrigin(if (atStart) 0f else 1f, if (atBottom) 1f else 0f)
+                }
             },
     ) {
         Column(
@@ -547,9 +572,13 @@ private fun BubbleSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier.clip(shape), contentAlignment = Alignment.Center) {
-        if (glassRadius != null && glass != null) {
-            val px = with(LocalDensity.current) { glassRadius.dp.toPx() }
+    val effectiveGlass = if (LookTheme.noBlur) null else glassRadius
+    val effectiveShape = if (LookShapes.square) RoundedCornerShape(0.dp) else shape
+    val effectiveStroke = stroke ?: if (LookTheme.outlinedDropdown) LookTheme.outline.coerceAtLeast(1.dp) else null
+    val fallbackFill = LookTheme.cardFill(Color(0xCC18181B))
+    Box(modifier.clip(effectiveShape), contentAlignment = Alignment.Center) {
+        if (effectiveGlass != null && glass != null) {
+            val px = with(LocalDensity.current) { effectiveGlass.dp.toPx() }
             GlassPillBackground(
                 state = glass,
                 blurRadius = { px },
@@ -561,10 +590,10 @@ private fun BubbleSurface(
             )
             if (fill.size > 1) Box(Modifier.matchParentSize().background(Brush.horizontalGradient(fill)))
         } else {
-            val brush = if (fill.size <= 1) SolidColor(fill.firstOrNull() ?: Color(0xCC18181B)) else Brush.horizontalGradient(fill)
+            val brush = if (fill.size <= 1) SolidColor(fill.firstOrNull() ?: fallbackFill) else Brush.horizontalGradient(fill)
             Box(Modifier.matchParentSize().background(brush))
         }
-        if (stroke != null) Box(Modifier.matchParentSize().border(stroke, strokeColor, shape))
+        if (effectiveStroke != null) Box(Modifier.matchParentSize().border(effectiveStroke, strokeColor, effectiveShape))
         content()
     }
 }

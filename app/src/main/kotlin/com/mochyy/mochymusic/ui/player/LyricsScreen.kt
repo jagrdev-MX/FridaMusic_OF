@@ -224,6 +224,15 @@ fun LyricsScreen(
 
     modifier: Modifier = Modifier,
 ) {
+    if (com.mochyy.mochymusic.ui.theme.LookTheme.terminalLyrics) {
+        TerminalLyricsScreen(
+            onClose = onClose,
+            contentBottomInset = contentBottomInset,
+            onSwitchSource = onSwitchSource,
+            modifier = modifier,
+        )
+        return
+    }
     val playerConnection = LocalPlayerConnection.current ?: return
     val viewModel: LyricsScreenViewModel = hiltViewModel()
     val density = LocalDensity.current

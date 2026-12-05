@@ -70,6 +70,7 @@ fun ProviderOrder(
     val slotPx = with(density) { (rowHeight + ArrowGap).toPx() }
     var items by remember { mutableStateOf(order) }
     var dragging by remember { mutableStateOf<String?>(null) }
+    var orderBeforeDrag by remember { mutableStateOf<List<String>?>(null) }
     // a saved order coming back in mustn't yank the list while a row is held
     LaunchedEffect(order) { if (dragging == null) items = order }
     var dragOffset by remember { mutableFloatStateOf(0f) }
@@ -154,6 +155,7 @@ fun ProviderOrder(
                                     detectDragGestures(
                                         onDragStart = {
                                             dragging = id
+                                            orderBeforeDrag = currentItems
                                             dragOffset = 0f
                                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         },
@@ -170,14 +172,18 @@ fun ProviderOrder(
                                             }
                                         },
                                         onDragEnd = {
+                                            val before = orderBeforeDrag
                                             dragging = null
+                                            orderBeforeDrag = null
                                             dragOffset = 0f
-                                            currentOnReorder(currentItems)
+                                            if (before != null && currentItems != before) currentOnReorder(currentItems)
                                         },
                                         onDragCancel = {
+                                            val before = orderBeforeDrag
                                             dragging = null
+                                            orderBeforeDrag = null
                                             dragOffset = 0f
-                                            currentOnReorder(currentItems)
+                                            if (before != null && currentItems != before) currentOnReorder(currentItems)
                                         },
                                     )
                                 },

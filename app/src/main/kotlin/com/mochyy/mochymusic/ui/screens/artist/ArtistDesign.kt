@@ -672,11 +672,11 @@ internal fun ArtistShelfTitle(
                         modifier = Modifier.size(18.dp),
                     )
                 }
-                DropdownMenu(
+                com.mochyy.mochymusic.ui.component.LookDropdownMenu(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
-                    shape = RoundedCornerShape(18.dp),
-                    containerColor = Color(0xFF1E1F23),
+                    defaultShape = RoundedCornerShape(18.dp),
+                    defaultContainerColor = Color(0xFF1E1F23),
                 ) {
                     menu { menuOpen = false }
                 }
@@ -703,13 +703,14 @@ internal fun ArtistShelfTitle(
 
 @Composable
 internal fun ArtistMenuItem(text: String, icon: Int, onClick: () -> Unit) {
+    val ink = com.mochyy.mochymusic.ui.theme.LookTheme.ink ?: Color.White
     DropdownMenuItem(
-        text = { Text(text = text, style = TrackTitleStyle, color = Color.White) },
+        text = { Text(text = text, style = TrackTitleStyle, color = ink) },
         leadingIcon = {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.8f),
+                tint = ink.copy(alpha = 0.8f),
                 modifier = Modifier.size(18.dp),
             )
         },

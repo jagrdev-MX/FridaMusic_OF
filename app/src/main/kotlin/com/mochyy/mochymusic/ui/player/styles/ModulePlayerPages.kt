@@ -4,7 +4,9 @@ package com.mochyy.mochymusic.ui.player.styles
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +30,8 @@ import com.mochyy.mochymusic.modules.skin.ActiveSkin
 import com.mochyy.mochymusic.modules.skin.ModuleStyle
 import com.mochyy.mochymusic.modules.skin.SkinBackground
 import com.mochyy.mochymusic.modules.skin.SkinPlayer
+import com.mochyy.mochymusic.ui.theme.LookTheme
+import com.mochyy.mochymusic.ui.theme.applyLookTransition
 import com.mochyy.mochymusic.ui.utils.stableStatusBarsPadding
 
 /** whether the module player on now asks for the white bar at the top of the player to go */
@@ -85,7 +89,11 @@ private fun ModulePlayerPage(
 ) {
     val shown = remember { Animatable(0f) }
     LaunchedEffect(open) {
-        shown.animateTo(if (open) 1f else 0f, spring(dampingRatio = 0.86f, stiffness = if (open) 260f else 420f))
+        if (LookTheme.flickerMotion) {
+            shown.animateTo(if (open) 1f else 0f, tween(if (open) 320 else 200, easing = LinearEasing))
+        } else {
+            shown.animateTo(if (open) 1f else 0f, spring(dampingRatio = 0.86f, stiffness = if (open) 260f else 420f))
+        }
     }
     // composed only while the page is up so it registers after the sheet's own back handler and wins over it and back closes the page to the cover first, always composed with enabled set to open it kept the place it took when the player first composed and once the sheet had been collapsed and opened again the sheet's handler came later and collapsed the player instead
     if (open) BackHandler(onBack = onClose)
@@ -107,8 +115,12 @@ private fun ModulePlayerPage(
             .fillMaxSize()
             .graphicsLayer {
                 val p = shown.value.coerceIn(0f, 1f)
-                alpha = p
-                translationY = (1f - p) * 48.dp.toPx()
+                if (LookTheme.flickerMotion) {
+                    applyLookTransition(p)
+                } else {
+                    alpha = p
+                    translationY = (1f - p) * 48.dp.toPx()
+                }
                 // each draw fades on its own instead of the whole page going through one buffer
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             },

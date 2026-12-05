@@ -117,6 +117,14 @@ fun QueueScreen(
     showHeader: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
+    if (com.mochyy.mochymusic.ui.theme.LookTheme.treeQueue) {
+        TreeQueueScreen(
+            onClose = onClose,
+            contentBottomInset = contentBottomInset,
+            modifier = modifier,
+        )
+        return
+    }
     val playerConnection = LocalPlayerConnection.current ?: return
     // one value for list, current index and title so the sections are never split against a stale index
     val snapshot by playerConnection.queueSnapshot.collectAsState()

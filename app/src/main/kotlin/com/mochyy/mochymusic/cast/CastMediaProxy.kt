@@ -6,7 +6,10 @@ import com.mochyy.mochymusic.utils.AppProxy
 import com.mochyy.mochymusic.utils.LanHttpClient
 import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -80,6 +83,8 @@ class CastMediaProxy(
     @Synchronized
     fun ensureStarted(): Int {
         serverSocket?.takeIf { !it.isClosed }?.let { return it.localPort }
+        // sweep leftover temp files from prior crashes or killed sessions before serving anything new
+        cleanStaleFiles(keep = (currentEntry as? Entry.LocalFile)?.file)
         val server = ServerSocket(0)
         serverSocket = server
         val pool = Executors.newFixedThreadPool(MaxConnections) { r ->
@@ -127,8 +132,11 @@ class CastMediaProxy(
             cleanMime.equals("audio/x-m4a", ignoreCase = true)
 
         if (remuxMp4 && isMp4 && (contentLength <= 0L || contentLength <= MaxBufferBytes)) {
-            val preparedFile = runCatching { downloadAndRemux(upstreamUrl, headers, token) }
-                .onFailure { Timber.w(it, "CastMediaProxy remux failed, falling back to live stream proxy") }
+            val preparedFile = runCatching { downloadAndRemux(upstreamUrl, headers, token, contentLength) }
+                .onFailure {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    Timber.w(it, "CastMediaProxy remux failed, falling back to live stream proxy")
+                }
                 .getOrNull()
             if (preparedFile != null && preparedFile.length() > 0L) {
                 val entry = Entry.LocalFile(token, cleanMime, dlnaFeatures, preparedFile)
@@ -171,24 +179,21 @@ class CastMediaProxy(
         )
     }
 
-    private fun downloadAndRemux(url: String, headers: Map<String, String>, token: String): File? {
+    private suspend fun downloadAndRemux(
+        url: String,
+        headers: Map<String, String>,
+        token: String,
+        knownLength: Long,
+    ): File? {
         cacheDir.mkdirs()
         val raw = File(cacheDir, "cast_raw_$token.m4a")
         val remuxed = File(cacheDir, "cast_play_$token.m4a")
         trackFile(raw)
         trackFile(remuxed)
-
-        val request = buildUpstreamRequest(url, headers, rangeHeader = null)
-        httpClient.newCall(request).execute().use { resp ->
-            if (!resp.isSuccessful) {
-                Timber.w("CastMediaProxy upstream returned ${resp.code}")
-                raw.delete()
-                remuxed.delete()
-                return null
-            }
-            val body = resp.body
-            val declaredLen = body.contentLength()
-            if (declaredLen > MaxBufferBytes) {
+        var activeCall: Call? = null
+        try {
+            val resolvedTotal = if (knownLength > 0L) knownLength else probeLength(url, headers)
+            if (resolvedTotal > MaxBufferBytes) {
                 raw.delete()
                 remuxed.delete()
                 return null
@@ -196,32 +201,87 @@ class CastMediaProxy(
             var total = 0L
             FileOutputStream(raw).use { out ->
                 val buf = ByteArray(64 * 1024)
-                val input = body.byteStream()
-                while (true) {
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    total += n
-                    if (total > MaxBufferBytes) {
-                        out.close()
+                if (resolvedTotal > 0L) {
+                    // googlevideo throttles full un-ranged gets, so pull in 1 mb slices just like playback does
+                    var offset = 0L
+                    while (offset < resolvedTotal) {
+                        currentCoroutineContext().ensureActive()
+                        val end = (offset + ChunkBytes - 1L).coerceAtMost(resolvedTotal - 1L)
+                        val call = httpClient.newCall(buildUpstreamRequest(url, headers, rangeHeader = "bytes=$offset-$end"))
+                        activeCall = call
+                        val ok = call.execute().use { resp ->
+                            if (!resp.isSuccessful && resp.code != 206) {
+                                Timber.w("CastMediaProxy upstream returned ${resp.code}")
+                                return@use false
+                            }
+                            val input = resp.body.byteStream()
+                            var got = 0L
+                            while (true) {
+                                currentCoroutineContext().ensureActive()
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                got += n
+                                total += n
+                                if (total > MaxBufferBytes) return@use false
+                                out.write(buf, 0, n)
+                            }
+                            got > 0L
+                        }
+                        activeCall = null
+                        if (!ok) {
+                            raw.delete()
+                            remuxed.delete()
+                            return null
+                        }
+                        offset = total
+                    }
+                } else {
+                    val call = httpClient.newCall(buildUpstreamRequest(url, headers, rangeHeader = null))
+                    activeCall = call
+                    val ok = call.execute().use { resp ->
+                        if (!resp.isSuccessful) {
+                            Timber.w("CastMediaProxy upstream returned ${resp.code}")
+                            return@use false
+                        }
+                        val body = resp.body
+                        if (body.contentLength() > MaxBufferBytes) return@use false
+                        val input = body.byteStream()
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            total += n
+                            if (total > MaxBufferBytes) return@use false
+                            out.write(buf, 0, n)
+                        }
+                        true
+                    }
+                    activeCall = null
+                    if (!ok) {
                         raw.delete()
                         remuxed.delete()
                         return null
                     }
-                    out.write(buf, 0, n)
                 }
             }
-        }
 
-        val didRemux = runCatching { Fmp4Remuxer.remuxIfFragmented(raw, remuxed) }
-            .onFailure { Timber.w(it, "Fmp4Remuxer failed") }
-            .getOrDefault(false)
+            currentCoroutineContext().ensureActive()
+            val didRemux = runCatching { Fmp4Remuxer.remuxIfFragmented(raw, remuxed) }
+                .onFailure { Timber.w(it, "Fmp4Remuxer failed") }
+                .getOrDefault(false)
 
-        return if (didRemux && remuxed.length() > 0L) {
+            return if (didRemux && remuxed.length() > 0L) {
+                raw.delete()
+                remuxed
+            } else {
+                remuxed.delete()
+                raw
+            }
+        } catch (t: Throwable) {
+            runCatching { activeCall?.cancel() }
             raw.delete()
-            remuxed
-        } else {
             remuxed.delete()
-            raw
+            throw t
         }
     }
 
@@ -501,6 +561,18 @@ class CastMediaProxy(
             ownedFiles.forEach { runCatching { it.delete() } }
             ownedFiles.clear()
         }
+        cleanStaleFiles(keep = null)
+    }
+
+    // removes any leftover cast temp files in the cache folder so failed or killed sessions never pile up on storage
+    private fun cleanStaleFiles(keep: File?) {
+        runCatching {
+            cacheDir.listFiles()?.forEach { file ->
+                if (file != keep && (file.name.startsWith("cast_raw_") || file.name.startsWith("cast_play_"))) {
+                    file.delete()
+                }
+            }
+        }
     }
 
     companion object {
@@ -509,7 +581,8 @@ class CastMediaProxy(
         private const val ReadTimeoutMs = 15_000
         private const val MaxHeaderLine = 16 * 1024
         private const val MaxHeaderCount = 64
-        private const val MaxBufferBytes = 64L * 1024L * 1024L
+        private const val ChunkBytes = 1024L * 1024L
+        private const val MaxBufferBytes = 32L * 1024L * 1024L
         private val tokenRandom = SecureRandom()
 
         private fun generateToken(): String =

@@ -1352,8 +1352,9 @@ internal fun PageBlurBlock(block: PageBlock.Blur, page: PageContext, glass: Glas
     val accent = MaterialTheme.colorScheme.primary
     val colors = block.colors.map { it.onChrome(accent, page.entry.values) }
     val disableBlur by rememberPreference(DisableBlurKey, false)
+    val allowBlur = !disableBlur && !com.mochyy.mochymusic.ui.theme.LookTheme.noBlur
     Box(Modifier.fillMaxWidth().height(block.height).clip(shape)) {
-        if (glass != null && !disableBlur) {
+        if (glass != null && allowBlur) {
             val radiusPx = with(LocalDensity.current) { block.radius.dp.toPx() }
             val tint = colors.singleOrNull() ?: Color.Transparent
             when (block.direction) {

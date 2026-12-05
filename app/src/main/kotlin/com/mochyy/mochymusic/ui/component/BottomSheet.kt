@@ -75,7 +75,10 @@ import androidx.compose.ui.unit.dp
 import com.mochyy.mochymusic.constants.NavigationBarAnimationSpec
 import com.mochyy.mochymusic.ui.theme.LookShapes
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.LookTheme
+import com.mochyy.mochymusic.ui.theme.glitchJitterDp
 import com.mochyy.mochymusic.ui.theme.lookFade
+import com.mochyy.mochymusic.ui.theme.stepProgress
 import com.mochyy.mochymusic.ui.theme.squarable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -224,7 +227,15 @@ fun BottomSheet(
                     .fillMaxSize()
                     .graphicsLayer {
                         val y = (state.expandedBound - state.value).toPx().coerceAtLeast(0f)
-                        translationY = y
+                        if (LookTheme.flickerMotion && state.progress > 0.01f && state.progress < 0.99f) {
+                            val q = stepProgress(state.progress, 300)
+                            translationY = 0f
+                            translationX = glitchJitterDp(q).dp.toPx()
+                            scaleY = com.mochyy.mochymusic.ui.theme.glitchScaleY(q)
+                            alpha = com.mochyy.mochymusic.ui.theme.flickerOf(q)
+                        } else {
+                            translationY = y
+                        }
                         // pre built shapes because this block runs every frame of the drag and a new rounded shape each time is churn
                         shape = if (!state.isExpanded) sheetCornerShape else RectangleShape
                         clip = true
@@ -269,7 +280,11 @@ fun BottomSheet(
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {
-                                alpha = lookFade(((state.progress - 0.15f) * 4).coerceIn(0f, 1f))
+                                val p = ((state.progress - 0.15f) * 4).coerceIn(0f, 1f)
+                                alpha = lookFade(p)
+                                if (LookTheme.glitchMotion && p > 0f && p < 1f) {
+                                    translationX = glitchJitterDp(stepProgress(p, 260)).dp.toPx()
+                                }
                             },
                         content = content
                     )
@@ -671,10 +686,14 @@ fun BottomSheet(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
-
                                     val p = state.progress.coerceIn(0f, 1f)
-                                    scaleX = 1.10f - (0.10f * p)
-                                    scaleY = 1.10f - (0.10f * p)
+                                    if (LookTheme.flickerMotion) {
+                                        scaleX = 1f
+                                        scaleY = 1f
+                                    } else {
+                                        scaleX = 1.10f - (0.10f * p)
+                                        scaleY = 1.10f - (0.10f * p)
+                                    }
                                 }
                         ) {
                             background()
@@ -693,8 +712,13 @@ fun BottomSheet(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
-
-                                    alpha = lookFade(((state.progress.coerceIn(0f, 1f) - 0.25f) / 0.60f).coerceIn(0f, 1f))
+                                    val p = ((state.progress.coerceIn(0f, 1f) - 0.25f) / 0.60f).coerceIn(0f, 1f)
+                                    alpha = lookFade(p)
+                                    if (LookTheme.glitchMotion && p > 0f && p < 1f) {
+                                        val q = stepProgress(p, 260)
+                                        translationX = glitchJitterDp(q).dp.toPx()
+                                        scaleY = com.mochyy.mochymusic.ui.theme.glitchScaleY(q)
+                                    }
                                 }
                         ) {
                             content()

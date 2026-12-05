@@ -26,6 +26,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.theme.PlayerColorExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,6 +41,10 @@ fun AlbumGradient(
 ) {
     val context = LocalContext.current
     val surfaceColor = MaterialTheme.colorScheme.surface
+    if (LookTheme.noCoverTint) {
+        Box(modifier = modifier.drawBehind { drawRect(LookTheme.background ?: surfaceColor) })
+        return
+    }
     val fallbackColorInt = MaterialTheme.colorScheme.primaryContainer.toArgb()
 
     val known = remember(thumbnailUrl) { thumbnailUrl?.let { readGradients[it] } }

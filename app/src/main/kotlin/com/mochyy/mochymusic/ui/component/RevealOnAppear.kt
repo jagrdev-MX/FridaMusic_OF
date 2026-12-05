@@ -53,8 +53,8 @@ private const val BurstWindowMs = 120L
 private const val BurstStepMs = 60
 private const val BurstMaxSteps = 6
 
-/** colour of a loading bone, before the wave modulates it */
-val BoneColor = Color(0xFFD9D9D9).copy(alpha = 0.22f)
+/** colour of a loading bone, before the wave modulates it (no grey under a look theme) */
+val BoneColor: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.placeholderFill(Color(0xFFD9D9D9).copy(alpha = 0.22f))
 
 // which keys already played their reveal, kept with remember saveable so coming back to a screen or scrolling a row back in doesn't animate everything a second time
 @Stable

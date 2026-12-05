@@ -18,7 +18,7 @@ object BlurEffectCache {
         tileMode: Shader.TileMode = Shader.TileMode.CLAMP,
         allowLargeRadius: Boolean = false,
     ): RenderEffect? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || radius <= 0.5f) {
+        if (com.mochyy.mochymusic.ui.theme.LookTheme.noBlur || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || radius <= 0.5f) {
             return null
         }
 
@@ -52,8 +52,11 @@ object BlurEffectCache {
     ): RenderEffect? = if (com.mochyy.mochymusic.ui.utils.AppMotion.elementBlur) get(radius, tileMode) else null
 
     /** The radius [get] actually blurs by: clamped on API <= 34 unless [allowLargeRadius]. */
-    fun effectiveRadius(radius: Float, allowLargeRadius: Boolean = false): Float =
-        if (Build.VERSION.SDK_INT <= 34 && !allowLargeRadius) radius.coerceAtMost(54f) else radius
+    fun effectiveRadius(radius: Float, allowLargeRadius: Boolean = false): Float = when {
+        com.mochyy.mochymusic.ui.theme.LookTheme.noBlur -> 0f
+        Build.VERSION.SDK_INT <= 34 && !allowLargeRadius -> radius.coerceAtMost(54f)
+        else -> radius
+    }
 
     /** [radius] rounded to the step [get] caches by, so a cache keyed on it matches [get]'s. */
     fun quantize(radius: Float): Float {
@@ -71,7 +74,7 @@ object BlurEffectCache {
         radius: Float,
         tileMode: Shader.TileMode = Shader.TileMode.CLAMP
     ): android.graphics.RenderEffect? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || radius <= 0.5f) {
+        if (com.mochyy.mochymusic.ui.theme.LookTheme.noBlur || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || radius <= 0.5f) {
             return null
         }
 

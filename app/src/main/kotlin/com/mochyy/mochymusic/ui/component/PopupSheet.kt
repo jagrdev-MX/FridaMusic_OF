@@ -508,11 +508,11 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
     val activeSheet = ActiveSkin.sheet
     val defaultSurface = resolvedSheetSurface()
     val defaultRow = resolvedSheetRowSurface()
-    val sheetStroke = activeSheet?.sheet?.stroke
+    val sheetStroke = activeSheet?.sheet?.stroke ?: com.mochyy.mochymusic.ui.theme.LookTheme.outline.takeIf { it > 0.dp }
     val sheetStrokeColor = activeSheet?.sheet?.strokeColor?.onChrome(
         androidx.compose.material3.MaterialTheme.colorScheme.primary,
         activeSheet.values,
-    ) ?: Color.White.copy(alpha = 0.16f)
+    ) ?: com.mochyy.mochymusic.ui.theme.LookTheme.line ?: Color.White.copy(alpha = 0.16f)
 
     // the sheet's colour, stepping up to the row gray as it recedes; the fade behind its bar matches it
     val surfaceColor: () -> Color = remember(state, frame, defaultSurface, defaultRow) {
@@ -650,12 +650,23 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
                 val index = frames.indexOf(frame)
                 if (index < 0) return@graphicsLayer
                 val depth = frames.depthAbove(index)
-                translationY = frames.restingTopOf(index, metrics) - metrics.layoutTop(frame.heightPx) +
-                    frame.offset * metrics.travel(size.height)
+                val baseY = frames.restingTopOf(index, metrics) - metrics.layoutTop(frame.heightPx)
                 val scale = 1f - (1f - RecedeScale) * depth.coerceAtMost(2f)
-                scaleX = scale
-                scaleY = scale
-                alpha = 1f - (depth - 1f).coerceIn(0f, 1f)
+                val depthAlpha = 1f - (depth - 1f).coerceIn(0f, 1f)
+                if (com.mochyy.mochymusic.ui.theme.LookTheme.flickerMotion && !pulling && frame.offset > 0.001f) {
+                    val vis = (1f - frame.offset).coerceIn(0f, 1f)
+                    val q = com.mochyy.mochymusic.ui.theme.stepProgress(vis, 300)
+                    translationY = baseY
+                    translationX = com.mochyy.mochymusic.ui.theme.glitchJitterDp(q).dp.toPx()
+                    scaleX = scale
+                    scaleY = scale * com.mochyy.mochymusic.ui.theme.glitchScaleY(q)
+                    alpha = depthAlpha * com.mochyy.mochymusic.ui.theme.flickerOf(q)
+                } else {
+                    translationY = baseY + frame.offset * metrics.travel(size.height)
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = depthAlpha
+                }
                 transformOrigin = TransformOrigin(0.5f, 0f)
                 this.shape = shape
                 clip = true

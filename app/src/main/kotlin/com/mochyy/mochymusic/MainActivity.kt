@@ -74,6 +74,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import com.mochyy.mochymusic.ui.component.lookScreen
+import com.mochyy.mochymusic.ui.component.lookTransitionGlitch
 import com.mochyy.mochymusic.ui.utils.isWideLayout
 import com.mochyy.mochymusic.link.isTelevision
 import com.mochyy.mochymusic.ui.utils.stableSystemBars
@@ -1060,7 +1061,7 @@ class MainActivity : ComponentActivity() {
                             snackbarHost = { SnackbarHost(snackbarHostState) },
                             topBar = {
                                 AnimatedVisibility(
-                                    visible = shouldShowTopBar,
+                                    visible = shouldShowTopBar && !com.mochyy.mochymusic.ui.theme.LookTheme.hideTopBar,
                                     enter = fadeIn(animationSpec = tween(durationMillis = 300)),
                                     exit = fadeOut(animationSpec = tween(durationMillis = 200))
                                 ) {
@@ -1136,9 +1137,9 @@ class MainActivity : ComponentActivity() {
 
                                 if (currentRoute != "wrapped" && currentRoute != "update") {
 
-                                    val detailAccent = LocalDetailAccentColor.current.value
+                                    val detailAccent = if (com.mochyy.mochymusic.ui.theme.LookTheme.noCoverTint) null else LocalDetailAccentColor.current.value
                                     val navScrimTint by androidx.compose.animation.animateColorAsState(
-                                        targetValue = detailAccent ?: Color.Black,
+                                        targetValue = detailAccent ?: com.mochyy.mochymusic.ui.theme.LookTheme.background ?: Color.Black,
                                         animationSpec = tween(500),
                                         label = "navScrimTint"
                                     )
@@ -1381,7 +1382,7 @@ class MainActivity : ComponentActivity() {
                                                     slideOutHorizontally { it / 8 } + fadeOut(tween(200))
                                             }
                                         },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f).lookTransitionGlitch(currentRoute)
                                     ) {
                                         navigationBuilder(
                                             navController = navController,

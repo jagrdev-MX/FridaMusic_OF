@@ -177,8 +177,8 @@ private fun ClusterRows(cluster: ItemCluster) {
         label = "pillInset"
     )
 
-    // Expanded sub-menu background slightly brighter than accent surface
-    val pillColor = Color(0xFF282830).copy(alpha = pillAlpha)
+    // Expanded sub-menu background slightly brighter than accent surface, or pure outline under a look theme
+    val pillColor = LookTheme.cardFill(Color(0xFF282830)).copy(alpha = pillAlpha)
 
     Box(
         modifier = Modifier

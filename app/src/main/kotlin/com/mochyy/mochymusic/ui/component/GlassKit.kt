@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Constraints
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import com.mochyy.mochymusic.constants.DisableBlurKey
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.utils.rememberPreference
 
 @Stable
@@ -406,6 +408,12 @@ fun GlassPillBackground(
     fallbackMaskParam: Float = 0.72f,
     modifier: Modifier = Modifier
 ) {
+    if (LookTheme.noBlur) {
+        val flat = LookTheme.cardFill(foundationColor ?: Color.Black)
+        val flatMod = if (shape != null) modifier.clip(shape).background(flat) else modifier.background(flat)
+        Box(modifier = flatMod)
+        return
+    }
     var position by remember { mutableStateOf(Offset.Zero) }
 
     val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
@@ -488,6 +496,7 @@ const val FlatBarScrimAlpha = 0.45f
 // whether bars blur progressively; off, they're flat with a hairline, and their own fading scrims turn into one tint
 @Composable
 fun rememberProgressiveBlur(): Boolean {
+    if (LookTheme.noBlur) return false
     val (enabled) = rememberPreference(com.mochyy.mochymusic.constants.EnableProgressiveBlurKey, defaultValue = true)
     return enabled
 }
@@ -503,6 +512,24 @@ fun ProgressiveGlassBackground(
     steps: Int = 5,
     fallbackBlur: Boolean = false,
 ) {
+    if (LookTheme.noBlur) {
+        val flat = LookTheme.cardFill(foundationColor ?: Color.Black)
+        val lineColor = LookTheme.line
+        val strokeW = LookTheme.outline
+        Box(
+            modifier = modifier
+                .background(flat)
+                .drawWithContent {
+                    drawContent()
+                    if (lineColor != null && strokeW > 0.dp) {
+                        val h = strokeW.toPx()
+                        val y = if (direction == BlurDirection.TopToBottom) 0f else size.height - h
+                        drawRect(lineColor, topLeft = Offset(0f, y), size = Size(size.width, h))
+                    }
+                },
+        )
+        return
+    }
     // off, the bar is one even blur that stops at a hard edge with a hairline, a classic frosted bar instead of a fade
     if (!rememberProgressiveBlur()) {
         Box(

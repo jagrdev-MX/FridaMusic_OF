@@ -149,7 +149,7 @@ private fun TransferRow(item: TransferItem) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val subtitle = if (item.state == TransferState.Failed) stringResource(R.string.lib_transfer_failed) else item.subtitle
+            val subtitle = if (item.state == TransferState.Failed) item.error ?: stringResource(R.string.lib_transfer_failed) else item.subtitle
             if (subtitle != null) {
                 Text(
                     text = subtitle,

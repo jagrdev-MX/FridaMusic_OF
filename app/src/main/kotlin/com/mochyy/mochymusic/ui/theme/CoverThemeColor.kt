@@ -70,6 +70,7 @@ object CoverThemeColor {
 /** null until the cover has been sampled (instantly, if it was seen before) */
 @Composable
 fun rememberCoverThemeColor(url: String?): State<Color?> {
+    if (LookTheme.noCoverTint) return remember { mutableStateOf(null) }
     val context = LocalContext.current
     val state = remember(url) { mutableStateOf(CoverThemeColor.cached(url)) }
     LaunchedEffect(url) {

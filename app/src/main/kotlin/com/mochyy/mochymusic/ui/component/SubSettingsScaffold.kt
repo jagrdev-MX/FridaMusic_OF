@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -68,6 +69,8 @@ import com.mochyy.mochymusic.ui.screens.search.rememberScrollCollapseProgress
 import kotlin.math.PI
 import kotlin.math.sin
 import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.LookTheme
+import com.mochyy.mochymusic.ui.theme.lookFill
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 
@@ -205,14 +208,14 @@ fun SubSettingsScaffold(
                     .padding(top = HeaderTopPadding)
                     .size(BackButtonSize)
                     .clip(CircleShape)
-                    .background(Color(0xFF2C2C2E))
+                    .lookFill(Color(0xFF2C2C2E), CircleShape)
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(R.drawable.arrow_back_ios),
                     contentDescription = stringResource(R.string.back_content_desc),
-                    tint = Color.White,
+                    tint = LookTheme.ink ?: Color.White,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -302,7 +305,8 @@ fun SubSettingsScaffold(
                         shape = RoundedCornerShape(lerpDp(26.dp, BackButtonSize / 2, collapse.value))
                         clip = true
                     }
-                    .background(Color(0xFF2C2C2E))
+                    .background(LookTheme.cardFill(Color(0xFF2C2C2E)))
+                    .then(LookTheme.border?.let { Modifier.border(it) } ?: Modifier)
             ) {
                 if (!iconTappable && !searchOverlayVisible) {
                     Box(
@@ -369,15 +373,16 @@ fun SubSettingsSearchBar(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .clip(com.mochyy.mochymusic.ui.theme.RoundedCornerShape(26.dp))
-            .background(Color(0xFF1C1C1E))
-            .padding(horizontal = 20.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
+        val barShape = com.mochyy.mochymusic.ui.theme.RoundedCornerShape(26.dp)
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(barShape)
+                .lookFill(Color(0xFF1C1C1E), barShape)
+                .padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
         androidx.compose.foundation.layout.Row(
             modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically

@@ -32,6 +32,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -51,6 +52,7 @@ fun HomeTopGlow(
     visibility: () -> Float,
     modifier: Modifier = Modifier,
 ) {
+    if (LookTheme.noCoverTint) return
     val context = LocalContext.current
     // seeded from the cache so coming back to home shows the glow straight away instead of fading it in again
     val colors = remember { mutableStateOf(cachedGlowPair(coverUrls)) }

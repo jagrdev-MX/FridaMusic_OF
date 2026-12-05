@@ -212,6 +212,7 @@ fun SearchScreen(
     LaunchedEffect(active) {
         if (active) {
             runCatching { focusRequester.requestFocus() }
+            keyboardController?.show()
         } else {
             keyboardController?.hide()
         }

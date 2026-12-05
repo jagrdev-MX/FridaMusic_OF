@@ -3,6 +3,7 @@
 package com.mochyy.mochymusic.ui.component
 
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -46,7 +47,7 @@ private val ChromeOutlineStroke = Stroke(ChromeOutlineWidthPx)
 val ChromeShadow = Shadow(radius = 6.3.dp, color = Color.Black.copy(alpha = 0.12f), spread = 2.dp)
 
 /** The lit tab's pill in the nav bar, and the round press behind the mini player's buttons. */
-val ChromeHighlightColor = Color.White.copy(alpha = 0.1f)
+val ChromeHighlightColor: Color get() = if (LookTheme.pureOutline || LookTheme.noGrey) Color.Transparent else Color.White.copy(alpha = 0.1f)
 
 // a faint grain over the glass, a dark blur only has a few shades to work with so without it the glass shows bands, this breaks them up and is too faint to see as grain
 private const val FrostGrainAlpha = 0.035f
@@ -79,6 +80,10 @@ fun FrostedChromeGlass(
     // enables gpu fallback blur on android 10-11 for module bars while keeping default chrome zero-overhead
     fallbackBlur: Boolean = false,
 ) {
+    if (LookTheme.noBlur) {
+        Box(modifier = modifier.fillMaxSize().background(LookTheme.cardFill(Color.Black)))
+        return
+    }
     val moduleGlass = rememberChromeModuleGlass()
     if (moduleGlass != null) {
         if (moduleGlass.isNative && moduleGlass.shader != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -139,7 +144,7 @@ internal fun rememberChromeModuleGlass(): com.mochyy.mochymusic.modules.skin.Act
     val (style) = rememberEnumPreference(ChromeGlassStyleKey, defaultValue = ChromeGlassStyle.FROSTED)
     val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = false)
     val glass = com.mochyy.mochymusic.modules.skin.ActiveSkin.glass ?: return null
-    if (style != ChromeGlassStyle.MODULE || blurOff) return null
+    if (style != ChromeGlassStyle.MODULE || blurOff || LookTheme.noBlur) return null
     val liveSupported = when {
         glass.isNative -> glass.shader != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         else -> glass.shader is TranspiledAgsl && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q

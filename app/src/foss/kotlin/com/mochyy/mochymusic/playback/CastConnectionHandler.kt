@@ -92,7 +92,17 @@ class CastConnectionHandler(
     private var lastLoadedViaProxy: Boolean = false
     private var lastLoadStartMs: Long = 0L
 
-    fun initialize(): Boolean = true
+    fun initialize(): Boolean {
+        // clear leftover cast temp files from earlier sessions so phone storage never stays bloated
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                File(context.cacheDir, "cast").listFiles()?.forEach { file ->
+                    if (file.name.startsWith("cast_raw_") || file.name.startsWith("cast_play_")) file.delete()
+                }
+            }
+        }
+        return true
+    }
 
     /** Live millisecond-accurate position on the active cast receiver (for smooth 60/120fps seekbars & lyrics). */
     fun currentPositionNow(): Long = renderer?.positionNow() ?: _castPosition.value
@@ -217,6 +227,11 @@ class CastConnectionHandler(
                     contentLength = served.contentLength
                     dlnaFeatures = served.dlnaFeatures
                     proxied = true
+                } else if (target is DlnaRenderer) {
+                    // dlna tvs can't fetch raw googlevideo urls directly, so fail cleanly instead of spinning forever
+                    _castIsBuffering.value = false
+                    TopToaster.error(context.getString(R.string.cast_song_failed, _castDeviceName.value ?: ""))
+                    return
                 }
             }
         }

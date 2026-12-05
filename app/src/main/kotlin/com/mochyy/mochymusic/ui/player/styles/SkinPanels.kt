@@ -52,7 +52,7 @@ internal fun SkinBlurBlock(block: SkinBlock.Blur, context: SkinContext, modifier
         .then(block.width?.let { Modifier.width(it) } ?: Modifier.fillMaxWidth())
         .height(block.height)
         .clip(shape)
-    val glass = context.glass
+    val glass = if (com.mochyy.mochymusic.ui.theme.LookTheme.noBlur) null else context.glass
     Box(sized) {
         if (glass != null) {
             val radiusPx = with(LocalDensity.current) { block.radius.dp.toPx() }
@@ -126,7 +126,7 @@ internal fun SkinBox(block: SkinBlock.Box, context: SkinContext, modifier: Modif
         .clip(shape)
         .then(if (target != null && run != null) Modifier.clickable { if (!context.preview && interactive()) run(target) } else Modifier)
     val cfg = block.glassConfig ?: block.glass?.let { SkinGlassConfig(blur = it) }
-    val glass = context.glass.takeIf { cfg != null }
+    val glass = if (com.mochyy.mochymusic.ui.theme.LookTheme.noBlur) null else context.glass.takeIf { cfg != null }
     Box(sized) {
         if (glass != null && cfg != null) {
             val radius = with(LocalDensity.current) { cfg.blur.dp.toPx() }

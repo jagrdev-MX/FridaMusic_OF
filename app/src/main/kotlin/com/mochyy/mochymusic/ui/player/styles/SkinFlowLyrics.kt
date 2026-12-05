@@ -5,6 +5,7 @@ package com.mochyy.mochymusic.ui.player.styles
 import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.mochyy.mochymusic.utils.makeTimeString
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -79,6 +85,10 @@ internal fun SkinFlowLyrics(lines: List<LyricsEntry>, block: SkinBlock.Lyrics, c
         sweep = block.sweep,
         translation = block.translation,
         preview = context.preview,
+        timestamps = block.timestamps,
+        cursor = block.cursor,
+        activeFill = block.activeFill?.let(context::color),
+        activeInk = block.activeInk?.let(context::color),
         onSeek = if (block.seek && !context.preview && connection != null) { ms -> connection.seekTo(ms) } else null,
         modifier = modifier,
     )
@@ -109,11 +119,23 @@ internal fun FlowLyricsView(
     sweep: Boolean = false,
     translation: Boolean = false,
     preview: Boolean = false,
+    timestamps: Boolean = false,
+    cursor: Boolean = false,
+    activeFill: Color? = null,
+    activeInk: Color? = null,
     onSeek: ((Long) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     // the position moves every frame, but the list only hears about it when the sung line changes
     val current by remember(lines, position) { derivedStateOf { LyricsUtils.findCurrentLineIndex(lines, position.positionMs()) } }
+    var cursorOn by remember { mutableStateOf(true) }
+    LaunchedEffect(cursor, preview) {
+        if (!cursor || preview) return@LaunchedEffect
+        while (true) {
+            delay(520L)
+            cursorOn = !cursorOn
+        }
+    }
     val state = rememberLazyListState()
     LaunchedEffect(current, lines, linesAbove) {
         val target = (current - linesAbove).coerceIn(0, (lines.size - 1).coerceAtLeast(0))
@@ -122,7 +144,7 @@ internal fun FlowLyricsView(
     }
     val disableBlur by rememberPreference(DisableBlurKey, defaultValue = false)
     val elementBlur by rememberPreference(ElementBlurKey, defaultValue = true)
-    val allowBlur = !disableBlur && elementBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val allowBlur = !disableBlur && elementBlur && !com.mochyy.mochymusic.ui.theme.LookTheme.noBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val blank = remember(prefix) { " ".repeat(prefix.length) }
     val origin = when (align) {
         SkinAlign.Start -> TransformOrigin(0f, 0.5f)
@@ -166,12 +188,22 @@ internal fun FlowLyricsView(
                 animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f),
                 label = "flowAlpha",
             )
-            val text = (if (sung) prefix else blank) + line.text.ifBlank { Instrumental }
+            val stamp = if (timestamps) "[${makeTimeString(line.time)}] " else ""
+            val tail = if (sung && cursor && (cursorOn || preview)) " █" else ""
+            val text = (if (sung) prefix else blank) + stamp + line.text.ifBlank { Instrumental } + tail
             val layoutHolder = remember(text) { FlowLayoutHolder() }
-            val wordRanges = remember(line, prefix) { if (sweep) flowWordRanges(line, prefix.length) else emptyList() }
+            val wordRanges = remember(line, prefix, stamp) { if (sweep) flowWordRanges(line, prefix.length + stamp.length) else emptyList() }
+            val rowFill = if (sung && activeFill != null) activeFill else Color.Transparent
+            val resolvedColor = when {
+                sung && activeInk != null -> activeInk
+                sung && !sweep -> activeColor
+                else -> color
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(rowFill)
+                    .then(if (activeFill != null) Modifier.padding(horizontal = 6.dp, vertical = 3.dp) else Modifier)
                     .then(
                         if (onSeek != null) Modifier.clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -190,7 +222,7 @@ internal fun FlowLyricsView(
             ) {
                 Text(
                     text = text,
-                    color = if (sung && !sweep) activeColor else color,
+                    color = resolvedColor,
                     fontSize = fontSize,
                     fontWeight = weight ?: if (sung) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 2,

@@ -883,6 +883,9 @@ class MusicService :
     // headers each stream request needs, because googlevideo rejects a cached url sent withot them
     private val songStreamHeaders = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
 
+    // music video id to its studio upload id for this session, empty string when no studio upload exists
+    private val studioIds = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     // songs youtube refused that play their music video's sound instead, said once each time one starts
     private val musicVideoAudioSongs = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private var lastMusicVideoNoticeId: String? = null
@@ -1534,9 +1537,14 @@ class MusicService :
             .map { Triple(it[SkipBlendKey] ?: false, it[StudioForVideosKey] ?: false, it[SkipBlendAheadKey] ?: 1) }
             .distinctUntilChanged()
             .collect(scope) { (blend, studio, ahead) ->
+                val studioChanged = studioForVideos != studio
                 skipBlend = blend
                 studioForVideos = studio
                 blendAhead = ahead.coerceIn(1, SkipBlendAheadMax)
+                if (studioChanged) {
+                    songUrlCache.clear()
+                    songStreamHeaders.clear()
+                }
                 prefetchNeighbours()
             }
 
@@ -4358,12 +4366,7 @@ class MusicService :
 
             Timber.tag("MusicService").i("FETCHING STREAM: $mediaId | quality=$audioQuality")
             val playbackData = runBlocking(Dispatchers.IO) {
-                CatalogBackend.resolveAudioStream(
-                    videoId = mediaId,
-                    quality = audioQuality.name,
-                    networkMetered = connectivityManager.isActiveNetworkMetered,
-                    preferStudio = studioForVideos,
-                )
+                resolveAudioStreamWithStudio(mediaId)
             }.getOrElse { throwable ->
                 when (throwable) {
                     is PlaybackException -> throw throwable
@@ -4452,6 +4455,62 @@ class MusicService :
                     .withRequestHeaders(dataSpec.httpRequestHeaders + nonNullPlayback.headers)
             }
         }
+    }
+
+    // swaps a music video for its studio upload when the setting is on, even when the stream pack ignores preferStudio
+    private suspend fun resolveAudioStreamWithStudio(mediaId: String): Result<com.mochyy.mochymusic.module.catalog.BackendAudioStream> {
+        val metered = connectivityManager.isActiveNetworkMetered
+        if (studioForVideos) {
+            val meta = currentMediaMetadata.value?.takeIf { it.id == mediaId }
+            val dbSong = if (meta?.isVideoSong == true) null else database.song(mediaId).first()
+            val isVideo = meta?.isVideoSong == true || dbSong?.song?.isVideo == true
+            if (isVideo) {
+                val title = meta?.title ?: dbSong?.song?.title
+                val artist = (meta?.artists?.firstOrNull()?.name ?: dbSong?.artists?.firstOrNull()?.name)?.removeSuffix(" - Topic")
+                val studioId = if (!title.isNullOrBlank() && !artist.isNullOrBlank()) {
+                    studioIds[mediaId]?.takeIf { it.isNotEmpty() } ?: run {
+                        com.mochyy.mochymusic.utils.SongVersions.songVersionId(title, artist)
+                            ?.takeIf { it != mediaId }
+                            .also { studioIds[mediaId] = it.orEmpty() }
+                    }
+                } else {
+                    null
+                }
+                if (studioId != null) {
+                    val studio = CatalogBackend.resolveAudioStream(
+                        videoId = studioId,
+                        quality = audioQuality.name,
+                        networkMetered = metered,
+                    ).getOrNull()
+                    if (studio != null) {
+                        Timber.tag("MusicService").i("$mediaId is a music video, playing studio upload $studioId")
+                        return Result.success(studio.copy(fromStudio = true, fromMusicVideo = false, tracking = null))
+                    }
+                }
+            }
+        }
+        val first = CatalogBackend.resolveAudioStream(
+            videoId = mediaId,
+            quality = audioQuality.name,
+            networkMetered = metered,
+            preferStudio = studioForVideos,
+        )
+        val data = first.getOrNull() ?: return first
+        if (!studioForVideos || data.fromStudio || !data.fromMusicVideo) return first
+        val title = data.title?.takeIf { it.isNotBlank() } ?: return first
+        val artist = data.author?.removeSuffix(" - Topic")?.takeIf { it.isNotBlank() } ?: return first
+        val studioId = studioIds[mediaId]?.takeIf { it.isNotEmpty() } ?: run {
+            com.mochyy.mochymusic.utils.SongVersions.songVersionId(title, artist)
+                ?.takeIf { it != mediaId }
+                .also { studioIds[mediaId] = it.orEmpty() }
+        } ?: return first
+        val studio = CatalogBackend.resolveAudioStream(
+            videoId = studioId,
+            quality = audioQuality.name,
+            networkMetered = metered,
+        ).getOrNull() ?: return first
+        Timber.tag("MusicService").i("$mediaId is a music video, playing studio upload $studioId")
+        return Result.success(studio.copy(fromStudio = true, fromMusicVideo = false, tracking = null))
     }
 
     private fun announceMusicVideoAudio(mediaId: String) {

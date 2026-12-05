@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.unit.em
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -471,14 +472,18 @@ internal fun SheetActionCard(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val cardShape = RoundedCornerShape(18.dp)
+    val cardBorder = com.mochyy.mochymusic.ui.theme.LookTheme.border
+    val cardInk = com.mochyy.mochymusic.ui.theme.LookTheme.ink ?: Color.White
     Column(
         verticalArrangement = Arrangement.SpaceBetween,
         modifier = modifier
             .fillMaxHeight()
             .heightIn(min = ActionCardMinHeight)
             .graphicsLayer { alpha = if (enabled) 1f else 0.35f }
-            .clip(RoundedCornerShape(18.dp))
+            .clip(cardShape)
             .background(MenuRowSurface)
+            .then(if (cardBorder != null) Modifier.border(cardBorder, cardShape) else Modifier)
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -491,7 +496,7 @@ internal fun SheetActionCard(
         Spacer(Modifier.height(16.dp))
         Text(
             text = title,
-            color = Color.White,
+            color = cardInk,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,

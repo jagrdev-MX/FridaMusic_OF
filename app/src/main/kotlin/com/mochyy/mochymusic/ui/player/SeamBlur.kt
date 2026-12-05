@@ -54,6 +54,7 @@ fun SeamBlur(
     noBlur: Boolean = false,
 ) {
     if (trackInfo.thumbnailUrl == null) return
+    if (com.mochyy.mochymusic.ui.theme.LookTheme.noBlur || com.mochyy.mochymusic.ui.theme.LookTheme.noCoverTint) return
 
     val shouldExist by remember { derivedStateOf { progressProvider() > 0f } }
     if (!shouldExist) return

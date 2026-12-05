@@ -163,8 +163,9 @@ private fun ColorScheme.withLook(look: ActiveTheme?): ColorScheme {
     val soft = look.color { muted } ?: onSurfaceVariant
     val lit = look.color { accent } ?: primary
     val edge = look.color { line } ?: outline
-    // containers are the ink at a low strength over the surface, so chips and filled buttons stay in the theme's colours
-    val container = text.copy(alpha = 0.16f).compositeOver(sheet)
+    // containers stay pure surface when pure outline is on (no grey wash), or low-alpha ink over surface otherwise
+    val pureOutline = look.theme.outline.value > 0f
+    val container = if (pureOutline) sheet else text.copy(alpha = 0.16f).compositeOver(sheet)
     return copy(
         primary = lit,
         onPrimary = paper,
@@ -191,7 +192,7 @@ private fun ColorScheme.withLook(look: ActiveTheme?): ColorScheme {
         inverseSurface = text,
         inverseOnSurface = paper,
         outline = edge,
-        outlineVariant = soft,
+        outlineVariant = if (pureOutline) edge else soft,
     )
 }
 

@@ -15,6 +15,31 @@ data class SkinTheme(
     val pressWhen: SkinCondition?,
     val motion: ThemeMotion,
     val motionWhen: SkinCondition?,
+    /** target frame rate for stepped flicker/glitch transitions (4..30, default 12) */
+    val motionFps: Int = 12,
+    /** whether mochy's top bar stays or hides under this theme */
+    val topBar: ThemeTopBar = ThemeTopBar.Mochy,
+    val topBarWhen: SkinCondition? = null,
+    /** false disables frosted/element/backdrop blurs everywhere so pure outlines stay crisp */
+    val blur: Boolean = true,
+    val blurWhen: SkinCondition? = null,
+    /** false stops cover-extracted background gradients on playlists, albums, artists and home cards */
+    val coverTint: Boolean = true,
+    /** lyrics page style & terminal options */
+    val lyrics: ThemeLyrics = ThemeLyrics.Mochy,
+    val lyricsWhen: SkinCondition? = null,
+    val lyricsConfig: ThemeLyricsConfig = ThemeLyricsConfig(),
+    /** queue page style & tree options */
+    val queue: ThemeQueue = ThemeQueue.Mochy,
+    val queueWhen: SkinCondition? = null,
+    val queueConfig: ThemeQueueConfig = ThemeQueueConfig(),
+    /** playlist & album detail layout: mochy's own, terminal framed, or compact */
+    val detailLayout: ThemeDetailLayout = ThemeDetailLayout.Mochy,
+    val detailLayoutWhen: SkinCondition? = null,
+    /** dropdown & chevron menu style across all pages */
+    val dropdown: ThemeDropdown = ThemeDropdown.Mochy,
+    val dropdownWhen: SkinCondition? = null,
+    val dropdownConfig: ThemeDropdownConfig = ThemeDropdownConfig(),
     /** shaders over every cover mochy draws outside the other players, the first whose condition holds */
     val cover: List<ThemeShader>,
     /** shaders over the whole screen, the first whose condition holds */
@@ -31,8 +56,49 @@ enum class ThemeCorners { Mochy, Square }
 /** what a tap leaves behind: mochy's soft highlight, or a flash that flickers out like an old screen */
 enum class ThemePress { Mochy, Flicker }
 
-/** how pages, the player and fades come in: mochy's slides and springs, or a flicker */
-enum class ThemeMotion { Mochy, Flicker }
+/** how pages, the player and fades come in: mochy's slides and springs, a flicker, or a low-fps glitchy broken-tube cut */
+enum class ThemeMotion { Mochy, Flicker, Glitch }
+
+/** whether mochy's top app bar is shown or hidden */
+enum class ThemeTopBar { Mochy, Hidden }
+
+/** how the lyrics page renders under this theme */
+enum class ThemeLyrics { Mochy, Terminal }
+
+/** how the queue page renders under this theme */
+enum class ThemeQueue { Mochy, Tree }
+
+/** how playlist and album detail screens lay out their header and list */
+enum class ThemeDetailLayout { Mochy, Terminal, Compact }
+
+/** how dropdown menus and chevrons render across all pages */
+enum class ThemeDropdown { Mochy, Outlined }
+
+/** optional module-configurable strings/toggles for the terminal lyrics page */
+@Immutable
+data class ThemeLyricsConfig(
+    val header: String = "LYRICS://TTY0",
+    val prompt: String = "> ",
+    val timestamps: Boolean = true,
+    val cursor: Boolean = true,
+    val transport: Boolean = true,
+)
+
+/** optional module-configurable strings/toggles for the functional queue tree */
+@Immutable
+data class ThemeQueueConfig(
+    val header: String = "QUEUE://TREE",
+    val collapsible: Boolean = true,
+    val reorder: Boolean = true,
+    val remove: Boolean = true,
+)
+
+/** optional module-configurable chevron glyphs for themed dropdown triggers */
+@Immutable
+data class ThemeDropdownConfig(
+    val chevron: String? = null,
+    val chevronOpen: String? = null,
+)
 
 /** colours the theme puts on mochy's own scheme; any left out stay mochy's */
 @Immutable

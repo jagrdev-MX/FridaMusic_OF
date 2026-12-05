@@ -418,30 +418,36 @@ internal object SkinPlayerParser {
             "lyrics" -> if (o.string("style")?.lowercase() in MochyStyles) SkinBlock.MochyLyrics(fillHeight(o), header = o.bool("header") ?: false) else {
                 // a flowing list is small words, the sung-through kind needs room for its big ones
                 val style = o.string("style")?.lowercase()
-                val flow = style == "flow" || style == "flowing"
+                val terminal = style == "terminal"
+                val flow = terminal || style == "flow" || style == "flowing"
                 val custom = if (style == "custom") SkinLyricsParser.style(o, library, ::lyricShader) else null
                 SkinBlock.Lyrics(
-                    height = (o.float("height") ?: if (flow) 72f else if (custom != null) 260f else 160f).coerceIn(if (flow) 16f else 60f, 800f).dp,
+                    height = (o.float("height") ?: if (terminal) 360f else if (flow) 72f else if (custom != null) 260f else 160f).coerceIn(if (flow) 16f else 60f, 1000f).dp,
                     size = (o.float("size") ?: if (flow) 14f else 28f).coerceIn(if (flow) 8f else 14f, 60f).sp,
                     color = skinColor(o.string("color")) ?: SkinColor.Ink,
                     flow = flow,
                     active = skinColor(o.string("active")),
-                    prefix = o.string("prefix")?.take(8).orEmpty(),
-                    align = skinAlign(o.string("align")),
+                    prefix = o.string("prefix")?.take(8) ?: if (terminal) "> " else "",
+                    align = skinAlign(o.string("align")) ?: if (terminal) SkinAlign.Start else null,
                     custom = custom,
-                    blur = (o.float("blur") ?: o.float("lineBlur") ?: 0f).coerceIn(0f, 20f),
-                    pastBlur = o.float("pastBlur")?.coerceIn(0f, 20f),
-                    nextBlur = o.float("nextBlur")?.coerceIn(0f, 20f),
-                    edgeFade = o.bool("edgeFade") ?: true,
+                    blur = if (terminal) 0f else (o.float("blur") ?: o.float("lineBlur") ?: 0f).coerceIn(0f, 20f),
+                    pastBlur = if (terminal) 0f else o.float("pastBlur")?.coerceIn(0f, 20f),
+                    nextBlur = if (terminal) 0f else o.float("nextBlur")?.coerceIn(0f, 20f),
+                    edgeFade = o.bool("edgeFade") ?: !terminal,
                     gap = (o.float("gap") ?: 6f).coerceIn(0f, 32f).dp,
                     weight = skinWeight(o.string("weight")),
-                    activeScale = (o.float("activeScale") ?: 1.06f).coerceIn(0.85f, 1.35f),
+                    activeScale = (o.float("activeScale") ?: if (terminal) 1f else 1.06f).coerceIn(0.85f, 1.35f),
                     pastOpacity = (o.float("pastOpacity") ?: 0.35f).coerceIn(0.05f, 1f),
                     nextOpacity = (o.float("nextOpacity") ?: 0.6f).coerceIn(0.05f, 1f),
-                    linesAbove = (o.float("linesAbove")?.toInt() ?: 1).coerceIn(0, 4),
+                    linesAbove = (o.float("linesAbove")?.toInt() ?: if (terminal) 3 else 1).coerceIn(0, 8),
                     sweep = o.bool("sweep") ?: false,
                     translation = o.bool("translation") ?: o.bool("readings") ?: false,
-                    seek = o.bool("seek") ?: false,
+                    seek = o.bool("seek") ?: terminal,
+                    terminal = terminal,
+                    timestamps = o.bool("timestamps") ?: terminal,
+                    cursor = o.bool("cursor") ?: terminal,
+                    activeFill = skinColor(o.string("activeFill")),
+                    activeInk = skinColor(o.string("activeInk")),
                 )
             }
             "blur" -> SkinBlock.Blur(
@@ -543,25 +549,34 @@ internal object SkinPlayerParser {
             )
         }
 
-        // { "type": "queue", "limit": 5, "covers": true, "tap": "play" }: upcoming songs right in the player
-        private fun queueList(o: JsonObject): SkinBlock = SkinBlock.QueueList(
-            limit = (o.float("limit")?.toInt() ?: 4).coerceIn(1, 20),
-            covers = o.bool("covers") ?: true,
-            coverSize = (o.float("coverSize") ?: 40f).coerceIn(24f, 72f).dp,
-            corner = (o.float("corner") ?: 10f).coerceIn(0f, 36f).dp,
-            gap = (o.float("gap") ?: 10f).coerceIn(0f, 32f).dp,
-            text = textOf(o, 14f, FontWeight.SemiBold, SkinColor.Ink),
-            artistColor = skinColor(o.string("artistColor")) ?: SkinColor.InkSoft,
-            times = o.bool("times") ?: false,
-            numbers = o.bool("numbers") ?: false,
-            tap = when (o.string("tap")?.lowercase()) {
-                "queue", "open" -> QueueTap.Queue
-                "none", "off", "false" -> QueueTap.None
-                else -> QueueTap.Play
-            },
-            height = o.float("height")?.coerceIn(60f, 600f)?.dp,
-            empty = o.string("empty")?.take(80),
-        )
+        // { "type": "queue", "style": "tree", "limit": 50, "reorder": true, "remove": true }: upcoming songs or interactive queue tree right in the player or queuePage
+        private fun queueList(o: JsonObject): SkinBlock {
+            val tree = o.string("style")?.lowercase() in setOf("tree", "terminal")
+            return SkinBlock.QueueList(
+                limit = (o.float("limit")?.toInt() ?: if (tree) 50 else 4).coerceIn(1, 200),
+                covers = o.bool("covers") ?: !tree,
+                coverSize = (o.float("coverSize") ?: 40f).coerceIn(24f, 72f).dp,
+                corner = (o.float("corner") ?: if (tree) 0f else 10f).coerceIn(0f, 36f).dp,
+                gap = (o.float("gap") ?: if (tree) 4f else 10f).coerceIn(0f, 32f).dp,
+                text = textOf(o, 14f, FontWeight.SemiBold, SkinColor.Ink),
+                artistColor = skinColor(o.string("artistColor")) ?: SkinColor.InkSoft,
+                times = o.bool("times") ?: tree,
+                numbers = o.bool("numbers") ?: tree,
+                tap = when (o.string("tap")?.lowercase()) {
+                    "queue", "open" -> QueueTap.Queue
+                    "none", "off", "false" -> QueueTap.None
+                    else -> QueueTap.Play
+                },
+                height = o.float("height")?.coerceIn(60f, 1200f)?.dp,
+                empty = o.string("empty")?.take(80),
+                tree = tree,
+                showCurrent = o.bool("showCurrent") ?: tree,
+                showHistory = o.bool("showHistory") ?: tree,
+                collapsible = o.bool("collapsible") ?: true,
+                reorder = o.bool("reorder") ?: tree,
+                remove = o.bool("remove") ?: tree,
+            )
+        }
 
         // { "type": "volume", "style": "line", "color": "ink", "icons": true }
         private fun volume(o: JsonObject): SkinBlock = SkinBlock.Volume(
