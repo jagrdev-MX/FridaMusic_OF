@@ -220,12 +220,19 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
 
             // Normal Settings Content (fades smoothly to black when search is focused)
             if (showContent) {
+                val steeredDevice by devices.remote.target.collectAsState()
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .graphicsLayer { alpha = contentAlpha }
                 ) {
                     SteeringNote(devices)
+                    // while this phone steers a device, settings is only the list that device has too
+                    val steered = steeredDevice
+                    if (steered != null) {
+                        com.mochyy.mochymusic.ui.screens.devices.SteeredSettings(steered, onStop = devices.remote::stop, modifier = Modifier.padding(horizontal = 20.dp))
+                        return@Column
+                    }
                     RecommendedCard(recommendations = recommendations, open = open)
 
                     // a build without the module feed (most forks) has no store to open

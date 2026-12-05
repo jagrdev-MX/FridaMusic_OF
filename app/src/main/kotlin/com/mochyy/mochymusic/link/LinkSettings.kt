@@ -74,6 +74,19 @@ internal class LinkSettings(context: Context) {
         JSONArray(available.map { it.toJson(context, prefs, audioLab) })
     }
 
+    // this phone's own settings that the steered device has too, in that device's sections and order, so settings shows the same list it does
+    fun readFor(kind: DeviceKind): JSONArray = runBlocking {
+        val prefs = context.dataStore.data.first()
+        val computer = kind == DeviceKind.Desktop
+        val shown = available.filter { it.follows && !(kind.isTv && it.phoneOnly) && (!computer || it.key in ComputerSections) }
+        val ordered = if (computer) shown.sortedBy { ComputerPages.indexOf(ComputerSections.getValue(it.key)) } else shown
+        JSONArray(
+            ordered.map { setting ->
+                setting.toJson(context, prefs, audioLab).apply { if (computer) put("section", context.getString(ComputerSections.getValue(setting.key))) }
+            },
+        )
+    }
+
     // false when the key is unknown here or the value doesn't fit it
     fun write(key: String, value: Any?): Boolean = runBlocking {
         val setting = available.firstOrNull { it.key == key } ?: return@runBlocking false
@@ -244,6 +257,27 @@ internal class LinkSettings(context: Context) {
 
     companion object {
         private const val AutoCrossfadeSeconds = 5f
+        // the settings mochy on a computer has too, under the page it keeps each one on, the same as core/src/link/follow.rs in mochy-rs
+        private val ComputerSections = mapOf(
+            "eq" to R.string.link_section_audio_lab,
+            "audioQuality" to R.string.link_section_audio_lab,
+            "autoplay" to R.string.link_section_playback,
+            "normalize" to R.string.link_section_playback,
+            "pauseOnMute" to R.string.link_section_playback,
+            "rememberState" to R.string.link_section_playback,
+            "keepShuffle" to R.string.link_section_playback,
+            "transition" to R.string.link_section_playback,
+            "crossfadeSeconds" to R.string.link_section_playback,
+            "skipSilence" to R.string.link_section_playback,
+            "lyricsBlur" to R.string.link_section_now_playing,
+            "animatedCovers" to R.string.link_section_now_playing,
+            "animatedCoversBest" to R.string.link_section_now_playing,
+            "videoBackground" to R.string.link_section_now_playing,
+            "dataSaver" to R.string.settings_app_behaviour,
+            "hideExplicit" to R.string.settings_app_behaviour,
+        )
+        private val ComputerPages = listOf(R.string.link_section_audio_lab, R.string.link_section_playback, R.string.link_section_now_playing, R.string.settings_app_behaviour)
+
         // a length moves the transition to crossfade and a curve turns the equalizer on, so both go before the switches they'd undo
         private val WrittenFirst = listOf("crossfadeSeconds", "eqPreset")
         private val Speeds = listOf(0.75f, 1f, 1.25f, 1.5f)
