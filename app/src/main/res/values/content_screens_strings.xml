@@ -120,4 +120,25 @@
     <string name="album_releases_for_you">Releases for you</string>
     <string name="album_explicit_tag">Explicit</string>
     <string name="album_load_failed">Couldn\'t load this album. Tap to try again</string>
+    <string name="playlist_menu_duplicates">Remove duplicates</string>
+    <string name="playlist_menu_duplicates_desc">Review songs that are in here more than once</string>
+    <string name="duplicates_title">Duplicates</string>
+    <string name="duplicates_looking">Looking for songs that are in here twice…</string>
+    <string name="duplicates_none">Every song in this playlist is only in it once.</string>
+    <string name="duplicates_hint">Ticked copies get removed. The same song again is ticked for you, other versions like its music video stay unless you tick them.</string>
+    <string name="duplicates_group">%1$s · %2$s</string>
+    <string name="duplicates_row_first">First in the playlist · #%1$d</string>
+    <string name="duplicates_row_same">Same song again · #%1$d</string>
+    <string name="duplicates_row_video">Music video · #%1$d</string>
+    <string name="duplicates_row_version">Another version · #%1$d</string>
+    <string name="duplicates_nothing_ticked">Tick a copy to remove it</string>
+    <string name="duplicates_removing">Removing…</string>
+    <plurals name="duplicates_remove">
+        <item quantity="one">Remove %d song</item>
+        <item quantity="other">Remove %d songs</item>
+    </plurals>
+    <plurals name="duplicates_removed">
+        <item quantity="one">Removed %1$d duplicate from %2$s</item>
+        <item quantity="other">Removed %1$d duplicates from %2$s</item>
+    </plurals>
 </resources>

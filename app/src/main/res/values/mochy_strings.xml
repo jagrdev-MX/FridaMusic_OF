@@ -1217,6 +1217,8 @@
     <string name="about_song_nothing_yet">%1$s doesn\'t have anything about this song yet.</string>
     <string name="not_recommended_menu">Don\'t recommend this again</string>
     <string name="not_recommended_done">We won\'t recommend this song again</string>
+    <string name="ai_music_menu">This is AI music</string>
+    <string name="ai_music_done">We\'ll keep %1$s out of your recommendations</string>
     <string name="atmos_streaming_note">Apple encodes Atmos for FairPlay only and Monochrome streams stereo FLAC, so Atmos comes from a module added from a link: set its Dolby Atmos choice to Atmos. Your own surround files are rendered too.</string>
 
     <!-- skips that cross over, the studio version of music videos, recent searches -->

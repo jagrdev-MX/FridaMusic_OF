@@ -205,4 +205,17 @@
     <string name="settings_island_lyrics_permission">Turn on live updates for Mochy so the lyrics can show on the island</string>
     <string name="island_lyrics_channel">Lyrics on the island</string>
     <string name="island_lyrics_song">%1$s · %2$s</string>
+    <string name="settings_section_recommendations">Recommendations</string>
+    <string name="settings_hide_ai_music">Hide AI music</string>
+    <string name="settings_hide_ai_music_desc">Keeps AI covers and AI-made songs out of Home, radio and autoplay</string>
+    <string name="settings_ai_artists">Artists you marked as AI</string>
+    <string name="settings_ai_artists_none">None yet</string>
+    <plurals name="settings_ai_artists_count">
+        <item quantity="one">%d artist</item>
+        <item quantity="other">%d artists</item>
+    </plurals>
+    <string name="ai_artists_title">Artists you marked as AI</string>
+    <string name="ai_artists_hint">They stay out of Home, radio and autoplay. Tap one to let it back in.</string>
+    <string name="ai_artists_empty">Nothing here yet. When an AI song slips through, open the player\'s menu and tap This is AI music.</string>
+    <string name="ai_artists_show_again">Show again</string>
 </resources>

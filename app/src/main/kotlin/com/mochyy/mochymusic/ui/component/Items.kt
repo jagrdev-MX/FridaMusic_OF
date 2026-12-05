@@ -32,8 +32,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -102,6 +100,9 @@ import com.mochyy.mochymusic.db.entities.Playlist
 import com.mochyy.mochymusic.db.entities.Song
 import com.mochyy.mochymusic.extensions.toMediaItem
 import com.mochyy.mochymusic.models.MediaMetadata
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.utils.joinByBullet
 import com.mochyy.mochymusic.utils.makeTimeString
@@ -114,8 +115,8 @@ import kotlinx.coroutines.launch
 const val ActiveBoxAlpha = 0.6f
 
 val DefaultListContentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)
-private val ListThumbnailShape = RoundedCornerShape(ThumbnailCornerRadius)
-private val GridThumbnailShape = RoundedCornerShape(com.mochyy.mochymusic.constants.GridThumbnailCornerRadius)
+private val ListThumbnailShape by squarable { RoundedCornerShape(ThumbnailCornerRadius) }
+private val GridThumbnailShape by squarable { RoundedCornerShape(com.mochyy.mochymusic.constants.GridThumbnailCornerRadius) }
 private val PlaylistQuadAlignments = listOf(
     Alignment.TopStart,
     Alignment.TopEnd,
@@ -578,7 +579,7 @@ fun ArtistListItem(
         AsyncImage(
             model = rememberThumbnailRequest(artist.artist.thumbnailUrl, 256),
             contentDescription = null,
-            modifier = Modifier
+            modifier = Modifier.lookCover()
                 .size(ListThumbnailSize)
                 .clip(CircleShape),
         )
@@ -607,7 +608,7 @@ fun ArtistGridItem(
             model = artist.artist.thumbnailUrl?.resize(544, 544),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier
+            modifier = Modifier.lookCover()
                 .fillMaxSize()
                 .clip(CircleShape)
         )
@@ -1187,7 +1188,7 @@ fun ItemThumbnail(
                 model = rememberThumbnailRequest(thumbnailUrl, imageSizePx),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.lookCover().fillMaxSize()
             )
         }
 
@@ -1253,7 +1254,7 @@ fun LocalThumbnail(
             model = rememberThumbnailRequest(thumbnailUrl, imageSizePx),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.lookCover().fillMaxSize()
         )
 
         AnimatedVisibility(
@@ -1358,7 +1359,7 @@ fun PlaylistThumbnail(
             contentScale = ContentScale.Crop,
             placeholder = painterResource(R.drawable.queue_music),
             error = painterResource(R.drawable.queue_music),
-            modifier = modifier
+            modifier = modifier.lookCover()
                 .size(size)
                 .clip(shape)
         )
@@ -1374,7 +1375,7 @@ fun PlaylistThumbnail(
                     contentScale = ContentScale.Crop,
                     placeholder = painterResource(R.drawable.queue_music),
                     error = painterResource(R.drawable.queue_music),
-                    modifier = Modifier
+                    modifier = Modifier.lookCover()
                         .align(alignment)
                         .size(size / 2)
                 )

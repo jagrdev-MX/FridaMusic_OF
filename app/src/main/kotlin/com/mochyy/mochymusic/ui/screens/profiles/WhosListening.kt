@@ -48,8 +48,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -93,6 +91,8 @@ import com.mochyy.mochymusic.ui.launch.LocalLaunchIntro
 import com.mochyy.mochymusic.ui.screens.recap.Emphasized
 import com.mochyy.mochymusic.ui.screens.recap.EmphasizedAccelerate
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.Onb
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.isWideLayout
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import kotlinx.coroutines.coroutineScope

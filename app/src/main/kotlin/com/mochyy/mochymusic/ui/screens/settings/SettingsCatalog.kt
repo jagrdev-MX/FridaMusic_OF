@@ -168,6 +168,8 @@ internal val SettingsIndex = listOf(
     SettingsEntry("Pause search history", "App behaviour", "general_settings", "search history pause private incognito privacy", R.string.pause_search_history),
     SettingsEntry("Count plays on YouTube views", "App behaviour", "general_settings", "youtube history plays views report count privacy", R.string.settings_youtube_plays),
     SettingsEntry("Override lyrics sorting", "App behaviour", "general_settings", "lyrics provider order sort priority duet word sync apple music source", R.string.settings_lyrics_order_override),
+    SettingsEntry("Hide AI music", "App behaviour", "general_settings", "ai artificial intelligence generated cover suno udio slop filter recommendations radio autoplay home", R.string.settings_hide_ai_music),
+    SettingsEntry("Artists you marked as AI", "App behaviour", "general_settings", "ai artists hidden blocked marked show again unblock recommendations", R.string.settings_ai_artists),
 
     // Playback
     SettingsEntry("Playback", "Playback", PlaybackSettingsRoute, "background bluetooth shuffle skip silence mute queue failure"),

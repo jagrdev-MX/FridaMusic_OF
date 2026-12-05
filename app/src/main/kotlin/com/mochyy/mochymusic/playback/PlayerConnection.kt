@@ -39,6 +39,7 @@ import com.mochyy.mochymusic.link.remote.RemoteQueueItem
 import com.mochyy.mochymusic.link.remote.RemoteTarget
 import com.mochyy.mochymusic.extensions.toggleRepeatMode
 import com.mochyy.mochymusic.playback.queues.Queue
+import com.mochyy.mochymusic.utils.AiMusicFilter
 import com.mochyy.mochymusic.utils.NotRecommended
 import com.mochyy.mochymusic.utils.reportException
 import kotlinx.coroutines.CoroutineScope
@@ -807,6 +808,20 @@ class PlayerConnection(
             iconRes = R.drawable.thumb_down,
             actionLabel = context.getString(R.string.undo),
             onAction = { NotRecommended.remove(metadata.id) },
+        )
+    }
+
+    // the playing song's artists count as ai from now on, so home, radio and autoplay leave them out, and we skip past the song right away
+    fun markCurrentAsAi() {
+        val metadata = player.currentMetadata ?: return
+        val added = AiMusicFilter.mark(metadata.artists)
+        seekToNext()
+        TopToaster.show(
+            text = context.getString(R.string.ai_music_done, metadata.artists.joinToString { it.name }.ifBlank { metadata.title }),
+            thumbnail = metadata.thumbnailUrl,
+            iconRes = R.drawable.sparks,
+            actionLabel = context.getString(R.string.undo),
+            onAction = { AiMusicFilter.unmark(added) },
         )
     }
 

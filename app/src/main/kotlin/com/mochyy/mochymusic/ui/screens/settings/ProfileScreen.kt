@@ -51,8 +51,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -182,7 +180,9 @@ import com.mochyy.mochymusic.ui.screens.update.UpdateHeadline
 import com.mochyy.mochymusic.ui.screens.update.rememberUpdateState
 import com.mochyy.mochymusic.ui.screens.update.showAboutSheet
 import com.mochyy.mochymusic.ui.screens.update.showUpdateSheet
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.stableSystemBars
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.viewmodels.UserProfileViewModel

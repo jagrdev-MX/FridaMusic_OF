@@ -32,8 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -76,7 +74,10 @@ import com.mochyy.mochymusic.discord.PresenceImage
 import com.mochyy.mochymusic.discord.PresenceSettings
 import com.mochyy.mochymusic.discord.SpinStyle
 import com.mochyy.mochymusic.ui.component.AppSwitch
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -97,7 +98,7 @@ internal object DiscordColors {
     val Blurple = Color(0xFF5865F2)
 }
 
-private val CardShape = RoundedCornerShape(20.dp)
+private val CardShape by squarable { RoundedCornerShape(20.dp) }
 private val FieldHeight = 38.dp
 
 /** how long the dropdown takes to unfold and fold */

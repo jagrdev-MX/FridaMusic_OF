@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import com.mochyy.mochymusic.LocalDownloadUtil
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.playback.StreamFacts
 import com.mochyy.mochymusic.ui.player.StreamFormatBadge
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import kotlinx.coroutines.flow.map
 
 /** Imported files have ids of their own; everything else is a YouTube video id. */

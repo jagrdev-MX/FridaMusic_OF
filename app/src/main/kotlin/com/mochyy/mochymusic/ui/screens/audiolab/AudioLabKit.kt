@@ -49,8 +49,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,9 +89,12 @@ import com.mochyy.mochymusic.ui.component.DefaultPlayerSeekBarSlider
 import com.mochyy.mochymusic.ui.component.LocalNavAnimatedContentScope
 import com.mochyy.mochymusic.ui.component.damageBoundary
 import com.mochyy.mochymusic.ui.component.reveal
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import kotlinx.coroutines.flow.first
 import com.mochyy.mochymusic.ui.component.RemoteFocus
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 
 object LabColors {
     val Card = Color(0xFF1C1C1E)
@@ -683,7 +684,7 @@ private fun LabSelectRow(label: String, picked: Boolean, onClick: () -> Unit) {
 
 private const val LabSelectUnrollMs = 240
 private val LabSelectRowHeight = 44.dp
-private val LabSelectShape = RoundedCornerShape(16.dp)
+private val LabSelectShape by squarable { RoundedCornerShape(16.dp) }
 private val LabSelectColor = Color(0xFF141416)
 private val LabSelectEdge = Color(0xFF2A2A2F)
 private val LabSelectEdgeOpen = Color(0xFF3C3C42)

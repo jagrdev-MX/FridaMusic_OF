@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +54,7 @@ import com.mochyy.mochymusic.ui.component.SheetPillButton
 import com.mochyy.mochymusic.ui.component.SheetSearchField
 import com.mochyy.mochymusic.extensions.isUserLoggedIn
 import com.mochyy.mochymusic.importer.PlaylistAddedHere
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.viewmodels.PlaylistsViewModel
 import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.backend.completed
@@ -122,14 +122,16 @@ internal suspend fun addToPlaylistKeepingSync(
     }
     announceAddedToPlaylist(database, playlist, ids, context)
 
-    if (browseId == null || !playlist.playlist.isEditable || !context.isUserLoggedIn()) return
+    // a playlist you collaborate on reads as not editable (only its owner gets youtube's edit header) but takes your songs, and one that refuses them keeps them pending
+    if (browseId == null || !context.isUserLoggedIn()) return
 
     val nonLocalIds = database.getSongsByIds(ids).filterNot { it.song.isLocal }.map { it.id }.ifEmpty { ids }
     if (nonLocalIds.isEmpty()) return
 
     CatalogBackend.addVideosToPlaylistWithSetVideoIds(browseId, nonLocalIds)
         .onSuccess { addedPairs ->
-            PlaylistAddedHere.confirmAdded(context, playlist.id, nonLocalIds)
+            // a refused add comes back as an empty success, so only what youtube handed an entry for counts as there; the rest waits for the next sync
+            PlaylistAddedHere.confirmAdded(context, playlist.id, addedPairs.map { it.first })
             if (addedPairs.isNotEmpty()) {
                 val queues = addedPairs.groupBy({ it.first }, { it.second }).mapValues { ArrayDeque(it.value) }
                 val maps = database.playlistSongs(playlist.id).first().map { it.map }.sortedBy { it.position }

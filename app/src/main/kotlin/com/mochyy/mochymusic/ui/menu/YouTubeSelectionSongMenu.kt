@@ -136,7 +136,7 @@ fun YouTubeSelectionSongMenu(
                         libraryAddToken = metadata.libraryAddToken,
                         libraryRemoveToken = metadata.libraryRemoveToken
                     ),
-                    artists = metadata.artists.map { artist ->
+                    unorderedArtists = metadata.artists.map { artist ->
                         com.mochyy.mochymusic.db.entities.ArtistEntity(
                             id = artist.id ?: "",
                             name = artist.name

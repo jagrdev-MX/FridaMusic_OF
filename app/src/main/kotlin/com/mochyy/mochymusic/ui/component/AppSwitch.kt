@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -21,6 +19,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.LookTheme
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
 private val TrackWidth = 52.dp
 private val TrackHeight = 32.dp
@@ -38,19 +39,34 @@ fun AppSwitch(
 ) {
     val alpha = if (enabled) 1f else 0.38f
     val animSpec = tween<Color>(150)
+    // a theme that draws things as lines gets an outlined track, and a thumb that lights up in its colour when on
+    val line = LookTheme.line?.takeIf { LookTheme.outline > 0.dp }
+    val borderWidth = if (line != null) LookTheme.outline else 1.dp
 
     val trackColor by animateColorAsState(
-        targetValue = if (checked) Grey.copy(alpha = alpha) else Color.Transparent,
+        targetValue = when {
+            line != null -> if (checked) line.copy(alpha = 0.18f * alpha) else Color.Transparent
+            checked -> Grey.copy(alpha = alpha)
+            else -> Color.Transparent
+        },
         animationSpec = animSpec,
         label = "trackColor"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (checked) Color.Transparent else Grey.copy(alpha = 0.45f * alpha),
+        targetValue = when {
+            line != null -> line.copy(alpha = alpha)
+            checked -> Color.Transparent
+            else -> Grey.copy(alpha = 0.45f * alpha)
+        },
         animationSpec = animSpec,
         label = "borderColor"
     )
     val thumbColor by animateColorAsState(
-        targetValue = if (checked) Color.White.copy(alpha = alpha) else Grey.copy(alpha = alpha),
+        targetValue = when {
+            line != null -> line.copy(alpha = if (checked) alpha else 0.4f * alpha)
+            checked -> Color.White.copy(alpha = alpha)
+            else -> Grey.copy(alpha = alpha)
+        },
         animationSpec = animSpec,
         label = "thumbColor"
     )
@@ -71,7 +87,7 @@ fun AppSwitch(
             )
             .clip(RoundedCornerShape(50))
             .background(trackColor)
-            .border(1.dp, borderColor, RoundedCornerShape(50)),
+            .border(borderWidth, borderColor, RoundedCornerShape(50)),
     ) {
         Box(
             modifier = Modifier

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +58,7 @@ import com.mochyy.mochymusic.modules.skin.SkinEditPart
 import com.mochyy.mochymusic.ui.component.GlassState
 import com.mochyy.mochymusic.ui.player.styles.ModuleEditorState
 import com.mochyy.mochymusic.ui.screens.settings.modules.ModuleOptions
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import dagger.hilt.android.EntryPointAccessors
 

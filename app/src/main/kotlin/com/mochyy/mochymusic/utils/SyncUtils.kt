@@ -326,6 +326,10 @@ class SyncUtils @Inject constructor(
         }
     }
 
+    // the playlist menu's sync, which waits so the screen can say whether youtube answered
+    suspend fun syncPlaylistNow(browseId: String, playlistId: String): Boolean =
+        executeSyncPlaylist(browseId, playlistId).isSuccess
+
     fun syncAllAlbums() {
         syncScope.launch {
             syncChannel.send(SyncOperation.LikedAlbums)
@@ -1176,8 +1180,6 @@ class SyncUtils @Inject constructor(
                     return@onSuccess
                 }
 
-                val playlistEntity = database.playlist(playlistId).first()?.playlist
-                val isEditable = playlistEntity?.isEditable == true || page.playlist.isEditable
                 val loggedIn = isLoggedIn() && context.isInternetConnected()
 
                 val localEntries = database.playlistSongs(playlistId).first()
@@ -1196,7 +1198,8 @@ class SyncUtils @Inject constructor(
                 // 1. Push any pending local removals that YouTube still has.
                 val pushedRemovals = mutableSetOf<String>()
                 val failedRemovals = mutableSetOf<String>()
-                if (loggedIn && isEditable && pendingRemovals.isNotEmpty()) {
+                // a collaborator's copy reads as not editable but still takes their changes, and one that refuses them keeps them pending
+                if (loggedIn && pendingRemovals.isNotEmpty()) {
                     for (song in remoteSongs) {
                         if (song.id !in pendingRemovals) continue
                         val svid = song.setVideoId
@@ -1215,13 +1218,11 @@ class SyncUtils @Inject constructor(
                 val toPushAdds = pendingAdds.filter { it !in rawRemoteIdSet && it !in localFileIdSet }
                 val pushedAddSetVideoIds = HashMap<String, ArrayDeque<String>>()
                 val pushedAdds = mutableSetOf<String>()
-                if (loggedIn && isEditable && toPushAdds.isNotEmpty()) {
-                    val pushResult = CatalogBackend.addVideosToPlaylistWithSetVideoIds(browseId, toPushAdds)
-                    if (pushResult.isSuccess) {
-                        pushedAdds += toPushAdds
-                        pushResult.getOrNull().orEmpty().forEach { (vid, svid) ->
-                            pushedAddSetVideoIds.getOrPut(vid) { ArrayDeque() }.addLast(svid)
-                        }
+                if (loggedIn && toPushAdds.isNotEmpty()) {
+                    // a refused add comes back as an empty success, so only the songs youtube handed an entry for count as pushed
+                    CatalogBackend.addVideosToPlaylistWithSetVideoIds(browseId, toPushAdds).getOrNull().orEmpty().forEach { (vid, svid) ->
+                        if (vid in toPushAdds) pushedAdds += vid
+                        pushedAddSetVideoIds.getOrPut(vid) { ArrayDeque() }.addLast(svid)
                     }
                 }
 

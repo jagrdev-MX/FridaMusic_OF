@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.DataSaverOn
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -28,6 +30,7 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.AlbumsFromLikedSongsKey
 import com.mochyy.mochymusic.constants.DataSaverKey
 import com.mochyy.mochymusic.constants.DataSaverMobileOnlyKey
+import com.mochyy.mochymusic.constants.DisableAiFilterKey
 import com.mochyy.mochymusic.constants.HideUpdateNoticeKey
 import com.mochyy.mochymusic.constants.LarpLevelKey
 import com.mochyy.mochymusic.constants.LarpModeKey
@@ -52,6 +55,7 @@ import com.mochyy.mochymusic.ui.component.SettingsItem
 import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
 import com.mochyy.mochymusic.ui.component.SubSettingsSearchBar
 import com.mochyy.mochymusic.ui.player.LarpLevel
+import com.mochyy.mochymusic.utils.AiMusicFilter
 import com.mochyy.mochymusic.utils.AppProxy
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
@@ -73,6 +77,7 @@ fun AppBehaviourSettingsScreen(navController: NavController) {
         SettingsSection(stringResource(R.string.general_app_settings), generalItems().matching(query))
         SettingsSection(stringResource(R.string.settings_section_network), networkItems(navController).matching(query))
         SettingsSection(stringResource(R.string.settings_section_library_privacy), libraryItems().matching(query))
+        SettingsSection(stringResource(R.string.settings_section_recommendations), recommendationItems().matching(query))
         SettingsSection(stringResource(R.string.settings_section_lyrics), lyricsItems().matching(query))
         SettingsSection(stringResource(R.string.settings_related), relatedItems(navController).matching(query))
         Spacer(Modifier.height(140.dp))
@@ -247,6 +252,42 @@ private fun libraryItems(): List<SettingsItem> {
             icon = painterResource(R.drawable.trending_up),
             checked = reportPlays,
             onCheckedChange = onReportPlaysChange,
+        ),
+    )
+}
+
+// what youtube suggests on its own (home, radio, autoplay) can leave out ai-made music, and the artists you marked as ai are listed to take back
+@Composable
+private fun recommendationItems(): List<SettingsItem> {
+    // the setting stores the filter being switched off, so it's on until someone turns it off
+    val (aiFilterOff, setAiFilterOff) = rememberPreference(DisableAiFilterKey, defaultValue = false)
+    val overlay = LocalZoomOutOverlayState.current
+    val changes by AiMusicFilter.changes.collectAsState()
+    val markedCount = remember(changes) { AiMusicFilter.artists.size }
+    val title = stringResource(R.string.settings_hide_ai_music)
+    return listOf(
+        SettingsItem(
+            title = { Text(title) },
+            highlightKey = "Hide AI music",
+            searchText = title,
+            descriptionText = stringResource(R.string.settings_hide_ai_music_desc),
+            icon = painterResource(R.drawable.sparks),
+            iconShape = CircleShape,
+            onClick = { setAiFilterOff(!aiFilterOff) },
+            trailingContent = { AppSwitch(checked = !aiFilterOff, onCheckedChange = { on -> setAiFilterOff(!on) }) },
+        ),
+        linkItem(
+            key = "Artists you marked as AI",
+            title = stringResource(R.string.settings_ai_artists),
+            value = if (markedCount == 0) {
+                stringResource(R.string.settings_ai_artists_none)
+            } else {
+                pluralStringResource(R.plurals.settings_ai_artists_count, markedCount, markedCount)
+            },
+            icon = painterResource(R.drawable.artist),
+            onClick = { overlay.showAiArtistsSheet() },
+            visible = !aiFilterOff,
+            isSubOption = true,
         ),
     )
 }

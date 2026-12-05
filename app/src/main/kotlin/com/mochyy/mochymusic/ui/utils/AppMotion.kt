@@ -16,6 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
 import androidx.navigation.NavBackStackEntry
+import com.mochyy.mochymusic.ui.theme.FlickerEnter
+import com.mochyy.mochymusic.ui.theme.FlickerExit
+import com.mochyy.mochymusic.ui.theme.LookTheme
 
 // the speeds the animation slider stops at, slowest to fastest
 val AnimationSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
@@ -59,22 +62,38 @@ fun animationSpeedLabel(speed: Float): String {
     return "${text}x"
 }
 
-/** [transition], or no transition at all while animations are switched off */
+/** [transition], a look theme's flicker in its place, or no transition at all while animations are switched off */
 fun AnimatedContentTransitionScope<NavBackStackEntry>.motionEnter(
     transition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition?,
-): EnterTransition? = if (AppMotion.enabled) transition() else EnterTransition.None
+): EnterTransition? = when {
+    !AppMotion.enabled -> EnterTransition.None
+    LookTheme.flickerMotion -> FlickerEnter
+    else -> transition()
+}
 
-/** [transition], or no transition at all while animations are switched off */
+/** [transition], a look theme's flicker in its place, or no transition at all while animations are switched off */
 fun AnimatedContentTransitionScope<NavBackStackEntry>.motionExit(
     transition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition?,
-): ExitTransition? = if (AppMotion.enabled) transition() else ExitTransition.None
+): ExitTransition? = when {
+    !AppMotion.enabled -> ExitTransition.None
+    LookTheme.flickerMotion -> FlickerExit
+    else -> transition()
+}
 
-/** The NavHost's own defaults, which can't be null: [transition], or none while animations are off */
+/** The NavHost's own defaults, which can't be null: [transition], a look theme's flicker, or none while animations are off */
 fun AnimatedContentTransitionScope<NavBackStackEntry>.defaultMotionEnter(
     transition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition,
-): EnterTransition = if (AppMotion.enabled) transition() else EnterTransition.None
+): EnterTransition = when {
+    !AppMotion.enabled -> EnterTransition.None
+    LookTheme.flickerMotion -> FlickerEnter
+    else -> transition()
+}
 
-/** The NavHost's own defaults, which can't be null: [transition], or none while animations are off */
+/** The NavHost's own defaults, which can't be null: [transition], a look theme's flicker, or none while animations are off */
 fun AnimatedContentTransitionScope<NavBackStackEntry>.defaultMotionExit(
     transition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition,
-): ExitTransition = if (AppMotion.enabled) transition() else ExitTransition.None
+): ExitTransition = when {
+    !AppMotion.enabled -> ExitTransition.None
+    LookTheme.flickerMotion -> FlickerExit
+    else -> transition()
+}

@@ -29,8 +29,6 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,6 +63,9 @@ import com.mochyy.mochymusic.ui.component.pressBounce
 import com.mochyy.mochymusic.ui.component.rememberResourcePainter
 import com.mochyy.mochymusic.ui.player.findActivity
 import com.mochyy.mochymusic.ui.screens.audiolab.LabColors
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.utils.AppIcon
 import com.mochyy.mochymusic.utils.AppIconColor
 import com.mochyy.mochymusic.utils.AppIconFamily
@@ -75,7 +76,7 @@ import com.mochyy.mochymusic.ui.component.RemoteFocus
 
 private val TileSize = 66.dp
 // close to a launcher's squircle, so the tile reads as the icon it will be
-private val TileShape = RoundedCornerShape(TileSize * 0.27f)
+private val TileShape by squarable { RoundedCornerShape(TileSize * 0.27f) }
 private val TileRing = Color.White.copy(alpha = 0.12f)
 private val TileRingPicked = Color.White.copy(alpha = 0.9f)
 

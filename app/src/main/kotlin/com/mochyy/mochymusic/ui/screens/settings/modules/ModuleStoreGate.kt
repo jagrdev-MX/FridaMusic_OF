@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -48,6 +47,8 @@ import com.mochyy.mochymusic.ui.component.PopupSheetState
 import com.mochyy.mochymusic.ui.component.rememberResourcePainter
 import com.mochyy.mochymusic.ui.screens.settings.devspace.openDevUrl
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.isLandscapeWindow
 import kotlinx.coroutines.flow.first
 
@@ -56,7 +57,7 @@ internal const val StoreTermsVersion = 1
 
 private const val ReleasesUrl = "https://github.com/realidkroo/Mochy-Music/releases"
 private val WelcomeSurface = Color(0xFF1E1E1E)
-private val TermsShape = RoundedCornerShape(28.dp)
+private val TermsShape by squarable { RoundedCornerShape(28.dp) }
 private val ArtHeight = 210.dp
 private val LandscapeArtHeight = 130.dp
 // how far the title climbs into the art's faded bottom

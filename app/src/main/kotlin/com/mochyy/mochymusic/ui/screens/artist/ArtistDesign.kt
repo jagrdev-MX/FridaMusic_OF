@@ -37,8 +37,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -104,10 +102,16 @@ import com.mochyy.mochymusic.ui.component.detail.SectionTitleStyle
 import com.mochyy.mochymusic.ui.component.detail.TrackShape
 import com.mochyy.mochymusic.ui.component.detail.TrackSubtitleStyle
 import com.mochyy.mochymusic.ui.component.detail.TrackTitleStyle
+import com.mochyy.mochymusic.ui.component.lookCover
 import com.mochyy.mochymusic.ui.component.pressBounce
 import com.mochyy.mochymusic.ui.player.CanvasArtworkPlayer
 import com.mochyy.mochymusic.ui.screens.search.SearchAvatar
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.FlickerEasing
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.LookTheme
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.viewmodels.ArtistRelease
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import com.mochyy.mochymusic.ui.utils.stableStatusBarsPadding
@@ -142,7 +146,7 @@ private val AboutBodyStyleCache = com.mochyy.mochymusic.ui.theme.globalTextStyle
 )
 internal val AboutBodyStyle: TextStyle get() = AboutBodyStyleCache.current()
 
-private val ArtistCardShape = RoundedCornerShape(22.dp)
+private val ArtistCardShape by squarable { RoundedCornerShape(22.dp) }
 
 // the banner pinned behind the list, the youtube photo is there from the first frame with apple's still and loop fading in over it so nothing pops, the media is recorded once and drawn blurred into top and bottom bands like home's hero and rides up, zooms and softens with the scroll
 @Composable
@@ -201,7 +205,7 @@ internal fun ArtistBanner(
                         model = photoRequest,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.lookCover().fillMaxSize(),
                     )
                 }
                 if (stillUrl != null && stillUrl != photoUrl) {
@@ -210,7 +214,7 @@ internal fun ArtistBanner(
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         onSuccess = { stillShown = true },
-                        modifier = Modifier
+                        modifier = Modifier.lookCover()
                             .fillMaxSize()
                             .graphicsLayer {
                                 alpha = stillAlpha
@@ -223,7 +227,7 @@ internal fun ArtistBanner(
                         primaryUrl = motionUrl,
                         fallbackUrl = null,
                         isPlaying = motionPlaying,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.lookCover().fillMaxSize(),
                     )
                 }
             }
@@ -316,7 +320,7 @@ internal fun ArtistAvatar(url: String?, modifier: Modifier = Modifier) {
                 model = url,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.lookCover().fillMaxSize(),
             )
         }
     }
@@ -331,7 +335,12 @@ internal fun ArtistName(
     modifier: Modifier = Modifier,
 ) {
     var logoLoaded by remember(logoUrl) { mutableStateOf(false) }
-    val logoAlpha by animateFloatAsState(if (logoLoaded) 1f else 0f, tween(350), label = "artistLogo")
+    // under a theme that flickers, the drawing comes on like an old screen catching instead of a plain fade
+    val logoAlpha by animateFloatAsState(
+        if (logoLoaded) 1f else 0f,
+        if (LookTheme.flickerMotion) tween(520, easing = FlickerEasing) else tween(350),
+        label = "artistLogo",
+    )
     Box(modifier = modifier.animateContentSize(spring(dampingRatio = 0.9f, stiffness = 380f))) {
         if (logoUrl != null) {
             val aspect = (logoAspect ?: 3f).coerceIn(0.6f, 12f)
@@ -342,7 +351,7 @@ internal fun ArtistName(
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.BottomStart,
                 onSuccess = { logoLoaded = true },
-                modifier = Modifier
+                modifier = Modifier.lookCover()
                     .size(width = width, height = width / aspect)
                     .graphicsLayer { alpha = logoAlpha },
             )
@@ -551,7 +560,7 @@ private fun ReleaseCard(
                         model = release.thumbnailUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.lookCover().fillMaxSize(),
                     )
                 }
                 Column(

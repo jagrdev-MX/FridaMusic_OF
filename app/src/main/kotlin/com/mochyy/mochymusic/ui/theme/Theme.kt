@@ -4,17 +4,21 @@ package com.mochyy.mochymusic.ui.theme
 
 import android.graphics.Bitmap
 import android.os.Build
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +27,9 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 import com.materialkolor.score.Score
+import com.mochyy.mochymusic.modules.skin.ActiveSkin
+import com.mochyy.mochymusic.modules.skin.ActiveTheme
+import com.mochyy.mochymusic.ui.component.FlickerTap
 
 val DefaultThemeColor = Color(0xFF8E8E8E)
 
@@ -79,12 +86,13 @@ fun MochyTheme(
         }
     }
 
-    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme) {
+    val look = ActiveSkin.theme
+    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme, look) {
         if (darkTheme && pureBlack) {
             baseColorScheme.pureBlack(true)
         } else {
             baseColorScheme
-        }
+        }.withLook(look)
     }
 
     val resolvedFonts = AppFonts.resolvedFonts()
@@ -92,11 +100,19 @@ fun MochyTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = typography,
+        shapes = if (LookShapes.square) SquareShapes else DefaultShapes,
     ) {
-        ProvideTextStyle(
-            value = typography.bodyLarge,
-            content = content
-        )
+        // material put its ripple here; a theme that flickers taps puts its flash on every plain tap instead
+        if (look?.flickerPress == true) {
+            CompositionLocalProvider(LocalIndication provides FlickerTap) {
+                ProvideTextStyle(value = typography.bodyLarge, content = content)
+            }
+        } else {
+            ProvideTextStyle(
+                value = typography.bodyLarge,
+                content = content
+            )
+        }
     }
 }
 
@@ -124,6 +140,59 @@ fun Bitmap.extractGradientColors(): List<Color> {
         listOf(Color(orderedColors[0]), Color(orderedColors[1]))
     else
         listOf(Color(0xFF595959), Color(0xFF0D0D0D))
+}
+
+private val DefaultShapes = Shapes()
+
+// material's own cards, sheets, fields and dialogs under a theme that squares every corner
+private val SquareShapes = Shapes(
+    extraSmall = RoundedCornerShape(0),
+    small = RoundedCornerShape(0),
+    medium = RoundedCornerShape(0),
+    large = RoundedCornerShape(0),
+    extraLarge = RoundedCornerShape(0),
+)
+
+// a look's theme colours laid over mochy's dark scheme, each one it leaves out stays mochy's
+private fun ColorScheme.withLook(look: ActiveTheme?): ColorScheme {
+    look ?: return this
+    // the locals are named apart from the theme's colours, or the lambdas below would read a local instead of the theme
+    val paper = look.color { background } ?: background
+    val sheet = look.color { surface } ?: look.color { background } ?: surface
+    val text = look.color { ink } ?: onSurface
+    val soft = look.color { muted } ?: onSurfaceVariant
+    val lit = look.color { accent } ?: primary
+    val edge = look.color { line } ?: outline
+    // containers are the ink at a low strength over the surface, so chips and filled buttons stay in the theme's colours
+    val container = text.copy(alpha = 0.16f).compositeOver(sheet)
+    return copy(
+        primary = lit,
+        onPrimary = paper,
+        primaryContainer = container,
+        onPrimaryContainer = text,
+        secondary = soft,
+        onSecondary = paper,
+        secondaryContainer = container,
+        onSecondaryContainer = text,
+        tertiary = lit,
+        onTertiary = paper,
+        background = paper,
+        onBackground = text,
+        surface = sheet,
+        onSurface = text,
+        surfaceVariant = sheet,
+        onSurfaceVariant = soft,
+        surfaceTint = sheet,
+        surfaceContainerLowest = sheet,
+        surfaceContainerLow = sheet,
+        surfaceContainer = sheet,
+        surfaceContainerHigh = container,
+        surfaceContainerHighest = container,
+        inverseSurface = text,
+        inverseOnSurface = paper,
+        outline = edge,
+        outlineVariant = soft,
+    )
 }
 
 fun ColorScheme.pureBlack(apply: Boolean) =

@@ -73,6 +73,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import com.mochyy.mochymusic.ui.component.lookScreen
 import com.mochyy.mochymusic.ui.utils.isWideLayout
 import com.mochyy.mochymusic.link.isTelevision
 import com.mochyy.mochymusic.ui.utils.stableSystemBars
@@ -653,10 +654,13 @@ class MainActivity : ComponentActivity() {
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
         ) {
+            // a look theme's paper goes behind everything, and its screen shader over everything
+            val lookPaper = com.mochyy.mochymusic.modules.skin.ActiveSkin.theme?.color { background }
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
+                    .lookScreen()
+                    .background(lookPaper ?: if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
             ) {
                 val glassState = remember { GlassState().also { rootGlassState = it } }
                 val hideAppChrome = remember { mutableStateOf(false) }
@@ -694,9 +698,12 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // a look theme holds the splash's black until it has loaded and plays its own startup if it has one, so mochy's intro steps aside
+                val lookStartup = remember { introRequested && com.mochyy.mochymusic.ui.launch.LookStartup.armed(this@MainActivity) }
+
                 // the intro flies the splash mark into Home's logo, so it plays only when Home is first
                 val launchIntro = remember {
-                    val plays = introRequested && (tabOpenedFromShortcut ?: defaultOpenTab) == NavigationTab.HOME
+                    val plays = introRequested && !lookStartup && (tabOpenedFromShortcut ?: defaultOpenTab) == NavigationTab.HOME
                     introPlays = plays
                     if (introRequested && !plays) LaunchGate.skip()
                     // an anime icon's splash shows the icon itself, so the intro bounces out of it; every other launch starts from the bare mark
@@ -971,7 +978,8 @@ class MainActivity : ComponentActivity() {
 
                 CompositionLocalProvider(
                     LocalDatabase provides database,
-                    LocalContentColor provides if (pureBlack) Color.White else contentColorFor(MaterialTheme.colorScheme.surface),
+                    LocalContentColor provides (com.mochyy.mochymusic.modules.skin.ActiveSkin.theme?.color { ink }
+                        ?: if (pureBlack) Color.White else contentColorFor(MaterialTheme.colorScheme.surface)),
                     com.mochyy.mochymusic.ui.component.LocalPlayerBottomSheetState provides playerBottomSheetState,
 
                     LocalPlayerConnection provides playerConnection,
@@ -1455,6 +1463,9 @@ class MainActivity : ComponentActivity() {
                         essentialsReady = playerConnection != null && themeSettled && !choosingProfile,
                         hold = choosingProfile,
                     )
+
+                    com.mochyy.mochymusic.ui.launch.KeepLookStartupArmed()
+                    com.mochyy.mochymusic.ui.launch.LookStartupOverlay(plays = lookStartup, hold = choosingProfile)
 
                     // over the intro's mark, which holds still until someone's picked and then flies as usual
                     if (choosingProfile) {

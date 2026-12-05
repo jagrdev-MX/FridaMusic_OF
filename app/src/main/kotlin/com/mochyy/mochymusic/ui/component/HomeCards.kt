@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,8 +47,11 @@ import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.LocalGridItemSize
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.GridItemSize
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.theme.globalTextStyle
 import com.mochyy.mochymusic.ui.theme.headingTextStyle
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.theme.subheadingTextStyle
 import coil3.compose.AsyncImage
 
@@ -86,7 +87,7 @@ private val HomeRankStyleCache = headingTextStyle(
 private val HomeRankStyle: TextStyle get() = HomeRankStyleCache.current()
 
 private val SectionLabelColor = Color.White.copy(alpha = 0.69f)
-private val HomeRowShape = RoundedCornerShape(14.dp)
+private val HomeRowShape by squarable { RoundedCornerShape(14.dp) }
 val HomeRowHeight = 54.dp
 
 // a song row's height, the home row height or taller when a big system font makes the title and artist lines need more room, a fixed 54dp cut both lines off at the top and bottom

@@ -1,4 +1,4 @@
-// the looks that are on right now: every player they bring as a style to pick, the app's font, the glass, the nav bar and the mini player from the highest one that brings them, and the pages that take mochy's over
+// the looks that are on right now: every player they bring as a style to pick, the app's font, the glass, the nav bar, the mini player and the theme from the highest one that brings them, and the pages that take mochy's over
 
 package com.mochyy.mochymusic.modules.skin
 
@@ -18,6 +18,7 @@ import com.mochyy.mochymusic.ui.component.AgslTranspiler
 import com.mochyy.mochymusic.ui.component.GlFallbackEngine
 import com.mochyy.mochymusic.ui.component.createAgslShader
 import com.mochyy.mochymusic.ui.theme.LookFont
+import com.mochyy.mochymusic.ui.theme.LookShapes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -101,6 +102,31 @@ data class ActiveMenuStyle(val skin: ModuleSkin, val style: SkinMenuStyle, val v
 @Immutable
 data class ActiveModuleSheets(val skin: ModuleSkin, val values: Map<String, String>)
 
+/** the highest look's theme with its module's settings, and the theme's shaders once they compiled (android 13+) */
+@Immutable
+data class ActiveTheme(
+    val skin: ModuleSkin,
+    val theme: SkinTheme,
+    val values: Map<String, String>,
+    val cover: SkinProgram?,
+    val coverUniforms: Map<String, Float>,
+    val screen: SkinProgram?,
+    val screenUniforms: Map<String, Float>,
+    val startupShader: SkinProgram?,
+) {
+    val square: Boolean get() = theme.corners == ThemeCorners.Square
+    val flickerPress: Boolean get() = theme.press == ThemePress.Flicker && theme.pressWhen?.holdsFor(values) != false
+    val flickerMotion: Boolean get() = theme.motion == ThemeMotion.Flicker && theme.motionWhen?.holdsFor(values) != false
+    val startup: ThemeStartup? get() = theme.startup?.takeIf { it.condition?.holdsFor(values) != false }
+
+    /** one of the theme's colours as the module's settings have it now, null for one it leaves to mochy */
+    fun color(pick: ThemeColors.() -> SkinColor?): androidx.compose.ui.graphics.Color? = when (val c = theme.colors.pick()) {
+        is SkinColor.Fixed -> c.color
+        is SkinColor.Setting -> parseHexColor(values[c.key]) ?: (c.fallback as? SkinColor.Fixed)?.color
+        else -> null
+    }
+}
+
 /** a skin and its module's settings right now */
 internal data class LookValues(val skin: ModuleSkin, val values: Map<String, String>)
 
@@ -118,6 +144,7 @@ internal data class SkinParts(
     val appBackground: LookValues? = null,
     val menuStyle: LookValues? = null,
     val sheets: List<LookValues> = emptyList(),
+    val theme: LookValues? = null,
 )
 
 object ActiveSkin {
@@ -177,6 +204,14 @@ object ActiveSkin {
     var menuStyle: ActiveMenuStyle? by mutableStateOf(null)
         private set
 
+    /** the highest look's theme over the rest of the app, null to keep mochy's */
+    var theme: ActiveTheme? by mutableStateOf(null)
+        private set
+
+    /** the looks have been read once since the app started, so a null [theme] now means there really is none */
+    var ready: Boolean by mutableStateOf(false)
+        private set
+
     /** every switched-on module's own sheets, by module id */
     var moduleSheets: Map<String, ActiveModuleSheets> by mutableStateOf(emptyMap())
         private set
@@ -230,7 +265,7 @@ object ActiveSkin {
         if (parts == requested) return
         requested = parts
         val glassSkin = parts.glassSkin
-        val shaded = (parts.players.map { it.skin } + parts.sheets.map { it.skin } + listOfNotNull(parts.bar?.skin, parts.mini?.skin, parts.appBackground?.skin)).distinct()
+        val shaded = (parts.players.map { it.skin } + parts.sheets.map { it.skin } + listOfNotNull(parts.bar?.skin, parts.mini?.skin, parts.appBackground?.skin, parts.theme?.skin)).distinct()
         scope.launch(Dispatchers.IO) {
             val loaded = synchronized(this@ActiveSkin) {
                 // the app's font and each player's own font, each loaded once and kept while its look stays
@@ -289,10 +324,32 @@ object ActiveSkin {
                 if (nextMenuStyle != menuStyle) menuStyle = nextMenuStyle
                 val nextSheets = parts.sheets.associate { (skin, values) -> skin.moduleId to ActiveModuleSheets(skin, values) }
                 if (nextSheets != moduleSheets) moduleSheets = nextSheets
+                val nextTheme = parts.theme?.let { (skin, values) -> skin.theme?.let { themeOf(skin, it, values, loaded.programs) } }
+                if (nextTheme != theme) theme = nextTheme
+                LookShapes.square = nextTheme?.square == true
                 val nextTakeovers = takeoversOf(parts.pages)
                 if (nextTakeovers != takeovers) takeovers = nextTakeovers
+                ready = true
             }
         }
+    }
+
+    // the theme with the shaders its settings pick, the first of each list whose condition holds; a shader that didn't compile leaves that part as mochy's
+    private fun themeOf(skin: ModuleSkin, theme: SkinTheme, values: Map<String, String>, programs: Map<String, SkinProgram>): ActiveTheme {
+        fun pick(list: List<ThemeShader>) = list.firstOrNull { it.condition?.holdsFor(values) != false }
+        fun program(source: SkinShaderSource?) = source?.let { programs["${skin.moduleId}/${it.file}"] }?.takeIf { it.isNative }
+        val cover = pick(theme.cover)
+        val screen = pick(theme.screen)
+        return ActiveTheme(
+            skin = skin,
+            theme = theme,
+            values = values,
+            cover = program(cover?.program),
+            coverUniforms = cover?.uniforms(values).orEmpty(),
+            screen = program(screen?.program),
+            screenUniforms = screen?.uniforms(values).orEmpty(),
+            startupShader = program(theme.startup?.shader),
+        )
     }
 
     // each player as a style, its sub-styles after it, in the looks' order

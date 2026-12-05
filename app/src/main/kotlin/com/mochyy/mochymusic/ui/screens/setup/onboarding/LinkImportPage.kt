@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -42,6 +40,8 @@ import com.mochyy.mochymusic.importer.LinkImporter
 import com.mochyy.mochymusic.importer.ParsedImport
 import com.mochyy.mochymusic.importer.PlaylistAuthor
 import com.mochyy.mochymusic.ui.screens.library.ImportSourceIcon
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.viewmodels.PendingImport
 
 @Composable

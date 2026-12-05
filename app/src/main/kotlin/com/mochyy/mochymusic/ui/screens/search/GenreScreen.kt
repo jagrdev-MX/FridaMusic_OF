@@ -27,8 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -68,6 +66,9 @@ import com.mochyy.mochymusic.ui.component.GlassState
 import com.mochyy.mochymusic.ui.component.ProgressiveGlassBackground
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.component.glassRoot
+import com.mochyy.mochymusic.ui.component.lookCover
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import com.mochyy.mochymusic.viewmodels.CommunityPlaylistItem
@@ -317,6 +318,7 @@ private fun GenreHeader(
                 contentScale = ContentScale.Crop,
                 modifier =
                     Modifier
+                        .lookCover()
                         .fillMaxSize()
                         .graphicsLayer {
                             translationY = progressProvider() * parallaxPx
@@ -617,7 +619,7 @@ private fun GenreCommunityCard(
                             model = song.thumbnail.resize(256, 256),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(82.dp).clip(RoundedCornerShape(12.dp)),
+                            modifier = Modifier.lookCover().size(82.dp).clip(RoundedCornerShape(12.dp)),
                         )
                     }
                 }
@@ -627,7 +629,7 @@ private fun GenreCommunityCard(
                             model = song.thumbnail.resize(256, 256),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(82.dp).clip(RoundedCornerShape(12.dp)),
+                            modifier = Modifier.lookCover().size(82.dp).clip(RoundedCornerShape(12.dp)),
                         )
                     }
                 }

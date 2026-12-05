@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +70,9 @@ import com.mochyy.mochymusic.ui.screens.settings.SettingsCategoriesCatalog
 import com.mochyy.mochymusic.ui.screens.settings.SettingsCategoryDef
 import com.mochyy.mochymusic.ui.screens.settings.findSettingsCategory
 import com.mochyy.mochymusic.ui.screens.settings.searchSettings
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.utils.rememberPreference
 import kotlin.math.roundToInt
 

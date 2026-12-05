@@ -51,8 +51,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -132,12 +130,16 @@ import com.mochyy.mochymusic.ui.component.ScrollAwayCover
 import com.mochyy.mochymusic.ui.component.containerTransformCover
 import com.mochyy.mochymusic.ui.component.containerTransformTarget
 import com.mochyy.mochymusic.ui.component.glassRoot
+import com.mochyy.mochymusic.ui.component.lookCover
 import com.mochyy.mochymusic.ui.component.pressBounce
 import com.mochyy.mochymusic.ui.component.rememberElementBlurAvailable
 import com.mochyy.mochymusic.ui.component.smoothstep
 import com.mochyy.mochymusic.ui.player.BackdropBlurTransformation
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.theme.rememberCoverThemeColor
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.SoftBlurTransformation
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.utils.rememberEnumPreference
@@ -157,7 +159,7 @@ internal val PlaylistInset = 36.dp
 internal val PlaylistTracking = (-0.06).em
 internal val PillContent = Color(0xFF2F2F2F)
 internal val PillFill = Color.White.copy(alpha = 0.64f)
-internal val TrackShape = RoundedCornerShape(9.dp)
+internal val TrackShape by squarable { RoundedCornerShape(9.dp) }
 
 // a pressed track lights a pill from one side of the screen to the other, like the swipe slab
 private val TrackHighlight = RoundedHighlight(cornerRadius = 100.dp, spillX = (-10).dp)
@@ -320,7 +322,7 @@ fun PlaylistDetailScaffold(
                     model = coverUrl.resize(544, 544),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = mod,
+                    modifier = mod.lookCover(),
                 )
             }
             else -> null
@@ -532,7 +534,7 @@ private fun PlaylistCoverBackdrop(
                     model = softRequest,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
+                    modifier = Modifier.lookCover()
                         .fillMaxSize()
                         // skipped entirely until the scroll starts revealing it
                         .graphicsLayer { alpha = if (scrollProgress() > 0f) 1f else 0f },
@@ -542,7 +544,7 @@ private fun PlaylistCoverBackdrop(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
+                modifier = Modifier.lookCover()
                     .fillMaxSize()
                     .then(
                         if (softRequest != null) {
@@ -631,7 +633,7 @@ private fun PlaylistClassicBackdrop(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.lookCover().fillMaxSize(),
             )
         }
         Box(
@@ -884,7 +886,7 @@ private fun BackPill(
                     model = coverUrl?.resize(240, 240),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = miniModifier,
+                    modifier = miniModifier.lookCover(),
                 )
             }
         }
@@ -1262,7 +1264,7 @@ private fun CreatorAvatar(creator: CreatorUi, size: Dp, modifier: Modifier = Mod
                 model = url.resize(120, 120),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.lookCover().fillMaxSize(),
             )
         } else {
             Text(
@@ -1614,7 +1616,7 @@ fun FeaturedArtistsRow(
                                 model = url.resize(300, 300),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.lookCover().fillMaxSize(),
                             )
                         } else {
                             Icon(

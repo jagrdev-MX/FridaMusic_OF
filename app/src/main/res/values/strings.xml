@@ -226,6 +226,7 @@
     <string name="playlist_imported">Playlist imported</string>
     <string name="removed_song_from_playlist">Removed \"%s\" from playlist</string>
     <string name="playlist_synced">Playlist synced</string>
+    <string name="playlist_sync_failed">Couldn\'t reach YouTube to sync this playlist. Your songs are still here, try again in a bit.</string>
     <string name="undo">Undo</string>
 
     <!-- Player -->

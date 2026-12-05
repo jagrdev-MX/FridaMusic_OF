@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,10 +56,13 @@ import com.mochyy.mochymusic.ui.component.detail.PlaylistTitleStyle
 import com.mochyy.mochymusic.ui.component.detail.TrackSubtitleStyle
 import com.mochyy.mochymusic.ui.component.detail.TrackTitleStyle
 import com.mochyy.mochymusic.ui.component.detail.playlistCoverHeight
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.utils.ArtistPageCache
 
-private val CellShape = RoundedCornerShape(18.dp)
+private val CellShape by squarable { RoundedCornerShape(18.dp) }
 internal val SubpageGridGap = 14.dp
 
 /** the artist's name and banner still, for a page under them: this run's artist page, else the library */

@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -101,6 +100,7 @@ import com.mochyy.mochymusic.ui.component.detail.TrackSubtitleStyle
 import com.mochyy.mochymusic.ui.component.detail.TrackTitleStyle
 import com.mochyy.mochymusic.ui.component.containerTransformSource
 import com.mochyy.mochymusic.ui.component.glassRoot
+import com.mochyy.mochymusic.ui.component.lookCover
 import com.mochyy.mochymusic.ui.component.navigateToTab
 import com.mochyy.mochymusic.ui.component.rememberRevealSeenState
 import com.mochyy.mochymusic.ui.component.revealOnAppear
@@ -109,7 +109,9 @@ import com.mochyy.mochymusic.ui.menu.YouTubeArtistMenu
 import com.mochyy.mochymusic.ui.menu.YouTubePlaylistMenu
 import com.mochyy.mochymusic.ui.menu.YouTubeSongMenu
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.theme.rememberCoverThemeColor
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.SnapLayoutInfoProvider
 import com.mochyy.mochymusic.ui.utils.SoftBlurTransformation
 import com.mochyy.mochymusic.ui.utils.backToMain
@@ -133,7 +135,7 @@ private val BigLineStyleCache = com.mochyy.mochymusic.ui.theme.headingTextStyle(
 )
 private val BigLineStyle: TextStyle get() = BigLineStyleCache.current()
 
-private val TallCardShape = RoundedCornerShape(20.dp)
+private val TallCardShape by squarable { RoundedCornerShape(20.dp) }
 
 // the page both screens are, groups is null while the frist answer is on its way and deep loading holds bones where the songs and records will land
 @OptIn(ExperimentalFoundationApi::class)
@@ -417,7 +419,7 @@ private fun SimilarTitleBand(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.lookCover().fillMaxSize(),
             )
         }
         Box(
@@ -528,7 +530,7 @@ private fun TallPlaylistCard(
             model = playlist.thumbnail?.resize(544, 544),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.lookCover().fillMaxSize(),
         )
         Box(
             modifier = Modifier

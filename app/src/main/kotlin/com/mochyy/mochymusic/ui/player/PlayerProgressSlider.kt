@@ -113,7 +113,8 @@ fun PlayerProgressSlider(
         val start = Snapshot.withoutReadObservation { sliderPosition ?: pendingSeek ?: progress.value.position }
         SliderState(valueRange = 0f..rangeEnd).also { it.value = start.toFloat() }
     }
-    LaunchedEffect(active, sliderState) {
+    // keyed on the flow too: coming back from a locked screen binds a new connection, and the old one's flow stops, freezing the time until the player was reopened
+    LaunchedEffect(active, sliderState, progressFlow) {
         if (!active) return@LaunchedEffect
         progressFlow.collect { latest ->
             progress.value = latest

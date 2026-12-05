@@ -68,7 +68,7 @@ fun LineSlider(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(trackHeight)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                .clip(com.mochyy.mochymusic.ui.theme.RoundedCornerShape(50))
                 .background(inactiveColor)
         )
         Box(
@@ -81,7 +81,7 @@ fun LineSlider(
                     )
                     layout(constraints.maxWidth, placeable.height) { placeable.place(0, 0) }
                 }
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                .clip(com.mochyy.mochymusic.ui.theme.RoundedCornerShape(50))
                 .background(activeColor)
         )
     }

@@ -147,6 +147,9 @@ internal fun normalizeCanvasArtistName(raw: String): String {
     return first.replace(Regex("\\s+"), " ").trim()
 }
 
+// apple now bakes .jpg into some templates (artist name logos), and a jpg logo comes back on a white box instead of see-through
+private val BakedArtworkFormat = Regex("""(\d+x\d+(?:bb|sr|cc)(?:-\d+)?)\.(jpg|png|webp)$""")
+
 /** rewrites an apple music artwork template url to a requested pixel size; pure string helper */
 fun appleArtworkUrl(template: String, width: Int, height: Int, format: String = "jpg"): String =
     template
@@ -154,3 +157,4 @@ fun appleArtworkUrl(template: String, width: Int, height: Int, format: String = 
         .replace("{h}", height.toString())
         .replace("{f}", format)
         .replace("{c}", "bb")
+        .replace(BakedArtworkFormat, "$1.$format")

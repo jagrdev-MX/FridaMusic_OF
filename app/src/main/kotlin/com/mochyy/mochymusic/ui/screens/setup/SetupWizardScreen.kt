@@ -22,7 +22,6 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -82,6 +81,7 @@ import com.mochyy.mochymusic.ui.screens.setup.onboarding.WelcomeBackPage
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.WhatToSyncPage
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.WipeCurtain
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.rememberOnboardingCloud
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.AppMotion
 import com.mochyy.mochymusic.ui.utils.HighRefreshWhile
 import com.mochyy.mochymusic.utils.rememberPreference

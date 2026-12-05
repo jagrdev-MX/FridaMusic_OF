@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +52,9 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.component.GlassPillBackground
 import com.mochyy.mochymusic.ui.component.GlassState
 import com.mochyy.mochymusic.ui.component.pressBounce
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 
@@ -83,7 +84,7 @@ sealed interface PlaylistModeBar {
 }
 
 private val ModeButtonFill = Color.White.copy(alpha = 0.24f)
-private val ModePillShape = RoundedCornerShape(17.dp)
+private val ModePillShape by squarable { RoundedCornerShape(17.dp) }
 
 /** the row inside the top bar while a mode is on. sits on the same frost as the normal bar */
 @Composable

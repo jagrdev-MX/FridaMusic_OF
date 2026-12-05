@@ -19,8 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +55,9 @@ import com.mochyy.mochymusic.ui.player.studio.StudioType
 import com.mochyy.mochymusic.ui.player.studio.cardCenterYFor
 import com.mochyy.mochymusic.ui.player.studio.cardScaleFor
 import com.mochyy.mochymusic.ui.player.studio.studioText
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.LookShapes
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -161,9 +163,11 @@ private fun Modifier.editorCard(geometry: EditorGeometry, column: Int, progress:
 }
 
 // quantized so the open spring doesn't build a new shape every frame
-private val cornerShapes = HashMap<Int, RoundedCornerShape>()
+private val cornerShapes = HashMap<Int, CornerBasedShape>()
 
-private fun editorCornerShape(radiusPx: Float): RoundedCornerShape {
+private fun editorCornerShape(radiusPx: Float): CornerBasedShape {
+    // a square theme's shape is one shared object anyway, and caching it would keep it after the theme goes
+    if (LookShapes.square) return RoundedCornerShape(0)
     val key = radiusPx.roundToInt()
     return cornerShapes.getOrPut(key) { RoundedCornerShape(key.toFloat()) }
 }

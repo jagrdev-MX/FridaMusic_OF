@@ -89,6 +89,7 @@ import com.mochyy.mochymusic.modules.skin.StackAlign
 import com.mochyy.mochymusic.modules.skin.skinColor
 import com.mochyy.mochymusic.ui.component.GlassState
 import com.mochyy.mochymusic.ui.component.damageBoundary
+import com.mochyy.mochymusic.ui.component.shaderEffect
 import com.mochyy.mochymusic.ui.player.CarouselPictures
 import com.mochyy.mochymusic.ui.player.SongCarousel
 import com.mochyy.mochymusic.ui.player.menu.SkinCustomiseSheet
@@ -530,11 +531,24 @@ private fun SkinCover(block: SkinBlock.Cover, context: SkinContext, modifier: Mo
         CoverShape.Rounded -> RoundedCornerShape(block.corner)
     }
     val turn = if (block.spin) rememberRecordTurn(context.preview, block.spinSpeed) else null
+    // the module's shader runs over the picture, its video and its frame together, in the theme's colours while one is on
+    val effect = block.effect?.let { source -> ActiveSkin.shader(context.skin.moduleId, source.file)?.let { it to source.uniforms } }
+    val theme = ActiveSkin.theme
     Box(
         modifier = modifier
             .coverSize(block)
             // a turning cover redraws every frame, so it's kept to its own box and nothing else repaints with it
-            .then(if (turn != null) Modifier.damageBoundary() else Modifier),
+            .then(if (turn != null) Modifier.damageBoundary() else Modifier)
+            .then(
+                if (effect != null) {
+                    Modifier.shaderEffect(
+                        program = effect.first,
+                        uniforms = effect.second,
+                        ink = theme?.color { ink } ?: context.color(SkinColor.Ink),
+                        paper = theme?.color { background } ?: Color.Black,
+                    )
+                } else Modifier,
+            ),
     ) {
         CarouselPictures(
             carousel = context.carousel,

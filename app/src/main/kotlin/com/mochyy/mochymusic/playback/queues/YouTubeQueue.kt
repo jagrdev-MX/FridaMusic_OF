@@ -9,6 +9,7 @@ import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 import com.mochyy.mochymusic.module.catalog.NextResult
 import com.mochyy.mochymusic.extensions.toMediaItem
 import com.mochyy.mochymusic.models.MediaMetadata
+import com.mochyy.mochymusic.utils.AiMusicFilter
 import com.mochyy.mochymusic.utils.NotRecommended
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.delay
@@ -84,12 +85,12 @@ class YouTubeQueue(
                     if (!mix) {
                         return@withContext Queue.Status(title = nextResult.title, items = items, mediaItemIndex = index)
                     }
-                    // the song you started from still plays even if you hid it, only what youtube adds around it goes
-                    val hidden = NotRecommended.songs
+                    // the song you started from still plays even if you hid it or it's ai, only what youtube adds around it goes
+                    val dropped = droppedFromMix()
                     return@withContext Queue.Status(
                         title = nextResult.title,
-                        items = items.filterIndexed { i, item -> i == index || item.mediaId !in hidden },
-                        mediaItemIndex = index - items.take(index).count { it.mediaId in hidden },
+                        items = items.filterIndexed { i, item -> i == index || !dropped(item) },
+                        mediaItemIndex = index - items.take(index).count(dropped),
                     )
                 } catch (e: Exception) {
                     lastException = e
@@ -108,11 +109,11 @@ class YouTubeQueue(
                 val extra = fallbackSimilarItems(seedId, relatedEndpoint = null)
                 val seed = preloadItem?.toMediaItem()
                 if (extra.isNotEmpty() || seed != null) {
-                    val hidden = NotRecommended.songs
+                    val dropped = droppedFromMix()
                     val combined = buildList {
                         if (seed != null) add(seed)
                         extra.forEach { candidate ->
-                            if (candidate.mediaId != seedId && candidate.mediaId !in hidden) add(candidate)
+                            if (candidate.mediaId != seedId && !dropped(candidate)) add(candidate)
                         }
                     }.distinctBy { it.mediaId }
                     if (combined.isNotEmpty()) {
@@ -161,7 +162,7 @@ class YouTubeQueue(
                     continuation = nextResult.continuation
                     failedPageLoads = 0
                     val items = nextResult.items.map { it.toMediaItem() }
-                    return@withContext if (isMix()) items.filter { it.mediaId !in NotRecommended } else items
+                    return@withContext if (isMix()) items.filterNot(droppedFromMix()) else items
                 } catch (e: Exception) {
                     lastException = e
                     if (attempt < MAX_RETRIES) delay(RETRY_DELAY_MS * (attempt + 1))
@@ -173,6 +174,13 @@ class YouTubeQueue(
             }
             throw lastException ?: Exception("Failed to get next page")
         }
+    }
+
+    // what a mix leaves out: songs you asked us not to recommend, and ai-made ones while that filter is on
+    private fun droppedFromMix(): (MediaItem) -> Boolean {
+        val hidden = NotRecommended.songs
+        val hideAi = AiMusicFilter.isOn
+        return { item -> item.mediaId in hidden || (hideAi && AiMusicFilter.looksAi(item)) }
     }
 
     // a song on its own or a radio is youtube picking for you, curated (RDCLAK) and normal playlists and albums play as they are

@@ -46,7 +46,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -138,6 +137,8 @@ import com.mochyy.mochymusic.ui.player.models.TrackInfo
 import com.mochyy.mochymusic.ui.player.studio.CoverArt
 import com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction
 import com.mochyy.mochymusic.ui.player.styles.ChevronMenuDim
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import kotlin.math.abs
@@ -491,7 +492,7 @@ internal fun TutorialPlayer(
     }
 }
 
-private val PlayerSheetBackdropShape = RoundedCornerShape(28.dp)
+private val PlayerSheetBackdropShape by squarable { RoundedCornerShape(28.dp) }
 private val ExpandMenuEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 // the chevron's floating quick-actions menu, built with the same staggered spring and layout as the live player's ExpandMenuOverlay

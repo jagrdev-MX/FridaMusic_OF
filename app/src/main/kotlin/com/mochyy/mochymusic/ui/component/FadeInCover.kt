@@ -34,6 +34,6 @@ fun FadeInCover(
         contentDescription = null,
         contentScale = ContentScale.Crop,
         onState = { state -> if (state is AsyncImagePainter.State.Success) loaded = true },
-        modifier = modifier.graphicsLayer { this.alpha = alpha }
+        modifier = modifier.lookCover().graphicsLayer { this.alpha = alpha }
     )
 }

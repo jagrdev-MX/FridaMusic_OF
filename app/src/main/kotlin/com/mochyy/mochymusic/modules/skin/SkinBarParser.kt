@@ -77,7 +77,7 @@ internal object SkinBarParser {
         else -> null
     }
 
-    // "dot" or { "type": "line", "color": "accent", "corner": 2 }
+    // "dot" or { "type": "line", "color": "accent", "corner": 2 }, and a pill can be an outline with "stroke": 2
     private fun indicator(element: JsonElement?): BarIndicator {
         val o = element as? JsonObject
         val kind = when (((element as? JsonPrimitive)?.contentOrNull ?: o?.string("type"))?.trim()?.lowercase()) {
@@ -87,7 +87,7 @@ internal object SkinBarParser {
             "none", "false", "off" -> IndicatorKind.None
             else -> IndicatorKind.Pill
         }
-        return BarIndicator(kind, skinColor(o?.string("color")), o?.float("corner")?.coerceIn(0f, 40f)?.dp)
+        return BarIndicator(kind, skinColor(o?.string("color")), o?.float("corner")?.coerceIn(0f, 40f)?.dp, o?.float("stroke")?.coerceIn(0.5f, 6f)?.dp)
     }
 
     private fun colors(o: JsonObject): List<SkinColor> =

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +44,7 @@ import com.mochyy.mochymusic.playback.analysis.Spectrum
 import com.mochyy.mochymusic.playback.analysis.Tone
 import com.mochyy.mochymusic.ui.player.info.InfoCard
 import com.mochyy.mochymusic.ui.player.info.InfoMuted
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
 private const val TopDb = 0f
 private const val BottomDb = -150f

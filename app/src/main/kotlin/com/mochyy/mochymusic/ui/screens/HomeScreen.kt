@@ -2,6 +2,10 @@
 
 package com.mochyy.mochymusic.ui.screens
 
+import com.mochyy.mochymusic.ui.component.lookCover
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.stableSystemBars
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -62,8 +66,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import com.mochyy.mochymusic.ui.component.BlurEffectCache
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -331,8 +333,8 @@ private fun HomeCompactTop(
     }
 }
 
-private val HomeCardShape = RoundedCornerShape(HomeCardCornerRadius)
-private val CommunityThumbShape = RoundedCornerShape(12.dp)
+private val HomeCardShape by squarable { RoundedCornerShape(HomeCardCornerRadius) }
+private val CommunityThumbShape by squarable { RoundedCornerShape(12.dp) }
 private val CommunityCardScrim = Brush.verticalGradient(
     colors = listOf(
         Color.Transparent,
@@ -395,7 +397,7 @@ fun CommunityPlaylistCard(
                                     model = song.thumbnail.resize(256, 256),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier
+                                    modifier = Modifier.lookCover()
                                         .size(84.dp)
                                         .clip(CommunityThumbShape)
                                 )
@@ -407,7 +409,7 @@ fun CommunityPlaylistCard(
                                     model = song.thumbnail.resize(256, 256),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier
+                                    modifier = Modifier.lookCover()
                                         .size(84.dp)
                                         .clip(CommunityThumbShape)
                                 )
@@ -470,7 +472,7 @@ fun AllTimeHitsCard(
             model = item.thumbnail?.resize(320, 320),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.lookCover().fillMaxSize()
         )
         Box(
             modifier = Modifier
@@ -559,7 +561,7 @@ private fun HomeShell() {
                         placeholder = painterResource(R.drawable.person),
                         error = painterResource(R.drawable.person),
                         contentDescription = stringResource(R.string.profile_label),
-                        modifier = Modifier
+                        modifier = Modifier.lookCover()
                             .size(36.dp)
                             .clip(CircleShape),
                         contentScale = ContentScale.Crop
@@ -1587,7 +1589,7 @@ fun HomeScreen(
                                                     model = thumbnailUrl.resize(90, 90),
                                                     contentDescription = null,
                                                     contentScale = ContentScale.Crop,
-                                                    modifier = Modifier
+                                                    modifier = Modifier.lookCover()
                                                         .size(30.dp)
                                                         .clip(
                                                             if (category.kind == HomeCategory.Kind.MoreLikeArtist) {
@@ -1630,7 +1632,7 @@ fun HomeScreen(
                                                         error = painterResource(id = R.drawable.person),
                                                         contentDescription = null,
                                                         contentScale = ContentScale.Crop,
-                                                        modifier = Modifier
+                                                        modifier = Modifier.lookCover()
                                                             .size(30.dp)
                                                             .clip(CircleShape)
                                                     )
@@ -1705,7 +1707,7 @@ fun HomeScreen(
                                                 AsyncImage(
                                                     model = thumbnailUrl,
                                                     contentDescription = null,
-                                                    modifier = Modifier
+                                                    modifier = Modifier.lookCover()
                                                         .size(30.dp)
                                                         .clip(shape)
                                                 )

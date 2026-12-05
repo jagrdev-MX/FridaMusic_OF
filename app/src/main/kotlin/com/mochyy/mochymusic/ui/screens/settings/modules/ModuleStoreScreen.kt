@@ -21,6 +21,9 @@ import com.mochyy.mochymusic.ui.component.DownscaledBlur
 import com.mochyy.mochymusic.ui.component.LocalBlurQuality
 import com.mochyy.mochymusic.ui.component.ScrollAwayCover
 import com.mochyy.mochymusic.ui.component.rememberElementBlurAvailable
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.scrollEdgeFade
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -45,8 +48,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -105,8 +106,8 @@ private val StorePageMaxWidth = 760.dp
 private val PageCard = Color.White.copy(alpha = 0.16f)
 private val PageInk = Color.White.copy(alpha = 0.88f)
 private val PageSoft = Color.White.copy(alpha = 0.62f)
-private val CardShape = RoundedCornerShape(26.dp)
-private val PreviewShape = RoundedCornerShape(26.dp)
+private val CardShape by squarable { RoundedCornerShape(26.dp) }
+private val PreviewShape by squarable { RoundedCornerShape(26.dp) }
 private const val StoreFootBlur = 28f
 // the same red as removing a module on its own page
 private val RemoveFill = Color(0x33FF453A)

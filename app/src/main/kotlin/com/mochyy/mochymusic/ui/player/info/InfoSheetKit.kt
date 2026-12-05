@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -41,13 +39,16 @@ import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.player.menu.MenuRowSurface
 import com.mochyy.mochymusic.ui.component.RemoteFocus
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 
 // the look both info sheets share, drawn from the about song and stream info mocks
 
 internal val InfoSidePadding = 20.dp
 internal val InfoMuted = Color.White.copy(alpha = 0.55f)
 internal val InfoLine = Color.White.copy(alpha = 0.12f)
-private val CardShape = RoundedCornerShape(26.dp)
+private val CardShape by squarable { RoundedCornerShape(26.dp) }
 
 @Composable
 internal fun InfoSheetTitle(text: String) {

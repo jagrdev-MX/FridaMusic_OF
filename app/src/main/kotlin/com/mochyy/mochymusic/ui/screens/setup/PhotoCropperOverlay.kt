@@ -10,7 +10,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -46,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalDensity
 import com.mochyy.mochymusic.ui.component.backdropClick
 import com.mochyy.mochymusic.ui.component.SheetGrabber
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
 private val IMAGE_INSET = 20.dp
 private val IMAGE_CORNER = 28.dp

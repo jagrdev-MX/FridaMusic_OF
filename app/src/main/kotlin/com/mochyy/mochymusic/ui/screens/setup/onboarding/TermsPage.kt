@@ -34,8 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -67,6 +65,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.component.rememberResourcePainter
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -77,7 +78,7 @@ internal const val AppTermsVersion = 1
 
 private val TermsUpdatedOn: LocalDate = LocalDate.of(2026, 11, 27)
 // only the top is rounded: the card carries on off the bottom of the screen under the fade
-private val TermsShape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
+private val TermsShape by squarable { RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp) }
 private val MascotWidth = 124.dp
 // both mascot pictures are 480 by 459
 private const val MascotAspect = 459f / 480f

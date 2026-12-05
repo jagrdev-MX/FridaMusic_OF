@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import com.mochyy.mochymusic.ui.screens.settings.storage.StorageCard
 import com.mochyy.mochymusic.ui.screens.settings.storage.StorageCardColumn
 import com.mochyy.mochymusic.ui.screens.settings.storage.StorageMuted
 import com.mochyy.mochymusic.ui.screens.settings.storage.storageText
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.utils.rememberPreference
 
 private const val MinutesInHour = 60

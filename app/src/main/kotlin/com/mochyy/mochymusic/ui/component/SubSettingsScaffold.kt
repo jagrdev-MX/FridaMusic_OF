@@ -27,8 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +67,8 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.screens.search.rememberScrollCollapseProgress
 import kotlin.math.PI
 import kotlin.math.sin
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 
 private val PagePadding = 20.dp
@@ -373,7 +373,7 @@ fun SubSettingsSearchBar(
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
+            .clip(com.mochyy.mochymusic.ui.theme.RoundedCornerShape(26.dp))
             .background(Color(0xFF1C1C1E))
             .padding(horizontal = 20.dp),
         contentAlignment = Alignment.CenterStart

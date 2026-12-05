@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -124,6 +123,7 @@ import com.mochyy.mochymusic.ui.player.studio.studioTransportLayer
 import com.mochyy.mochymusic.ui.player.studio.studioPiece
 import com.mochyy.mochymusic.ui.player.studio.holdAnywhere
 import com.mochyy.mochymusic.ui.player.menu.PlayerActionMenu
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
 import kotlin.math.abs

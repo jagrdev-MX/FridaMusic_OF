@@ -374,6 +374,7 @@ internal object SkinPlayerParser {
                 aspect = aspect(o["aspect"]) ?: 1f,
                 fit = o.string("fit")?.lowercase() == "fit",
                 media = coverMedia(o["media"]),
+                effect = (o["effect"] as? JsonObject)?.let(::shader),
             )
             "title" -> SkinBlock.Title(textOf(o, 24f, FontWeight.Bold, SkinColor.Ink))
             "artist" -> SkinBlock.Artist(textOf(o, 16f, FontWeight.Medium, SkinColor.InkSoft))

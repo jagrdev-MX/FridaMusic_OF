@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -38,7 +36,10 @@ import com.mochyy.mochymusic.ui.component.SheetPillButton
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 import com.mochyy.mochymusic.ui.screens.audiolab.LabColors
 import com.mochyy.mochymusic.ui.screens.search.SearchColors
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 
 private val WarnAccent = Color(0xFFFFB340)
 private val WarnFill = Color(0x26FFB340)
@@ -46,7 +47,7 @@ private val BlockAccent = Color(0xFFFF6B63)
 private val BlockFill = Color(0x26FF453A)
 private val SafeAccent = Color(0xFF4CD964)
 private val SafeFill = Color(0x1F30D158)
-private val WarningCardShape = RoundedCornerShape(20.dp)
+private val WarningCardShape by squarable { RoundedCornerShape(20.dp) }
 
 // pops up before running or adding a script / code module so nobody installs sketchy stuff blind
 internal fun PopupSheetState.showScriptWarningSheet(

@@ -41,14 +41,16 @@ class ModuleSkin(
     val menuStyle: SkinMenuStyle? = null,
     /** the module's own sheets, any player block inside, opened with "openSheet" from a button, a box or a menu item */
     val sheets: List<SkinSheet> = emptyList(),
+    /** how the rest of the app looks while this look is on, not only its own player */
+    val theme: SkinTheme? = null,
 ) {
     /** the first player, the one the look switches to when it's turned on */
     val player: SkinPlayer? get() = players.firstOrNull()
 
-    // a player, a font, a glass, a nav bar, a mini player, floating lyrics, sheet/menu style or app background changes how mochy looks; pages and menu rows alone don't
+    // a player, a font, a glass, a nav bar, a mini player, floating lyrics, sheet/menu style, app background or a theme changes how mochy looks; pages and menu rows alone don't
     val restyles: Boolean
         get() = players.isNotEmpty() || font != null || glass != null || bar != null || mini != null ||
-            floating != null || sheet != null || appBackground != null || menuStyle != null
+            floating != null || sheet != null || appBackground != null || menuStyle != null || theme != null
 
     /** the pages that take one of mochy's own pages over */
     val takeovers: List<SkinPage> get() = pages.filter { it.replaces.isNotEmpty() }
@@ -75,7 +77,7 @@ class ModuleSkin(
         found
     }
 
-    /** every shader file the players, their sub-styles, their lyrics, boxes, app background and the nav bar draw with, so they compile off the main thread with the glass */
+    /** every shader file the players, their sub-styles, their lyrics, boxes, app background, the nav bar and the theme draw with, so they compile off the main thread with the glass */
     val playerShaders: Set<String> by lazy {
         val found = mutableSetOf<String>()
         fun background(b: SkinBackground) {
@@ -91,6 +93,7 @@ class ModuleSkin(
             p.all.forEach { block ->
                 when (block) {
                     is SkinBlock.Shader -> found += block.program.file
+                    is SkinBlock.Cover -> block.effect?.let { found += it.file }
                     is SkinBlock.Box -> block.glassConfig?.shader?.let { found += it.file }
                     is SkinBlock.BottomBar -> block.glassConfig?.shader?.let { found += it.file }
                     is SkinBlock.Lyrics -> block.custom?.let { style -> listOfNotNull(style.fill, style.effect).forEach { found += it.file } }
@@ -105,6 +108,7 @@ class ModuleSkin(
         mini?.let(::player)
         sheets.forEach { player(it.layout) }
         bar?.shader?.let { found += it.file }
+        theme?.let { found += it.shaderFiles }
         appBackground?.let { bg ->
             pageBg(bg.background)
             bg.layers.forEach { pageBg(it.background) }
@@ -515,7 +519,7 @@ enum class GradientKind { Vertical, Horizontal, Diagonal, Radial }
 
 @Immutable
 sealed interface SkinBlock {
-    /** [size] is its share of the width unless [width] or [height] fix it in dp, [aspect] is width over height, [fit] shows all of a picture or video that isn't its shape, [media] moves over the picture */
+    /** [size] is its share of the width unless [width] or [height] fix it in dp, [aspect] is width over height, [fit] shows all of a picture or video that isn't its shape, [media] moves over the picture, [effect] is the module's shader over all of it */
     data class Cover(
         val shape: CoverShape,
         val corner: Dp,
@@ -529,6 +533,7 @@ sealed interface SkinBlock {
         val aspect: Float = 1f,
         val fit: Boolean = false,
         val media: List<CoverMedia> = emptyList(),
+        val effect: SkinShaderSource? = null,
     ) : SkinBlock
     data class Title(val text: SkinText) : SkinBlock
     data class Artist(val text: SkinText) : SkinBlock

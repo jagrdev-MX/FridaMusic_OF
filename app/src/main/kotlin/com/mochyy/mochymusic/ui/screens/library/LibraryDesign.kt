@@ -4,7 +4,6 @@ package com.mochyy.mochymusic.ui.screens.library
 
 import androidx.compose.ui.res.stringResource
 import com.mochyy.mochymusic.ui.component.containerTransformSource
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -29,7 +28,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,12 +56,16 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.component.HomeTrackRow
+import com.mochyy.mochymusic.ui.component.lookCover
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.em
 import com.mochyy.mochymusic.ui.screens.search.SearchColors
 import com.mochyy.mochymusic.ui.screens.search.SearchHorizontalPadding
 import com.mochyy.mochymusic.ui.screens.search.SearchTitleBlockHeight
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.resize
 import kotlinx.coroutines.launch
 import com.mochyy.mochymusic.ui.component.RemoteFocus
@@ -114,7 +116,7 @@ fun LibraryGridArtwork(
                 model = url.resize(400, 400),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.lookCover().fillMaxSize(),
             )
         } else {
             Icon(
@@ -159,7 +161,7 @@ fun LibraryPinnedTile(
                 model = thumbnailUrl.resize(300, 300),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.lookCover().fillMaxSize(),
             )
         } else {
             Icon(
@@ -400,7 +402,7 @@ fun LibraryListRow(
 /** Home's row cover, so the Library's rows match it exactly. */
 private val LibraryRowCoverCorner = 14.dp
 private val LibraryRowCoverSize = 54.dp
-private val LibraryRowCoverShape = RoundedCornerShape(LibraryRowCoverCorner)
+private val LibraryRowCoverShape by squarable { RoundedCornerShape(LibraryRowCoverCorner) }
 
 /** The header above each section of an A-Z list: its letter, kana row, initial... */
 @Composable

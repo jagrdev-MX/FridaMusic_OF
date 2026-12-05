@@ -19,11 +19,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.mochyy.mochymusic.ui.theme.LookShapes
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.utils.smoothFrames
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -113,11 +116,26 @@ internal fun Modifier.navHighlight(pill: NavPillState, tabCount: Int, drawn: () 
     val lift = pill.lift.value
     // lifted, it swells a little past its slot and brightens, as if it rose off the bar
     val grow = lift * 3.dp.toPx()
+    val corner = if (LookShapes.square) 0f else rect.height / 2f + grow
+    val line = LookTheme.line
+    val width = LookTheme.outline.toPx()
+    if (line != null && width > 0f) {
+        // a theme that draws things as lines gets the lit tab as a box round it, kept inside so the bar's clip can't shave it
+        drawRoundRect(
+            color = line,
+            topLeft = Offset(rect.left - grow + width / 2f, rect.top - grow + width / 2f),
+            size = Size(rect.width + grow * 2f - width, rect.height + grow * 2f - width),
+            cornerRadius = CornerRadius(corner),
+            style = Stroke(width),
+            alpha = pill.shown.value,
+        )
+        return@drawBehind
+    }
     drawRoundRect(
         color = ChromeHighlightColor.copy(alpha = ChromeHighlightColor.alpha * (1f + 0.7f * lift)),
         topLeft = Offset(rect.left - grow, rect.top - grow),
         size = Size(rect.width + grow * 2f, rect.height + grow * 2f),
-        cornerRadius = CornerRadius(rect.height / 2f + grow),
+        cornerRadius = CornerRadius(corner),
         alpha = pill.shown.value,
     )
 }

@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -56,6 +55,8 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.exoplayer.offline.Download
 import coil3.compose.AsyncImage
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.ui.player.menu.MenuRowSurface
 
@@ -355,7 +356,7 @@ internal fun SheetHeader(
 }
 
 private val HeaderTileSize = 60.dp
-private val HeaderTileShape = RoundedCornerShape(16.dp)
+private val HeaderTileShape by squarable { RoundedCornerShape(16.dp) }
 
 // the tile, then the title and its second line, then the trailing button
 @Composable

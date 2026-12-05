@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -47,6 +47,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.core.content.ContextCompat
 import com.mochyy.mochymusic.core.updater.extractUrls
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 @Composable
 fun AnimatedActionButton(
     text: String,
@@ -163,23 +164,23 @@ fun ErrorSnackbar(
 private const val ConnectedCornerRadius = 4
 private const val EndCornerRadius = 16
 
-fun leadingItemShape(): RoundedCornerShape = RoundedCornerShape(
+fun leadingItemShape(): CornerBasedShape = RoundedCornerShape(
     topStart = EndCornerRadius.dp,
     topEnd = EndCornerRadius.dp,
     bottomStart = ConnectedCornerRadius.dp,
     bottomEnd = ConnectedCornerRadius.dp
 )
 
-fun middleItemShape(): RoundedCornerShape = RoundedCornerShape(ConnectedCornerRadius.dp)
+fun middleItemShape(): CornerBasedShape = RoundedCornerShape(ConnectedCornerRadius.dp)
 
-fun endItemShape(): RoundedCornerShape = RoundedCornerShape(
+fun endItemShape(): CornerBasedShape = RoundedCornerShape(
     topStart = ConnectedCornerRadius.dp,
     topEnd = ConnectedCornerRadius.dp,
     bottomStart = EndCornerRadius.dp,
     bottomEnd = EndCornerRadius.dp
 )
 
-fun detachedItemShape(): RoundedCornerShape = RoundedCornerShape(EndCornerRadius.dp)
+fun detachedItemShape(): CornerBasedShape = RoundedCornerShape(EndCornerRadius.dp)
 
 @Composable
 fun ChangelogItem(

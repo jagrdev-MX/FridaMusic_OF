@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -74,6 +73,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.mochyy.mochymusic.constants.NavigationBarAnimationSpec
+import com.mochyy.mochymusic.ui.theme.LookShapes
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.lookFade
+import com.mochyy.mochymusic.ui.theme.squarable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.CoroutineScope
@@ -128,7 +131,7 @@ private const val PillEdgeFadeEnd = 0.08f
 
 /** The collapsed sheet, the mini player: its corners; how tall it is and how far in from each side are the MiniPillFrame's. */
 private val PillCornerRadius = 20.dp
-private val PillShape = RoundedCornerShape(PillCornerRadius)
+private val PillShape by squarable { RoundedCornerShape(PillCornerRadius) }
 
 private val PillTiltSpring = spring<Float>(
     dampingRatio = Spring.DampingRatioNoBouncy,
@@ -212,7 +215,7 @@ fun BottomSheet(
         )
     }
         if (!isPillTransition) {
-            val sheetCornerShape = remember { RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp) }
+            val sheetCornerShape = remember(LookShapes.square) { RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp) }
             // Latches once the sheet has been opened, so later drags reuse the composed content.
             var contentEverShown by remember { mutableStateOf(false) }
 
@@ -266,7 +269,7 @@ fun BottomSheet(
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {
-                                alpha = ((state.progress - 0.15f) * 4).coerceIn(0f, 1f)
+                                alpha = lookFade(((state.progress - 0.15f) * 4).coerceIn(0f, 1f))
                             },
                         content = content
                     )
@@ -315,7 +318,11 @@ fun BottomSheet(
             val moduleGlass = rememberChromeModuleGlass()
             val currentPillFrame by androidx.compose.runtime.rememberUpdatedState(pillFrame)
             // in the wide bar the pill is a stadium like the bar round it, so it lifts out of it cleanly
-            val pillCorner = if (pillFrame.merged) pillFrame.height / 2 else PillCornerRadius
+            val pillCorner = when {
+                LookShapes.square -> 0.dp
+                pillFrame.merged -> pillFrame.height / 2
+                else -> PillCornerRadius
+            }
 
             val sheetClipShape = remember {
                 object : androidx.compose.ui.graphics.Shape {
@@ -687,7 +694,7 @@ fun BottomSheet(
                                 .fillMaxSize()
                                 .graphicsLayer {
 
-                                    alpha = ((state.progress.coerceIn(0f, 1f) - 0.25f) / 0.60f).coerceIn(0f, 1f)
+                                    alpha = lookFade(((state.progress.coerceIn(0f, 1f) - 0.25f) / 0.60f).coerceIn(0f, 1f))
                                 }
                         ) {
                             content()

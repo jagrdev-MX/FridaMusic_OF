@@ -64,6 +64,7 @@ import com.mochyy.mochymusic.LocalDownloadUtil
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.CanvasBestQualityKey
+import com.mochyy.mochymusic.constants.DisableAiFilterKey
 import com.mochyy.mochymusic.constants.KeepScreenOn
 import com.mochyy.mochymusic.constants.PlayVideoBackgroundKey
 import com.mochyy.mochymusic.constants.VideoQuality
@@ -129,6 +130,7 @@ fun PlayerActionMenu(
     // only a song autoplay picked is ours to stop recommending, a song you chose yourself stays as it is
     val queue by playerConnection.queueSnapshot.collectAsState()
     val isAutoplaySong = queue.items.getOrNull(queue.currentIndex)?.isAutoplay == true
+    val (aiFilterOff) = rememberPreference(DisableAiFilterKey, defaultValue = false)
 
     var showChoosePlaylistDialog by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
@@ -597,6 +599,18 @@ fun PlayerActionMenu(
                         onClick = {
                             onDismiss()
                             playerConnection.stopRecommendingCurrent()
+                        },
+                    )
+                }
+                // any online song can be called out as ai, its artists then stay out of what youtube picks for you
+                if (!aiFilterOff && steered == null && currentMetadata?.id?.startsWith("LOCAL_") == false) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    MenuRow(
+                        icon = R.drawable.sparks,
+                        title = stringResource(R.string.ai_music_menu),
+                        onClick = {
+                            onDismiss()
+                            playerConnection.markCurrentAsAi()
                         },
                     )
                 }

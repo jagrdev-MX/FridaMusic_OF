@@ -19,15 +19,11 @@ import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.module.catalog.filterExplicit
 import com.mochyy.mochymusic.module.catalog.filterVideoSongs
 import com.mochyy.mochymusic.module.catalog.filterYoutubeShorts
-import com.mochyy.mochymusic.module.catalog.filterAiGenerated
-import com.mochyy.mochymusic.module.catalog.isAiGeneratedText
-import com.mochyy.mochymusic.module.catalog.looksAiGenerated
 import com.mochyy.mochymusic.module.catalog.ChartsPage
 import com.mochyy.mochymusic.module.catalog.ExplorePage
 import com.mochyy.mochymusic.module.catalog.HomePage
 import com.mochyy.mochymusic.module.catalog.ArtistPage
 import com.mochyy.mochymusic.backend.completed
-import com.mochyy.mochymusic.constants.DisableAiFilterKey
 import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.constants.HideYoutubeShortsKey
@@ -51,7 +47,10 @@ import com.mochyy.mochymusic.playback.PlayerConnection
 import com.mochyy.mochymusic.utils.ArtistVideos
 import com.mochyy.mochymusic.utils.FeedVideoKind
 import com.mochyy.mochymusic.utils.HomeVideo
+import com.mochyy.mochymusic.utils.AiMusicFilter
 import com.mochyy.mochymusic.utils.NotRecommended
+import com.mochyy.mochymusic.utils.isAiMusic
+import com.mochyy.mochymusic.utils.withoutAi
 import com.mochyy.mochymusic.utils.SongVersions
 import com.mochyy.mochymusic.utils.SyncUtils
 import com.mochyy.mochymusic.utils.dataStore
@@ -369,7 +368,7 @@ class HomeViewModel @Inject constructor(
                                 item.id != seed.id && item.id !in hidden &&
                                     !(hideVideoSongs && item.isVideoSong) &&
                                     !(hideExplicit && item.explicit) &&
-                                    !(hideAi && item.looksAiGenerated())
+                                    !(hideAi && item.isAiMusic())
                             }
                             val recommendation = candidates.filter { it.id !in heard }.shuffled().firstOrNull()
                                 ?: candidates.shuffled().firstOrNull()
@@ -413,7 +412,7 @@ class HomeViewModel @Inject constructor(
                 if (song != null && database.hasRelatedSongs(song.id)) {
                     val hideAi = hidesAi()
                     quickPicks.value = database.getRelatedSongs(song.id).first().filterVideoSongs(hideVideoSongs)
-                        .filterNot { it.id in NotRecommended || (hideAi && it.looksAiGenerated()) }.shuffled().take(20)
+                        .filterNot { it.id in NotRecommended || (hideAi && it.isAiMusic()) }.shuffled().take(20)
                 }
             }
         }
@@ -494,8 +493,8 @@ class HomeViewModel @Inject constructor(
         // a failed fetch used to overwrite the cached section with nothing, which is how from the community vanished until the next lucky refresh
         val hideAi = hidesAi()
         val kept = playlists.mapNotNull { item ->
-            if (hideAi && item.playlist.looksAiGenerated()) return@mapNotNull null
-            item.copy(songs = item.songs.filterAiGenerated(hideAi)).takeIf { it.songs.isNotEmpty() }
+            if (hideAi && item.playlist.isAiMusic()) return@mapNotNull null
+            item.copy(songs = item.songs.withoutAi(hideAi)).takeIf { it.songs.isNotEmpty() }
         }
         if (kept.isNotEmpty()) {
             val fresh = kept.shuffled()
@@ -558,7 +557,7 @@ class HomeViewModel @Inject constructor(
                 ?: page?.sections?.firstOrNull { it.items.isNotEmpty() }
         }
         // a chart is a list of songs here, even when YouTube ranks the videos
-        val hits = section?.items?.distinctBy { it.id }?.filterAiGenerated(hidesAi())?.take(20)?.let { SongVersions.preferSongs(it) }
+        val hits = section?.items?.distinctBy { it.id }?.withoutAi(hidesAi())?.take(20)?.let { SongVersions.preferSongs(it) }
         if (!hits.isNullOrEmpty()) {
             allTimeHits.value = hits
             homeFeedCache.saveAllTimeHits(hits)
@@ -650,7 +649,7 @@ class HomeViewModel @Inject constructor(
     @Synchronized
     private fun publishCategories(kind: HomeCategory.Kind, found: List<HomeCategory>) {
         val hideAi = hidesAi()
-        val rows = found.mapNotNull { row -> row.copy(items = row.items.filterAiGenerated(hideAi)).takeIf { it.items.isNotEmpty() } }
+        val rows = found.mapNotNull { row -> row.copy(items = row.items.withoutAi(hideAi)).takeIf { it.items.isNotEmpty() } }
         if (rows.isEmpty()) return
         categoryParts[kind] = rows
         homeCategories.value = HomeRecommender.arrange(categoryParts.toMap())
@@ -794,7 +793,7 @@ class HomeViewModel @Inject constructor(
             if (nonNullResults.isEmpty()) return@coroutineScope
             val hideAi = hidesAi()
             similarRecommendations.value = nonNullResults
-                .mapNotNull { row -> row.copy(items = row.items.filterAiGenerated(hideAi)).takeIf { it.items.isNotEmpty() } }
+                .mapNotNull { row -> row.copy(items = row.items.withoutAi(hideAi)).takeIf { it.items.isNotEmpty() } }
                 .ifEmpty { return@coroutineScope }
                 .shuffled()
 
@@ -878,12 +877,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // the setting stores the filter being switched off, so it's on until someone turns it off
-    private fun hidesAi() = !context.dataStore.get(DisableAiFilterKey, false)
-
-    // the same check for a song already in the database, which has names rather than a youtube item
-    private fun Song.looksAiGenerated() =
-        isAiGeneratedText(song.title) || isAiGeneratedText(song.albumName) || artists.any { isAiGeneratedText(it.name) }
+    private fun hidesAi() = AiMusicFilter.isOn
 
     private fun isCommunityOrTrendingSection(title: String): Boolean {
         val titleLower = title.lowercase()
@@ -911,7 +905,7 @@ class HomeViewModel @Inject constructor(
                             .filterExplicit(hideExplicit)
                             .filterVideoSongs(hideVideoSongs)
                             .filterYoutubeShorts(hideYoutubeShorts)
-                            .filterAiGenerated(hideAi).distinctBy { it.id }
+                            .withoutAi(hideAi).distinctBy { it.id }
                             .filterNot { it.id in hidden }
                         if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
                     }
@@ -1021,7 +1015,7 @@ class HomeViewModel @Inject constructor(
                 sections = (homePage.value?.sections.orEmpty() + nextPage).mapNotNull { section ->
                     if (isCommunityOrTrendingSection(section.title)) return@mapNotNull null
                     val filteredItems = section.items.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts)
-                        .filterAiGenerated(hideAi).distinctBy { it.id }
+                        .withoutAi(hideAi).distinctBy { it.id }
                     if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
                 }
             )
@@ -1054,7 +1048,7 @@ class HomeViewModel @Inject constructor(
                     nextSections.sections.map { section ->
                         section.copy(
                             items = section.items.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts)
-                                .filterAiGenerated(hideAi).distinctBy { it.id },
+                                .withoutAi(hideAi).distinctBy { it.id },
                         )
                     }
                 )

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,6 +29,7 @@ import com.mochyy.mochymusic.ui.player.bedside.coverTint
 import com.mochyy.mochymusic.ui.player.bedside.openLockScreenAccess
 import com.mochyy.mochymusic.ui.player.bedside.rememberLockScreenAccess
 import com.mochyy.mochymusic.ui.player.customize.CoverOption
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
 

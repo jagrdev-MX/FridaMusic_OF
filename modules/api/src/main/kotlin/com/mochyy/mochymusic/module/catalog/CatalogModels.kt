@@ -615,8 +615,10 @@ data class SongDetailBundle(
 
 private const val SHORT_MAX_SECONDS = 90
 private val SHORTS_HASHTAG = Regex("(?i)#shorts?\\b")
+// suno alone is a common hindi word in real song titles, so it only counts next to ai, a version number, brackets or a hashtag
 private val AI_GENERATED_PATTERN = Regex(
-    "(?i)\\b(ai[\\s-]*(covers?|generated|music|remix|version|voice|vocals?)|suno\\s*ai|udio|(made|created|generated|produced)\\s*(with|by|using)\\s*ai)\\b|[(\\[]\\s*ai\\s*[)\\]]",
+    "(?i)\\b(ai[\\s-]*(covers?|generated|made|music|songs?|remix|version|voice|vocals?|singer|sung)|a\\.i\\.\\s*(covers?|generated|music|songs?)|suno\\s*(ai|v\\d+)|udio|riffusion|mubert|(made|created|generated|produced|composed|sung)\\s*(with|by|using|in)\\s*(ai|suno|udio))\\b" +
+        "|[(\\[【]\\s*(ai|suno|udio)\\s*[)\\]】]|#(ai|aimusic|aisongs?|aicovers?|aigenerated|suno|sunoai|udio)\\b|\\bai\\s*(カバー|歌ってみた|翻唱|커버)",
 )
 
 val SongItem.isLikelyShort: Boolean

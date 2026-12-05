@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -35,6 +34,8 @@ import com.mochyy.mochymusic.ui.screens.audiolab.LabCollapsible
 import com.mochyy.mochymusic.ui.screens.audiolab.LabColors
 import com.mochyy.mochymusic.ui.screens.audiolab.LabStage
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import kotlin.math.roundToInt
 
 private val GridModes = listOf(CrossmixMode.AUTO_CROSSFADE, CrossmixMode.MANUAL_CROSSFADE, CrossmixMode.CROSSMIX)
@@ -43,7 +44,7 @@ private val SmallCardHeight = 136.dp
 private val BigStageHeight = 156.dp
 private val MinStageHeight = 44.dp
 private val CardPadding = 14.dp
-private val CardShape = RoundedCornerShape(26.dp)
+private val CardShape by squarable { RoundedCornerShape(26.dp) }
 private val CardSpring = spring<Float>(dampingRatio = 0.86f, stiffness = 360f)
 
 // where a card is heading, read only in layout and draw so the move never recomposes the page

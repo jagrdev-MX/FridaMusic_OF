@@ -50,12 +50,13 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.importer.ImportProgress
 import com.mochyy.mochymusic.importer.ImportSource
 import com.mochyy.mochymusic.importer.account.AccountService
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.mochyy.mochymusic.ui.screens.search.SearchColors
 import com.mochyy.mochymusic.ui.component.damageBoundary
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProviderSquircle
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.SquircleShape
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import kotlin.math.ceil
 
 /** The services the banner flows past - the ones an account can be imported from. */
@@ -66,7 +67,7 @@ private val BannerServices = listOf(
     AccountService.YOUTUBE_MUSIC,
 )
 
-private val BannerShape = RoundedCornerShape(24.dp)
+private val BannerShape by squarable { RoundedCornerShape(24.dp) }
 
 /** How long the marquee takes to carry one service's icon past - the whole set is four of these. */
 private const val MarqueeMsPerIcon = 2600

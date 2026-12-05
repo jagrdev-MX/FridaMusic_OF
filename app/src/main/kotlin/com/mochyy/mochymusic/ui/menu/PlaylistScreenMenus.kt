@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -49,6 +48,7 @@ import com.mochyy.mochymusic.ui.component.SheetActionCard
 import com.mochyy.mochymusic.ui.component.SheetActionCardRow
 import com.mochyy.mochymusic.ui.component.SheetDownloadCard
 import com.mochyy.mochymusic.ui.component.SheetSearchLauncher
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import kotlinx.coroutines.launch
 
 // the menu behind a playlist screen's more button laid out as in the mock, a search that opens the screen's own song search, download and edit playlist as two cards with re-sync as a third for imported playlists, then play next, sort by, edit order and add to playlist
@@ -76,6 +76,8 @@ fun LocalPlaylistMenu(
     onMixIt: (() -> Unit)? = null,
     /** Lets Re-sync open a service's sign-in page; without it, it can only run the ones that need none. */
     navController: NavController? = null,
+    // opens the review of songs that are in here more than once
+    onRemoveDuplicates: (() -> Unit)? = null,
 ) {
     val isYouTubePlaylist = playlist.playlist.browseId != null
     val resync = rememberPlaylistResync(playlist.id, playlist.playlist.browseId, navController, onDismiss)
@@ -250,6 +252,19 @@ fun LocalPlaylistMenu(
                         { showAddToPlaylist = true }
                     } else null,
                 ),
+                if (onRemoveDuplicates != null && playlist.playlist.isEditable) {
+                    Material3MenuItemData(
+                        title = { Text(stringResource(R.string.playlist_menu_duplicates)) },
+                        description = { Text(stringResource(R.string.playlist_menu_duplicates_desc)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.content_copy),
+                                contentDescription = null
+                            )
+                        },
+                        onClick = if (songs.size >= 2) onRemoveDuplicates else null,
+                    )
+                } else null,
             )
         )
 

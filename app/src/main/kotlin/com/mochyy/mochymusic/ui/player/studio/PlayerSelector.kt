@@ -28,8 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +69,10 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.LookShapes
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.lookFill
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 
 // a card a row above the one in view is gone: it fades as it slides up out of the way
@@ -95,9 +98,11 @@ internal class CardGeometry(val e: Float, val w: Float, val h: Float, gapPx: Flo
 }
 
 // caches quantized rounded shapes so swiping at constant corner radius allocates nothing and avoids rebuilding clip paths every frame
-private val SelectorCornerShapes = android.util.SparseArray<RoundedCornerShape>()
+private val SelectorCornerShapes = android.util.SparseArray<CornerBasedShape>()
 
-private fun cachedCornerShape(radiusPx: Float): RoundedCornerShape {
+private fun cachedCornerShape(radiusPx: Float): CornerBasedShape {
+    // a square theme's shape is one shared object anyway, and caching it would keep it after the theme goes
+    if (LookShapes.square) return RoundedCornerShape(0)
     val key = (radiusPx.coerceAtLeast(0f) * 2f).roundToInt()
     return SelectorCornerShapes.get(key) ?: RoundedCornerShape(key / 2f).also { SelectorCornerShapes.put(key, it) }
 }
@@ -482,7 +487,7 @@ fun PlayerSelectorOverlay(
                         .align(Alignment.CenterStart)
                         .size(30.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .lookFill(Color.White.copy(alpha = 0.12f), CircleShape)
                         .clickable(enabled = active) { studio.back() },
                 ) {
                     Icon(
@@ -578,7 +583,7 @@ private fun CardButton(
         modifier = modifier
             .height(40.dp)
             .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = if (dimmed) 0.06f else 0.15f))
+            .lookFill(Color.White.copy(alpha = if (dimmed) 0.06f else 0.15f), RoundedCornerShape(50))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

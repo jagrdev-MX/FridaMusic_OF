@@ -42,10 +42,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.size
 import com.mochyy.mochymusic.LocalGlassState
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 
 @Immutable
 private data class NavItemState(
@@ -165,7 +166,7 @@ class TabOwnership(private val navigationItems: List<Screens>) {
 
 /** The bar itself, a stadium the mini player's 64dp matches. */
 internal val NavBarHeight = 64.dp
-internal val NavBarShape = RoundedCornerShape(50)
+internal val NavBarShape by squarable { RoundedCornerShape(50) }
 
 /** How bright an unlit tab's icon is. */
 private const val UnlitIconAlpha = 0.7f

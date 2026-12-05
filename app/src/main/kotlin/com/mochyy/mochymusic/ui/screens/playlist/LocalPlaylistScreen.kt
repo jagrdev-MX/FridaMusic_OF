@@ -32,7 +32,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -112,10 +111,8 @@ import com.mochyy.mochymusic.ui.mixit.showMixItTransitionEditor
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import com.mochyy.mochymusic.db.entities.PlaylistEvent
-import com.mochyy.mochymusic.db.entities.PlaylistSongMap
 import com.mochyy.mochymusic.extensions.move
 import com.mochyy.mochymusic.extensions.toMediaItem
-import com.mochyy.mochymusic.models.toMediaMetadata
 import com.mochyy.mochymusic.playback.ExoDownloadService
 import com.mochyy.mochymusic.playback.queues.ListQueue
 import com.mochyy.mochymusic.ui.component.HomeCardHighlight
@@ -130,8 +127,10 @@ import com.mochyy.mochymusic.ui.component.SongSwipeBox
 import com.mochyy.mochymusic.ui.component.TextFieldDialog
 import com.mochyy.mochymusic.ui.component.librarySwipeAction
 import com.mochyy.mochymusic.ui.component.queueSwipeAction
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.ui.component.removeFromPlaylistSwipeAction
+import com.mochyy.mochymusic.ui.menu.showDuplicateSongsSheet
 import com.mochyy.mochymusic.ui.component.detail.CreatorUi
 import com.mochyy.mochymusic.ui.component.detail.rememberFeaturedArtists
 import com.mochyy.mochymusic.ui.component.detail.FeaturedArtistsRow
@@ -157,8 +156,6 @@ import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.viewmodels.LocalPlaylistViewModel
 import com.mochyy.mochymusic.backend.CatalogBackend
-import com.mochyy.mochymusic.module.catalog.SongItem
-import com.mochyy.mochymusic.backend.completed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
@@ -177,6 +174,7 @@ fun LocalPlaylistScreen(
 ) {
     val context = LocalContext.current
     val menuState = LocalMenuState.current
+    val downloadUtil = com.mochyy.mochymusic.LocalDownloadUtil.current
     val database = LocalDatabase.current
     val haptic = LocalHapticFeedback.current
     val playerConnection = LocalPlayerConnection.current ?: return
@@ -496,28 +494,9 @@ fun LocalPlaylistScreen(
                         )
                     },
                     onSync = {
-                        coroutineScope.launch(Dispatchers.IO) {
-                            val playlistPage = CatalogBackend.playlist(currentPlaylist.playlist.browseId!!)
-                                .completed()
-                                .getOrNull() ?: return@launch
-                            database.transaction {
-                                clearPlaylist(currentPlaylist.id)
-                                playlistPage.songs
-                                    .map(SongItem::toMediaMetadata)
-                                    .onEach(::insert)
-                                    .mapIndexed { position, song ->
-                                        PlaylistSongMap(
-                                            songId = song.id,
-                                            playlistId = currentPlaylist.id,
-                                            position = position,
-                                            setVideoId = song.setVideoId
-                                        )
-                                    }
-                                    .forEach(::insert)
-                            }
-                        }
-                        coroutineScope.launch(Dispatchers.Main) {
-                            snackbarHostState.showSnackbar(context.getString(R.string.playlist_synced))
+                        coroutineScope.launch {
+                            val synced = viewModel.syncNow()
+                            snackbarHostState.showSnackbar(context.getString(if (synced) R.string.playlist_synced else R.string.playlist_sync_failed))
                         }
                     },
                     onDelete = { showDeletePlaylistDialog = true },
@@ -525,7 +504,9 @@ fun LocalPlaylistScreen(
                         when (downloadState) {
                             Download.STATE_COMPLETED -> showRemoveDownloadDialog = true
                             Download.STATE_DOWNLOADING -> {
-                                songs.forEach { song ->
+                                // cancel stops what's still on its way, songs that already finished (here or from another playlist) stay downloaded
+                                val finished = downloadUtil.downloads.value
+                                songs.filterNot { finished[it.song.id]?.state == Download.STATE_COMPLETED }.forEach { song ->
                                     DownloadService.sendRemoveDownload(context, ExoDownloadService::class.java, song.song.id, false)
                                 }
                             }
@@ -556,6 +537,11 @@ fun LocalPlaylistScreen(
                     onSearch = { isSearching = true },
                     onPlayNext = {
                         playerConnection.playNext(songs.map { it.song.toMediaItem() })
+                    },
+                    // instead of the menu, so nothing behind the review still holds the songs from before
+                    onRemoveDuplicates = {
+                        menuState.dismiss()
+                        menuState.showDuplicateSongsSheet(currentPlaylist, songs, database, context)
                     },
                     mixItEnabled = mixItEnabled,
                     mixItCustomCount = activeCustomCount,

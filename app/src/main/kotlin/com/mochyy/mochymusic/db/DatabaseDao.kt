@@ -1318,6 +1318,10 @@ interface DatabaseDao {
     @Query("UPDATE song SET isDownloaded = :downloaded, dateDownload = :date WHERE id = :songId")
     fun updateDownloadedInfo(songId: String, downloaded: Boolean, date: LocalDateTime?)
 
+    // a song downloaded again (a playlist downloaded over, a retry) keeps the date it first finished, or sorting by date added scrambled after every batch
+    @Query("UPDATE song SET dateDownload = CASE WHEN isDownloaded = 1 AND dateDownload IS NOT NULL THEN dateDownload ELSE :date END, isDownloaded = 1 WHERE id = :songId")
+    fun markDownloaded(songId: String, date: LocalDateTime)
+
     @Transaction
     @Query("SELECT * FROM song WHERE isUploaded = 1 ORDER BY dateDownload")
     fun uploadedSongsByCreateDateAsc(): Flow<List<Song>>

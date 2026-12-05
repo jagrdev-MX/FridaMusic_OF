@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -45,7 +43,10 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.modules.browser.FeedModule
 import com.mochyy.mochymusic.modules.browser.FeedPerson
 import com.mochyy.mochymusic.ui.component.containerTransformSource
+import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 
 internal val BrowserCard = Color(0xFF292929)
 internal val BrowserChipOn = Color(0xFF525252)
@@ -58,7 +59,7 @@ private val BrowserOnline = Color(0xFF7CFF5A)
 
 // every card in the store shares one small corner, and a module's page grows out of it with the same one
 internal val CardRadius = 16.dp
-private val CardShape = RoundedCornerShape(CardRadius)
+private val CardShape by squarable { RoundedCornerShape(CardRadius) }
 private val PillHeight = 20.dp
 
 // a top pick's banner is nearly square; one in the list is half as tall as it's wide

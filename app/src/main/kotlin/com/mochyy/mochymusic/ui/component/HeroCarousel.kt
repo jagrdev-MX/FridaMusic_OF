@@ -50,8 +50,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -119,6 +117,9 @@ import com.mochyy.mochymusic.ui.player.CanvasArtworkPlaybackCache
 import com.mochyy.mochymusic.ui.player.CanvasArtworkPlayer
 import com.mochyy.mochymusic.ui.player.normalizeCanvasArtistName
 import com.mochyy.mochymusic.ui.player.normalizeCanvasSongTitle
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.ui.utils.isLandscapeWindow
 import com.mochyy.mochymusic.ui.utils.isTvLayout
@@ -175,7 +176,7 @@ private const val TvHeroHeightFraction = 0.56f
 // on a tv the cover sits square at the hero's right, this much of the hero's height, this far in from its edge
 private const val TvCoverFraction = 0.72f
 private val TvCoverEndInset = 56.dp
-private val TvCoverShape = RoundedCornerShape(18.dp)
+private val TvCoverShape by squarable { RoundedCornerShape(18.dp) }
 private val TvCoverShadow = androidx.compose.ui.graphics.shadow.Shadow(radius = 28.dp, color = Color.Black.copy(alpha = 0.55f), offset = androidx.compose.ui.unit.DpOffset(0.dp, 10.dp))
 private val PeekPageGap = 14.dp
 
@@ -998,7 +999,7 @@ private fun HeroMedia(
                         model = imageRequest,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.lookCover().fillMaxSize()
                     )
 
                     if (canvasAttached && canvasEnabled && canvasArtwork?.preferredAnimationUrl != null) {
@@ -1008,7 +1009,7 @@ private fun HeroMedia(
                             // also held while the open player covers home, it kept decoding frames under it and picks up again once home shows
                             isPlaying = canvasMayPlay() && heroAtRest && !isPagerMoving() &&
                                 !com.mochyy.mochymusic.LocalAppContentObscured.current.value,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.lookCover().fillMaxSize()
                         )
                     }
                 }
@@ -1042,7 +1043,7 @@ private fun TvHeroArt(item: HeroCarouselItem, art: @Composable (Modifier) -> Uni
             model = washRequest,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier
+            modifier = Modifier.lookCover()
                 .fillMaxSize()
                 .graphicsLayer {
                     alpha = 0.6f
@@ -1202,7 +1203,7 @@ private fun HeroLabelLine(label: HeroLabel) {
                 model = label.coverUrl.resize(120, 120),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
+                modifier = Modifier.lookCover()
                     .size(18.dp)
                     .clip(if (label.roundCover) CircleShape else RoundedCornerShape(5.dp))
                     .background(BoneColor),
@@ -1962,7 +1963,7 @@ private fun GachaPage(
                         placeholder = blankCover,
                         error = blankCover,
                         fallback = blankCover,
-                        modifier = Modifier
+                        modifier = Modifier.lookCover()
                             .align(Alignment.TopEnd)
                             .offset(x = unit * GachaOverhang, y = unit * GachaCenterY - focus / 2)
                             .size(focus)

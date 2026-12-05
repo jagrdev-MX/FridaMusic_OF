@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +54,7 @@ import com.mochyy.mochymusic.ui.screens.recap.rewarpExtras
 import com.mochyy.mochymusic.ui.screens.recap.rewrapYearFor
 import com.mochyy.mochymusic.ui.screens.recap.smoothSeg
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.resize
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive

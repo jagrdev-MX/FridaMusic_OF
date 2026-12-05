@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +35,8 @@ import coil3.compose.AsyncImage
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.models.ArtistGroup
 import com.mochyy.mochymusic.module.catalog.CatalogItem
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
 @Composable
 fun ArtistListCard(
@@ -79,7 +79,7 @@ fun ArtistListCard(
                             model = group.artistThumbnailUrl,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(52.dp).clip(CircleShape),
+                            modifier = Modifier.lookCover().size(52.dp).clip(CircleShape),
                         )
                     } else {
                         AlbumGradient(thumbnailUrl = null, modifier = Modifier.size(52.dp).clip(CircleShape))
@@ -124,7 +124,7 @@ fun ArtistListCard(
                                 model = url,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
+                                modifier = Modifier.lookCover().fillMaxSize().clip(RoundedCornerShape(16.dp)),
                             )
                         }
                     }
@@ -152,7 +152,7 @@ fun ArtistListCard(
                                 model = url,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                modifier = Modifier.lookCover().fillMaxSize().clip(CircleShape),
                             )
                         }
                     }

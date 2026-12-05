@@ -54,6 +54,8 @@ internal data class WebModuleManifest(
     val menu: JsonElement? = null,
     // the module's own sheets, by id, each a layout of player blocks
     val sheets: JsonElement? = null,
+    // how the rest of the app looks while it's on: corners, colours, taps, motion, covers, the whole screen and the startup
+    val theme: JsonElement? = null,
     // effects for the mixer: liveprog scripts in the zip, and for a module with its own code a native library (ModuleAudio.kt)
     val audio: JsonElement? = null,
 ) {
@@ -156,7 +158,7 @@ internal data class WebModuleManifest(
     // anything that changes how mochy looks or what it shows: settings, players, a font, a glass, a nav bar, a mini player, floating lyrics, app background, sheet/menu style, pages, menu rows
     val changesLook: Boolean
         get() = look.isNotEmpty() || player != null || players != null || bar != null || mini != null || font != null || pages != null || actions != null || glass != null ||
-            floating != null || background != null || appBackground != null || sheet != null || menu != null ||
+            floating != null || background != null || appBackground != null || sheet != null || menu != null || theme != null ||
             settings.any { it.changesLook }
 
     /** brings effects for the mixer */
@@ -185,7 +187,7 @@ internal data class WebModuleManifest(
         }
 
         private val SiteKeys = listOf("start_url", "display", "short_name", "icons")
-        private val ModuleKeys = listOf("resources", "look", "player", "players", "bar", "mini", "font", "pages", "actions", "glass", "floating", "background", "appBackground", "sheet", "menu", "audio")
+        private val ModuleKeys = listOf("resources", "look", "player", "players", "bar", "mini", "font", "pages", "actions", "glass", "floating", "background", "appBackground", "sheet", "menu", "theme", "audio")
 
         // people paste the manifest's own link as often as the service's, both end up as the service's base
         fun baseOf(link: String): String? {

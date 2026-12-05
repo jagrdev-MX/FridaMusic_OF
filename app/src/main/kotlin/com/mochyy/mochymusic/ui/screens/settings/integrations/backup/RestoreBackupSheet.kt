@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -40,11 +39,13 @@ import com.mochyy.mochymusic.backup.CloudBackupFile
 import com.mochyy.mochymusic.ui.component.SheetPillButton
 import com.mochyy.mochymusic.ui.screens.search.SearchColors
 import com.mochyy.mochymusic.ui.screens.settings.storage.formatSize
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.viewmodels.CloudBackupList
 import com.mochyy.mochymusic.viewmodels.CloudBackupViewModel
 
 private val ProblemColor = Color(0xFFFF8A80)
-private val RowShape = RoundedCornerShape(14.dp)
+private val RowShape by squarable { RoundedCornerShape(14.dp) }
 
 @Composable
 internal fun RestoreBackupContent(viewModel: CloudBackupViewModel) {

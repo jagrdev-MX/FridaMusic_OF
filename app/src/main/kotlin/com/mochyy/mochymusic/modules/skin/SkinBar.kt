@@ -53,8 +53,8 @@ sealed interface BarTarget {
 
 enum class BarLabels { Never, Selected, Always }
 
-/** what marks the lit tab: mochy's pill, a dot or a line under it, a soft glow, or nothing when the shader draws it */
+/** what marks the lit tab: mochy's pill, a dot or a line under it, a soft glow, or nothing when the shader draws it; a pill with a [stroke] is drawn as its outline */
 @Immutable
-data class BarIndicator(val kind: IndicatorKind, val color: SkinColor?, val corner: Dp?)
+data class BarIndicator(val kind: IndicatorKind, val color: SkinColor?, val corner: Dp?, val stroke: Dp? = null)
 
 enum class IndicatorKind { Pill, Dot, Line, Glow, None }

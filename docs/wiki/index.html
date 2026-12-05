@@ -606,6 +606,7 @@ echo "built build/neon-night.mochyymodule.zip"</code></pre>
 <tr><td><code>appBackground</code> (or <code>background</code>)</td><td>no</td><td><a href="#modules-floating">app-wide custom background</a> behind non-sensitive screens (with up to 4 stacked layers)</td></tr>
 <tr><td><code>menu</code></td><td>no</td><td><a href="#modules-bubble-and-sheets">default bubble popup menu style</a> for players (<code>stack</code>, <code>pill</code>, <code>card</code> or <code>grid</code>)</td></tr>
 <tr><td><code>sheet</code></td><td>no</td><td><a href="#modules-bubble-and-sheets">custom native bottom sheet look</a> (legibility-clamped)</td></tr>
+<tr><td><code>theme</code></td><td>no (its shaders zip only)</td><td><a href="#modules-theme">the rest of the app</a>: square corners, colours, outlines, flicker taps and motion, a shader over every cover and the whole screen, a startup</td></tr>
 <tr><td><code>pages</code></td><td>no</td><td><a href="#modules-pages">pages</a> (up to 20), <a href="#modules-custom-settings">custom settings hubs</a>, modal <code>sheetPage</code>s, and <a href="#modules-takeover">full-app takeovers</a></td></tr>
 <tr><td><code>actions</code></td><td>no</td><td><a href="#modules-callers">rows in the player's ••• menu</a> (up to 12; links, sheets, <code>openSheet</code>, routes, controls, settings)</td></tr>
 <tr><td><code>audio</code></td><td>zip only</td><td><a href="#modules-audio">effects for the mixer</a> (up to 32 liveprog <code>.eel</code> scripts, or signed native <code>.so</code> libraries)</td></tr>
@@ -3246,6 +3247,134 @@ half4 main(float2 p) {
   ]
 }</code></pre>
 <div class="note"><b>packaging tip:</b> zip the contents so <code>manifest.json</code> sits at the root of the archive (or one folder deep), and name the file <code>something.mochyymodule.zip</code> so both manual imports and GitHub release auto-updates recognize it immediately.</div>
+</article>
+
+<article class="page" id="modules-theme" data-group="Interfaces" data-title="Whole-app theme">
+<h1>Whole-app theme</h1>
+<p class="sub">corners, colours, outlines, taps, motion, covers, the whole screen and the startup, from one block</p>
+<p>a player, a nav bar or a page restyles one part of mochy. <code>theme</code> restyles all the rest: every screen mochy draws itself, the settings, search, library, the menus, the mini player and the style picker. it doesn't touch mochy's other player styles: someone who picks the flagship under your theme still gets the flagship as it is.</p>
+<pre><code class="json">"theme": {
+  "corners": "square",
+  "outline": 2,
+  "colors": {
+    "background": "#000000", "surface": "#000000",
+    "ink": "#7ADFA0", "muted": "#3C7A55",
+    "accent": "#7ADFA0", "line": "#7ADFA0", "press": "#DFF7E8"
+  },
+  "press": "flicker",
+  "motion": { "style": "flicker", "when": "flicker" },
+  "cover": { "shader": "shaders/cover.agsl", "uniforms": { "pitch": "$lineGap", "fill": 0.62 } },
+  "screen": [ { "shader": "shaders/screen.agsl", "when": "screen", "uniforms": { "curve": "$curve" } } ],
+  "startup": {
+    "when": "boot", "shader": "shaders/boot.agsl",
+    "power": 900, "type": 22, "hold": 650, "cursor": true,
+    "lines": ["MOCHY 128K", "(C)2026 MOCHY MUSIC", "", "Ready"]
+  }
+}</code></pre>
+<div class="tbl"><table>
+<tr><th>field</th><th>what it does</th><th>default</th></tr>
+<tr><td><code>corners</code></td><td><code>"square"</code> turns every corner in mochy's own screens square, circles included: buttons, cards, chips, switches, covers, the nav bar, the mini player and the player sheet as it opens. <code>"mochy"</code> keeps them</td><td>mochy</td></tr>
+<tr><td><code>colors</code></td><td>laid over mochy's dark colours. <code>background</code> the paper behind everything, <code>surface</code> cards and sheets, <code>ink</code> words and icons, <code>muted</code> the quieter words, <code>accent</code> what's lit, <code>line</code> outlines, <code>press</code> a tap's flash. each one is <code>"#RRGGBB"</code> or <code>"$key|#fallback"</code> from a setting; any you leave out stays mochy's</td><td></td></tr>
+<tr><td><code>outline</code></td><td>0–4 dp. above 0, switches, chips, the settings cards, the nav bar's lit tab, the bars' edges and the style picker's buttons are drawn as a line in <code>line</code> instead of filled</td><td>0</td></tr>
+<tr><td><code>press</code></td><td><code>"flicker"</code>: a tap flashes a square in <code>press</code> that catches, drops and flickers out like an old screen. <code>"mochy"</code> keeps the soft highlight</td><td>mochy</td></tr>
+<tr><td><code>motion</code></td><td><code>"flicker"</code>: pages flicker on instead of sliding, the player sheet flickers in as it opens, the artist's drawn name flickers on. <code>"mochy"</code> keeps the slides and springs</td><td>mochy</td></tr>
+<tr><td><code>cover</code></td><td>a shader over every cover mochy draws: lists, home, the hero, library, search, playlists, albums, artist pages and their moving covers, and the mini player while another style draws the open player</td><td></td></tr>
+<tr><td><code>screen</code></td><td>a shader over the whole screen, the player included</td><td></td></tr>
+<tr><td><code>startup</code></td><td>what plays on a cold start in place of mochy's flying logo, below</td><td></td></tr>
+</table></div>
+<p><code>press</code> and <code>motion</code> take a word, or <code>{ "style": "flicker", "when": "key" }</code> so one of your <a href="#modules-settings">settings</a> can switch them off. <code>cover</code> and <code>screen</code> take one shader, or a list where the first whose <code>when</code> holds is used. only one theme is on at a time: the highest look on the modules page that has one, like the font and the glass (<a href="#modules-how">stacking several looks</a>).</p>
+<div class="note">the theme doesn't turn blur off by itself. if your theme has no glass, put <code>"blur": "false"</code> and <code>"elementBlur": "false"</code> in your <a href="#modules-look">look</a>, and the user's own blur comes back when your module goes off.</div>
+
+<h2>The cover and screen shaders</h2>
+<p>both are <a href="#modules-player-shaders">agsl</a> files from your zip that read what's under them as <code>content</code>. mochy fills these in; anything else is yours, from <code>uniforms</code>:</p>
+<div class="tbl"><table>
+<tr><th>uniform</th><th>what it holds</th></tr>
+<tr><td><code>uniform shader content</code></td><td>the cover (video and all), or the whole app</td></tr>
+<tr><td><code>float2 size</code>, <code>float density</code></td><td>its size in pixels, and pixels per dp</td></tr>
+<tr><td><code>layout(color) half4 ink</code>, <code>paper</code></td><td>your <code>ink</code> and <code>background</code> colours</td></tr>
+<tr><td><code>float time</code></td><td>screen only: seconds, about 30 steps a second, only while the app is on screen. leave it out and the screen shader only runs when something changes</td></tr>
+</table></div>
+<p>a uniform can follow one of your settings: <code>"curve": "$curve"</code> reads the setting as a number, a toggle as 1 or 0. so a slider on your module's page bends the screen straight away.</p>
+<pre><code class="glsl">// every cover as thin lines in the ink colour, brighter parts drawn wider
+uniform shader content;
+uniform float2 size;
+uniform float density;
+layout(color) uniform half4 ink;
+layout(color) uniform half4 paper;
+uniform float pitch;
+
+half4 main(float2 p) {
+    half4 c = content.eval(p);
+    float lum = dot(float3(c.rgb), float3(0.2126, 0.7152, 0.0722));
+    float gap = max(2.0, pitch * density);
+    float d = abs(fract(p.y / gap) - 0.5) * 2.0;
+    float line = 1.0 - smoothstep(0.5, 0.6, d);
+    return half4(mix(paper.rgb, ink.rgb, half(lum * line)) * c.a, c.a);
+}</code></pre>
+<div class="note">keep the screen shader light: it runs over every pixel of the phone each time anything on screen changes. a few reads of <code>content</code> per pixel is fine. your words still land where the user taps, so keep any bend small. both need android 13; older phones keep plain covers and a plain screen, and everything else in the theme still works.</div>
+
+<h2>The startup</h2>
+<p>once your theme has been on, the next cold start from the launcher holds the splash's black until your theme has loaded, so mochy's own look never flashes first. with a <code>startup</code>, it then plays:</p>
+<ol>
+<li>your <code>shader</code> for <code>power</code> ms (0–2500), with <code>progress</code> going 0 to 1, plus <code>time</code>, <code>size</code>, <code>density</code>, <code>ink</code> and <code>paper</code>. it keeps drawing behind the words after that.</li>
+<li>your <code>lines</code> (up to 12, 48 letters each) typed one letter every <code>type</code> ms (4–120) in your font and ink, with a block cursor when <code>cursor</code> is on. an empty line is a gap.</li>
+<li>a pause of <code>hold</code> ms, then it flickers out to the app.</li>
+</ol>
+<p>a tap skips to the end, and <code>when</code> lets a setting turn it off. it's never longer than about 5 seconds, and the app loads underneath while it plays.</p>
+
+<h2>Where the theme reaches</h2>
+<ul>
+<li><b>everywhere mochy draws:</b> corners, colours, taps, page motion, settings cards, chips and switches.</li>
+<li><b>your own parts</b> (a <a href="#modules-navbar">nav bar</a>, a <a href="#modules-mini">mini player</a>, a <a href="#modules-player">player</a>) are yours: they keep what you give them. a nav bar's lit tab can be an outline with <code>"indicator": { "type": "pill", "corner": 0, "stroke": 2 }</code>, and a player's <code>cover</code> block can run your cover shader too with <code>"effect": { "shader": "shaders/cover.agsl" }</code>, its video included.</li>
+<li><b>not reached:</b> mochy's other player styles, recap and share cards, the tv screens, and android's own popups. pictures inside your blocks stay as you drew them.</li>
+</ul>
+</article>
+
+<article class="page" id="modules-theme-example" data-group="Interfaces" data-title="Example: RetroCRT">
+<h1>Example: RetroCRT</h1>
+<p class="sub">the whole app on an old green phosphor screen</p>
+<p>RetroCRT is the first module built on the <a href="#modules-theme">whole-app theme</a>. it lives in its own project next to mochy (<code>custommodule/retrocrt</code>), and <code>./build.sh</code> packs it as <code>retrocrt.mochyymodule.zip</code>. add it under <b>Settings → Modules → Add from a file</b>.</p>
+<pre><code>retrocrt/
+├── build.sh          draws the art, zips module/
+├── make_font.py      vt323 redrawn as scanlines
+├── make_art.py       pixel icons, icon and banner
+└── module/
+    ├── manifest.json
+    ├── fonts/        RetroScanline.ttf, RetroScanlineBold.ttf, OFL.txt
+    ├── images/       tab-*.png, play, pause, next, previous, heart
+    └── shaders/      cover.agsl, screen.agsl, boot.agsl</code></pre>
+
+<h2>What each part uses</h2>
+<div class="tbl"><table>
+<tr><th>you see</th><th>it comes from</th></tr>
+<tr><td>square everything, black paper, soft mint-green words</td><td><code>theme.corners</code> and <code>theme.colors</code></td></tr>
+<tr><td>green outlines instead of pills</td><td><code>theme.outline: 2</code></td></tr>
+<tr><td>no blur anywhere</td><td><code>look</code>: <code>blur</code>, <code>elementBlur</code> and <code>enableProgressiveBlur</code> set to false</td></tr>
+<tr><td>covers as green lines, moving ones too</td><td><code>theme.cover</code> with <code>shaders/cover.agsl</code></td></tr>
+<tr><td>green phosphor, scanlines, curve, fringe, rolling bar</td><td><code>theme.screen</code> with <code>shaders/screen.agsl</code>, its uniforms following the Screen effect settings</td></tr>
+<tr><td>taps flash, pages and the player flicker on</td><td><code>theme.press</code> and <code>theme.motion</code>, both behind the Flicker setting</td></tr>
+<tr><td>the tube warming up and typing its boot lines</td><td><code>theme.startup</code> with <code>shaders/boot.agsl</code>, behind the Boot screen setting</td></tr>
+<tr><td>letters made of thin bars, everywhere</td><td><a href="#modules-fonts"><code>font</code></a> with <code>"scope": "app"</code></td></tr>
+<tr><td>the framed cover, square PLAY / previous / next, the blinking cursor</td><td>its <a href="#modules-player">player</a>: <code>box</code> blocks with <code>stroke</code> and <code>corner: 0</code>, a <code>cover</code> with <code>effect</code>, <a href="#modules-player-keyframes">keyframes</a> for the flicker and blink</td></tr>
+<tr><td>pixel tabs with a square round the lit one</td><td>its <a href="#modules-navbar">nav bar</a> with an outlined <code>indicator</code></td></tr>
+<tr><td>its own row in the mini player</td><td><a href="#modules-mini"><code>mini</code></a> with pixel play, pause and next</td></tr>
+</table></div>
+
+<h2>Its settings</h2>
+<div class="tbl"><table>
+<tr><th>setting</th><th>what it changes</th></tr>
+<tr><td>Screen effect</td><td>the whole screen shader on or off</td></tr>
+<tr><td>Green phosphor screen</td><td>the <code>phosphor</code> uniform: everything green, or the app's own colours behind the scanlines</td></tr>
+<tr><td>Tube curve, Colour fringe</td><td>sliders feeding <code>curve</code> and <code>fringe</code></td></tr>
+<tr><td>Rolling bar</td><td>the <code>roll</code> uniform; the shader declares <code>time</code>, so the screen keeps ticking about 30 times a second</td></tr>
+<tr><td>Flicker</td><td>the <code>when</code> on <code>press</code> and <code>motion</code></td></tr>
+<tr><td>Boot screen</td><td>the <code>when</code> on <code>startup</code></td></tr>
+<tr><td>Cover line spacing</td><td><code>"pitch": "$lineGap"</code> on the cover shader</td></tr>
+</table></div>
+
+<h2>The font</h2>
+<p><code>make_font.py</code> takes <a href="https://fonts.google.com/specimen/VT323">VT323</a>, samples each row of its pixel grid, and draws every row as one thin bar with a dark gap under it, so the letters look like a crt seen up close. VT323 is under the SIL Open Font License, so the scanline cut is too, renamed RetroCRT Scanline, with the licence in the zip.</p>
+<div class="note">the shaders need android 13. older phones still get the square corners, the colours, the outlines, the flicker, the font, the player and the typed boot lines.</div>
 </article>
 
 <article class="page" id="modules-interface-example" data-group="Interfaces" data-title="Example: Liquid Glass">

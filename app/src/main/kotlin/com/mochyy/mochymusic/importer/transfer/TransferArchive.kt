@@ -73,6 +73,7 @@ internal object TransferArchive {
         "nanosonic_eq_profiles" to "nanosonic_eq_profiles",
         "listening_signals" to "listening_signals",
         "not_recommended" to com.mochyy.mochymusic.utils.NotRecommended.PREFS_NAME,
+        "ai_artists" to com.mochyy.mochymusic.utils.AiMusicFilter.PREFS_NAME,
         "source_modules" to "source_modules",
         "display" to "mochy_settings",
         "mixer" to "mixer",

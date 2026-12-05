@@ -97,6 +97,7 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.constants.ThumbnailCornerRadius
 import com.mochyy.mochymusic.extensions.togglePlayPause
+import com.mochyy.mochymusic.ui.component.lookCover
 import com.mochyy.mochymusic.ui.player.models.TrackInfo
 import com.mochyy.mochymusic.ui.utils.resize
 import androidx.compose.runtime.LaunchedEffect
@@ -1032,6 +1033,8 @@ fun MorphingCover(
                         thumbnailUrl = url,
                         modifier = (if (squaredCards) pictureModifier.then(cardGreyFilter) else pictureModifier)
                             .graphicsLayer { if (pictureHidden(url)) alpha = 0f },
+                        // a look theme's lines go on the mini cover only when another style draws the open player, the flagship's cover grows out of this one and keeps its own look
+                        themed = alternateStyle,
                         // filled as before in the mini player and the lyrics header, zoomed out once open
                         zoom = coverZoom?.let { zoom ->
                             {
@@ -1374,7 +1377,7 @@ private fun MiniSongLines(title: String, artist: String, album: String, modifier
 }
 
 @Composable
-private fun CoverPicture(thumbnailUrl: String?, modifier: Modifier = Modifier, zoom: (() -> Float)? = null) {
+private fun CoverPicture(thumbnailUrl: String?, modifier: Modifier = Modifier, zoom: (() -> Float)? = null, themed: Boolean = false) {
     val context = LocalContext.current
     val imageRequest = remember(thumbnailUrl) {
         ImageRequest.Builder(context)
@@ -1385,15 +1388,16 @@ private fun CoverPicture(thumbnailUrl: String?, modifier: Modifier = Modifier, z
             .crossfade(false)
             .build()
     }
+    val shown = if (themed) modifier.lookCover() else modifier
     if (zoom != null) {
-        ZoomedCover(model = imageRequest, zoom = zoom, modifier = modifier)
+        ZoomedCover(model = imageRequest, zoom = zoom, modifier = shown)
         return
     }
     AsyncImage(
         model = imageRequest,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = modifier,
+        modifier = shown,
     )
 }
 
