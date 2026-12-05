@@ -146,7 +146,9 @@ fun PlayerActionMenu(
     var songForVideo by remember { mutableStateOf<com.mochyy.mochymusic.models.MediaMetadata?>(null) }
     val (videoBackgroundOn, setVideoBackgroundOn) = rememberPreference(PlayVideoBackgroundKey, defaultValue = false)
     val (canvasBestQuality, setCanvasBestQuality) = rememberPreference(CanvasBestQualityKey, defaultValue = true)
-    val steered by rememberDevicesLink().remote.target.collectAsState()
+    val devicesLink = rememberDevicesLink()
+    val steered by devicesLink.remote.target.collectAsState()
+    val steeredNow by devicesLink.remote.now.collectAsState()
 
     // only touched by the lyrics section, the flows are collected lazily so a menu opened from the player does no lyrics work at all
     val lyricsMenuViewModel: com.mochyy.mochymusic.viewmodels.LyricsMenuViewModel = hiltViewModel()
@@ -252,6 +254,26 @@ fun PlayerActionMenu(
                             modifier = Modifier.weight(1f),
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(SectionGap))
+
+                    // the steered device's own volume, missing for a device too old to say it
+                    val steeredVolume = steeredNow?.volume
+                    val steeredName = steered?.name
+                    if (steeredVolume != null && steeredName != null) {
+                        VolumeCard(
+                            icon = R.drawable.volume_up,
+                            title = steeredName,
+                            value = steeredVolume,
+                            onValueChange = { next -> devicesLink.remote.setVolume(next) },
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    MenuRow(
+                        icon = R.drawable.cast,
+                        title = stringResource(R.string.menu_change_output),
+                        onClick = { showAudioDevices = true },
+                    )
 
                     Spacer(modifier = Modifier.height(SectionGap))
 
