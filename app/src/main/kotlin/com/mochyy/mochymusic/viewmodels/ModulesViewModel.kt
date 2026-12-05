@@ -386,6 +386,12 @@ class ModulesViewModel @Inject constructor(
     /** how many modules a pack added that are still here */
     fun packModuleCount(packId: String): Int = packModules.addedBy(packId).size
 
+    /** puts a preinstalled pack away or brings it back, every provider in it together */
+    fun setPackEnabled(packId: String, on: Boolean) {
+        registry.setPackEnabled(packId, on)
+        modules.refresh()
+    }
+
     /** removes an installed .mochypck pack and every provider bundled inside it, and the modules it added when asked */
     fun removePack(packId: String, withModules: Boolean = false) {
         if (withModules) packModules.removeAdded(packId) else packModules.forget(packId)

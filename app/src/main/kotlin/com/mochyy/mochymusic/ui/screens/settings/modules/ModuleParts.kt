@@ -215,9 +215,10 @@ internal val ModuleEntry.isLookOnly: Boolean
 internal val ModuleEntry.isEffectsOnly: Boolean
     get() = adds(ModuleFeature.AudioProcessor) && module.adds.all { it == ModuleFeature.AudioProcessor }
 
-/** a module added from a link, zip, or .mochypck pack, the only kinds that can be removed */
+/** a module added from a link, zip, or .mochypck pack, the only kinds that can be removed; a preinstalled pack is only switched off */
 internal val ModuleEntry.removable: Boolean
-    get() = origin is ModuleOrigin.Web || origin is ModuleOrigin.File || origin is ModuleOrigin.Code || origin is ModuleOrigin.Pack
+    get() = origin is ModuleOrigin.Web || origin is ModuleOrigin.File || origin is ModuleOrigin.Code ||
+        (origin is ModuleOrigin.Pack && !origin.preinstalled)
 
 @Composable
 internal fun StatusDot(color: Color, size: Dp = 10.dp, modifier: Modifier = Modifier) {

@@ -117,7 +117,14 @@ internal fun InfoCard(entry: ModuleEntry, onRaise: () -> Unit) {
         is ModuleOrigin.Web -> origin.base.substringAfter("://")
         is ModuleOrigin.File -> origin.fileName
         is ModuleOrigin.Code -> origin.fileName
-        is ModuleOrigin.Pack -> "${origin.packName} (${stringResource(if (origin.official) R.string.modules_pack_verified else R.string.modules_pack_community)})"
+        is ModuleOrigin.Pack -> {
+            val trust = when {
+                origin.preinstalled -> R.string.modules_pack_preinstalled
+                origin.official -> R.string.modules_pack_verified
+                else -> R.string.modules_pack_community
+            }
+            "${origin.packName} (${stringResource(trust)})"
+        }
     }
     PageCard(padding = 18) {
         Text(stringResource(R.string.module_info), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = PageSoftText)

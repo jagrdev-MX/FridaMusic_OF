@@ -53,6 +53,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.modules.ModuleEntry
+import com.mochyy.mochymusic.modules.ModuleOrigin
 import com.mochyy.mochymusic.ui.component.ActionPromptDialog
 import com.mochyy.mochymusic.ui.component.AppSwitch
 import com.mochyy.mochymusic.ui.component.BetaBadge
@@ -114,7 +115,14 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 installedPacks.forEach { pack ->
-                    InstalledPackCard(pack = pack, onRemove = { removingPack = pack })
+                    // the pack is on while any provider in it is, so its switch agrees with the ones in the list below
+                    val on = entries.any { (it.origin as? ModuleOrigin.Pack)?.packId == pack.packId && it.enabled }
+                    InstalledPackCard(
+                        pack = pack,
+                        on = on,
+                        onToggle = { viewModel.setPackEnabled(pack.packId, it) },
+                        onRemove = { removingPack = pack },
+                    )
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -204,9 +212,14 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
 }
 
 @Composable
-private fun InstalledPackCard(pack: InstalledPackInfo, onRemove: () -> Unit) {
+private fun InstalledPackCard(pack: InstalledPackInfo, on: Boolean, onToggle: (Boolean) -> Unit, onRemove: () -> Unit) {
     val badgeBg = if (pack.official) Color(0xFF1F3B2C) else Color(0xFF3E2D15)
     val badgeFg = if (pack.official) Color(0xFF69F0AE) else Color(0xFFFFB340)
+    val badge = when {
+        pack.preinstalled -> R.string.modules_pack_preinstalled
+        pack.official -> R.string.modules_pack_verified
+        else -> R.string.modules_pack_community
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -236,7 +249,7 @@ private fun InstalledPackCard(pack: InstalledPackInfo, onRemove: () -> Unit) {
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
-                        stringResource(if (pack.official) R.string.modules_pack_verified else R.string.modules_pack_community),
+                        stringResource(badge),
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 10.sp,
@@ -259,15 +272,20 @@ private fun InstalledPackCard(pack: InstalledPackInfo, onRemove: () -> Unit) {
             )
         }
         Spacer(Modifier.width(8.dp))
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0x33FF453A))
-                .clickable(onClick = onRemove),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(R.drawable.delete), null, tint = Color(0xFFFF8A80), modifier = Modifier.size(18.dp))
+        // it comes with the app, so it's switched off rather than deleted
+        if (pack.preinstalled) {
+            AppSwitch(checked = on, onCheckedChange = onToggle)
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0x33FF453A))
+                    .clickable(onClick = onRemove),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.delete), null, tint = Color(0xFFFF8A80), modifier = Modifier.size(18.dp))
+            }
         }
     }
 }
