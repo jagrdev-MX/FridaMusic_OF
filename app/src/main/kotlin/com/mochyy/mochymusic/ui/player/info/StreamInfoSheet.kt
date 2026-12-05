@@ -181,7 +181,7 @@ private fun ProviderRow(service: MusicService, from: PlayingFrom?, onForce: () -
 }
 
 @Composable
-private fun StatCardView(card: StatCard) {
+internal fun StatCardView(card: StatCard) {
     // lines arrive as the decoder and track open; the card grows into them instead of jumping
     InfoCard(modifier = Modifier.animateContentSize(spring(stiffness = 500f))) {
         Text(

@@ -14,6 +14,7 @@ import com.mochyy.mochymusic.extensions.toMediaItem
 import com.mochyy.mochymusic.extensions.togglePlayPause
 import com.mochyy.mochymusic.playback.PlayerConnection
 import com.mochyy.mochymusic.playback.queues.ListQueue
+import com.mochyy.mochymusic.ui.player.info.streamCardsNow
 import com.mochyy.mochymusic.utils.dataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -180,10 +181,20 @@ internal class LinkControlRoutes(
         val songId = json.optJSONObject("song")?.optString("id")
         val liked = songId?.let { id -> runCatching { connection.database.getSongByIdBlocking(id)?.song?.liked }.getOrNull() } == true
         val style = runBlocking { context.dataStore.data.first()[PlayerStyleKey] }
+        songId?.let { id -> streamOf(connection, id, json.optLong("duration"))?.let { json.put("stream", it) } }
         return json
             .put("liked", liked)
             .put("style", style ?: PlayerStyle.FLAGSHIP.name)
             .put("styles", JSONArray(styles.map { JSONObject().put("name", it.name).put("label", it.selectorName) }))
+    }
+
+    // the stream info cards for the song playing here, so a computer steering this phone shows what this phone's own sheet would
+    private fun streamOf(connection: PlayerConnection, songId: String, durationMs: Long): JSONObject? {
+        val service = connection.service
+        val from = service.playingFrom.value[songId] ?: return null
+        val cards = runCatching { streamCardsNow(context, service, songId, durationMs) }.getOrNull() ?: return null
+        val wire = JSONArray(cards.map { card -> JSONObject().put("title", card.title).put("lines", JSONArray(card.lines.map { (label, value) -> JSONArray().put(label).put(value) })) })
+        return JSONObject().put("songId", songId).put("provider", from.name).put("cards", wire)
     }
 
     // the device's media volume as a share of its range, the one its own volume keys move; a tv with a fixed volume gives mochy's own instead

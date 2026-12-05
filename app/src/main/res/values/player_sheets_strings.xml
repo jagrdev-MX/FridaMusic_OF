@@ -179,6 +179,7 @@
     <string name="ps_details_view">View %1$s</string>
     <string name="ps_details_about_song">About song</string>
     <string name="ps_details_stream_info">Stream info</string>
+    <string name="ps_remote_stream_from">Playing on %1$s from %2$s</string>
     <string name="ps_menu_unknown">unknown</string>
     <string name="ps_menu_by_artist">by %1$s</string>
     <string name="ps_menu_by_artist_on_album">by %1$s on %2$s</string>
