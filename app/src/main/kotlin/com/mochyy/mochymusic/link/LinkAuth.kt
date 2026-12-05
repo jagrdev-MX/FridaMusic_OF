@@ -110,9 +110,9 @@ object LinkAuth {
         }
 
         private fun verifyLink(request: LinkRequest, keyOf: (id: String) -> String?): String? {
-            // Query-signed links are strictly for read-only media playback on /file/*
+            // a link signed in its query only ever reads, a song's file for a player or its cover for an image loader
             if (request.method != "GET" && request.method != "HEAD") return null
-            if (!request.path.startsWith("/file/")) return null
+            if (!request.path.startsWith("/file/") && !request.path.startsWith("/cover/")) return null
             val id = request.query[SignedId] ?: return null
             val expiresAt = request.query[Expires]?.toLongOrNull() ?: return null
             if (expiresAt < System.currentTimeMillis()) return null

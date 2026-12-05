@@ -4,6 +4,7 @@ package com.mochyy.mochymusic.link.phone
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheDataSource
@@ -12,6 +13,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.mochyy.mochymusic.db.InternalDatabase
 import com.mochyy.mochymusic.db.MusicDatabase
+import com.mochyy.mochymusic.importer.LocalArtwork
 import com.mochyy.mochymusic.importer.transfer.snapshotDatabase
 import com.mochyy.mochymusic.link.LinkRequest
 import com.mochyy.mochymusic.link.LinkResponse
@@ -99,6 +101,30 @@ internal class PhoneLibraryRoutes(
             } finally {
                 source.close()
             }
+        }
+    }
+
+    // a song's cover for a computer showing this phone's own files: the picture saved when it was imported, else the one inside the file
+    fun cover(songId: String): LinkResponse {
+        val (thumbnail, localUri) = database.openHelper.readableDatabase
+            .query("SELECT thumbnailUrl, localUri FROM song WHERE id = ?", arrayOf<Any?>(songId))
+            .use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) to cursor.getString(1) else return LinkResponse.status(404) }
+        val saved = thumbnail?.let(Uri::parse)?.takeIf { it.scheme == "file" }?.lastPathSegment?.let { LocalArtwork.fileFor(context, it) }
+        val bytes = saved?.let { runCatching { it.readBytes() }.getOrNull() }
+            ?: localUri?.let { embeddedPicture(Uri.parse(it)) }
+            ?: return LinkResponse.status(404)
+        return LinkResponse.bytes(bytes, if (bytes.size > 4 && bytes[1] == 'P'.code.toByte()) "image/png" else "image/jpeg")
+    }
+
+    private fun embeddedPicture(uri: Uri): ByteArray? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, uri)
+            retriever.embeddedPicture
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { retriever.release() }
         }
     }
 

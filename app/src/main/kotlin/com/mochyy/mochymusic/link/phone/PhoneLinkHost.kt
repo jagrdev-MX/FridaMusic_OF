@@ -153,6 +153,7 @@ class PhoneLinkHost @Inject constructor(
     private val verifier = LinkAuth.Verifier()
     private val control = LinkControlRoutes(context)
     private val peers = PhonePeers(context, this, scope)
+    private val streamLocks = StreamLocks(context, scope)
 
     // where the link server listens, -1 while it's down
     val port: Int get() = if (server.isRunning) server.port else -1
@@ -209,6 +210,7 @@ class PhoneLinkHost @Inject constructor(
         advert = null
         advertPort = -1
         server.stop()
+        streamLocks.release()
     }
 
     fun appShown() {
@@ -449,9 +451,14 @@ class PhoneLinkHost @Inject constructor(
                 }
             }
             request.path == "/files" -> LinkResponse.json(if (device.streamLocal) library.files().toString() else "[]")
+            request.path.startsWith("/cover/") -> {
+                if (!device.streamLocal) return LinkResponse.status(403, "streaming is off")
+                library.cover(request.path.removePrefix("/cover/"))
+            }
             request.path.startsWith("/file/") -> {
                 if (!device.streamLocal) return LinkResponse.status(403, "streaming is off")
                 _lastStream.update { it + (device.id to System.currentTimeMillis()) }
+                streamLocks.touch()
                 library.file(request, request.path.removePrefix("/file/"))
             }
             request.path == "/changes" && request.method == "POST" -> {
