@@ -79,10 +79,18 @@ internal class LinkSettings(context: Context) {
         val prefs = context.dataStore.data.first()
         val computer = kind == DeviceKind.Desktop
         val shown = available.filter { it.follows && !(kind.isTv && it.phoneOnly) && (!computer || it.key in ComputerSections) }
-        val ordered = if (computer) shown.sortedBy { ComputerPages.indexOf(ComputerSections.getValue(it.key)) } else shown
+        val ordered = if (computer) {
+            shown.sortedBy { ComputerPages.indexOf(ComputerSections.getValue(it.key)) }
+        } else {
+            shown.sortedBy { PhonePages.indexOf(it.section).let { i -> if (i < 0) PhonePages.size else i } }
+        }
         JSONArray(
             ordered.map { setting ->
-                setting.toJson(context, prefs, audioLab).apply { if (computer) put("section", context.getString(ComputerSections.getValue(setting.key))) }
+                val sectionRes = if (computer) ComputerSections.getValue(setting.key) else setting.section
+                setting.toJson(context, prefs, audioLab).apply {
+                    put("section", context.getString(sectionRes))
+                    put("sectionId", sectionIdOf(sectionRes))
+                }
             },
         )
     }
@@ -277,6 +285,17 @@ internal class LinkSettings(context: Context) {
             "hideExplicit" to R.string.settings_app_behaviour,
         )
         private val ComputerPages = listOf(R.string.link_section_audio_lab, R.string.link_section_playback, R.string.link_section_now_playing, R.string.settings_app_behaviour)
+        private val PhonePages = listOf(R.string.link_section_audio_lab, R.string.link_section_playback, R.string.link_section_now_playing, R.string.link_section_youtube)
+
+        private fun sectionIdOf(@StringRes section: Int): String = when (section) {
+            R.string.link_section_audio_lab -> "audio_lab"
+            R.string.link_section_playback -> "playback"
+            R.string.link_section_now_playing -> "now_playing"
+            R.string.settings_app_behaviour -> "app_behaviour"
+            R.string.link_section_youtube -> "youtube"
+            R.string.link_section_player -> "player"
+            else -> "section_$section"
+        }
 
         // a length moves the transition to crossfade and a curve turns the equalizer on, so both go before the switches they'd undo
         private val WrittenFirst = listOf("crossfadeSeconds", "eqPreset")

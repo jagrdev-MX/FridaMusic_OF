@@ -3,6 +3,9 @@
 package com.mochyy.mochymusic.link
 
 import com.mochyy.mochymusic.playback.PlayerConnection
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 // the open app's player, for a paired device that plays, skips or changes something here; null while no screen is up
 object LinkPlayer {
@@ -10,6 +13,14 @@ object LinkPlayer {
 
     // a quiet stand-in from android auto, for a phone in the car whose own mochy screen was never opened
     @Volatile var background: PlayerConnection? = null
+
+    // toggled when a controlling device taps "see video", so this phone or tv shows the video too
+    private val _remoteVideo = MutableStateFlow<Boolean?>(null)
+    val remoteVideo: StateFlow<Boolean?> = _remoteVideo.asStateFlow()
+
+    fun setRemoteVideo(on: Boolean) {
+        _remoteVideo.value = on
+    }
 
     // the screen's player when there is one, otherwise the car's
     fun current(): PlayerConnection? = connection ?: background

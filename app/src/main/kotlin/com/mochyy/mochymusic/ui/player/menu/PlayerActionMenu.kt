@@ -84,6 +84,8 @@ import com.mochyy.mochymusic.ui.component.SheetDownloadCard
 import com.mochyy.mochymusic.ui.component.SheetHeaderGap
 import com.mochyy.mochymusic.ui.component.SheetIcon
 import com.mochyy.mochymusic.ui.menu.AddToPlaylistDialog
+import com.mochyy.mochymusic.extensions.toMediaItem
+import com.mochyy.mochymusic.ui.screens.devices.rememberDevicesLink
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
@@ -106,6 +108,8 @@ fun PlayerActionMenu(
     onEqualizer: (() -> Unit)? = null,
     // opens a page of the app for a module's row (its own page, a search)
     onOpenRoute: ((String) -> Unit)? = null,
+    // opens song details for the playing song
+    onSongDetails: (() -> Unit)? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val trackInfo by playerConnection.uiState.trackInfo.collectAsState()
@@ -140,7 +144,9 @@ fun PlayerActionMenu(
     // the song as it was when the row was tapped, so a skip doesn't swap the sheet's song under you
     var songToEdit by remember { mutableStateOf<com.mochyy.mochymusic.models.MediaMetadata?>(null) }
     var songForVideo by remember { mutableStateOf<com.mochyy.mochymusic.models.MediaMetadata?>(null) }
-    val videoBackgroundOn by rememberPreference(PlayVideoBackgroundKey, defaultValue = false)
+    val (videoBackgroundOn, setVideoBackgroundOn) = rememberPreference(PlayVideoBackgroundKey, defaultValue = false)
+    val (canvasBestQuality, setCanvasBestQuality) = rememberPreference(CanvasBestQualityKey, defaultValue = true)
+    val steered by rememberDevicesLink().remote.target.collectAsState()
 
     // only touched by the lyrics section, the flows are collected lazily so a menu opened from the player does no lyrics work at all
     val lyricsMenuViewModel: com.mochyy.mochymusic.viewmodels.LyricsMenuViewModel = hiltViewModel()
@@ -209,6 +215,141 @@ fun PlayerActionMenu(
 
                 Spacer(modifier = Modifier.height(SheetHeaderGap))
 
+                // while steering a desktop, phone or tv, keep the phone's sheet design but show only the items that apply to the steered player
+                if (steered != null) {
+                    SheetActionCardRow {
+                        if (currentMetadata?.id?.startsWith("LOCAL_") != true) SheetDownloadCard(
+                            downloadState = download?.state,
+                            onDownload = {
+                                currentMetadata?.let { metadata ->
+                                    database.transaction { insert(metadata) }
+                                    val request = DownloadRequest.Builder(metadata.id, metadata.id.toUri())
+                                        .setCustomCacheKey(metadata.id)
+                                        .setData(metadata.title.toByteArray())
+                                        .build()
+                                    DownloadService.sendAddDownload(
+                                        context, ExoDownloadService::class.java, request, false,
+                                    )
+                                }
+                            },
+                            onRemove = {
+                                currentMetadata?.let { metadata ->
+                                    DownloadService.sendRemoveDownload(
+                                        context, ExoDownloadService::class.java, metadata.id, false,
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        SheetActionCard(
+                            icon = R.drawable.playlist_play,
+                            title = stringResource(R.string.play_next),
+                            enabled = currentMetadata != null,
+                            onClick = {
+                                currentMetadata?.let { playerConnection.playNext(it.toMediaItem()) }
+                                onDismiss()
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(SectionGap))
+
+                    MenuRow(
+                        icon = R.drawable.playlist_add,
+                        title = stringResource(R.string.add_to_playlist),
+                        enabled = currentMetadata != null,
+                        onClick = { showChoosePlaylistDialog = true },
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    MenuRow(
+                        icon = R.drawable.share,
+                        title = stringResource(R.string.share),
+                        enabled = currentMetadata != null,
+                        onClick = {
+                            currentMetadata?.let { metadata ->
+                                onDismiss()
+                                com.mochyy.mochymusic.ui.player.share.song.SongShare.open(metadata)
+                            }
+                        },
+                    )
+                    val albumId = currentMetadata?.album?.id
+                    if (!albumId.isNullOrBlank() && onOpenRoute != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        MenuRow(
+                            icon = R.drawable.album,
+                            title = stringResource(R.string.view_album),
+                            onClick = {
+                                onDismiss()
+                                onOpenRoute("album/$albumId")
+                            },
+                        )
+                    }
+                    val artistId = currentMetadata?.artists?.firstOrNull { !it.id.isNullOrBlank() }?.id
+                    if (!artistId.isNullOrBlank() && onOpenRoute != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        MenuRow(
+                            icon = R.drawable.artist,
+                            title = stringResource(R.string.view_artist),
+                            onClick = {
+                                onDismiss()
+                                onOpenRoute("artist/$artistId")
+                            },
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(SectionGap))
+
+                    MenuRow(
+                        icon = R.drawable.radio,
+                        title = stringResource(R.string.start_radio),
+                        enabled = currentMetadata != null && currentMetadata?.localUri == null,
+                        onClick = {
+                            playerConnection.startRadioSeamlessly()
+                            onDismiss()
+                        },
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    MenuRow(
+                        icon = R.drawable.queue_music,
+                        title = stringResource(R.string.add_to_queue),
+                        enabled = currentMetadata != null,
+                        onClick = {
+                            currentMetadata?.let { playerConnection.addToQueue(it.toMediaItem()) }
+                            onDismiss()
+                        },
+                    )
+
+                    Spacer(modifier = Modifier.height(SectionGap))
+
+                    if (onSongDetails != null) {
+                        MenuRow(
+                            icon = R.drawable.info,
+                            title = stringResource(R.string.remote_menu_song_details),
+                            enabled = currentMetadata != null,
+                            onClick = {
+                                onDismiss()
+                                onSongDetails()
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    MenuRow(
+                        icon = R.drawable.play,
+                        title = stringResource(R.string.remote_menu_youtube_video),
+                        onClick = { setVideoBackgroundOn(!videoBackgroundOn) },
+                        trailing = { AppSwitch(checked = videoBackgroundOn, onCheckedChange = setVideoBackgroundOn) },
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    MenuRow(
+                        icon = R.drawable.star,
+                        title = stringResource(R.string.remote_menu_high_quality_covers),
+                        onClick = { setCanvasBestQuality(!canvasBestQuality) },
+                        trailing = { AppSwitch(checked = canvasBestQuality, onCheckedChange = setCanvasBestQuality) },
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SleepTimerRow(onClick = { showSleepTimer = true })
+                } else {
                 // opened from the lyrics page the lyrics tools are what the menu is for, so they come first and take the two big cards
                 if (fromLyrics) {
                     SheetActionCardRow {
@@ -450,6 +591,7 @@ fun PlayerActionMenu(
                 )
 
                 ModuleMenuRows(currentMetadata, onDismiss, onOpenRoute, onCustomise = { showSkinCustomise = true })
+                }
             }
     }
 

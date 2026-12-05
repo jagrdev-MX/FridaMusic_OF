@@ -631,7 +631,7 @@ class PlayerConnection(
     }
 
     fun startRadioSeamlessly() {
-
+        steering()?.let { it.startRadio(); return }
         if (!playerReadinessFlow.value) {
             Timber.tag(TAG).w("startRadioSeamlessly called before player ready; delegating to service")
         }

@@ -151,6 +151,26 @@ class RemoteControl @Inject constructor(
         command("repeat", JSONObject().put("value", mode))
     }
 
+    // shows or hides the music video on the steered device when "see video" is tapped here
+    fun setVideo(on: Boolean) {
+        command("video", JSONObject().put("value", on))
+    }
+
+    // starts a station from the song playing on the steered device
+    fun startRadio() {
+        command("radio")
+    }
+
+    // mirrors sleep timer start, end-of-song, or cancel onto the steered device
+    fun setSleepTimer(seconds: Long? = null, endOfSong: Boolean = false, clear: Boolean = false) {
+        val payload = JSONObject().apply {
+            if (clear) put("clear", true)
+            else if (endOfSong) put("endOfSong", true)
+            else if (seconds != null && seconds > 0L) put("seconds", seconds)
+        }
+        command("sleep_timer", JSONObject().put("value", payload))
+    }
+
     fun setVolume(volume: Float) {
         val clamped = volume.coerceIn(0f, 1f)
         _now.update { it?.copy(volume = clamped) }

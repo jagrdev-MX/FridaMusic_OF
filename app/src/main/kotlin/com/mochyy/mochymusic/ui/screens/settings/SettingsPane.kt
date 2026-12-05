@@ -68,6 +68,7 @@ val SettingsPaneRoutes = setOf(
     "import_progress",
     "youtube_sync",
     DevPlaygroundRoute,
+    com.mochyy.mochymusic.ui.screens.devices.SteeredSettingsRoute,
 )
 
 // how wide the list is beside the open page: a phone's column on a phone on its side, a little more on a tablet
@@ -85,7 +86,13 @@ fun showsSettingsPane(backStack: List<NavBackStackEntry>, currentRoute: String?)
 fun settingsPaneSelection(backStack: List<NavBackStackEntry>): String? {
     val listAt = backStack.indexOfLast { it.destination.route == SettingsListRoute }
     if (listAt < 0) return null
-    return backStack.getOrNull(listAt + 1)?.destination?.route
+    val entry = backStack.getOrNull(listAt + 1) ?: return null
+    val route = entry.destination.route
+    if (route == com.mochyy.mochymusic.ui.screens.devices.SteeredSettingsRoute) {
+        val section = entry.arguments?.getString("section")
+        if (!section.isNullOrBlank()) return com.mochyy.mochymusic.ui.screens.devices.steeredSettingsRoute(section)
+    }
+    return route
 }
 
 // a page from the list opens beside it in place of the one that was open, so back goes to the list rather than through every page tried

@@ -130,6 +130,21 @@ internal class LinkControlRoutes(
                     "volume_down" -> stepVolume(connection, up = false)
                     "shuffle" -> connection.player.shuffleModeEnabled = body.optBoolean("value", !connection.player.shuffleModeEnabled)
                     "repeat" -> body.optInt("value", -1).takeIf { it in Player.REPEAT_MODE_OFF..Player.REPEAT_MODE_ALL }?.let { connection.player.repeatMode = it }
+                    "video" -> {
+                        val on = body.optBoolean("value", !(LinkPlayer.remoteVideo.value ?: false))
+                        LinkPlayer.setRemoteVideo(on)
+                    }
+                    "radio" -> runCatching { connection.service.startRadioSeamlessly() }
+                    "sleep_timer" -> {
+                        val payload = body.optJSONObject("value")
+                        val timer = connection.service.sleepTimer
+                        when {
+                            payload == null -> Unit
+                            payload.optBoolean("clear") -> timer.clear()
+                            payload.optBoolean("endOfSong") -> timer.start(-1)
+                            payload.optLong("seconds", 0L) > 0L -> timer.startSeconds(payload.optLong("seconds"))
+                        }
+                    }
                     "open" -> onOpenPlayer()
                 }
             }

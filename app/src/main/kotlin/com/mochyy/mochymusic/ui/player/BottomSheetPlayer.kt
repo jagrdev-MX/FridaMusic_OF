@@ -303,6 +303,13 @@ private fun PlayerSheet(
 
     var showExpandMenu by remember { mutableStateOf(false) }
     var seeVideo by remember { mutableStateOf(false) }
+    val remoteControl = com.mochyy.mochymusic.ui.screens.devices.rememberDevicesLink().remote
+    // if a controlling phone or computer toggles "see video", mirror it on this phone or tv too
+    LaunchedEffect(Unit) {
+        com.mochyy.mochymusic.link.LinkPlayer.remoteVideo.collect { on ->
+            if (on != null) seeVideo = on
+        }
+    }
     // a youtube video is playing on the cover, so the chevron offers the full video mode
     var videoShowing by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
@@ -891,7 +898,11 @@ private fun PlayerSheet(
                     showActionMenu = true
                 }
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SLEEP_TIMER -> showSleepTimer = true
-                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SEE_VIDEO -> seeVideo = !seeVideo
+                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SEE_VIDEO -> {
+                    val next = !seeVideo
+                    seeVideo = next
+                    if (remoteControl.target.value != null) remoteControl.setVideo(next)
+                }
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.REPEAT -> playerConnection.toggleRepeat()
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SHUFFLE -> playerConnection.toggleShuffle()
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LYRICS -> transition.open(PlayerPage.LYRICS)
@@ -1798,6 +1809,7 @@ private fun PlayerSheet(
                 fromLyrics = menuFromLyrics,
                 onFullVideo = enterVideoMode,
                 onEqualizer = openEqualizer,
+                onSongDetails = { showSongDetails = true },
                 onOpenRoute = { route ->
                     navController.navigate(route)
                     state.collapseSoft()

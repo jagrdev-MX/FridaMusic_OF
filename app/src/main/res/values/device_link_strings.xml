@@ -124,4 +124,7 @@
     <string name="link_setting_animated_covers">Animated covers</string>
     <string name="link_setting_animated_covers_best">Sharpest animated covers</string>
     <string name="link_setting_video_background">Music video behind the player</string>
+    <string name="remote_menu_song_details">Song details</string>
+    <string name="remote_menu_youtube_video">YouTube video</string>
+    <string name="remote_menu_high_quality_covers">High quality covers</string>
 </resources>

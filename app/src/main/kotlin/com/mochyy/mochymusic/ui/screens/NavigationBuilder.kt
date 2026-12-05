@@ -412,6 +412,17 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.settings.NowPlayingSettingsScreen(navController = navController)
     }
 
+    composable(
+        route = com.mochyy.mochymusic.ui.screens.devices.SteeredSettingsRoute,
+        arguments = listOf(navArgument("section") { type = NavType.StringType }),
+    ) { entry ->
+        val section = entry.arguments?.getString("section").orEmpty()
+        com.mochyy.mochymusic.ui.screens.devices.SteeredSettingsCategoryScreen(
+            navController = navController,
+            sectionId = section,
+        )
+    }
+
     composable(com.mochyy.mochymusic.ui.screens.settings.integrations.IntegrationsRoute) {
         com.mochyy.mochymusic.ui.screens.settings.integrations.IntegrationsScreen(navController = navController)
     }

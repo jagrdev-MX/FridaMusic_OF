@@ -63,6 +63,7 @@ import com.mochyy.mochymusic.playback.SleepTimer
 import com.mochyy.mochymusic.ui.component.AppSwitch
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.component.SheetIcon
+import com.mochyy.mochymusic.ui.screens.devices.rememberDevicesLink
 import kotlinx.coroutines.delay
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 
@@ -75,9 +76,30 @@ private val PresetMinutes = listOf(1, 5, 10, 15, 25, 30, 45, 60)
 fun SleepTimerSheet(onDismiss: () -> Unit) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val sleepTimer = playerConnection.service.sleepTimer
+    val remote = rememberDevicesLink().remote
 
     // what start uses while nothing is set; the -1 / +1 buttons nudge it until then
     var idleMinutes by remember { mutableIntStateOf(30) }
+
+    fun startMinutes(minutes: Int) {
+        sleepTimer.start(minutes)
+        if (remote.target.value != null) remote.setSleepTimer(seconds = minutes * 60L)
+    }
+
+    fun startSeconds(seconds: Long) {
+        sleepTimer.startSeconds(seconds)
+        if (remote.target.value != null) remote.setSleepTimer(seconds = seconds)
+    }
+
+    fun startEndOfSong() {
+        sleepTimer.start(-1)
+        if (remote.target.value != null) remote.setSleepTimer(endOfSong = true)
+    }
+
+    fun clearTimer() {
+        sleepTimer.clear()
+        if (remote.target.value != null) remote.setSleepTimer(clear = true)
+    }
 
     MenuSheetSurface(onDismiss = onDismiss, halfDetent = 0.72f, fullDetent = 0.94f) { _ ->
         val closeSheet = LocalMenuSheetClose.current
@@ -103,7 +125,7 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
             TimerControls(
                 sleepTimer = sleepTimer,
                 onNudgeIdle = { delta -> idleMinutes = (idleMinutes + delta).coerceAtLeast(1) },
-                onStart = { sleepTimer.start(idleMinutes) },
+                onStart = { startMinutes(idleMinutes) },
             )
             Spacer(modifier = Modifier.height(22.dp))
 
@@ -112,12 +134,12 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
                 idleMinutes = idleMinutes,
                 onPick = { minutes ->
                     idleMinutes = minutes
-                    sleepTimer.start(minutes)
+                    startMinutes(minutes)
                 },
             )
             Spacer(modifier = Modifier.height(14.dp))
 
-            CustomTimeCard(onSet = sleepTimer::startSeconds)
+            CustomTimeCard(onSet = ::startSeconds)
             Spacer(modifier = Modifier.height(16.dp))
 
             Row(
@@ -140,7 +162,7 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
                 // read from the timer itself, so picking a preset turns this off without the sheet tracking it
                 AppSwitch(
                     checked = sleepTimer.pauseWhenSongEnd,
-                    onCheckedChange = { wanted -> if (wanted) sleepTimer.start(-1) else sleepTimer.clear() },
+                    onCheckedChange = { wanted -> if (wanted) startEndOfSong() else clearTimer() },
                 )
             }
             Spacer(modifier = Modifier.height(14.dp))
@@ -149,7 +171,7 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
                 label = stringResource(R.string.sleep_timer_cancel),
                 enabled = sleepTimer.isActive,
                 onClick = {
-                    sleepTimer.clear()
+                    clearTimer()
                     closeSheet()
                 },
             )
