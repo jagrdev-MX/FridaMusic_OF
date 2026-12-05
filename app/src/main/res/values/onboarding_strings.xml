@@ -185,6 +185,8 @@
     <string name="essentials_empty">No essential packs yet. Skip for now and add one later from the module store.</string>
     <string name="essentials_installing">Installing…</string>
     <string name="essentials_installed">Installed</string>
+    <string name="essentials_preinstalled">Preinstalled</string>
+    <string name="essentials_preinstalled_note">Comes with Mochy. You can turn it off anytime in Settings → Modules.</string>
     <string name="essentials_install_changed">This pack\'s file changed since it was approved, so it wasn\'t installed.</string>
     <string name="essentials_install_broken">Couldn\'t install this pack. Try again in a bit.</string>
     <string name="essentials_install_offline">Couldn\'t download this pack. Check your connection and try again.</string>

@@ -1,4 +1,4 @@
-// what a modulepack is and why someone would want one, then the essential packs from mochy's signed list, only one of them
+// what a modulepack is and why someone would want one, then the pack that comes with mochy and the essential packs from mochy's signed list, only one of them
 
 package com.mochyy.mochymusic.ui.screens.setup.onboarding
 
@@ -27,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,8 +46,10 @@ import coil3.compose.AsyncImage
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.modules.EssentialList
 import com.mochyy.mochymusic.modules.EssentialPack
+import com.mochyy.mochymusic.modules.pack.InstalledPackInfo
 import com.mochyy.mochymusic.ui.component.rememberRevealSeenState
 import com.mochyy.mochymusic.ui.component.revealOnAppear
+import java.io.File
 
 @Composable
 internal fun ModulePackPage(onContinue: () -> Unit, onSkip: () -> Unit) {
@@ -80,10 +83,11 @@ internal fun ModulePackPage(onContinue: () -> Unit, onSkip: () -> Unit) {
     }
 }
 
-/** [list] null while it loads; [installing] and [installed] are pack ids */
+/** [list] null while it loads; [preinstalled] is the pack that came with mochy; [installing] and [installed] are pack ids */
 @Composable
 internal fun EssentialsPage(
     list: EssentialList?,
+    preinstalled: InstalledPackInfo?,
     installing: String?,
     installed: String?,
     problem: String?,
@@ -97,12 +101,16 @@ internal fun EssentialsPage(
         title = stringResource(R.string.essentials_title),
         subtitle = stringResource(R.string.essentials_subtitle),
         footer = {
-            AnimatedVisibility(visible = installed != null, enter = fadeIn(tween(240)) + scaleIn(tween(320), initialScale = 0.94f)) {
+            AnimatedVisibility(visible = installed != null || preinstalled != null, enter = fadeIn(tween(240)) + scaleIn(tween(320), initialScale = 0.94f)) {
                 OnbButton(stringResource(R.string.onb_continue_button), onClick = onContinue)
             }
             OnbButton(stringResource(R.string.onb_go_back), onClick = onBack, style = OnbButtonStyle.Secondary)
         },
     ) {
+        if (preinstalled != null) {
+            PreinstalledRow(preinstalled)
+            Spacer(Modifier.height(10.dp))
+        }
         AnimatedContent(
             targetState = list,
             contentKey = { it?.javaClass },
@@ -117,7 +125,8 @@ internal fun EssentialsPage(
                     OnbButton(stringResource(R.string.onb_try_again), onClick = onRetry, style = OnbButtonStyle.Secondary)
                 }
                 is EssentialList.Found -> if (shown.packs.isEmpty()) {
-                    Notice(stringResource(R.string.essentials_empty))
+                    // nothing else to pick is no news when one already came with the app
+                    if (preinstalled == null) Notice(stringResource(R.string.essentials_empty))
                 } else {
                     PackList(shown.packs, installing, installed, onPick)
                 }
@@ -193,12 +202,7 @@ private fun PackRow(pack: EssentialPack, busy: Boolean, done: Boolean, dimmed: B
             ) { state ->
                 when (state) {
                     1 -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
-                    2 -> Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(24.dp).clip(CircleShape).background(Color.White),
-                    ) {
-                        Icon(painterResource(R.drawable.check), contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
-                    }
+                    2 -> DoneCheck()
                     else -> Spacer(Modifier.size(24.dp))
                 }
             }
@@ -206,9 +210,41 @@ private fun PackRow(pack: EssentialPack, busy: Boolean, done: Boolean, dimmed: B
     }
 }
 
-// the pack's own icon from the list, or a puzzle piece when it has none
+// the pack that comes with mochy: already in, so it only says so and where to turn it off
 @Composable
-private fun PackIcon(icon: String?) {
+private fun PreinstalledRow(pack: InstalledPackInfo) {
+    val icon = remember(pack.iconPath) { pack.iconPath?.let(::File) }
+    OnbCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+            PackIcon(icon)
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(pack.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.essentials_preinstalled), color = Onb.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.essentials_preinstalled_note), color = Onb.Subtitle, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(10.dp))
+            DoneCheck()
+        }
+    }
+}
+
+@Composable
+private fun DoneCheck() {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(24.dp).clip(CircleShape).background(Color.White),
+    ) {
+        Icon(painterResource(R.drawable.check), contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+    }
+}
+
+// the pack's own icon (a link from the list, or the preinstalled pack's file), or a puzzle piece when it has none
+@Composable
+private fun PackIcon(icon: Any?) {
     val shape = RoundedCornerShape(12.dp)
     if (icon != null) {
         AsyncImage(

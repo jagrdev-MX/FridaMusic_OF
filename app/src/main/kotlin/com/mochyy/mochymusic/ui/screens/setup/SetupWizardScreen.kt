@@ -575,6 +575,7 @@ fun SetupWizardScreen(
 
                             Step.Essentials -> EssentialsPage(
                                 list = essentials.list,
+                                preinstalled = essentials.preinstalled.collectAsState().value,
                                 installing = essentials.installing,
                                 installed = essentials.installed,
                                 problem = essentials.problem?.let { stringResource(it) },
