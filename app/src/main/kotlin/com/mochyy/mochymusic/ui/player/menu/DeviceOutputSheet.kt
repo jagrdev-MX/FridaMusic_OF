@@ -65,8 +65,9 @@ import com.mochyy.mochymusic.ui.component.SheetIcon
 import com.mochyy.mochymusic.utils.rememberPreference
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
+import com.mochyy.mochymusic.ui.screens.devices.rememberDevicesLink
 
-/** "change playback": both volumes, then every output; picking one moves the song there, cast receivers play it themselves */
+/** "change playback": the volumes, then every output and paired device; picking one moves the song there, cast receivers and steered devices play it themselves */
 @Composable
 fun DeviceOutputSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -119,6 +120,14 @@ fun DeviceOutputSheet(onDismiss: () -> Unit) {
                     .larpDacDetail(it)
             }.orEmpty()
 
+    // a device this phone steers plays the song now, so its volume is the one that matters and picking an output here takes the song back
+    val link = rememberDevicesLink()
+    val steering by link.remote.target.collectAsState()
+    val steeredNow by link.remote.now.collectAsState()
+    val linkOutputs = rememberLinkOutputs(link)
+    val steeringId = steering?.id
+    val playingHere = steeringId == null && !isCasting
+
     // receivers are only looked for while this is open: discovery keeps the wifi radio busy
     DisposableEffect(cast) {
         cast?.startDiscovery()
@@ -136,7 +145,16 @@ fun DeviceOutputSheet(onDismiss: () -> Unit) {
         ) {
             SectionLabel(stringResource(R.string.ps_device_change_playback))
 
-            if (isCasting) {
+            val steeredName = steering?.name
+            val steeredVolume = steeredNow?.volume
+            if (steeredName != null && steeredVolume != null) {
+                VolumeCard(
+                    icon = R.drawable.volume_up,
+                    title = steeredName,
+                    value = steeredVolume,
+                    onValueChange = { next -> link.remote.setVolume(next) },
+                )
+            } else if (isCasting) {
                 VolumeCard(
                     icon = R.drawable.volume_up,
                     title = castingTo ?: stringResource(R.string.ps_device_cast_device),
@@ -176,9 +194,10 @@ fun DeviceOutputSheet(onDismiss: () -> Unit) {
                     label = stringResource(R.string.ps_device_automatic),
                     detail = stringResource(R.string.ps_device_automatic_desc),
                     icon = Icons.Rounded.AutoMode,
-                    selected = !anyChosen && !isCasting,
+                    selected = !anyChosen && playingHere,
                     onClick = {
                         if (isCasting) cast?.disconnect()
+                        if (steeringId != null) link.remote.stop()
                         service?.setPreferredAudioDevice(null)
                     },
                 )
@@ -188,20 +207,22 @@ fun DeviceOutputSheet(onDismiss: () -> Unit) {
                         label = if (larpRow) larpName else deviceLabel(device),
                         detail = if (larpRow) larpDetail else deviceDetail(device, passthrough),
                         icon = if (larpRow) AudioOutputs.Kind.USB.icon() else device.kind.icon(),
-                        selected = device.isChosen && !isCasting,
-                        playing = device.isActive && !isCasting,
+                        selected = device.isChosen && playingHere,
+                        playing = device.isActive && playingHere,
                         onClick = {
                             if (isCasting) cast?.disconnect()
+                            if (steeringId != null) link.remote.stop()
                             service?.setPreferredAudioDevice(device.id)
                         },
                     )
                 }
             }
 
-            if (castTargets.isNotEmpty() || isCasting) {
+            if (castTargets.isNotEmpty() || isCasting || linkOutputs.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(22.dp))
                 SectionLabel(stringResource(R.string.ps_device_other_devices))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    linkOutputs.forEach { device -> LinkOutputRow(link, device, steered = device.id == steeringId) }
                     if (isCasting) {
                         DeviceRow(
                             label = castingTo ?: stringResource(R.string.ps_device_cast_device),
@@ -314,7 +335,7 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun VolumeCard(
+internal fun VolumeCard(
     icon: Int,
     title: String,
     value: Float,
@@ -367,7 +388,7 @@ private fun VolumeCard(
 }
 
 @Composable
-private fun DeviceRow(
+internal fun DeviceRow(
     label: String,
     detail: String?,
     icon: ImageVector,
