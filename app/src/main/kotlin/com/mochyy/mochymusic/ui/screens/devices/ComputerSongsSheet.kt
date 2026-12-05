@@ -2,7 +2,6 @@
 
 package com.mochyy.mochymusic.ui.screens.devices
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,22 +40,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
-import androidx.media3.exoplayer.offline.DownloadRequest
-import androidx.media3.exoplayer.offline.DownloadService
 import coil3.compose.AsyncImage
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.extensions.toMediaItem
+import com.mochyy.mochymusic.link.phone.ComputerCopy
 import com.mochyy.mochymusic.link.phone.ComputerFiles
 import com.mochyy.mochymusic.models.MediaMetadata
-import com.mochyy.mochymusic.playback.ExoDownloadService
 import com.mochyy.mochymusic.playback.queues.ListQueue
 import com.mochyy.mochymusic.ui.component.PopupSheetHandle
 import com.mochyy.mochymusic.ui.component.PopupSheetState
-import com.mochyy.mochymusic.ui.component.TopToaster
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 
@@ -74,7 +68,7 @@ fun PopupSheetState.showComputerSongs(deviceId: String, name: String) {
 private fun ColumnScope.ComputerSongsContent(deviceId: String, name: String) {
     val all by ComputerFiles.songs.collectAsState()
     val songs = remember(all, deviceId) {
-        all.values.filter { it.deviceId == deviceId }.map { it.song }.sortedBy { it.title.lowercase() }
+        all.values.filter { it.deviceId == deviceId }.sortedBy { it.song.title.lowercase() }
     }
     val player = LocalPlayerConnection.current
     val database = LocalDatabase.current
@@ -92,11 +86,11 @@ private fun ColumnScope.ComputerSongsContent(deviceId: String, name: String) {
         Spacer(Modifier.height(12.dp))
         if (songs.isNotEmpty()) {
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
-                itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+                itemsIndexed(songs, key = { _, shared -> shared.song.id }) { index, shared ->
                     SongLine(
-                        song = song,
-                        onPlay = { player?.playQueue(ListQueue(title = name, items = songs.map { it.toMediaItem() }, startIndex = index)) },
-                        onSave = { save(context, database, song) },
+                        song = shared.song,
+                        onPlay = { player?.playQueue(ListQueue(title = name, items = songs.map { it.song.toMediaItem() }, startIndex = index)) },
+                        onSave = { ComputerCopy.start(context, database, shared) },
                     )
                 }
             }
@@ -127,15 +121,4 @@ private fun SongLine(song: MediaMetadata, onPlay: () -> Unit, onSave: () -> Unit
             Icon(Icons.Rounded.Download, contentDescription = stringResource(R.string.computer_save), tint = Color.White)
         }
     }
-}
-
-// saved like any download, so it plays with the computer away; the downloader takes the computer's own file
-private fun save(context: Context, database: MusicDatabase, song: MediaMetadata) {
-    database.query { insert(song) }
-    val request = DownloadRequest.Builder(song.id, song.id.toUri())
-        .setCustomCacheKey(song.id)
-        .setData(song.title.toByteArray())
-        .build()
-    DownloadService.sendAddDownload(context, ExoDownloadService::class.java, request, false)
-    TopToaster.show(text = "${context.getString(R.string.downloading)} ${song.title}", thumbnail = song.thumbnailUrl, iconRes = R.drawable.download)
 }

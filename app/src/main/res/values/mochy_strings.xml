@@ -1017,7 +1017,10 @@
     <string name="computer_songs_title">Songs on %1$s</string>
     <string name="computer_songs_count">%1$d songs. Tap one to play it from the computer.</string>
     <string name="computer_songs_empty">%1$s isn\'t sharing any songs yet. Turn on sharing songs in Mochy there, and keep it open.</string>
-    <string name="computer_save">Save to this phone</string>
+    <string name="computer_save">Copy to this phone</string>
+    <string name="computer_copying">Copying %1$s to this phone…</string>
+    <string name="computer_copied">%1$s is on this phone now, in Music/Mochy</string>
+    <string name="computer_copy_failed">Couldn\'t copy %1$s. Check both are on the same Wi-Fi and try again.</string>
     <string name="all_time_hits">All Time Hits</string>
     <string name="most_played_genre">Most played %1$s</string>
     <string name="add_music">Add Music</string>

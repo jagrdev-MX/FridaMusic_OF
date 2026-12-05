@@ -22,7 +22,7 @@ object ComputerFiles {
     // the player caches a computer's stream under this, so it never mixes with youtube's copy of a song
     private const val CacheKeyPrefix = "computer|"
 
-    data class ComputerSong(val deviceId: String, val song: MediaMetadata, val bytes: Long, val mime: String)
+    data class ComputerSong(val deviceId: String, val song: MediaMetadata, val bytes: Long, val mime: String, val fileName: String?)
 
     private class Place(val baseUrl: String, val auth: LinkCredentials, val fetchedAt: Long)
 
@@ -56,7 +56,7 @@ object ComputerFiles {
                 duration = file.optInt("duration", -1),
                 thumbnailUrl = if (file.optBoolean("art")) signed(baseUrl, auth, "/art/$id") else null,
             )
-            ComputerSong(deviceId, song, file.optLong("bytes"), file.optString("mime"))
+            ComputerSong(deviceId, song, file.optLong("bytes"), file.optString("mime"), file.optString("name").takeIf { it.isNotBlank() && it != "null" })
         }
         _songs.update { all -> all.filterValues { it.deviceId != deviceId } + found.associateBy { it.song.id } }
     }
