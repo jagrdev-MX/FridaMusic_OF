@@ -66,8 +66,11 @@ import com.mochyy.mochymusic.playback.audio.UsbDacReader
 import com.mochyy.mochymusic.playback.audio.pass.AudioPass
 import com.mochyy.mochymusic.playback.audio.pass.PassBlocker
 import com.mochyy.mochymusic.playback.audio.pass.UsbDriver
+import com.mochyy.mochymusic.playback.audio.pass.usesAAudio
 import com.mochyy.mochymusic.ui.component.AppSwitch
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
+import com.mochyy.mochymusic.ui.player.info.FullVolume
+import com.mochyy.mochymusic.ui.player.rememberMusicVolume
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
@@ -466,15 +469,27 @@ private fun PassthroughCard(
 
 /** what the exclusive output is doing with the song playing now, in a sentence */
 @Composable
-internal fun statusLine(status: AudioPass.Status?): String? = when (status) {
-    null, AudioPass.Status.Off -> null
-    AudioPass.Status.Waiting -> stringResource(R.string.audiopass_now_waiting)
-    is AudioPass.Status.Fell -> stringResource(R.string.audiopass_now_fell, khz(status.sampleRate), status.sourceBits.toString())
-    is AudioPass.Status.Playing -> when {
-        !status.exact -> stringResource(R.string.audiopass_now_inexact, status.device)
-        status.lossless -> stringResource(R.string.audiopass_now_bitperfect, status.device, khz(status.sampleRate), status.bits.toString())
-        else -> stringResource(R.string.audiopass_now_untouched, status.device, khz(status.sampleRate), status.bits.toString())
+internal fun statusLine(status: AudioPass.Status?): String? {
+    val scaled = rememberAndroidScales(status)
+    return when (status) {
+        null, AudioPass.Status.Off -> null
+        AudioPass.Status.Waiting -> stringResource(R.string.audiopass_now_waiting)
+        is AudioPass.Status.Fell -> stringResource(R.string.audiopass_now_fell, khz(status.sampleRate), status.sourceBits.toString())
+        is AudioPass.Status.Playing -> when {
+            scaled -> stringResource(R.string.audiopass_now_scaled, status.device, khz(status.sampleRate), status.bits.toString())
+            !status.exact -> stringResource(R.string.audiopass_now_inexact, status.device)
+            status.lossless -> stringResource(R.string.audiopass_now_bitperfect, status.device, khz(status.sampleRate), status.bits.toString())
+            else -> stringResource(R.string.audiopass_now_untouched, status.device, khz(status.sampleRate), status.bits.toString())
+        }
     }
+}
+
+/** true while an aaudio exclusive stream plays below full phone volume: android may scale its samples then, so it can't be called bit-perfect */
+@Composable
+internal fun rememberAndroidScales(status: AudioPass.Status?): Boolean {
+    val playing = status as? AudioPass.Status.Playing ?: return false
+    if (!playing.mode.usesAAudio) return false
+    return rememberMusicVolume(listening = true).shown < FullVolume
 }
 
 // ---- direct usb --------------------------------------------------------------------------

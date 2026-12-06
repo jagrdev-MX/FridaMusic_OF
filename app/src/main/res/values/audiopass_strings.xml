@@ -92,6 +92,7 @@
     <string name="audiopass_now_bitperfect">Bit-perfect to %1$s · %2$s kHz · %3$s-bit</string>
     <string name="audiopass_now_untouched">Untouched to %1$s · %2$s kHz · %3$s-bit. The song itself was compressed before it got here.</string>
     <string name="audiopass_now_inexact">Reaching %1$s unchanged, but this song\'s samples were already rounded before Mochy got them.</string>
+    <string name="audiopass_now_scaled">Exclusive to %1$s · %2$s kHz · %3$s-bit, but with the phone\'s volume below full, Android may scale the samples. For bit-perfect, turn your amp down, then the phone all the way up.</string>
     <string name="audiopass_now_waiting">Its Ready rn. The next song it can take -> straight intto the dac.</string>
     <string name="audiopass_now_fell">A %1$s kHz %2$s-bit song couldn\'t open the DAC this way, so it plays the normal way.</string>
     <string name="audiopass_usb_title">Direct USB</string>
