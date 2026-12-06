@@ -4669,7 +4669,7 @@ class MusicService :
                     audioOutputs,
                     inspector,
                 ).also { precision = it }
-                val passRouter = PassRouterSink(precisionSink, PassSink(audioPass), audioPass).also { router = it }
+                val passRouter = PassRouterSink(precisionSink, PassSink(audioPass), audioPass, inspector).also { router = it }
                 return CrossmixClockSink(passRouter, crossmixProcessor, audioFx, replayGain, trackLevel, spectrum)
             }
 

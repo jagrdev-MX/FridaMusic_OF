@@ -13,6 +13,7 @@ import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.analytics.PlayerId
 import androidx.media3.exoplayer.audio.AudioSink
+import com.mochyy.mochymusic.playback.StreamInspector
 import timber.log.Timber
 import java.nio.ByteBuffer
 
@@ -22,6 +23,7 @@ class PassRouterSink(
     private val normal: AudioSink,
     private val exclusive: PassSink,
     private val pass: AudioPass,
+    private val inspector: StreamInspector? = null,
 ) : AudioSink {
 
     /** the file the playing song was decoded from, set by the audio renderer just before its decoder starts */
@@ -55,6 +57,8 @@ class PassRouterSink(
         lastBufferSize = specifiedBufferSize
         lastChannels = outputChannels
         configuredSource = sourceFormat
+        // stream info hears what the decoder hands over right away, even while a handover holds the sink back
+        inspector?.onSinkConfigured(inputFormat)
         route(inputFormat, fresh = true)
     }
 
@@ -81,7 +85,13 @@ class PassRouterSink(
     }
 
     private fun configureSink(target: AudioSink, format: Format) {
-        if (target === exclusive) exclusive.configure(format, configuredSource) else normal.configure(format, lastBufferSize, lastChannels)
+        if (target !== exclusive) {
+            normal.configure(format, lastBufferSize, lastChannels)
+            return
+        }
+        // an exclusive song skips the precision sink, so nothing resamples or dithers it
+        inspector?.onProcessing(null, dithered = false)
+        exclusive.configure(format, configuredSource)
     }
 
     override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
