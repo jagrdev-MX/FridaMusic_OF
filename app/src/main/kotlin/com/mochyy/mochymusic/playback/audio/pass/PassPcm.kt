@@ -9,9 +9,10 @@ import com.mochyy.mochymusic.playback.audio.AudioDecoderPolicy
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-/** decoder pcm into the dac's integer container: only the packing changes, never a sample's value, no gain, no dither */
+/** decoder pcm into the dac's integer container: convert only repacks, never a value; the planes pair is for when mochy's filter converts the rate */
 @UnstableApi
 internal object PassPcm {
 
@@ -90,6 +91,76 @@ internal object PassPcm {
         }
         return exact
     }
+
+    /** decoder pcm into float planes for mochy's filter, when the dac can't take the song's rate; every sample still passes the meter at the song's own depth */
+    fun toPlanes(input: ByteBuffer, encoding: Int, channels: Int, sourceBits: Int, frames: Int, planes: Array<FloatArray>, meter: SampleMeter?) {
+        input.order(ByteOrder.LITTLE_ENDIAN)
+        val depth = minOf(sourceBits, 24)
+        val floatScale = (1L shl (depth - 1)).toDouble()
+        val ceiling = SampleMeter.ceilingFor(minOf(sourceBits, containerBits(encoding)))
+        for (i in 0 until frames) {
+            for (c in 0 until channels) {
+                val value: Float
+                val sample: Int
+                when (encoding) {
+                    C.ENCODING_PCM_16BIT -> {
+                        sample = input.short.toInt() shl 16
+                        value = (sample / FullScale).toFloat()
+                    }
+                    C.ENCODING_PCM_24BIT -> {
+                        val low = input.get().toInt() and 0xff
+                        val mid = input.get().toInt() and 0xff
+                        val high = input.get().toInt()
+                        sample = ((high shl 16) or (mid shl 8) or low) shl 8
+                        value = (sample / FullScale).toFloat()
+                    }
+                    C.ENCODING_PCM_32BIT -> {
+                        sample = input.int
+                        value = (sample / FullScale).toFloat()
+                    }
+                    else -> {
+                        val read = input.float
+                        value = if (read.isFinite()) read else 0f
+                        val step = (value * floatScale).roundToLong().coerceIn(-floatScale.toLong(), floatScale.toLong() - 1)
+                        sample = step.toInt() shl (32 - depth)
+                    }
+                }
+                meter?.take(sample, c, ceiling)
+                planes[c][i] = value
+            }
+        }
+    }
+
+    /** float planes from mochy's filter into the dac's container, with tpdf dither at the deepest step a float holds whole */
+    fun fromPlanes(planes: Array<FloatArray>, frames: Int, channels: Int, outBits: Int, output: ByteBuffer, muted: Boolean, dither: Tpdf) {
+        output.order(ByteOrder.LITTLE_ENDIAN)
+        val depth = minOf(outBits, 24)
+        val scale = (1L shl (depth - 1)).toFloat()
+        val low = -(1 shl (depth - 1))
+        val high = (1 shl (depth - 1)) - 1
+        for (i in 0 until frames) {
+            for (c in 0 until channels) {
+                val v = planes[c][i]
+                // the filter can ring a hair past full scale; that's held at the edge instead of wrapping around
+                val step = if (muted || !v.isFinite()) 0 else (v * scale + dither.next()).roundToInt().coerceIn(low, high)
+                put(output, step shl (32 - depth), outBits)
+            }
+        }
+    }
+
+    /** triangular dither of one step, the difference of two even randoms, so rounding leaves noise instead of distortion */
+    class Tpdf {
+        private var state = 0x2545F491
+
+        fun next(): Float {
+            state = state xor (state shl 13)
+            state = state xor (state ushr 17)
+            state = state xor (state shl 5)
+            return ((state and 0xFFFF) - ((state ushr 16) and 0xFFFF)) / 65536f
+        }
+    }
+
+    private const val FullScale = 2147483648.0
 
     // how many bits of a decoder's container carry the song; float carries 24 whole
     private fun containerBits(encoding: Int): Int = when (encoding) {

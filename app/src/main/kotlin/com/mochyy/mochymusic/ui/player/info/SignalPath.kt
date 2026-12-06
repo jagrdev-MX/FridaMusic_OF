@@ -84,12 +84,17 @@ private fun resamplerStage(c: Context, r: SignalRead): SignalStage {
     val playing = r.playing
     if (playing != null) {
         val untouched = r.lossless && playing.exact && !r.reshaped
+        val from = playing.resampledFrom
         return SignalStage(
             icon = R.drawable.graphic_eq,
             title = title,
-            badge = SignalBadge(c.t(R.string.signal_badge_bypassed), SignalTone.GOOD),
+            badge = if (from != null) SignalBadge(c.t(R.string.signal_badge_mochy), SignalTone.NEUTRAL) else SignalBadge(c.t(R.string.signal_badge_bypassed), SignalTone.GOOD),
             lines = listOf(
-                c.t(R.string.signal_line_resampling) to c.t(if (untouched) R.string.signal_value_none_bitperfect else R.string.signal_value_none),
+                c.t(R.string.signal_line_resampling) to when {
+                    from != null -> c.t(R.string.signal_value_mochy_rs, kHz(from), kHz(playing.sampleRate))
+                    untouched -> c.t(R.string.signal_value_none_bitperfect)
+                    else -> c.t(R.string.signal_value_none)
+                },
                 c.t(R.string.signal_line_path) to wordsFor(c, r.path(), r.input),
                 c.t(R.string.signal_line_dac) to playing.device,
                 c.t(R.string.signal_line_stream_rate) to kHz(playing.sampleRate),
@@ -174,7 +179,7 @@ private fun outputStage(c: Context, r: SignalRead): SignalStage {
     if (playing != null) {
         val badge = when {
             r.androidScales -> SignalBadge(c.t(R.string.signal_badge_exclusive), SignalTone.WARN)
-            r.lossless && playing.exact && !r.reshaped -> SignalBadge(c.t(R.string.signal_badge_bitperfect), SignalTone.GOOD)
+            r.lossless && playing.exact && !r.reshaped && playing.resampledFrom == null -> SignalBadge(c.t(R.string.signal_badge_bitperfect), SignalTone.GOOD)
             else -> SignalBadge(c.t(R.string.signal_badge_exclusive), SignalTone.GOOD)
         }
         val rate = kHz(playing.sampleRate)
@@ -238,6 +243,7 @@ private fun wordsFor(c: Context, found: SignalFound, input: StatsInput): String 
         SignalFinding.SAMPLES_UNTOUCHED -> c.t(R.string.signal_value_untouched_after_decode)
         SignalFinding.SAMPLES_ROUNDED -> c.t(R.string.signal_value_rounded)
         SignalFinding.SAMPLES_RESHAPED, SignalFinding.DECODER_RESHAPED -> c.t(R.string.signal_value_reshaped)
+        SignalFinding.SAMPLES_CONVERTED -> c.t(R.string.signal_value_converted)
         SignalFinding.DECODER_EXACT -> c.t(R.string.signal_value_decoder_exact)
         SignalFinding.DECODER_CUT -> c.t(R.string.signal_value_cut)
         SignalFinding.SRC_BYPASSED -> c.t(R.string.signal_value_bypassed)

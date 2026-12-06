@@ -63,6 +63,7 @@ enum class SignalFinding(val aspect: SignalAspect, val tone: SignalTone, val cos
     SAMPLES_UNTOUCHED(SignalAspect.SAMPLES, SignalTone.GOOD, 0),
     SAMPLES_ROUNDED(SignalAspect.SAMPLES, SignalTone.WARN, 10),
     SAMPLES_RESHAPED(SignalAspect.SAMPLES, SignalTone.WARN, 15),
+    SAMPLES_CONVERTED(SignalAspect.SAMPLES, SignalTone.NEUTRAL, 0),
     DECODER_EXACT(SignalAspect.DECODER, SignalTone.GOOD, 0),
     DECODER_CUT(SignalAspect.DECODER, SignalTone.WARN, 15),
     DECODER_RESHAPED(SignalAspect.DECODER, SignalTone.WARN, 15),
@@ -124,13 +125,14 @@ internal class SignalRead(val input: StatsInput, val pass: PassFacts) {
         )
 
     // aaudio multiplies its samples by android's music volume whenever the hardware can't take the volume itself
-    val androidScales = playing?.mode?.usesAAudio == true && (pass.androidVolume ?: 1f) < FullVolume
+    val androidScales = playing?.via?.usesAAudio == true && (pass.androidVolume ?: 1f) < FullVolume
 
     val effectsOn = effects.equalizerBands != null || effects.spatial || effects.mono || effects.reverb || effects.loudness ||
         effects.volumeCurve || effects.transitions != null || effects.skipSilence || effects.haptics
 
     val resampling: Resampling = when {
-        playing != null -> Resampling.Bypassed
+        // native mode converts a song itself when the dac can't take its rate; every other exclusive song keeps its own
+        playing != null -> playing.resampledFrom?.let { Resampling.Mochy(it, playing.sampleRate) } ?: Resampling.Bypassed
         effects.speed != 1f || effects.pitch != 1f -> Resampling.Stretch
         details.resampledFrom != null && details.resampledTo != null -> Resampling.Mochy(details.resampledFrom, details.resampledTo)
         else -> {
@@ -148,12 +150,13 @@ internal class SignalRead(val input: StatsInput, val pass: PassFacts) {
     fun path(): SignalFound {
         val p = playing
         val finding = when {
-            p != null -> when (p.mode) {
+            p != null -> when (p.via) {
                 AudioPassMode.BIT_PERFECT -> SignalFinding.PATH_BIT_PERFECT_USB
                 AudioPassMode.DIRECT_USB -> if (p.libusb) SignalFinding.PATH_DIRECT_LIBUSB else SignalFinding.PATH_DIRECT_USB
                 AudioPassMode.EXCLUSIVE_USB -> SignalFinding.PATH_AAUDIO_USB
                 AudioPassMode.EXCLUSIVE_DAC -> SignalFinding.PATH_AAUDIO_DAC
-                AudioPassMode.SONG_RATE -> SignalFinding.PATH_MIXER_SONG_RATE
+                // neither carries a song itself, native mode always names the way it found
+                AudioPassMode.SONG_RATE, AudioPassMode.NATIVE -> SignalFinding.PATH_MIXER_SONG_RATE
             }
             casting -> return SignalFound(SignalFinding.PATH_CASTING, listOf(input.castingTo.orEmpty()))
             bluetooth -> SignalFinding.PATH_BLUETOOTH
@@ -168,7 +171,7 @@ internal class SignalRead(val input: StatsInput, val pass: PassFacts) {
     fun volume(): SignalFound {
         val p = playing
         if (p != null) {
-            return when (p.mode) {
+            return when (p.via) {
                 // android hands bit-perfect playback's volume to the dac's own hardware
                 AudioPassMode.BIT_PERFECT -> SignalFound(SignalFinding.VOLUME_DAC)
                 AudioPassMode.DIRECT_USB -> pass.dacVolumeDb?.let { SignalFound(SignalFinding.VOLUME_DAC_LEVEL, listOf(it)) }
@@ -176,7 +179,7 @@ internal class SignalRead(val input: StatsInput, val pass: PassFacts) {
                 AudioPassMode.EXCLUSIVE_USB, AudioPassMode.EXCLUSIVE_DAC ->
                     if (androidScales) SignalFound(SignalFinding.VOLUME_ANDROID_SCALES, listOf(percent(pass.androidVolume ?: 1f)))
                     else SignalFound(SignalFinding.VOLUME_FULL)
-                AudioPassMode.SONG_RATE -> SignalFound(SignalFinding.VOLUME_MIXER)
+                AudioPassMode.SONG_RATE, AudioPassMode.NATIVE -> SignalFound(SignalFinding.VOLUME_MIXER)
             }
         }
         return when {
@@ -214,14 +217,18 @@ internal fun findSignal(input: StatsInput, pass: PassFacts, levels: AudioPass.Le
             source()
             add(
                 when {
+                    playing.resampledFrom != null -> SignalFinding.SAMPLES_CONVERTED
                     !read.lossless -> SignalFinding.SAMPLES_UNTOUCHED
                     read.reshaped -> SignalFinding.SAMPLES_RESHAPED
                     !playing.exact -> SignalFinding.SAMPLES_ROUNDED
                     else -> SignalFinding.SAMPLES_EXACT
                 },
             )
-            // the exclusive output never runs a resampler or an effect: songs only get there while every blocker is off
-            add(SignalFinding.SRC_BYPASSED)
+            // an exclusive song never meets android's resampler or an effect, only mochy's own filter when the dac can't take its rate
+            when (val rs = read.resampling) {
+                is Resampling.Mochy -> add(SignalFinding.SRC_MOCHY, rs.from, rs.to)
+                else -> add(SignalFinding.SRC_BYPASSED)
+            }
             add(SignalFinding.EFFECTS_NONE)
             found += read.volume()
             levels?.let {

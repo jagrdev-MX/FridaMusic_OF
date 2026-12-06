@@ -177,7 +177,7 @@ fun AudioPassScreen(navController: NavController) {
             status = status.takeIf { mode.exclusive },
         )
 
-        LabCollapsible(passthrough && mode == AudioPassMode.DIRECT_USB) {
+        LabCollapsible(passthrough && (mode == AudioPassMode.DIRECT_USB || mode == AudioPassMode.NATIVE)) {
             Spacer(Modifier.height(12.dp))
             DirectUsbCard(
                 permitted = usbPermitted,
@@ -190,7 +190,7 @@ fun AudioPassScreen(navController: NavController) {
             Spacer(Modifier.height(12.dp))
             BlockersCard(
                 active = blockers,
-                lossyToo = mode == AudioPassMode.DIRECT_USB,
+                lossyToo = mode == AudioPassMode.DIRECT_USB || mode == AudioPassMode.NATIVE,
                 canRestore = canRestore,
                 onClear = { service?.clearPassBlockers() },
                 onRestore = { service?.restorePassBlockers() },
@@ -478,6 +478,9 @@ internal fun statusLine(status: AudioPass.Status?): String? {
         AudioPass.Status.Waiting -> stringResource(R.string.audiopass_now_waiting)
         is AudioPass.Status.Fell -> stringResource(R.string.audiopass_now_fell, khz(status.sampleRate), status.sourceBits.toString())
         is AudioPass.Status.Playing -> when {
+            status.resampledFrom != null -> stringResource(
+                R.string.audiopass_now_converted, status.device, khz(status.resampledFrom), khz(status.sampleRate), status.bits.toString(),
+            )
             scaled -> stringResource(R.string.audiopass_now_scaled, status.device, khz(status.sampleRate), status.bits.toString())
             !status.exact -> stringResource(R.string.audiopass_now_inexact, status.device)
             status.lossless -> stringResource(R.string.audiopass_now_bitperfect, status.device, khz(status.sampleRate), status.bits.toString())
@@ -490,7 +493,7 @@ internal fun statusLine(status: AudioPass.Status?): String? {
 @Composable
 internal fun rememberAndroidScales(status: AudioPass.Status?): Boolean {
     val playing = status as? AudioPass.Status.Playing ?: return false
-    if (!playing.mode.usesAAudio) return false
+    if (!playing.via.usesAAudio) return false
     return rememberMusicVolume(listening = true).shown < FullVolume
 }
 
@@ -569,6 +572,7 @@ private fun UsbDriverPicker() {
 
 private val AudioPassMode.title: Int
     @StringRes get() = when (this) {
+        AudioPassMode.NATIVE -> R.string.audiopass_mode_native
         AudioPassMode.SONG_RATE -> R.string.audiopass_mode_song_rate
         AudioPassMode.BIT_PERFECT -> R.string.audiopass_mode_bit_perfect
         AudioPassMode.DIRECT_USB -> R.string.audiopass_mode_direct_usb
@@ -578,6 +582,7 @@ private val AudioPassMode.title: Int
 
 private val AudioPassMode.description: Int
     @StringRes get() = when (this) {
+        AudioPassMode.NATIVE -> R.string.audiopass_mode_native_desc
         AudioPassMode.SONG_RATE -> R.string.audiopass_mode_song_rate_desc
         AudioPassMode.BIT_PERFECT -> R.string.audiopass_mode_bit_perfect_desc
         AudioPassMode.DIRECT_USB -> R.string.audiopass_mode_direct_usb_desc

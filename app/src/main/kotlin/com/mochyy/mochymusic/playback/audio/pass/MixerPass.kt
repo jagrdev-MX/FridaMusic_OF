@@ -129,6 +129,18 @@ internal class MixerPass private constructor(
                 .minByOrNull { it.second }?.first
         }
 
+        /** every rate the dac has a bit-perfect entry for at these channels, deep enough to hold the song whole */
+        fun rates(audio: AudioManager, device: AudioDeviceInfo, channels: Int, sourceBits: Int): Set<Int> {
+            val mask = channelMask(channels)
+            return runCatching { audio.getSupportedMixerAttributes(device) }.getOrDefault(emptyList())
+                .filter {
+                    it.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT && it.format.channelMask == mask &&
+                        (integerBits(it.format.encoding) ?: 0) >= sourceBits
+                }
+                .map { it.format.sampleRate }
+                .toSet()
+        }
+
         fun open(audio: AudioManager, device: AudioDeviceInfo, rate: Int, channels: Int, sourceBits: Int): MixerPass {
             val attr = pick(audio, device, rate, channels, sourceBits)
                 ?: throw PassFailure("the dac has no bit-perfect $rate Hz ${sourceBits}-bit")

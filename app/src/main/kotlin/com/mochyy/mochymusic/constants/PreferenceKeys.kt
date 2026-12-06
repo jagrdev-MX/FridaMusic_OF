@@ -227,6 +227,8 @@ val SignalPathKey = booleanPreferencesKey("signalPath")
 
 /** how the passthrough switch reaches the dac; minSdk is the android each one needs */
 enum class AudioPassMode(val minSdk: Int) {
+    // mochy's own chain: libflac decodes, the dac takes the song at its own rate the best way the phone has, mochy's filter only when it can't
+    NATIVE(24),
     SONG_RATE(34),
     BIT_PERFECT(34),
     DIRECT_USB(24),

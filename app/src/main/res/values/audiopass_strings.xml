@@ -66,6 +66,8 @@
     <string name="audiopass_resampler">Mochy own Hi-fi resampler</string>
     <string name="audiopass_passthrough">Bit-perfect passthrough</string>
     <string name="audiopass_modes">Modes</string>
+    <string name="audiopass_mode_native">Native</string>
+    <string name="audiopass_mode_native_desc">Mochy decodes FLAC itself with libFLAC and sends every song to the DAC at its own rate, the best way your phone has. Only when the DAC can\'t take a rate does Mochy\'s own filter convert it.</string>
     <string name="audiopass_mode_song_rate">Song\'s rate</string>
     <string name="audiopass_mode_song_rate_desc">Android runs the DAC at each song\'s own rate. Effects keep working.</string>
     <string name="audiopass_mode_bit_perfect">Bit-perfect</string>
@@ -92,6 +94,7 @@
     <string name="audiopass_now_bitperfect">Bit-perfect to %1$s · %2$s kHz · %3$s-bit</string>
     <string name="audiopass_now_untouched">Untouched to %1$s · %2$s kHz · %3$s-bit. The song itself was compressed before it got here.</string>
     <string name="audiopass_now_inexact">Reaching %1$s unchanged, but this song\'s samples were already rounded before Mochy got them.</string>
+    <string name="audiopass_now_converted">Exclusive to %1$s · %2$s → %3$s kHz · %4$s-bit. The DAC can\'t take the song\'s own rate, so Mochy\'s own filter converts it.</string>
     <string name="audiopass_now_scaled">Exclusive to %1$s · %2$s kHz · %3$s-bit, but with the phone\'s volume below full, Android may scale the samples. For bit-perfect, turn your amp down, then the phone all the way up.</string>
     <string name="audiopass_now_waiting">Its Ready rn. The next song it can take -> straight intto the dac.</string>
     <string name="audiopass_now_fell">A %1$s kHz %2$s-bit song couldn\'t open the DAC this way, so it plays the normal way.</string>

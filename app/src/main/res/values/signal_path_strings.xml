@@ -87,6 +87,7 @@
     <string name="signal_value_untouched_after_decode">Untouched after decoding</string>
     <string name="signal_value_rounded">Rounded before Mochy got them</string>
     <string name="signal_value_reshaped">The decoder changed the rate or channels</string>
+    <string name="signal_value_converted">Converted by Mochy to a rate the DAC takes</string>
     <string name="signal_value_decoder_exact">Exact, the file\'s own depth and rate</string>
     <string name="signal_value_cut">Cut to 16-bit</string>
     <string name="signal_value_bypassed">Bypassed</string>

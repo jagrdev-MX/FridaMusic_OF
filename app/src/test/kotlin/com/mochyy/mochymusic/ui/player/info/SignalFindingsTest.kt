@@ -187,6 +187,34 @@ class SignalFindingsTest {
     }
 
     @Test
+    fun `native mode names the way it really took, and stays perfect when the dac takes the rate`() {
+        val viaDriver = playing(AudioPassMode.NATIVE).copy(via = AudioPassMode.DIRECT_USB)
+        val verdict = findSignal(input(), PassFacts(viaDriver, dacVolumeDb = -20.0), null)
+        assertTrue(verdict.has(SignalFinding.PATH_DIRECT_USB))
+        assertTrue(verdict.has(SignalFinding.VOLUME_DAC_LEVEL))
+        assertEquals(100, verdict.score)
+    }
+
+    @Test
+    fun `a song mochy's filter converted is never called exact or perfect`() {
+        val converted = playing(AudioPassMode.NATIVE).copy(via = AudioPassMode.BIT_PERFECT, sampleRate = 176_400, resampledFrom = 352_800)
+        val verdict = findSignal(input(details = hiResFlac.copy(sampleRate = 352_800, decodedSampleRate = 352_800)), PassFacts(converted), null)
+        assertTrue(verdict.has(SignalFinding.SAMPLES_CONVERTED))
+        assertFalse(verdict.has(SignalFinding.SAMPLES_EXACT))
+        val src = verdict.found.first { it.finding.aspect == SignalAspect.RESAMPLING }
+        assertEquals(SignalFinding.SRC_MOCHY, src.finding)
+        assertEquals(listOf<Any>(352_800, 176_400), src.args)
+        assertTrue(verdict.score < 100)
+    }
+
+    @Test
+    fun `native mode through an aaudio stream still minds the phone's volume`() {
+        val viaAAudio = playing(AudioPassMode.NATIVE).copy(via = AudioPassMode.EXCLUSIVE_USB)
+        val verdict = findSignal(input(), PassFacts(viaAAudio, androidVolume = 0.5f), null)
+        assertTrue(verdict.has(SignalFinding.VOLUME_ANDROID_SCALES))
+    }
+
+    @Test
     fun `the passthrough reason rides along on the normal path at no cost`() {
         val verdict = findSignal(input(passthrough = "Passthrough" to "Waiting until these are off: Equalizer"), PassFacts(), null)
         val note = verdict.found.first { it.finding == SignalFinding.PASSTHROUGH_NOTE }

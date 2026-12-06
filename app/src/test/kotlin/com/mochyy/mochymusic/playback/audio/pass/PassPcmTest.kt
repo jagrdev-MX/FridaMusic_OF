@@ -124,6 +124,40 @@ class PassPcmTest {
     }
 
     @Test
+    fun `planes for the filter keep every 24-bit step and feed the meter`() {
+        val input = ByteBuffer.allocate(6).order(ByteOrder.LITTLE_ENDIAN)
+        // 0x7fffff then -0x800000, the two ends of 24 bits, packed little-endian
+        input.put(0xff.toByte()); input.put(0xff.toByte()); input.put(0x7f)
+        input.put(0); input.put(0); input.put(0x80.toByte())
+        input.flip()
+        val planes = Array(1) { FloatArray(2) }
+        val meter = SampleMeter()
+
+        PassPcm.toPlanes(input, C.ENCODING_PCM_24BIT, channels = 1, sourceBits = 24, frames = 2, planes = planes, meter = meter)
+        assertEquals(8_388_607 / 8_388_608.0, planes[0][0].toDouble(), 0.0)
+        assertEquals(-1.0, planes[0][1].toDouble(), 0.0)
+        assertEquals(1L shl 31, meter.peak)
+    }
+
+    @Test
+    fun `filtered planes come back within one dither step, held at full scale and silent when muted`() {
+        val planes = arrayOf(floatArrayOf(0.25f, 1.5f, -2f, Float.NaN))
+        val output = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
+        PassPcm.fromPlanes(planes, frames = 4, channels = 1, outBits = 32, output = output, muted = false, dither = PassPcm.Tpdf())
+        output.flip()
+        val quarter = output.int shr 8
+        assertTrue(kotlin.math.abs(quarter - 2_097_152) <= 1)
+        assertEquals(SampleMeter.ceilingFor(24), output.int)
+        assertEquals(Int.MIN_VALUE, output.int)
+        assertEquals(0, output.int)
+
+        output.clear()
+        PassPcm.fromPlanes(planes, frames = 4, channels = 1, outBits = 32, output = output, muted = true, dither = PassPcm.Tpdf())
+        output.flip()
+        repeat(4) { assertEquals(0, output.int) }
+    }
+
+    @Test
     fun `ceilings sit at the top of 32 bits`() {
         assertEquals(0x7FFF0000, SampleMeter.ceilingFor(16))
         assertEquals(0x7FFFFF00, SampleMeter.ceilingFor(24))

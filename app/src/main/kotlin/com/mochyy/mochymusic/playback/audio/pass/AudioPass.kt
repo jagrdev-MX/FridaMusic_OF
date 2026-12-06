@@ -13,6 +13,7 @@ import androidx.media3.common.MimeTypes
 import com.mochyy.mochymusic.constants.AudioPassMode
 import com.mochyy.mochymusic.playback.audio.AudioDecoderPolicy
 import com.mochyy.mochymusic.playback.audio.AudioOutputs
+import com.mochyy.mochymusic.playback.audio.SincResampler
 import com.mochyy.mochymusic.playback.audio.UsbDacReader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +40,10 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
             val exact: Boolean,
             val bufferFrames: Long = 0,
             val libusb: Boolean = false,
+            /** the output that really carries the song: the mode itself, or the way native mode found */
+            val via: AudioPassMode = mode,
+            /** the song's own rate when mochy's filter converted it for a dac that can't take it */
+            val resampledFrom: Int? = null,
         ) : Status
         data class Fell(val mode: AudioPassMode, val sampleRate: Int, val sourceBits: Int) : Status
     }
@@ -82,7 +87,10 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
 
     private var owner: Any? = null
     private var active: PassTransport? = null
+    private var activeVia: AudioPassMode? = null
     private val failed = HashSet<String>()
+    // a way native mode tried that wouldn't open, so the next song in that format doesn't wait on it again
+    private val routeFailed = HashSet<String>()
     @Volatile private var directReleasedAt = 0L
     private val remembered = HashMap<String, Double>()
     private val volumeWork = Executors.newSingleThreadExecutor { Thread(it, "AudioPassVolume").apply { isDaemon = true } }
@@ -105,7 +113,10 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
     fun update(enabled: Boolean, mode: AudioPassMode, blocked: Boolean, allowFixedVolume: Boolean, driver: UsbDriver = UsbDriver.MOCHY) {
         if (enabled == this.enabled && mode == this.mode && blocked == this.blocked && allowFixedVolume == this.allowFixedVolume && driver == this.driver) return
         // another driver gets a fresh try at every song the last one couldn't play
-        if (mode != this.mode || allowFixedVolume != this.allowFixedVolume || driver != this.driver) failed.clear()
+        if (mode != this.mode || allowFixedVolume != this.allowFixedVolume || driver != this.driver) {
+            failed.clear()
+            routeFailed.clear()
+        }
         this.driver = driver
         _skip.value = null
         this.enabled = enabled
@@ -113,7 +124,7 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
         this.blocked = blocked
         this.allowFixedVolume = allowFixedVolume
         // the direct driver needs android's ok before the first song; asking now means the dialog shows while the page is open
-        if (engaged && mode == AudioPassMode.DIRECT_USB) usb.requestPermission()
+        if (engaged && (mode == AudioPassMode.DIRECT_USB || (mode == AudioPassMode.NATIVE && nativeWantsDirect()))) usb.requestPermission()
         if (owner == null) _status.value = if (engaged) Status.Waiting else Status.Off
         bump()
     }
@@ -127,8 +138,11 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
 
     val engaged: Boolean get() = enabled && mode.exclusive && Build.VERSION.SDK_INT >= mode.minSdk && !blocked
 
-    /** the direct driver owns the dac either way, so lossy songs go to it untouched too; the other modes leave them to android */
-    private val takesLossy: Boolean get() = mode == AudioPassMode.DIRECT_USB
+    /** the direct driver owns the dac either way, so lossy songs go to it untouched too, and native mode sends every song it can; the other modes leave them to android */
+    private val takesLossy: Boolean get() = mode == AudioPassMode.DIRECT_USB || mode == AudioPassMode.NATIVE
+
+    /** native mode decodes flac with mochy's own libflac, whether or not a song ends up going exclusive */
+    val nativeDecoding: Boolean get() = enabled && mode == AudioPassMode.NATIVE
 
     /** lets the decoder hand a hi-res song over as float, which carries 24 bits whole, while it could go exclusive */
     fun wantsFloat(source: Format?): Boolean =
@@ -179,7 +193,61 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
                 val dac = usb.dac(device) ?: return Skip.NoUsbAccess
                 Skip.DacCantPlay.takeIf { UsbAudioDescriptors.plans(dac, rate, channels, bits).isEmpty() }
             }
+            AudioPassMode.NATIVE -> when {
+                nativeRoutes(rate, channels, bits).isNotEmpty() -> null
+                usbOutput() == null && usb.device() == null -> Skip.NoDac
+                usb.device()?.let { !usb.hasPermission(it) } == true -> Skip.NoUsbAccess
+                else -> Skip.DacCantPlay
+            }
         }
+    }
+
+    /** the rate the dac runs at for this song: its own, or in native mode the one mochy converts it to */
+    @Synchronized
+    internal fun outputRate(format: Format, source: Format?): Int {
+        if (mode != AudioPassMode.NATIVE) return format.sampleRate
+        val bits = PassPcm.sourceBits(format.pcmEncoding, source)
+        return nativeRoutes(format.sampleRate, format.channelCount, bits).firstOrNull()?.rate ?: format.sampleRate
+    }
+
+    // every way native mode could play this song, best first: the song's own rate on any output before a rate mochy converts it to
+    private fun nativeRoutes(rate: Int, channels: Int, bits: Int): List<NativeRoute> {
+        val exact = ArrayList<NativeRoute>()
+        val converted = ArrayList<NativeRoute>()
+        // rates a dac doesn't list are tried from the standard ones below the song's, the likeliest to work
+        fun offer(via: AudioPassMode, rates: Collection<Int>?, takes: (Int) -> Boolean) {
+            if (rates?.contains(rate) ?: takes(rate)) exact += NativeRoute(via, rate)
+            val pool = rates ?: RateChoice.Standard.filter { it < rate && takes(it) }
+            RateChoice.nearest(rate, pool) { canConvert(rate, it, channels) }?.let { converted += NativeRoute(via, it) }
+        }
+        val output = usbOutput()
+        // android 14's bit-perfect output needs no usb access, and the dac keeps its own volume
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && output != null) {
+            offer(AudioPassMode.BIT_PERFECT, MixerPass.rates(audio, output, channels, bits)) { false }
+        }
+        // mochy's own driver, on any android once usb access is allowed; a uac2 dac only shows its rates when its clock is set
+        usb.device()?.takeIf { usb.hasPermission(it) }?.let { usb.dac(it) }?.let { dac ->
+            offer(AudioPassMode.DIRECT_USB, null) { UsbAudioDescriptors.plans(dac, it, channels, bits).isNotEmpty() }
+        }
+        if (output != null && Build.VERSION.SDK_INT >= AudioPassMode.EXCLUSIVE_USB.minSdk && ExclusivePass.containerFor(bits) != null) {
+            offer(AudioPassMode.EXCLUSIVE_USB, output.sampleRates.toList().takeIf { it.isNotEmpty() }) { true }
+        }
+        return (exact + converted).filter { routeKey(it, rate, channels, bits) !in routeFailed }
+    }
+
+    // the filter only exists for rate pairs it can design within its size limit
+    private fun canConvert(from: Int, to: Int, channels: Int): Boolean = SincResampler.create(from, to, channels) != null
+
+    // android 14's bit-perfect output needs no usb access, so native mode only asks for it where that way is missing
+    private fun nativeWantsDirect(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
+        val output = usbOutput() ?: return true
+        return MixerPass.rates(audio, output, 2, 16).isEmpty()
+    }
+
+    private fun routeKey(route: NativeRoute, rate: Int, channels: Int, bits: Int): String {
+        val device = if (route.via == AudioPassMode.DIRECT_USB) usb.device()?.deviceId else usbOutput()?.id
+        return "${route.via}/$device/${route.rate}/$rate/$channels/$bits"
     }
 
     /** opens the output for this song, or says why not; the caller owns it until it hands it back */
@@ -189,27 +257,49 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
         val rate = format.sampleRate
         val channels = format.channelCount
         val bits = PassPcm.sourceBits(format.pcmEncoding, source)
-        val transport = when (mode) {
-            AudioPassMode.SONG_RATE -> throw PassFailure("song's rate isn't exclusive")
-            AudioPassMode.BIT_PERFECT -> {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) throw PassFailure("needs android 14")
-                val device = usbOutput() ?: throw PassFailure("no usb dac")
-                outputs.releaseMixer()
-                MixerPass.open(audio, device, rate, channels, bits)
-            }
-            AudioPassMode.EXCLUSIVE_USB -> ExclusivePass.open(usbOutput() ?: throw PassFailure("no usb dac"), rate, channels, bits)
-            AudioPassMode.EXCLUSIVE_DAC -> ExclusivePass.open(wiredOutput() ?: throw PassFailure("no headphones"), rate, channels, bits)
-            AudioPassMode.DIRECT_USB -> {
-                val manager = usb.manager ?: throw PassFailure("no usb")
-                val device = usb.device() ?: throw PassFailure("no usb dac")
-                val dac = usb.dac(device) ?: throw PassFailure("no usb access")
-                UsbPass.open(manager, device, dac, rate, channels, bits, allowFixedVolume, remembered[dacKey(device.vendorId, device.productId)], driver)
-            }
+        val transport = if (mode == AudioPassMode.NATIVE) {
+            openNative(rate, channels, bits)
+        } else {
+            openVia(mode, rate, channels, bits).also { activeVia = mode }
         }
         owner = requester
         active = transport
         publishVolume()
         return transport
+    }
+
+    // each way in turn; one that won't open isn't tried again for this format until something changes
+    private fun openNative(rate: Int, channels: Int, bits: Int): PassTransport {
+        val routes = nativeRoutes(rate, channels, bits)
+        var last: PassFailure? = null
+        for (route in routes) {
+            try {
+                return openVia(route.via, route.rate, channels, bits).also { activeVia = route.via }
+            } catch (failure: PassFailure) {
+                routeFailed += routeKey(route, rate, channels, bits)
+                Timber.tag("AudioPass").i("native mode couldn't open ${route.via} at ${route.rate} Hz: ${failure.message}")
+                last = failure
+            }
+        }
+        throw last ?: PassFailure("no way to the dac for $rate Hz ${bits}-bit")
+    }
+
+    private fun openVia(via: AudioPassMode, rate: Int, channels: Int, bits: Int): PassTransport = when (via) {
+        AudioPassMode.SONG_RATE, AudioPassMode.NATIVE -> throw PassFailure("$via isn't one output")
+        AudioPassMode.BIT_PERFECT -> {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) throw PassFailure("needs android 14")
+            val device = usbOutput() ?: throw PassFailure("no usb dac")
+            outputs.releaseMixer()
+            MixerPass.open(audio, device, rate, channels, bits)
+        }
+        AudioPassMode.EXCLUSIVE_USB -> ExclusivePass.open(usbOutput() ?: throw PassFailure("no usb dac"), rate, channels, bits)
+        AudioPassMode.EXCLUSIVE_DAC -> ExclusivePass.open(wiredOutput() ?: throw PassFailure("no headphones"), rate, channels, bits)
+        AudioPassMode.DIRECT_USB -> {
+            val manager = usb.manager ?: throw PassFailure("no usb")
+            val device = usb.device() ?: throw PassFailure("no usb dac")
+            val dac = usb.dac(device) ?: throw PassFailure("no usb access")
+            UsbPass.open(manager, device, dac, rate, channels, bits, allowFixedVolume, remembered[dacKey(device.vendorId, device.productId)], driver)
+        }
     }
 
     @Synchronized
@@ -218,6 +308,7 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
         if (active is UsbPass) directReleasedAt = SystemClock.elapsedRealtime()
         owner = null
         active = null
+        activeVia = null
         _dacVolume.value = null
         _levels.value = null
         notifyVolume()
@@ -233,11 +324,14 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
         _status.value = Status.Fell(mode, format.sampleRate, bits)
     }
 
-    internal fun playing(transport: PassTransport, sourceBits: Int, source: Format?, exact: Boolean) {
+    internal fun playing(transport: PassTransport, sourceBits: Int, source: Format?, exact: Boolean, songRate: Int = transport.sampleRate) {
+        val via = activeVia ?: mode
         _status.value = Status.Playing(
             mode, transport.deviceName, transport.sampleRate, transport.bits, sourceBits, isLossless(source), exact,
             bufferFrames = transport.capacityFrames,
-            libusb = mode == AudioPassMode.DIRECT_USB && driver == UsbDriver.LIBUSB,
+            libusb = via == AudioPassMode.DIRECT_USB && driver == UsbDriver.LIBUSB,
+            via = via,
+            resampledFrom = songRate.takeIf { it != transport.sampleRate },
         )
     }
 
@@ -312,6 +406,7 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
         val device = when (mode) {
             AudioPassMode.DIRECT_USB -> usb.device()?.deviceId
             AudioPassMode.EXCLUSIVE_DAC -> wiredOutput()?.id
+            AudioPassMode.NATIVE -> usbOutput()?.id ?: usb.device()?.deviceId
             else -> usbOutput()?.id
         }
         return "$mode/$device/$rate/$channels/$bits"
@@ -346,6 +441,9 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
         }
     }
 }
+
+/** one way native mode can play a song: the output, and the rate the dac runs at (not the song's own means mochy's filter converts it) */
+internal data class NativeRoute(val via: AudioPassMode, val rate: Int)
 
 /** aaudio's exclusive streams: without hardware volume, android multiplies their samples by the phone's music volume (docs/notes/audio-output.md) */
 val AudioPassMode.usesAAudio: Boolean
