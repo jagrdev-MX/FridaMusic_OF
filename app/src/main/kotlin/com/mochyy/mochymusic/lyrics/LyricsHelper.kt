@@ -17,6 +17,8 @@ import com.mochyy.mochymusic.utils.reportException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -27,8 +29,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import javax.inject.Singleton
 
+// one for the whole app, so the player, the lyrics page, the car and downloads share one lookup and one cache per song
+@Singleton
 class LyricsHelper
 @Inject
 constructor(
@@ -48,20 +54,35 @@ constructor(
         context.dataStore.data.first()[LyricsOrderOverrideKey] ?: false
 
     private val cache = LruCache<String, List<LyricsResult>>(MAX_CACHE_SIZE)
-    private val bestCache = LruCache<String, LyricsWithProvider>(MAX_CACHE_SIZE)
+    private val bestCache = LruCache<String, LyricsWithProvider>(BEST_CACHE_SIZE)
     private var currentLyricsJob: Job? = null
+
+    // the lookup running for each song, so a second caller waits on it instead of asking every source again
+    private val inFlight = ConcurrentHashMap<String, Deferred<LyricsWithProvider>>()
+
+    // lookups outlive the caller that started them, a caller that stops waiting doesn't throw away an answer already on its way
+    private val lookupScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     // picks the best lyrics from the enabled providers by script, timing, features and provider order, forcerefresh skips the cache so a refetch can't get back the result it threw away
     suspend fun getLyrics(
         mediaMetadata: MediaMetadata,
         forceRefresh: Boolean = false,
     ): LyricsWithProvider {
+        val id = mediaMetadata.id
         if (forceRefresh) {
-            bestCache.remove(mediaMetadata.id)
-        } else {
-            bestCache.get(mediaMetadata.id)?.let { return it }
+            bestCache.remove(id)
+            return lookup(mediaMetadata)
         }
+        bestCache.get(id)?.let { return it }
+        val job = inFlight.computeIfAbsent(id) {
+            lookupScope.async(start = CoroutineStart.LAZY) { lookup(mediaMetadata) }
+        }
+        job.invokeOnCompletion { inFlight.remove(id, job) }
+        job.start()
+        return job.await()
+    }
 
+    private suspend fun lookup(mediaMetadata: MediaMetadata): LyricsWithProvider {
         // an imported file's own lyrics come from its tags and work offline, so they're read first and off the caller's thread since the player asks from the main one
         mediaMetadata.localUri?.let { uri ->
             withContext(Dispatchers.IO) { readEmbeddedLyrics(context, android.net.Uri.parse(uri)) }?.let { lyrics ->
@@ -88,9 +109,16 @@ constructor(
         // last-resort sources (such as auto-captions from a pack) only run when nothing else answered
         val (lastResort, regular) = providers.withIndex()
             .partition { LyricsProviderRegistry.isLastResort(it.value.name) }
-        var candidates = fetchIndexed(mediaMetadata, regular)
+        // the first few sources together, then one at a time, and no more once what's in hand will do: asking all of them for every song flooded small community servers
+        var candidates = fetchIndexed(mediaMetadata, regular.take(FIRST_WAVE))
         // picking parses every candidate's lyrics, so it runs off the main thread the player calls from
         var best = withContext(Dispatchers.Default) { pickBest(mediaMetadata, candidates, providers.size, orderFirst) }
+        for ((order, provider) in regular.drop(FIRST_WAVE)) {
+            if (isSettled(mediaMetadata, best)) break
+            val found = fetchCandidate(mediaMetadata, provider, order) ?: continue
+            candidates = candidates + found
+            best = withContext(Dispatchers.Default) { pickBest(mediaMetadata, candidates, providers.size, orderFirst) }
+        }
         if (best == null && lastResort.isNotEmpty()) {
             candidates = candidates + fetchIndexed(mediaMetadata, lastResort)
             best = withContext(Dispatchers.Default) { pickBest(mediaMetadata, candidates, providers.size, orderFirst) }
@@ -116,7 +144,7 @@ constructor(
         val hasBackground: Boolean = false,
     )
 
-    // asks every enabled provider at once, one after another made a song wait on eight network round trips and switching source felt like nothing happened
+    // asks every enabled provider at once for the source picker, which the user opens by hand to compare them all
     suspend fun fetchCandidates(
         mediaMetadata: MediaMetadata,
         providers: List<LyricsProvider>? = null,
@@ -179,6 +207,24 @@ constructor(
         bestCache.put(mediaId, choice)
     }
 
+    // good enough to stop asking: timed, and in the script the song's own title is written in when that isn't latin (romanised hindi counts for a hindi song)
+    private fun isSettled(mediaMetadata: MediaMetadata, best: ProviderCandidate?): Boolean {
+        if (best == null || best.sync < LyricsUtils.SyncKind.LINE) return false
+        val songScript = metadataScript(mediaMetadata)
+        return !isNative(songScript) ||
+            best.script == songScript ||
+            sameLanguageFamily(best.script, songScript) ||
+            (songScript == LyricsUtils.Script.DEVANAGARI && best.language == "hi-Latn")
+    }
+
+    private fun metadataScript(mediaMetadata: MediaMetadata): LyricsUtils.Script = LyricsUtils.dominantScript(
+        listOfNotNull(
+            mediaMetadata.title,
+            mediaMetadata.artists.joinToString(" ") { it.name },
+            mediaMetadata.album?.title,
+        ).joinToString(" ")
+    )
+
     // picks the lyrics most likely to be the song as sung, language first from evidence about the song, then timed over plain, then features, then provider order, and the chinese services and auto captions only get a say when better sources have nothing
     private fun pickBest(
         mediaMetadata: MediaMetadata,
@@ -186,13 +232,7 @@ constructor(
         providerCount: Int,
         orderFirst: Boolean,
     ): ProviderCandidate? {
-        val metadataScript = LyricsUtils.dominantScript(
-            listOfNotNull(
-                mediaMetadata.title,
-                mediaMetadata.artists.joinToString(" ") { it.name },
-                mediaMetadata.album?.title,
-            ).joinToString(" ")
-        )
+        val metadataScript = metadataScript(mediaMetadata)
         val referenceScript = (
             metadataScript.takeIf(::isNative)
                 ?: candidates
@@ -436,6 +476,12 @@ constructor(
 
     companion object {
         private const val MAX_CACHE_SIZE = 3
+
+        // the picked lyrics of the last songs, so going back to one doesn't ask anyone
+        private const val BEST_CACHE_SIZE = 50
+
+        // the top of the user's order asked together, these carry the word timing and duets
+        private const val FIRST_WAVE = 3
 
         // the provider of a lookup that couldn't go online, its not found isn't an answer and saved it would stay the song's lyrics after the network came back, so callers don't save it
         const val NoConnectionProvider = "NoConnection"
