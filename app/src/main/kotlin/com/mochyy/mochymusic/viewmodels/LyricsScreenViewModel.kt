@@ -36,19 +36,13 @@ constructor(
                 com.mochyy.mochymusic.lyrics.LyricsUtils.isSyllableSplit(existing.lyrics)
             // lyrics kept from a source the app no longer asks are fetched again from the ones it does
             val retiredSource = existing != null && existing.provider in RetiredProviders
-            if (existing != null && !staleSyllableSplit && !retiredSource) return@launch
+            if (existing != null && existing.stillStands() && !staleSyllableSplit && !retiredSource) return@launch
 
             val lyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
             // nothing was asked: not a "not found" to keep
             if (lyricsWithProvider.provider == com.mochyy.mochymusic.lyrics.LyricsHelper.NoConnectionProvider) return@launch
             database.query {
-                upsert(
-                    LyricsEntity(
-                        id = id,
-                        lyrics = lyricsWithProvider.lyrics,
-                        provider = lyricsWithProvider.provider,
-                    ),
-                )
+                upsert(LyricsEntity.fromLookup(id, lyricsWithProvider.lyrics, lyricsWithProvider.provider))
             }
         }
     }

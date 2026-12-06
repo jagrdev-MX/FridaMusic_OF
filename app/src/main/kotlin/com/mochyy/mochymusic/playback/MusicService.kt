@@ -698,15 +698,15 @@ class MusicService :
         crossmixAnalysisRepository.cachedReliableBpm(mediaId)
 
     suspend fun fetchLyricsForMixIt(item: MediaItem): String? = withContext(Dispatchers.IO) {
-        val stored = runCatching { database.lyrics(item.mediaId).first()?.lyrics }.getOrNull()
-        if (stored != null) return@withContext stored.takeUnless { it == LyricsEntity.LYRICS_NOT_FOUND }
+        val stored = runCatching { database.lyrics(item.mediaId).first() }.getOrNull()?.takeIf { it.stillStands() }
+        if (stored != null) return@withContext stored.lyrics.takeUnless { it == LyricsEntity.LYRICS_NOT_FOUND }
         val metadata = item.metadata ?: return@withContext null
         val found = kotlinx.coroutines.withTimeoutOrNull(10_000L) {
             runCatching { lyricsHelper.getLyrics(metadata) }.getOrNull()
         } ?: return@withContext null
         if (found.provider == com.mochyy.mochymusic.lyrics.LyricsHelper.NoConnectionProvider) return@withContext null
         runCatching {
-            database.query { upsert(LyricsEntity(id = metadata.id, lyrics = found.lyrics, provider = found.provider)) }
+            database.query { upsert(LyricsEntity.fromLookup(metadata.id, found.lyrics, found.provider)) }
         }
         found.lyrics.takeUnless { it == LyricsEntity.LYRICS_NOT_FOUND }
     }
@@ -1367,19 +1367,13 @@ class MusicService :
         }.collectLatest(scope) { (mediaMetadata, showLyrics, visible) ->
             // skip background lyrics fetches when the ui is hidden so track changes don't wake every lyrics provider
             if (visible && showLyrics && mediaMetadata != null && database.lyrics(mediaMetadata.id)
-                    .first() == null
+                    .first()?.stillStands() != true
             ) {
                 val lyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
                 // offline: nothing was found because nothing was asked; try again when online
                 if (lyricsWithProvider.provider != com.mochyy.mochymusic.lyrics.LyricsHelper.NoConnectionProvider) {
                     database.query {
-                        upsert(
-                            LyricsEntity(
-                                id = mediaMetadata.id,
-                                lyrics = lyricsWithProvider.lyrics,
-                                provider = lyricsWithProvider.provider,
-                            ),
-                        )
+                        upsert(LyricsEntity.fromLookup(mediaMetadata.id, lyricsWithProvider.lyrics, lyricsWithProvider.provider))
                     }
                 }
             }
@@ -6153,15 +6147,15 @@ class MusicService :
 
         // the next song's lyrics usually aren't fetched yet, so fetch and keep them now since synced lines say where its voice comes in
         override suspend fun lyrics(item: MediaItem): String? = withContext(Dispatchers.IO) {
-            val stored = runCatching { database.lyrics(item.mediaId).first()?.lyrics }.getOrNull()
-            if (stored != null) return@withContext stored.takeUnless { it == LyricsEntity.LYRICS_NOT_FOUND }
+            val stored = runCatching { database.lyrics(item.mediaId).first() }.getOrNull()?.takeIf { it.stillStands() }
+            if (stored != null) return@withContext stored.lyrics.takeUnless { it == LyricsEntity.LYRICS_NOT_FOUND }
             val metadata = item.metadata ?: return@withContext null
             val found = kotlinx.coroutines.withTimeoutOrNull(10_000L) {
                 runCatching { lyricsHelper.getLyrics(metadata) }.getOrNull()
             } ?: return@withContext null
             if (found.provider == com.mochyy.mochymusic.lyrics.LyricsHelper.NoConnectionProvider) return@withContext null
             runCatching {
-                database.query { upsert(LyricsEntity(id = metadata.id, lyrics = found.lyrics, provider = found.provider)) }
+                database.query { upsert(LyricsEntity.fromLookup(metadata.id, found.lyrics, found.provider)) }
             }
             found.lyrics.takeUnless { it == LyricsEntity.LYRICS_NOT_FOUND }
         }

@@ -49,7 +49,8 @@ class CarLyricsSource(
     private val lyricsHelper: LyricsHelper,
 ) {
     suspend fun load(metadata: MediaMetadata): CarLyricLines? {
-        val raw = withContext(Dispatchers.IO) { database.lyrics(metadata.id).first()?.lyrics } ?: fetch(metadata) ?: return null
+        val raw = withContext(Dispatchers.IO) { database.lyrics(metadata.id).first()?.takeIf { it.stillStands() }?.lyrics }
+            ?: fetch(metadata) ?: return null
         if (raw.isBlank() || raw == LyricsEntity.LYRICS_NOT_FOUND) return null
         val offset = withContext(Dispatchers.IO) { database.song(metadata.id).first()?.song?.lyricsOffset ?: 0 }
         return withContext(Dispatchers.Default) {
@@ -66,7 +67,7 @@ class CarLyricsSource(
     suspend fun fetch(metadata: MediaMetadata): String? {
         val found = runCatching { lyricsHelper.getLyrics(metadata) }.getOrNull() ?: return null
         if (found.provider == LyricsHelper.NoConnectionProvider) return null
-        database.query { upsert(LyricsEntity(id = metadata.id, lyrics = found.lyrics, provider = found.provider)) }
+        database.query { upsert(LyricsEntity.fromLookup(metadata.id, found.lyrics, found.provider)) }
         return found.lyrics
     }
 }

@@ -71,12 +71,12 @@ private suspend fun loadBitmap(context: Context, data: Any?, size: Int, blur: So
 // the song's lyrics from the library, or fetched and kept there the same way the lyrics page does
 internal suspend fun loadShareLyrics(session: SongShareSession, database: MusicDatabase, lyricsHelper: LyricsHelper?) {
     val id = session.song.id
-    val stored = withContext(Dispatchers.IO) { database.lyrics(id).first() }
+    val stored = withContext(Dispatchers.IO) { database.lyrics(id).first() }?.takeIf { it.stillStands() }
     val raw = stored?.lyrics ?: lyricsHelper?.let { helper ->
         val fetched = runCatching { helper.getLyrics(session.song) }.getOrNull()
         if (fetched != null && fetched.provider != LyricsHelper.NoConnectionProvider) {
             withContext(Dispatchers.IO) {
-                database.query { upsert(LyricsEntity(id = id, lyrics = fetched.lyrics, provider = fetched.provider)) }
+                database.query { upsert(LyricsEntity.fromLookup(id, fetched.lyrics, fetched.provider)) }
             }
         }
         fetched?.lyrics

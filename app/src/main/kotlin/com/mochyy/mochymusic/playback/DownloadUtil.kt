@@ -446,16 +446,16 @@ constructor(
     /** One lyrics lookup at a time: an album finishing downloading would otherwise ask every provider at once per song. */
     private val lyricsLock = Mutex()
 
-    // a downloaded song's lyrics saved with it so they're there offline, a song that already has lyrics keeps them and one saved as not found is asked again
+    // a downloaded song's lyrics saved with it so they're there offline, a song that already has lyrics keeps them and one no source had is asked again only after a week
     private suspend fun saveLyrics(songId: String) {
         if (OfflineMode.isOn) return
         lyricsLock.withLock {
             val stored = database.lyrics(songId).first()
-            if (stored != null && stored.lyrics != LyricsEntity.LYRICS_NOT_FOUND) return
+            if (stored?.stillStands() == true) return
             val song = database.song(songId).first() ?: return
             val found = runCatching { lyricsHelper.getLyrics(song.toMediaMetadata()) }.getOrNull() ?: return
             if (found.provider == LyricsHelper.NoConnectionProvider) return
-            database.query { upsert(LyricsEntity(id = songId, lyrics = found.lyrics, provider = found.provider)) }
+            database.query { upsert(LyricsEntity.fromLookup(songId, found.lyrics, found.provider)) }
         }
     }
 
