@@ -37,7 +37,12 @@ sealed interface ModuleSource {
 /** a newer copy waiting: its tag or version, null when the author changed it without saying which */
 data class ModuleUpdate(val version: String?)
 
-internal class ModuleUpdates(private val prefs: SharedPreferences, private val client: OkHttpClient, private val localClient: OkHttpClient) {
+internal class ModuleUpdates(
+    private val prefs: SharedPreferences,
+    private val client: OkHttpClient,
+    // the client allowed as far as a module reaches: the lan, tailscale or a server on this phone
+    private val clientFor: (ModuleUrlGuard.Reach) -> OkHttpClient,
+) {
 
     fun source(id: String): ModuleSource? {
         val o = prefs.getString(SourceKey + id, null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return null
@@ -98,9 +103,9 @@ internal class ModuleUpdates(private val prefs: SharedPreferences, private val c
     }
 
     private fun newerManifest(id: String, source: ModuleSource.Link, installedVersion: String): Result<ModuleUpdate?>? {
-        // a module living on the home network or tailscale is checked through the client allowed to reach it
+        // a module living on the home network, tailscale or this phone is checked through the client allowed to reach it
         val reach = ModuleNetworkAccess.reachOf(id)
-        val through = if (reach == ModuleUrlGuard.Reach.LocalNetwork) localClient else client
+        val through = clientFor(reach)
         val text = runCatching { ModuleUrlGuard.fetchCappedText(through, "${source.base}/manifest.json", 256 * 1024, reach) }.getOrNull() ?: return null
         if (fingerprint(text) == source.fingerprint) return Result.success(null)
         val manifest = WebModuleManifest.parse(text) ?: return null

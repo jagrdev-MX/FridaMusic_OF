@@ -1250,14 +1250,14 @@ private fun BackingVocalLine(
     val wordMotion = motionStyle.risesWords
 
     // keep the sweep as long as the backing line is on screen, dropping it early made the text flash to full brightness
-    val visible by remember(expand) { derivedStateOf { expand.floatValue > 0.01f } }
+    val visible by remember(expand) { derivedStateOf { expand() > 0.01f } }
     val useSweep = !words.isNullOrEmpty() && (sweep || visible)
 
     Box(
         modifier = Modifier
             // clipped only while it opens and only on its opening edge, a permanent clip cut off descenders and tops
             .drawWithContent {
-                val e = expand.floatValue
+                val e = expand()
                 if (e >= 1f) {
                     drawContent()
                 } else {
@@ -1273,14 +1273,14 @@ private fun BackingVocalLine(
             // hidden untill it is sung and folded away after, it opens to full height while its words are sung
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
-                val e = expand.floatValue.coerceIn(0f, 1f)
+                val e = expand().coerceIn(0f, 1f)
                 val height = (placeable.height * e).roundToInt()
                 layout(placeable.width, height) {
 
                     placeable.place(0, if (slide) height - placeable.height else 0)
                 }
             }
-            .graphicsLayer { alpha = expand.floatValue.coerceIn(0f, 1f) },
+            .graphicsLayer { alpha = expand().coerceIn(0f, 1f) },
     ) {
 
         if (useSweep) {
@@ -1323,10 +1323,16 @@ private fun rememberBackingExpand(
     words: List<com.mochyy.mochymusic.lyrics.WordTimestamp>?,
     positionProvider: () -> Long,
     lineAmplitudeProvider: () -> Float,
-): androidx.compose.runtime.MutableFloatState {
-    val state = remember(words) { mutableFloatStateOf(0f) }
+): () -> Float {
     val firstStart = remember(words) { words?.firstOrNull()?.startTime }
     val lastEnd = remember(words) { words?.lastOrNull()?.endTime }
+    // untimed backing vocals simply follow the parent line amplitude without running a 120 hz frame loop
+    if (firstStart == null || lastEnd == null) {
+        val currentAmplitude = androidx.compose.runtime.rememberUpdatedState(lineAmplitudeProvider)
+        return remember { { currentAmplitude.value().coerceIn(0f, 1f) } }
+    }
+
+    val state = remember(words) { mutableFloatStateOf(0f) }
 
     LaunchedEffect(words, positionProvider) {
         var lastSec = Double.NaN
@@ -1335,22 +1341,12 @@ private fun rememberBackingExpand(
             var changed = false
             withFrameMillis {
                 sec = positionProvider() / 1000.0
-                val own = if (firstStart == null || lastEnd == null) {
-                    0f
-                } else {
-                    when {
-                        sec >= firstStart && sec <= lastEnd -> 1f
-                        sec < firstStart -> smoothstep(
-                            ((sec - (firstStart - BackingLeadInSec)) / BackingLeadInSec).toFloat()
-                        )
-                        else -> 1f - smoothstep(((sec - lastEnd) / BackingTailSec).toFloat())
-                    }
-                }
-                // timed backing vocals follow their own words, taking the larger state kept them open all line, untimed ones follow the line
-                val next = if (firstStart == null || lastEnd == null) {
-                    lineAmplitudeProvider().coerceIn(0f, 1f)
-                } else {
-                    own
+                val next = when {
+                    sec >= firstStart && sec <= lastEnd -> 1f
+                    sec < firstStart -> smoothstep(
+                        ((sec - (firstStart - BackingLeadInSec)) / BackingLeadInSec).toFloat()
+                    )
+                    else -> 1f - smoothstep(((sec - lastEnd) / BackingTailSec).toFloat())
                 }
                 if (next != state.floatValue) {
                     state.floatValue = next
@@ -1359,11 +1355,10 @@ private fun rememberBackingExpand(
             }
             val paused = sec == lastSec
             lastSec = sec
-            val offWindow = firstStart != null && lastEnd != null &&
-                (sec < firstStart - BackingLeadInSec - 0.25 || sec > lastEnd + BackingTailSec + 0.25)
+            val offWindow = sec < firstStart - BackingLeadInSec - 0.25 || sec > lastEnd + BackingTailSec + 0.25
             // rest backing lines that are closed and out of range or paused instead of waking at 120 hz
             if (!changed && (offWindow || (paused && state.floatValue <= 0f))) {
-                val waitMs = if (!paused && firstStart != null && sec < firstStart - BackingLeadInSec - 0.25) {
+                val waitMs = if (!paused && sec < firstStart - BackingLeadInSec - 0.25) {
                     ((firstStart - BackingLeadInSec - 0.2 - sec) * 1000.0).toLong().coerceIn(32L, 180L)
                 } else {
                     180L
@@ -1372,7 +1367,7 @@ private fun rememberBackingExpand(
             }
         }
     }
-    return state
+    return remember(state) { { state.floatValue } }
 }
 
 private val BackingVocalFontSize = 21.sp

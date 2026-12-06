@@ -5,9 +5,12 @@ package com.mochyy.mochymusic.viewmodels
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mochyy.mochymusic.App
+import com.mochyy.mochymusic.constants.SelectedYtmPlaylistsKey
+import com.mochyy.mochymusic.constants.YtSyncHoldKey
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.importer.ImportOptions
 import com.mochyy.mochymusic.importer.ImportProgress
@@ -19,6 +22,8 @@ import com.mochyy.mochymusic.importer.ParsedImport
 import com.mochyy.mochymusic.importer.YouTubeSyncManager
 import com.mochyy.mochymusic.importer.YtSyncState
 import com.mochyy.mochymusic.importer.parseImportCsv
+import com.mochyy.mochymusic.utils.SyncState
+import com.mochyy.mochymusic.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -48,6 +53,7 @@ class ImportSyncViewModel @Inject constructor(
 
     val importProgress: StateFlow<ImportProgress> = importService.progress
     val youTubeState: StateFlow<YtSyncState> = youTubeSync.state
+    val liveSyncState: StateFlow<SyncState> = youTubeSync.liveSyncState
 
     private val _pending = MutableStateFlow<PendingImport>(PendingImport.Idle)
     val pending: StateFlow<PendingImport> = _pending.asStateFlow()
@@ -158,10 +164,34 @@ class ImportSyncViewModel @Inject constructor(
     suspend fun lostLikesCount() = youTubeSync.lostLikesCount()
     fun bringBackLikes() = youTubeSync.bringBackLikes()
     fun clearYouTubeMessage() = youTubeSync.clearMessage()
+    fun refreshYouTubeMeta() = youTubeSync.refreshMeta()
+    fun cleanupDuplicatePlaylists() = youTubeSync.cleanupDuplicates()
+    fun clearSyncedContent() = youTubeSync.clearSyncedContent()
+
+    fun resetSelectedPlaylists() {
+        viewModelScope.launch(Dispatchers.IO) {
+            context.dataStore.edit {
+                it.remove(SelectedYtmPlaylistsKey)
+                it[YtSyncHoldKey] = false
+            }
+            youTubeSync.refreshMeta()
+            youTubeSync.syncNow()
+        }
+    }
+
+    fun resumePausedSync() {
+        viewModelScope.launch(Dispatchers.IO) {
+            context.dataStore.edit { it[YtSyncHoldKey] = false }
+            youTubeSync.syncNow()
+        }
+    }
 
     /** Signs out but keeps everything already synced in the library. */
     fun signOut() {
-        viewModelScope.launch(Dispatchers.IO) { App.forgetAccount(context) }
+        viewModelScope.launch(Dispatchers.IO) {
+            App.forgetAccount(context)
+            youTubeSync.refreshMeta()
+        }
     }
 
     private fun queryColumn(uri: Uri, column: String): String? = runCatching {

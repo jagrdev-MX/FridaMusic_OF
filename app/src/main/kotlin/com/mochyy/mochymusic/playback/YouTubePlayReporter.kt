@@ -75,6 +75,12 @@ class YouTubePlayReporter(
         if (listen.counted) report(listen, final = true) else listen.tracking.cancel()
     }
 
+    fun release() {
+        drop()
+        offeredTracking.clear()
+        network.coroutineContext[Job]?.cancel()
+    }
+
     private fun drop() {
         val listen = listen ?: return
         this.listen = null
@@ -116,7 +122,6 @@ class YouTubePlayReporter(
     private fun report(listen: Listen, final: Boolean) {
         val sendsPlay = !listen.counted
         listen.counted = true
-        if (sendsPlay) sentPlays[listen.videoId] = System.currentTimeMillis()
         listen.reportedAtHeardMs = listen.heardMs
         val playedSec = listen.heardMs / 1000.0
         val totalSec = (listen.lengthMs / 1000.0).coerceAtLeast(0.0)
@@ -126,7 +131,9 @@ class YouTubePlayReporter(
             previous?.join()
             val tracking = listen.tracking.await() ?: return@launch
             if (sendsPlay) {
-                CatalogBackend.registerPlayback(tracking, listen.cpn).onFailure(::reportException)
+                CatalogBackend.registerPlayback(tracking, listen.cpn)
+                    .onSuccess { recordSentPlay(listen.videoId) }
+                    .onFailure(::reportException)
             }
             if (playedSec > 0.0) {
                 CatalogBackend.reportWatchtime(tracking, listen.cpn, playedSec, totalSec).onFailure(::reportException)
@@ -147,8 +154,29 @@ class YouTubePlayReporter(
 
         // songs this phone told youtube about, and when, so the history pull doesn't copy them back at full length
         private val sentPlays = ConcurrentHashMap<String, Long>()
+        private const val SENT_PLAYS_TTL_MS = 24L * 60 * 60 * 1000
+        private const val MAX_SENT_PLAYS = 256
 
         fun sentPlayAt(videoId: String): Long? = sentPlays[videoId]
+
+        private fun recordSentPlay(videoId: String) {
+            val now = System.currentTimeMillis()
+            sentPlays[videoId] = now
+            if (sentPlays.size > MAX_SENT_PLAYS) trimMemory()
+        }
+
+        fun trimMemory() {
+            val cutoff = System.currentTimeMillis() - SENT_PLAYS_TTL_MS
+            sentPlays.entries.removeIf { it.value < cutoff }
+            if (sentPlays.size > MAX_SENT_PLAYS) {
+                sentPlays.entries.sortedBy { it.value }.take(sentPlays.size - MAX_SENT_PLAYS)
+                    .forEach { sentPlays.remove(it.key) }
+            }
+        }
+
+        fun clearSentPlays() {
+            sentPlays.clear()
+        }
 
         // about how often youtube's own player sends watch time once a song has counted
         private const val WATCHTIME_EVERY_MS = 40_000L

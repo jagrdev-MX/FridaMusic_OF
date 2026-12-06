@@ -9,10 +9,12 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.db.entities.PlaylistEntity
+import com.mochyy.mochymusic.importer.PendingYouTubePlaylists
 import com.mochyy.mochymusic.playlistcover.CoverChoice
 import com.mochyy.mochymusic.playlistcover.PlaylistCoverStore
 import com.mochyy.mochymusic.playlistcover.PlaylistCoverStyle
 import com.mochyy.mochymusic.playlistcover.PlaylistCovers
+import com.mochyy.mochymusic.utils.SyncUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -27,6 +29,7 @@ fun PopupSheetState.showEditPlaylistSheet(
     context: Context,
     topSongId: String?,
     topSongArtworkUrl: String?,
+    syncUtils: SyncUtils? = null,
 ) {
     val appContext = context.applicationContext
     var sheet: PopupSheetHandle? = null
@@ -89,7 +92,18 @@ fun PopupSheetState.showEditPlaylistSheet(
                                 PlaylistCoverStore.deleteStale(appContext, playlist.id, thumbnail)
                             }
                             if (titleChanged) {
-                                current.browseId?.let { runCatching { CatalogBackend.renamePlaylist(it, name) } }
+                                val bid = current.browseId
+                                if (bid != null && current.isEditable) {
+                                    if (syncUtils != null) {
+                                        syncUtils.renameSyncedPlaylist(current.id, bid, current.isEditable, name)
+                                    } else {
+                                        PendingYouTubePlaylists.addRename(appContext, current.id, bid, name)
+                                        if (CatalogBackend.renamePlaylist(bid, name).isSuccess) {
+                                            PendingYouTubePlaylists.confirmRename(appContext, bid)
+                                            PendingYouTubePlaylists.invalidateFingerprint(appContext, bid)
+                                        }
+                                    }
+                                }
                             }
 
                             withContext(Dispatchers.Main) { sheet?.dismiss() }

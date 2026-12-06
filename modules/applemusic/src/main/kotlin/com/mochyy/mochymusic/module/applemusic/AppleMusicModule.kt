@@ -1,29 +1,39 @@
 package com.mochyy.mochymusic.module.applemusic
 
 import com.mochyy.mochymusic.module.AccountState
+import com.mochyy.mochymusic.module.CatalogTrack
 import com.mochyy.mochymusic.module.DiagnosticStep
 import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.HttpResponse
+import com.mochyy.mochymusic.module.IntegrationAlbum
+import com.mochyy.mochymusic.module.IntegrationCapability
+import com.mochyy.mochymusic.module.IntegrationHistoryEntry
+import com.mochyy.mochymusic.module.IntegrationPlaylist
+import com.mochyy.mochymusic.module.IntegrationProfile
+import com.mochyy.mochymusic.module.IntegrationTrack
 import com.mochyy.mochymusic.module.LicenseServer
 import com.mochyy.mochymusic.module.MatchedTrack
 import com.mochyy.mochymusic.module.ModuleChoice
+import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.ModuleInfo
 import com.mochyy.mochymusic.module.ResolveResult
+import com.mochyy.mochymusic.module.ResolvedLinkResult
+import com.mochyy.mochymusic.module.ServiceIntegrationModule
 import com.mochyy.mochymusic.module.SignInSpec
 import com.mochyy.mochymusic.module.SourceModule
 import com.mochyy.mochymusic.module.SourceStream
 import com.mochyy.mochymusic.module.StreamDrm
 import com.mochyy.mochymusic.module.StreamFormat
 import com.mochyy.mochymusic.module.StreamOption
-import com.mochyy.mochymusic.module.TrackQuery
-import com.mochyy.mochymusic.module.CatalogTrack
 import com.mochyy.mochymusic.module.TrackMatcher
+import com.mochyy.mochymusic.module.TrackQuery
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -31,21 +41,37 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.IOException
 import java.net.URLEncoder
+import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 
-// plays the user's own apple music subscription inside mochy, signing in happens on apple's site and the module keeps the web player's developer token and the account's music user token, a song is found in the catalog by title, artist and length and its web playback stream is opened and decrypted by the device's widevine cdm, so mochy's own player does the playing and every effect applies, it can't do lossless, atmos, spatial or downloads
-class AppleMusicModule : SourceModule {
+// plays the user's own apple music subscription inside mochy AND provides full account integration:
+// playlists, library songs, saved albums, recently played history, copyable links, and country-resilient link resolving.
+class AppleMusicModule : SourceModule, ServiceIntegrationModule {
 
     override val info = ModuleInfo(
         id = Id,
         name = "Apple Music",
-        version = "1.0",
-        description = "Plays your Apple Music subscription in Mochy, in AAC 256, with every Audio Lab effect",
+        version = "2.0",
+        description = "Plays your Apple Music subscription in AAC 256 and integrates your playlists, albums, history, and links",
+    )
+
+    override val adds: Set<ModuleFeature> = setOf(ModuleFeature.AudioSource, ModuleFeature.Integration)
+
+    override val integrationCapabilities: Set<IntegrationCapability> = setOf(
+        IntegrationCapability.Playlists,
+        IntegrationCapability.Albums,
+        IntegrationCapability.LikedSongs,
+        IntegrationCapability.LibrarySongs,
+        IntegrationCapability.History,
+        IntegrationCapability.LinkCopy,
+        IntegrationCapability.LinkResolve,
+        IntegrationCapability.Playback,
     )
 
     private lateinit var host: ModuleHost
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private val matches = ConcurrentHashMap<String, CatalogTrack>()
     private val misses = ConcurrentHashMap<String, Long>()
 
@@ -54,12 +80,13 @@ class AppleMusicModule : SourceModule {
     }
 
     override val signIn = SignInSpec(
-        startUrl = "https://music.apple.com/us/library/playlists",
+        // regionless path lets Apple route users directly to their own country's storefront
+        startUrl = "https://music.apple.com/library/playlists",
         origins = listOf("https://music.apple.com", "https://idmsa.apple.com", "https://authorize.music.apple.com", "https://www.apple.com"),
         sessionOrigins = setOf("https://music.apple.com"),
         desktopSite = false,
         title = "Sign in to Apple Music",
-        subtitle = "Your subscription plays in Mochy",
+        subtitle = "Streams in Mochy and syncs your library",
     )
 
     override val choices = listOf(
@@ -93,10 +120,36 @@ class AppleMusicModule : SourceModule {
         get() = host.storage.get("storefront")
         set(value) = host.storage.set("storefront", value)
 
+    private var storefrontName: String?
+        get() = host.storage.get("storefront_name")
+        set(value) = host.storage.set("storefront_name", value)
+
+    /** exposes active tokens so account importers can reuse this signed-in session without re-prompting */
+    fun currentTokens(): Pair<String, String>? {
+        val user = userToken ?: return null
+        val dev = developerToken().takeIf { it.isNotBlank() } ?: return null
+        return dev to user
+    }
+
+    fun currentStorefront(): String? = storefront
+
     override fun accountState(): AccountState = when {
         userToken == null -> AccountState.SignedOut
         host.storage.get("expired") != null -> AccountState.Expired(host.storage.get("expired")!!)
         else -> AccountState.SignedIn(host.storage.get("account_label") ?: "Signed in")
+    }
+
+    override fun profile(): IntegrationProfile? {
+        if (accountState() !is AccountState.SignedIn) return null
+        val sf = storefront
+        val country = storefrontName
+        return IntegrationProfile(
+            displayName = "Apple Music",
+            handle = sf?.uppercase(),
+            region = country ?: sf?.uppercase(),
+            planLabel = sf?.let { "Storefront · ${it.uppercase()}" },
+            profileUrl = "https://music.apple.com/${sf ?: "us"}/library/playlists",
+        )
     }
 
     override fun onSignInHeader(name: String, value: String, url: String): Boolean {
@@ -130,6 +183,7 @@ class AppleMusicModule : SourceModule {
         val id = front?.string("id")
         val country = front?.get("attributes")?.jsonObject?.string("name")
         if (id != null) storefront = id
+        if (country != null) storefrontName = country
         val label = "Signed in${country?.let { " · $it" }.orEmpty()}"
         host.storage.set("account_label", label)
         host.storage.set("expired", null)
@@ -137,9 +191,420 @@ class AppleMusicModule : SourceModule {
     }
 
     override fun signOut() {
-        listOf("user_token", "developer_token", "storefront", "account_label", "expired").forEach { host.storage.set(it, null) }
+        listOf("user_token", "developer_token", "storefront", "storefront_name", "account_label", "expired")
+            .forEach { host.storage.set(it, null) }
         matches.clear()
         misses.clear()
+    }
+
+    override fun trimMemory() {
+        matches.clear()
+        misses.clear()
+    }
+
+    // ---- service integration: playlists, albums, history, links -------------------------------
+
+    override suspend fun playlists(limit: Int): List<IntegrationPlaylist> {
+        if (userToken == null) return emptyList()
+        if (storefront == null) verifyAccount()
+        val sf = storefront ?: "us"
+        val maxItems = limit.coerceIn(1, 500)
+        val result = mutableListOf<IntegrationPlaylist>()
+
+        forEachApiPage("/v1/me/library/playlists?limit=100&include=catalog", maxItems = maxItems) { item ->
+            val id = item.string("id") ?: return@forEachApiPage
+            val attrs = item["attributes"]?.jsonObject ?: return@forEachApiPage
+            val name = attrs.string("name") ?: "Untitled playlist"
+            val isFav = isFavoriteSongsPlaylist(attrs)
+            val catalogObj = item["relationships"]?.jsonObject
+                ?.get("catalog")?.jsonObject
+                ?.array("data")?.firstOrNull()?.jsonObject
+            val catalogAttrs = catalogObj?.get("attributes")?.jsonObject
+            val globalId = attrs["playParams"]?.jsonObject?.string("globalId") ?: catalogObj?.string("id")
+            val shareUrl = catalogAttrs?.string("url")
+                ?: globalId?.let { "https://music.apple.com/$sf/playlist/$it" }
+                ?: "https://music.apple.com/library/playlist/$id"
+            val artwork = attrs["artwork"]?.jsonObject?.string("url")?.let(::artworkUrl)
+                ?: catalogAttrs?.get("artwork")?.jsonObject?.string("url")?.let(::artworkUrl)
+            val desc = attrs["description"]?.jsonObject?.string("standard")
+                ?: catalogAttrs?.get("description")?.jsonObject?.string("standard")
+            val owner = catalogAttrs?.string("curatorName")
+            val canEdit = (attrs["canEdit"] as? JsonPrimitive)?.booleanOrNull == true
+
+            result += IntegrationPlaylist(
+                id = id,
+                name = name,
+                description = desc,
+                trackCount = null,
+                ownerName = owner,
+                artworkUrl = artwork,
+                shareUrl = shareUrl,
+                isLiked = isFav,
+                isEditable = canEdit,
+            )
+        }
+
+        result.sortBy { if (it.isLiked) 0 else 1 }
+        val libraryAt = result.indexOfLast { it.isLiked } + 1
+        result.add(
+            libraryAt,
+            IntegrationPlaylist(
+                id = LibrarySongsId,
+                name = "Library Songs",
+                description = "Every song saved in your Apple Music library",
+                shareUrl = "https://music.apple.com/$sf/library/songs",
+                isLibrary = true,
+            ),
+        )
+        return result
+    }
+
+    override suspend fun playlistTracks(playlist: IntegrationPlaylist): List<IntegrationTrack> {
+        if (userToken == null) return emptyList()
+        val sf = storefront ?: "us"
+        val path = if (playlist.id == LibrarySongsId || playlist.isLibrary) {
+            "/v1/me/library/songs?limit=100&include=catalog"
+        } else {
+            "/v1/me/library/playlists/${playlist.id}/tracks?limit=100&include=catalog"
+        }
+        val tracks = mutableListOf<IntegrationTrack>()
+        forEachApiPage(path, maxItems = 5_000) { item ->
+            parseAppleTrackItem(item, sf)?.let { tracks += it }
+        }
+        return tracks
+    }
+
+    override suspend fun savedAlbums(limit: Int): List<IntegrationAlbum> {
+        if (userToken == null) return emptyList()
+        if (storefront == null) verifyAccount()
+        val sf = storefront ?: "us"
+        val albums = mutableListOf<IntegrationAlbum>()
+        forEachApiPage("/v1/me/library/albums?limit=100&include=catalog", maxItems = limit.coerceIn(1, 500)) { item ->
+            val id = item.string("id") ?: return@forEachApiPage
+            val attrs = item["attributes"]?.jsonObject ?: return@forEachApiPage
+            val name = attrs.string("name") ?: return@forEachApiPage
+            val catalogObj = item["relationships"]?.jsonObject
+                ?.get("catalog")?.jsonObject
+                ?.array("data")?.firstOrNull()?.jsonObject
+            val catalogAttrs = catalogObj?.get("attributes")?.jsonObject
+            val catalogId = attrs["playParams"]?.jsonObject?.string("catalogId") ?: catalogObj?.string("id")
+            val shareUrl = catalogAttrs?.string("url")
+                ?: catalogId?.let { "https://music.apple.com/$sf/album/$it" }
+                ?: "https://music.apple.com/library/album/$id"
+            val artwork = attrs["artwork"]?.jsonObject?.string("url")?.let(::artworkUrl)
+                ?: catalogAttrs?.get("artwork")?.jsonObject?.string("url")?.let(::artworkUrl)
+            albums += IntegrationAlbum(
+                id = id,
+                name = name,
+                artist = attrs.string("artistName").orEmpty(),
+                trackCount = (attrs["trackCount"] as? JsonPrimitive)?.intOrNull,
+                releaseYear = (attrs.string("releaseDate") ?: catalogAttrs?.string("releaseDate"))?.take(4)?.takeIf { it.length == 4 },
+                artworkUrl = artwork,
+                shareUrl = shareUrl,
+                addedAtMs = parseIsoMs(attrs.string("dateAdded")),
+            )
+        }
+        return albums
+    }
+
+    override suspend fun albumTracks(album: IntegrationAlbum): List<IntegrationTrack> {
+        if (userToken == null) return emptyList()
+        val sf = storefront ?: "us"
+        val tracks = mutableListOf<IntegrationTrack>()
+        forEachApiPage("/v1/me/library/albums/${album.id}/tracks?limit=100&include=catalog", maxItems = 500) { item ->
+            parseAppleTrackItem(item, sf, fallbackAlbum = album.name, fallbackArt = album.artworkUrl)?.let { tracks += it }
+        }
+        if (tracks.isNotEmpty()) return tracks
+
+        // fallback: if shareUrl holds a catalog album id, fetch catalog tracks directly
+        val catalogId = album.shareUrl?.let { AppleUrlRegex.find(it)?.groupValues?.get(3) }
+        if (catalogId != null) {
+            return resolveCatalogAlbumTracks(sf, catalogId, album.name, album.artworkUrl)
+        }
+        return emptyList()
+    }
+
+    override suspend fun listeningHistory(limit: Int): List<IntegrationHistoryEntry> {
+        if (userToken == null) return emptyList()
+        if (storefront == null) verifyAccount()
+        val sf = storefront ?: "us"
+        val wanted = limit.coerceIn(1, 60)
+        val entries = mutableListOf<IntegrationHistoryEntry>()
+
+        // 1. Recently played tracks endpoint (Apple caps limit at 30 per page)
+        val firstLimit = wanted.coerceAtMost(30)
+        forEachApiPage("/v1/me/recent/played/tracks?limit=$firstLimit", maxItems = wanted) { item ->
+            parseAppleTrackItem(item, sf)?.let { track ->
+                entries += IntegrationHistoryEntry(
+                    track = track,
+                    playedAtMs = null,
+                    contextName = track.album,
+                    contextUrl = track.shareUrl,
+                )
+            }
+        }
+        if (entries.isNotEmpty()) return entries
+
+        // 2. Fallback: recently played containers (albums/playlists)
+        val containers = apiWithRefresh("/v1/me/recent/played?limit=10")
+        if (containers.ok) {
+            parse(containers).array("data").orEmpty().forEach { elem ->
+                val obj = elem.jsonObject
+                val type = obj.string("type").orEmpty()
+                val attrs = obj["attributes"]?.jsonObject ?: return@forEach
+                val title = attrs.string("name") ?: return@forEach
+                val art = attrs["artwork"]?.jsonObject?.string("url")?.let(::artworkUrl)
+                val url = attrs.string("url")
+                if ("songs" in type) {
+                    parseAppleTrackItem(obj, sf)?.let { entries += IntegrationHistoryEntry(track = it, contextUrl = url) }
+                } else {
+                    entries += IntegrationHistoryEntry(
+                        track = IntegrationTrack(
+                            id = obj.string("id"),
+                            title = title,
+                            artist = attrs.string("artistName") ?: attrs.string("curatorName").orEmpty(),
+                            album = if ("albums" in type) title else null,
+                            artworkUrl = art,
+                            shareUrl = url,
+                        ),
+                        contextName = if ("playlists" in type) "Playlist" else "Album",
+                        contextUrl = url,
+                    )
+                }
+            }
+        }
+        return entries.take(wanted)
+    }
+
+    override fun shareUrlFor(kind: String, id: String): String {
+        val sf = storefront ?: "us"
+        val cleanKind = when (kind.lowercase()) {
+            "playlist" -> "playlist"
+            "album" -> "album"
+            "artist" -> "artist"
+            else -> "song"
+        }
+        return "https://music.apple.com/$sf/$cleanKind/$id"
+    }
+
+    /**
+     * Country-resilient Apple Music link resolver using the official Catalog API (with anonymous
+     * or signed-in developer JWT) and automatic multi-storefront fallback + full track pagination.
+     */
+    override suspend fun resolveLink(url: String): ResolvedLinkResult? {
+        val parsed = parseAppleUrl(url) ?: return null
+        val devToken = developerToken().takeIf { it.isNotBlank() } ?: return null
+        val storefronts = buildList {
+            parsed.storefront?.let { add(it.lowercase()) }
+            storefront?.let { add(it.lowercase()) }
+            add("us")
+            add("gb")
+            add("jp")
+        }.distinct()
+
+        for (sf in storefronts) {
+            val result = when (parsed.kind) {
+                "song" -> resolveCatalogSong(sf, parsed.id, devToken)
+                "album" -> resolveCatalogAlbum(sf, parsed.id, devToken)
+                "playlist" -> resolveCatalogPlaylist(sf, parsed.id, devToken)
+                else -> null
+            }
+            if (result != null && result.tracks.isNotEmpty()) return result
+        }
+        return null
+    }
+
+    internal data class ParsedAppleUrl(val storefront: String?, val kind: String, val id: String)
+
+    internal fun parseAppleUrl(rawUrl: String): ParsedAppleUrl? {
+        val trimmed = rawUrl.trim()
+        val m = AppleUrlRegex.find(trimmed) ?: return null
+        val sf = m.groupValues[1].takeIf { it.length == 2 }?.lowercase()
+        val rawKind = m.groupValues[2].lowercase()
+        val rawId = m.groupValues[3]
+        // album link with ?i=123456 points to a single song on that album
+        val songParam = AppleSongQueryRegex.find(trimmed)?.groupValues?.get(1)
+        return if (rawKind == "album" && songParam != null) {
+            ParsedAppleUrl(sf, "song", songParam)
+        } else {
+            ParsedAppleUrl(sf, rawKind, rawId)
+        }
+    }
+
+    private fun resolveCatalogSong(sf: String, songId: String, devToken: String): ResolvedLinkResult? {
+        val resp = catalogGet("/v1/catalog/$sf/songs/$songId", devToken)
+        if (!resp.ok) return null
+        val item = parse(resp).array("data")?.firstOrNull()?.jsonObject ?: return null
+        val track = parseAppleTrackItem(item, sf) ?: return null
+        return ResolvedLinkResult(
+            kind = "track",
+            id = songId,
+            name = track.title,
+            ownerName = track.artist.ifBlank { null },
+            artworkUrl = track.artworkUrl,
+            shareUrl = track.shareUrl ?: "https://music.apple.com/$sf/song/$songId",
+            tracks = listOf(track),
+        )
+    }
+
+    private fun resolveCatalogAlbum(sf: String, albumId: String, devToken: String): ResolvedLinkResult? {
+        val resp = catalogGet("/v1/catalog/$sf/albums/$albumId?include=tracks", devToken)
+        if (!resp.ok) return null
+        val albumObj = parse(resp).array("data")?.firstOrNull()?.jsonObject ?: return null
+        val attrs = albumObj["attributes"]?.jsonObject ?: return null
+        val name = attrs.string("name") ?: "Apple Music album"
+        val artist = attrs.string("artistName")
+        val art = attrs["artwork"]?.jsonObject?.string("url")?.let(::artworkUrl)
+        val shareUrl = attrs.string("url") ?: "https://music.apple.com/$sf/album/$albumId"
+        val tracksRel = albumObj["relationships"]?.jsonObject?.get("tracks")?.jsonObject
+        val tracks = mutableListOf<IntegrationTrack>()
+        tracksRel?.array("data").orEmpty().forEach { elem ->
+            parseAppleTrackItem(elem.jsonObject, sf, fallbackAlbum = name, fallbackArt = art)?.let { tracks += it }
+        }
+        var next = tracksRel?.string("next")?.takeIf { it.startsWith("/v1/") }
+        var pages = 0
+        while (next != null && pages++ < 30) {
+            val p = catalogGet(appendLimit(next, 100), devToken)
+            if (!p.ok) break
+            val pObj = parse(p)
+            pObj.array("data").orEmpty().forEach { elem ->
+                parseAppleTrackItem(elem.jsonObject, sf, fallbackAlbum = name, fallbackArt = art)?.let { tracks += it }
+            }
+            next = pObj.string("next")?.takeIf { it.startsWith("/v1/") }
+        }
+        if (tracks.isEmpty()) return null
+        return ResolvedLinkResult(
+            kind = "album",
+            id = albumId,
+            name = name,
+            ownerName = artist,
+            artworkUrl = art,
+            shareUrl = shareUrl,
+            tracks = tracks,
+        )
+    }
+
+    private fun resolveCatalogPlaylist(sf: String, playlistId: String, devToken: String): ResolvedLinkResult? {
+        val resp = catalogGet("/v1/catalog/$sf/playlists/$playlistId?include=tracks", devToken)
+        if (!resp.ok) return null
+        val plObj = parse(resp).array("data")?.firstOrNull()?.jsonObject ?: return null
+        val attrs = plObj["attributes"]?.jsonObject ?: return null
+        val name = attrs.string("name") ?: "Apple Music playlist"
+        val curator = attrs.string("curatorName")
+        val art = attrs["artwork"]?.jsonObject?.string("url")?.let(::artworkUrl)
+        val shareUrl = attrs.string("url") ?: "https://music.apple.com/$sf/playlist/$playlistId"
+        val tracksRel = plObj["relationships"]?.jsonObject?.get("tracks")?.jsonObject
+        val tracks = mutableListOf<IntegrationTrack>()
+        tracksRel?.array("data").orEmpty().forEach { elem ->
+            parseAppleTrackItem(elem.jsonObject, sf)?.let { tracks += it }
+        }
+        var next = tracksRel?.string("next")?.takeIf { it.startsWith("/v1/") }
+        var pages = 0
+        while (next != null && pages++ < 50 && tracks.size < 2_500) {
+            val p = catalogGet(appendLimit(next, 100), devToken)
+            if (!p.ok) break
+            val pObj = parse(p)
+            pObj.array("data").orEmpty().forEach { elem ->
+                parseAppleTrackItem(elem.jsonObject, sf)?.let { tracks += it }
+            }
+            next = pObj.string("next")?.takeIf { it.startsWith("/v1/") }
+        }
+        if (tracks.isEmpty()) return null
+        return ResolvedLinkResult(
+            kind = "playlist",
+            id = playlistId,
+            name = name,
+            ownerName = curator,
+            artworkUrl = art,
+            shareUrl = shareUrl,
+            tracks = tracks,
+        )
+    }
+
+    private fun resolveCatalogAlbumTracks(sf: String, albumId: String, albumName: String, albumArt: String?): List<IntegrationTrack> {
+        val dev = developerToken().takeIf { it.isNotBlank() } ?: return emptyList()
+        val resolved = resolveCatalogAlbum(sf, albumId, dev)
+        return resolved?.tracks?.map {
+            it.copy(album = it.album ?: albumName, artworkUrl = it.artworkUrl ?: albumArt)
+        }.orEmpty()
+    }
+
+    private fun parseAppleTrackItem(
+        item: JsonObject,
+        sf: String,
+        fallbackAlbum: String? = null,
+        fallbackArt: String? = null,
+    ): IntegrationTrack? {
+        val attrs = item["attributes"]?.jsonObject ?: return null
+        val title = attrs.string("name") ?: return null
+        val catalogObj = item["relationships"]?.jsonObject
+            ?.get("catalog")?.jsonObject
+            ?.array("data")?.firstOrNull()?.jsonObject
+        val catalogAttrs = catalogObj?.get("attributes")?.jsonObject
+        val catalogId = catalogObj?.string("id")
+            ?: attrs["playParams"]?.jsonObject?.string("catalogId")
+            ?: item.string("id")?.takeIf { it.all(Char::isDigit) }
+        val isrc = attrs.string("isrc") ?: catalogAttrs?.string("isrc")
+        val art = attrs["artwork"]?.jsonObject?.string("url")?.let(::artworkUrl)
+            ?: catalogAttrs?.get("artwork")?.jsonObject?.string("url")?.let(::artworkUrl)
+            ?: fallbackArt
+        val shareUrl = attrs.string("url")
+            ?: catalogAttrs?.string("url")
+            ?: catalogId?.let { "https://music.apple.com/$sf/song/$it" }
+        return IntegrationTrack(
+            id = catalogId ?: item.string("id"),
+            title = title,
+            artist = attrs.string("artistName").orEmpty(),
+            album = attrs.string("albumName") ?: fallbackAlbum,
+            durationMs = (attrs["durationInMillis"] as? JsonPrimitive)?.longOrNull,
+            artworkUrl = art,
+            shareUrl = shareUrl,
+            isrc = isrc,
+            addedAtMs = parseIsoMs(attrs.string("dateAdded")),
+            sourceId = catalogId?.let { "apple:song:$it" },
+        )
+    }
+
+    private fun forEachApiPage(firstPath: String, maxItems: Int, onItem: (JsonObject) -> Unit) {
+        var next: String? = firstPath
+        var pages = 0
+        var count = 0
+        while (next != null && pages++ < MaxApiPages && count < maxItems) {
+            val response = apiWithRefresh(next)
+            if (!response.ok) return
+            val page = parse(response)
+            val data = page.array("data").orEmpty()
+            for (elem in data) {
+                onItem(elem.jsonObject)
+                count++
+                if (count >= maxItems) return
+            }
+            next = page.string("next")?.takeIf { it.startsWith("/v1/") }?.let { appendLimit(it, 100) }
+        }
+    }
+
+    private fun appendLimit(path: String, limit: Int): String =
+        if ("limit=" in path) path else path + (if ('?' in path) "&" else "?") + "limit=$limit"
+
+    private fun catalogGet(path: String, devToken: String): HttpResponse =
+        runCatching {
+            host.http(
+                HttpRequest(
+                    "https://amp-api.music.apple.com$path",
+                    headers = webHeaders + buildMap {
+                        put("Authorization", "Bearer $devToken")
+                        userToken?.let { put("Media-User-Token", it) }
+                    },
+                ),
+            )
+        }.getOrElse { HttpResponse(599, ByteArray(0)) }
+
+    private fun apiWithRefresh(path: String): HttpResponse {
+        val first = api(path)
+        if ((first.code == 401 || first.code == 403) && refreshDeveloperToken()) {
+            return api(path)
+        }
+        return first
     }
 
     // ---- finding and streaming a song ---------------------------------------------------------
@@ -380,16 +845,53 @@ class AppleMusicModule : SourceModule {
 
     private fun enc(text: String) = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
 
+    private fun artworkUrl(template: String): String =
+        template.replace("{w}", "600").replace("{h}", "600").replace("{c}", "bb").replace("{f}", "jpg")
+
+    private fun parseIsoMs(iso: String?): Long? {
+        if (iso.isNullOrBlank()) return null
+        return runCatching { Instant.parse(iso).toEpochMilli() }.getOrNull()
+            ?: runCatching { OffsetDateTime.parse(iso).toInstant().toEpochMilli() }.getOrNull()
+    }
+
     companion object {
         const val Id = "applemusic"
+        const val LibrarySongsId = "apple:library-songs"
         const val ChoiceQuality = "quality"
         const val ChoiceRegion = "region"
         const val RegionAuto = "auto"
         const val OptionAac256 = "aac256"
         const val OptionHe64 = "he64"
 
+        private const val MaxApiPages = 200
         private const val LicenseUrl = "https://play.itunes.apple.com/WebObjects/MZPlay.woa/wa/acquireWebPlaybackLicense"
         private const val WebPlaybackUrl = "https://play.itunes.apple.com/WebObjects/MZPlay.woa/wa/webPlayback"
+
+        internal val AppleUrlRegex = Regex(
+            """(?:music|geo\.music|beta\.music|classical\.music|itunes)\.apple\.com/(?:([a-zA-Z]{2})/)?(playlist|album|song)/(?:[^/?#]+/)?(pl\.[A-Za-z0-9._-]+|\d+)""",
+            RegexOption.IGNORE_CASE,
+        )
+        private val AppleSongQueryRegex = Regex("""[?&]i=(\d+)""")
+
+        /** localized names Apple Music assigns to the built-in Favorite Songs smart playlist across storefronts */
+        val FavoriteSongsNames = setOf(
+            "favorite songs", "favourite songs",
+            "canciones favoritas", "titres favoris", "morceaux favoris",
+            "lieblingstitel", "músicas favoritas", "brani preferiti",
+            "お気に入り", "お気に入りの曲", "즐겨찾는 노래",
+            "lagu favorit", "เพลงโปรด", "bài hát yêu thích",
+            "喜爱的歌曲", "喜愛的歌曲", "любимые песни", "المفضلة",
+            "favori şarkılar", "ulubione utwory", "favoriete nummers",
+            "favoritlåtar", "favorittsanger", "suosikkikappaleet",
+            "oblíbené skladby", "kedvenc dalok", "αγαπημένα τραγούδια",
+            "שירים מועדפים", "पसंदीदा गाने",
+        )
+
+        fun isFavoriteSongsPlaylist(attributes: JsonObject): Boolean {
+            if ((attributes["isFavoriteSongs"] as? JsonPrimitive)?.booleanOrNull == true) return true
+            val name = (attributes["name"] as? JsonPrimitive)?.contentOrNull?.trim()?.lowercase() ?: return false
+            return name in FavoriteSongsNames
+        }
 
         private val Regions = listOf(
             "us" to "United States", "gb" to "United Kingdom", "jp" to "Japan", "kr" to "South Korea",

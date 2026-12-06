@@ -50,7 +50,7 @@ constructor(
     val playlist =
         database
             .playlist(playlistId)
-            .stateIn(viewModelScope, SharingStarted.Lazily, null)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // the same two way merge as the automatic sync, so songs added here that youtube doesn't have yet stay instead of being wiped
     suspend fun syncNow(): Boolean {
@@ -63,7 +63,7 @@ constructor(
         database
             .playlistTransitions(playlistId)
             .map { list -> list.associateBy { it.fromSongId to it.toSongId } }
-            .stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun setMixItEnabled(enabled: Boolean) {
         database.query { setPlaylistMixItEnabled(playlistId, enabled) }
@@ -82,7 +82,7 @@ constructor(
     val imported =
         database
             .importedPlaylist(playlistId)
-            .stateIn(viewModelScope, SharingStarted.Lazily, null)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val playlistSongs: StateFlow<List<PlaylistSong>> =
         combine(
             database.playlistSongs(playlistId),
@@ -125,7 +125,7 @@ constructor(
 
                 PlaylistSongSortType.PLAY_TIME -> filteredSongs.sortedBy { it.song.song.totalPlayTime }
             }.reversed(sortDescending && sortType != PlaylistSongSortType.CUSTOM)
-        }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+        }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         viewModelScope.launch {

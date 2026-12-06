@@ -1,5 +1,6 @@
 package com.mochyy.mochymusic.importer.account
 
+import com.mochyy.mochymusic.backend.ServiceIntegrationBackend
 import com.mochyy.mochymusic.importer.ImportedTrack
 import com.mochyy.mochymusic.importer.LinkImporter
 import com.mochyy.mochymusic.importer.array
@@ -8,6 +9,7 @@ import com.mochyy.mochymusic.importer.long
 import com.mochyy.mochymusic.importer.obj
 import com.mochyy.mochymusic.importer.path
 import com.mochyy.mochymusic.importer.string
+import com.mochyy.mochymusic.module.spotify.SpotifyModule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
@@ -31,6 +33,10 @@ private const val LOG_TAG = "SpotifyImport"
 // connects to spotify through the web player's pathfinder endpoint first and falls back to the web api if pathfinder queries never show up
 object SpotifyConnector : AccountConnector {
     private const val WEB_API_AFTER_MS = 12_000L
+
+    /** reuses an already signed-in Spotify module session so imports don't prompt WebView again */
+    suspend fun fromExistingModule(): AccountLibrary? =
+        ServiceIntegrationAccountLibrary.fromModule(ServiceIntegrationBackend.module(SpotifyModule.Id))
 
     override suspend fun connect(credentials: CapturedCredentials): AccountLibrary? {
         SpotifyWebPlayer.connect(credentials)?.let { return it }
@@ -143,6 +149,7 @@ private class SpotifyLibrary(
                     durationMs = track.long("duration_ms"),
                     addedAtMs = dateMs(entry.string("added_at")),
                     sourceId = track.string("id")?.let { "spotify:track:$it" },
+                    isrc = track["external_ids"].obj()?.string("isrc"),
                 )
             }
             next = page.string("next")?.takeIf { it.startsWith(API) }

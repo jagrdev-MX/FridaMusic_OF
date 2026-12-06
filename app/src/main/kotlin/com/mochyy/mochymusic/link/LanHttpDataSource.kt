@@ -8,11 +8,13 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import com.mochyy.mochymusic.modules.security.ModuleNetworkAccess
+import com.mochyy.mochymusic.modules.security.ModuleUrlGuard
 import com.mochyy.mochymusic.utils.LanHttpClient
 import java.io.IOException
 import java.net.InetAddress
 
-// media3 data source wrapper that routes strictly private lan phone link streams through the lan http client while delegating every other url to the fallback factory, which lets the app forbid cleartext traffic globally without breaking tv and phone local wi-fi song streaming or downloads
+// media3 data source wrapper that routes strictly private lan phone link streams (and a module's plain http stream on the home network while allow http is on) through the lan http client while delegating every other url to the fallback factory, which lets the app forbid cleartext traffic globally without breaking tv and phone local wi-fi song streaming or downloads
 @UnstableApi
 class LanHttpDataSource private constructor(
     private val fallbackFactory: DataSource.Factory,
@@ -32,7 +34,8 @@ class LanHttpDataSource private constructor(
 
     override fun open(dataSpec: DataSpec): Long {
         val uri = dataSpec.uri
-        if (!isLanPhoneFileUrl(uri)) {
+        val moduleStream = isModuleLanHttp(uri)
+        if (!moduleStream && !isLanPhoneFileUrl(uri)) {
             val upstream = fallbackFactory.createDataSource()
             delegate = upstream
             return upstream.open(dataSpec)
@@ -57,6 +60,8 @@ class LanHttpDataSource private constructor(
             headers = headers,
             connectTimeoutMs = 5_000,
             readTimeoutMs = 30_000,
+            // a module's stream may be on tailscale too, but never on this phone
+            allowAddress = if (moduleStream) ModuleUrlGuard::isLanTarget else null,
         )
         if (!response.isSuccessful) {
             val code = response.code
@@ -117,6 +122,17 @@ class LanHttpDataSource private constructor(
     }
 
     companion object {
+        // the module's stream link was checked against its reach when it was handed over, this only picks the client that can carry plain http
+        internal fun isModuleLanHttp(uri: Uri): Boolean {
+            if (!ModuleNetworkAccess.httpAllowed || !uri.scheme.equals("http", ignoreCase = true)) return false
+            val host = uri.host?.trim()?.removePrefix("[")?.removeSuffix("]")?.substringBefore('%')
+                ?.takeIf { it.isNotEmpty() } ?: return false
+            return runCatching {
+                val addrs = InetAddress.getAllByName(host)
+                addrs.isNotEmpty() && addrs.all(ModuleUrlGuard::isLanTarget)
+            }.getOrDefault(false)
+        }
+
         internal fun isLanPhoneFileUrl(uri: Uri): Boolean {
             if (!uri.scheme.equals("http", ignoreCase = true)) return false
             val path = uri.path ?: return false

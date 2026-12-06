@@ -3,8 +3,11 @@ package com.mochyy.mochymusic.modules.security
 import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.HttpResponse
 import com.mochyy.mochymusic.module.SourceStream
+import com.mochyy.mochymusic.utils.LanHttpClient
+import com.mochyy.mochymusic.utils.OwnPorts
 import okhttp3.CookieJar
 import okhttp3.Dns
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
@@ -27,8 +30,13 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 // keeps module http/streams off localhost, lan, file://, and mochy's own secrets; a module given local network access may reach the lan and tailscale, never this phone
 internal object ModuleUrlGuard {
 
-    /** how far a module may reach: the public internet, or that plus the home network and tailscale */
-    enum class Reach { Public, LocalNetwork }
+    /** how far a module may reach: the public internet, that plus the home network and tailscale, or that plus one server on this phone */
+    sealed interface Reach {
+        data object Public : Reach
+        data object LocalNetwork : Reach
+        // a server the person runs on this phone (termux and the like), on the one port their link named
+        data class ThisPhone(val port: Int) : Reach
+    }
 
     private const val Tag = "ModuleGuard"
     private const val MaxRedirects = 5
@@ -53,7 +61,7 @@ internal object ModuleUrlGuard {
         headers = mapOf("content-type" to "application/json", "x-mochy-guard" to SecretGuard.LolText),
     )
 
-    // blocks file://, content://, localhost, lan ips (unless [reach] allows them), embedded creds, and mochy's own hosts
+    // blocks file://, content://, localhost (unless [reach] is this phone, then only its port), lan ips (unless [reach] allows them), embedded creds, and mochy's own hosts
     fun isSafeRemoteUrl(raw: String?, checkBlockedHosts: Boolean = true, reach: Reach = Reach.Public): Boolean {
         val text = raw?.trim().orEmpty()
         if (text.isEmpty() || text.length > 4096) return false
@@ -63,14 +71,28 @@ internal object ModuleUrlGuard {
         if (scheme != "https" && scheme != "http") return false
         if (!uri.rawUserInfo.isNullOrEmpty()) return false
         val host = uri.host?.lowercase()?.trimEnd('.')?.takeIf { it.isNotBlank() } ?: return false
+        if (reach is Reach.ThisPhone && isLoopbackName(host)) return portOf(uri) == reach.port && !OwnPorts.contains(reach.port)
         return isSafeHostName(host, checkBlockedHosts, reach)
     }
+
+    /** the port of a link to this phone itself (localhost or 127.0.0.1), null for anything else */
+    fun thisPhonePortOf(raw: String?): Int? {
+        val uri = runCatching { URI(raw?.trim().orEmpty()) }.getOrNull() ?: return null
+        if (uri.scheme?.lowercase() !in setOf("http", "https") || !uri.rawUserInfo.isNullOrEmpty()) return null
+        val host = uri.host?.lowercase()?.trimEnd('.') ?: return null
+        return portOf(uri).takeIf { isLoopbackName(host) && it in 1..65535 }
+    }
+
+    // just the two names network_security_config lets plain http through to; 0x7f000001 and friends still fall through to the sneaky ip check
+    private fun isLoopbackName(host: String): Boolean = host == "localhost" || host == "127.0.0.1"
+
+    private fun portOf(uri: URI): Int = if (uri.port != -1) uri.port else if (uri.scheme.equals("https", ignoreCase = true)) 443 else 80
 
     fun isSafeHostName(rawHost: String, checkBlockedHosts: Boolean = true, reach: Reach = Reach.Public): Boolean {
         val host = rawHost.trim().lowercase().removePrefix("[").removeSuffix("]").trimEnd('.')
         if (host.isEmpty()) return false
         if (host == "localhost" || host.endsWith(".localhost")) return false
-        if (reach == Reach.Public && LocalNameSuffixes.any { host.endsWith(it) }) return false
+        if (reach != Reach.LocalNetwork && LocalNameSuffixes.any { host.endsWith(it) }) return false
         if (checkBlockedHosts && SecretGuard.isBlockedHost(host)) return false
         parseIpLiteral(host)?.let { if (isBlockedAddress(it, reach)) return false }
         // catch sneaky octal/hex/decimal ipv4 encodings like 0x7f000001 or 2130706433
@@ -83,7 +105,7 @@ internal object ModuleUrlGuard {
         val bytes = addr.address
         if (addr is Inet4Address && bytes.size == 4) {
             if (isAlwaysBlockedIpv4(bytes)) return true
-            if (isPrivateIpv4(bytes)) return reach == Reach.Public || isThisPhone(addr)
+            if (isPrivateIpv4(bytes)) return reach != Reach.LocalNetwork || isThisPhone(addr)
             return false
         }
         if (addr is Inet6Address && bytes.size == 16) {
@@ -95,7 +117,7 @@ internal object ModuleUrlGuard {
             // link-local fe80::/10, and the old site-local fec0::/10 nobody uses anymore
             if (b0 == 0xFE && (b1 and 0x80) == 0x80) return true
             // ula fc00::/7, where tailscale's fd7a:115c:a1e0:: lives
-            if ((b0 and 0xFE) == 0xFC) return reach == Reach.Public || isThisPhone(addr)
+            if ((b0 and 0xFE) == 0xFC) return reach != Reach.LocalNetwork || isThisPhone(addr)
         }
         return false
     }
@@ -189,6 +211,12 @@ internal object ModuleUrlGuard {
     val SafeModuleDns: Dns = guardedDns(Reach.Public)
 
     private fun guardedDns(reach: Reach): Dns = Dns { hostname ->
+        // the port was checked on the link already; only the loopback names get loopback answers, so a public name pointing at 127.0.0.1 is still refused
+        if (reach is Reach.ThisPhone && isLoopbackName(hostname)) {
+            val resolved = Dns.SYSTEM.lookup(hostname)
+            if (resolved.isEmpty() || !resolved.all { it.isLoopbackAddress }) throw UnknownHostException("lol blocked address for $hostname")
+            return@Dns resolved
+        }
         if (!isSafeHostName(hostname, reach = reach)) throw UnknownHostException("lol blocked host: $hostname")
         val resolved = Dns.SYSTEM.lookup(hostname)
         if (resolved.isEmpty() || resolved.any { isBlockedAddress(it, reach) }) {
@@ -208,11 +236,32 @@ internal object ModuleUrlGuard {
         .callTimeout(60, TimeUnit.SECONDS)
         .build()
 
+    // tracked so background memory trim can evict idle local/phone module sockets too
+    private val extraPools = java.util.concurrent.CopyOnWriteArrayList<okhttp3.ConnectionPool>()
+
+    fun trimMemory() {
+        extraPools.forEach { runCatching { it.evictAll() } }
+    }
+
     // for modules allowed on the local network; its own pool, so a connection it opens to the lan is never handed to another module
-    fun buildLocalClient(base: OkHttpClient): OkHttpClient = buildSandboxedClient(base).newBuilder()
-        .dns(guardedDns(Reach.LocalNetwork))
-        .connectionPool(okhttp3.ConnectionPool())
-        .build()
+    fun buildLocalClient(base: OkHttpClient): OkHttpClient {
+        val pool = okhttp3.ConnectionPool()
+        extraPools.add(pool)
+        return buildSandboxedClient(base).newBuilder()
+            .dns(guardedDns(Reach.LocalNetwork))
+            .connectionPool(pool)
+            .build()
+    }
+
+    // for a module on a server on this phone; its own pool too, and every link it opens was checked for that one port first
+    fun buildPhoneClient(base: OkHttpClient, port: Int): OkHttpClient {
+        val pool = okhttp3.ConnectionPool()
+        extraPools.add(pool)
+        return buildSandboxedClient(base).newBuilder()
+            .dns(guardedDns(Reach.ThisPhone(port)))
+            .connectionPool(pool)
+            .build()
+    }
 
     /** whether [url] points at the home network or tailscale, by its address or by what its name resolves to; does a dns lookup */
     fun isLocalNetworkUrl(url: String): Boolean {
@@ -255,63 +304,89 @@ internal object ModuleUrlGuard {
             val parsed = currentUrl.toHttpUrlOrNull() ?: return lolResponse()
             if (!isSafeRemoteUrl(parsed.toString(), reach = reach)) return lolResponse()
 
-            val builder = Request.Builder().url(parsed)
-            currentHeaders.forEach { (k, v) -> builder.header(k, v) }
             val bodiless = currentMethod == "GET" || currentMethod == "HEAD"
-            val reqBody = if (bodiless) null else (currentBody ?: ByteArray(0)).toRequestBody(request.contentType?.toMediaTypeOrNull())
-            builder.method(currentMethod, reqBody)
-
-            val response = try {
-                client.newCall(builder.build()).execute()
-            } catch (e: UnknownHostException) {
-                if (e.message?.contains("lol blocked") == true) return lolResponse()
-                throw e
+            val sendBody = if (bodiless) null else (currentBody ?: ByteArray(0))
+            val answer = if (isLanHttp(parsed, reach)) {
+                lanHop(parsed.toString(), currentMethod, currentHeaders, sendBody, request.contentType, MaxResponseBodyBytes)
+            } else {
+                okHop(client, parsed, currentMethod, currentHeaders, sendBody, request.contentType, MaxResponseBodyBytes) ?: return lolResponse()
             }
 
-            response.use { res ->
-                if (res.code in RedirectCodes) {
-                    val location = res.header("Location") ?: return HttpResponse(res.code, ByteArray(0), headerMap(res))
-                    val next = parsed.resolve(location) ?: return lolResponse()
-                    if (!isSafeRemoteUrl(next.toString(), reach = reach) || SecretGuard.containsSecret(next.toString())) return lolResponse()
-                    if (hop == MaxRedirects) throw IOException("too many redirects")
-                    // drop auth headers if a redirect jumps to another host
-                    if (!next.host.equals(parsed.host, ignoreCase = true)) {
-                        currentHeaders = currentHeaders.filterKeys { !it.equals("authorization", true) && !it.equals("cookie", true) }
-                    }
-                    if (res.code == 303 || ((res.code == 301 || res.code == 302) && currentMethod == "POST")) {
-                        currentMethod = "GET"
-                        currentBody = null
-                    }
-                    currentUrl = next.toString()
-                    return@use
-                }
-                val data = readCapped(res.body.byteStream(), MaxResponseBodyBytes)
-                return HttpResponse(res.code, data, headerMap(res))
+            if (answer.code !in RedirectCodes) return HttpResponse(answer.code, answer.body, answer.headers)
+            val location = answer.headers["location"] ?: return HttpResponse(answer.code, ByteArray(0), answer.headers)
+            val next = parsed.resolve(location) ?: return lolResponse()
+            if (!isSafeRemoteUrl(next.toString(), reach = reach) || SecretGuard.containsSecret(next.toString())) return lolResponse()
+            if (hop == MaxRedirects) throw IOException("too many redirects")
+            // drop auth headers if a redirect jumps to another host
+            if (!next.host.equals(parsed.host, ignoreCase = true)) {
+                currentHeaders = currentHeaders.filterKeys { !it.equals("authorization", true) && !it.equals("cookie", true) }
             }
+            if (answer.code == 303 || ((answer.code == 301 || answer.code == 302) && currentMethod == "POST")) {
+                currentMethod = "GET"
+                currentBody = null
+            }
+            currentUrl = next.toString()
         }
         throw IOException("too many redirects")
     }
+
+    // one request without following redirects: its code, headers (lowercase names) and capped body
+    private class Hop(val code: Int, val headers: Map<String, String>, val body: ByteArray)
+
+    // null when the guarded dns refused the host
+    private fun okHop(client: OkHttpClient, url: HttpUrl, method: String, headers: Map<String, String>, body: ByteArray?, contentType: String?, maxBytes: Int): Hop? {
+        val builder = Request.Builder().url(url)
+        headers.forEach { (k, v) -> builder.header(k, v) }
+        builder.method(method, body?.toRequestBody(contentType?.toMediaTypeOrNull()))
+        val response = try {
+            client.newCall(builder.build()).execute()
+        } catch (e: UnknownHostException) {
+            if (e.message?.contains("lol blocked") == true) return null
+            throw e
+        }
+        return response.use { res ->
+            val data = if (res.code in RedirectCodes) ByteArray(0) else readCapped(res.body.byteStream(), maxBytes)
+            Hop(res.code, headerMap(res), data)
+        }
+    }
+
+    // android only lets plain http through to this phone itself, so plain http on the home network goes over mochy's own lan client, which checks every address it connects to
+    private fun lanHop(url: String, method: String, headers: Map<String, String>, body: ByteArray?, contentType: String?, maxBytes: Int): Hop {
+        val sent = if (body != null && contentType != null) headers + ("Content-Type" to contentType) else headers
+        return LanHttpClient.execute(method, url, sent, body, connectTimeoutMs = 12_000, readTimeoutMs = 30_000, allowAddress = ::isLanTarget).use { res ->
+            val data = if (res.code in RedirectCodes) ByteArray(0) else readCapped(res.body.byteStream(), maxBytes)
+            Hop(res.code, res.headers, data)
+        }
+    }
+
+    // plain http to the home network or tailscale, for a module allowed there while allow http is on in security & privacy
+    private fun isLanHttp(url: HttpUrl, reach: Reach): Boolean =
+        reach == Reach.LocalNetwork && !url.isHttps && ModuleNetworkAccess.httpAllowed
+
+    /** an address a module with local network access may reach over plain http: the home network or tailscale, never this phone */
+    fun isLanTarget(addr: InetAddress): Boolean = isPrivateAddress(addr) && !isBlockedAddress(addr, Reach.LocalNetwork)
 
     // safe text fetch for manifests/updates with ssrf check, redirect checks, and size cap
     fun fetchCappedText(client: OkHttpClient, url: String, maxBytes: Int, reach: Reach = Reach.Public): String? {
         if (!isSafeRemoteUrl(url, reach = reach)) return null
         var current = url.trim()
+        val headers = mapOf("Accept" to "application/json")
         for (hop in 0..MaxRedirects) {
             val parsed = current.toHttpUrlOrNull() ?: return null
             if (!isSafeRemoteUrl(parsed.toString(), reach = reach)) return null
-            val req = Request.Builder().url(parsed).header("Accept", "application/json").build()
-            val text = client.newCall(req).execute().use { res ->
-                if (res.code in RedirectCodes) {
-                    val loc = res.header("Location") ?: return null
-                    val next = parsed.resolve(loc) ?: return null
-                    if (!isSafeRemoteUrl(next.toString(), reach = reach)) return null
-                    current = next.toString()
-                    return@use null
-                }
-                if (!res.isSuccessful) throw IOException("HTTP ${res.code}")
-                readCapped(res.body.byteStream(), maxBytes).decodeToString()
+            val answer = if (isLanHttp(parsed, reach)) {
+                lanHop(parsed.toString(), "GET", headers, null, null, maxBytes)
+            } else {
+                okHop(client, parsed, "GET", headers, null, null, maxBytes) ?: throw UnknownHostException("lol blocked host: ${parsed.host}")
             }
-            if (text != null) return text
+            if (answer.code in RedirectCodes) {
+                val next = answer.headers["location"]?.let(parsed::resolve) ?: return null
+                if (!isSafeRemoteUrl(next.toString(), reach = reach)) return null
+                current = next.toString()
+                continue
+            }
+            if (answer.code !in 200..299) throw IOException("HTTP ${answer.code}")
+            return answer.body.decodeToString()
         }
         return null
     }

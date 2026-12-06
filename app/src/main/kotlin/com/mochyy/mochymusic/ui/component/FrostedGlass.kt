@@ -77,8 +77,10 @@ fun FrostedChromeGlass(
     surface: ChromeSurface = ChromeSurface.NavBar,
     // the lit tab's pill for a glass that draws it, given the bar's size; read while drawing
     pill: ((Size) -> ChromePill?)? = null,
-    // enables gpu fallback blur on android 10-11 for module bars while keeping default chrome zero-overhead
-    fallbackBlur: Boolean = false,
+    // enables live gpu fallback blur on android 10-11 whenever blur is on
+    fallbackBlur: Boolean = true,
+    // lets chrome bars outside LocalAppContentObscured pause fallback captures behind the open player
+    obscured: (() -> Boolean)? = null,
 ) {
     if (LookTheme.noBlur) {
         Box(modifier = modifier.fillMaxSize().background(LookTheme.cardFill(Color.Black)))
@@ -104,6 +106,7 @@ fun FrostedChromeGlass(
                     onFailed = { glFailed = true },
                     modifier = modifier,
                     pill = pill,
+                    obscuredOverride = obscured,
                 )
                 return
             }
@@ -132,6 +135,7 @@ fun FrostedChromeGlass(
             tileMode = android.graphics.Shader.TileMode.CLAMP,
             bleed = true,
             fallbackBlur = fallbackBlur,
+            obscured = obscured,
             modifier = Modifier.fillMaxSize(),
         )
     }

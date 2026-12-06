@@ -129,7 +129,12 @@ class CarLyrics(
                 show(CarLyricsPlayer.Overlay(song.id, title, line.text.trim(), lineAsTitle = mode == Mode.Notification))
                 shownLine = index
             }
-            delay(if (current.isPlaying) PlayingTickMs else PausedTickMs)
+            val waitMs = if (current.isPlaying) {
+                lyrics.nextChangeInMs(position, current.playbackParameters.speed, minMs = PlayingTickMs, maxMs = 1_500L)
+            } else {
+                PausedTickMs
+            }
+            delay(waitMs)
         }
     }
 

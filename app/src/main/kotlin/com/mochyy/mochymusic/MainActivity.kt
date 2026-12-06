@@ -75,6 +75,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import com.mochyy.mochymusic.ui.component.lookScreen
 import com.mochyy.mochymusic.ui.component.lookTransitionGlitch
+import androidx.compose.ui.draw.drawWithCache
 import com.mochyy.mochymusic.ui.utils.isWideLayout
 import com.mochyy.mochymusic.link.isTelevision
 import com.mochyy.mochymusic.ui.utils.stableSystemBars
@@ -155,7 +156,6 @@ import com.mochyy.mochymusic.constants.CropAlbumArtKey
 import com.mochyy.mochymusic.constants.GridItemsSizeKey
 import com.mochyy.mochymusic.constants.GridItemSize
 import com.mochyy.mochymusic.constants.SwipeToSongKey
-import com.mochyy.mochymusic.constants.DisableScreenshotKey
 import com.mochyy.mochymusic.constants.DynamicThemeKey
 import com.mochyy.mochymusic.constants.EnableHighRefreshRateKey
 import com.mochyy.mochymusic.constants.MiniPlayerBottomSpacing
@@ -487,21 +487,7 @@ class MainActivity : ComponentActivity() {
         moveOffOldLyricsShaderSwitch()
         followLookSettings()
 
-        lifecycleScope.launch {
-            dataStore.data
-                .map { it[DisableScreenshotKey] ?: false }
-                .distinctUntilChanged()
-                .collectLatest {
-                    if (it) {
-                        window.setFlags(
-                            WindowManager.LayoutParams.FLAG_SECURE,
-                            WindowManager.LayoutParams.FLAG_SECURE,
-                        )
-                    } else {
-                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    }
-                }
-        }
+        com.mochyy.mochymusic.ui.utils.ScreenProtection.follow(this)
 
         // our own animation scale goes into the window's recomposer, so the customize speed and the off switch reach every animation
         val motionRecomposer = window.decorView.createLifecycleAwareWindowRecomposer(
@@ -999,12 +985,14 @@ class MainActivity : ComponentActivity() {
                     com.mochyy.mochymusic.ui.component.LocalBlurQuality provides blurQuality,
                     com.mochyy.mochymusic.ui.screens.profiles.LocalProfileSheet provides profileSheet,
                 ) {
+                    val menuStateLocal = com.mochyy.mochymusic.ui.component.LocalMenuState.current
+                    val bottomSheetPageStateLocal = com.mochyy.mochymusic.ui.component.LocalBottomSheetPageState.current
+                    val zoomOutOverlayStateLocal = com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState.current
+                    val popupStates = remember(menuStateLocal, bottomSheetPageStateLocal, zoomOutOverlayStateLocal) {
+                        listOf(menuStateLocal, bottomSheetPageStateLocal, zoomOutOverlayStateLocal)
+                    }
                     com.mochyy.mochymusic.ui.component.PopupSheetHost(
-                        states = listOf(
-                            com.mochyy.mochymusic.ui.component.LocalMenuState.current,
-                            com.mochyy.mochymusic.ui.component.LocalBottomSheetPageState.current,
-                            com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState.current,
-                        ),
+                        states = popupStates,
                     ) {
                     com.mochyy.mochymusic.ui.screens.devices.DeviceIntegrationOpener(requests = openDevicesRequests)
                     // a phone paired before android 17 can't reach its devices until it's allowed on the wi-fi again
@@ -1137,27 +1125,26 @@ class MainActivity : ComponentActivity() {
 
                                 if (currentRoute != "wrapped" && currentRoute != "update") {
 
-                                    val detailAccent = if (com.mochyy.mochymusic.ui.theme.LookTheme.noCoverTint) null else LocalDetailAccentColor.current.value
-                                    val navScrimTint by androidx.compose.animation.animateColorAsState(
-                                        targetValue = detailAccent ?: com.mochyy.mochymusic.ui.theme.LookTheme.background ?: Color.Black,
-                                        animationSpec = tween(500),
-                                        label = "navScrimTint"
-                                    )
-
                                     Box {
 
                                         if (!hideAppChrome.value) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.BottomCenter)
-                                                .launchRise(order = 3)
-                                                .fillMaxWidth()
-                                                .height(bottomInset + navPadding + 40.dp)
-                                                // the tint fades over 500 ms, read it while drawing so the bar doesn't recompose
-                                                .drawBehind {
-                                                    val tint = navScrimTint
-                                                    drawRect(
-                                                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        // keep the detail-accent colour fade in its own scope so opening a coloured page never recomposes BottomSheetPlayer or the nav bar
+                                        com.mochyy.mochymusic.ui.utils.OwnScope {
+                                            val detailAccent = if (com.mochyy.mochymusic.ui.theme.LookTheme.noCoverTint) null else LocalDetailAccentColor.current.value
+                                            val navScrimTint by androidx.compose.animation.animateColorAsState(
+                                                targetValue = detailAccent ?: com.mochyy.mochymusic.ui.theme.LookTheme.background ?: Color.Black,
+                                                animationSpec = tween(500),
+                                                label = "navScrimTint"
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomCenter)
+                                                    .launchRise(order = 3)
+                                                    .fillMaxWidth()
+                                                    .height(bottomInset + navPadding + 40.dp)
+                                                    .drawWithCache {
+                                                        val tint = navScrimTint
+                                                        val brush = androidx.compose.ui.graphics.Brush.verticalGradient(
                                                             colors = listOf(
                                                                 Color.Transparent,
                                                                 tint.copy(alpha = 0.5f),
@@ -1165,27 +1152,30 @@ class MainActivity : ComponentActivity() {
                                                                 tint
                                                             )
                                                         )
-                                                    )
-                                                }
-                                                .graphicsLayer {
-                                                    val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
-                                                    translationY = navBarTotalHeight.toPx() * progress
-                                                }
-                                        )
+                                                        onDrawBehind { drawRect(brush) }
+                                                    }
+                                                    .graphicsLayer {
+                                                        val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                                        translationY = navBarTotalHeight.toPx() * progress
+                                                    }
+                                            )
+                                        }
 
                                         }
 
                                         if (!hideAppChrome.value) {
-                                        // the bar slides away as the player opens, every piece of it together
+                                        // the bar slides away as the player opens, and freezes translation past 0.6 once alpha reaches 0 so invisible chrome stops moving and firing layout callbacks
                                         val barMotion = Modifier
                                             .align(Alignment.BottomCenter)
                                             .launchRise(order = 3)
                                             .height(bottomInset + navPadding)
                                             .graphicsLayer {
                                                 val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
-                                                translationY = navBarTotalHeight.toPx() * progress
-                                                alpha = (1f - progress / 0.6f).coerceIn(0f, 1f)
+                                                val a = (1f - progress / 0.6f).coerceIn(0f, 1f)
+                                                alpha = a
+                                                translationY = navBarTotalHeight.toPx() * progress.coerceAtMost(0.6f)
                                             }
+                                        val chromeObscured = remember(playerBottomSheetState) { { playerBottomSheetState.progress >= 0.6f } }
                                         // the wide pill shrinks onto the tabs while nothing is playing, read while laying out
                                         val withPlayer = animateFloatAsState(
                                             targetValue = if (playerBottomSheetState.isDismissed) 0f else 1f,
@@ -1200,6 +1190,7 @@ class MainActivity : ComponentActivity() {
                                                 withPlayer = withPlayerNow,
                                                 pureBlack = pureBlack,
                                                 modifier = barMotion.fillMaxWidth(),
+                                                obscured = chromeObscured,
                                             )
                                         }
 
@@ -1297,7 +1288,8 @@ class MainActivity : ComponentActivity() {
                                         Modifier
                                             .fillMaxSize()
                                             .windowInsetsPadding(WindowInsets.stableSystemBars.only(WindowInsetsSides.Horizontal))
-                                            .glassRoot(glassState, isActive = { playerBottomSheetState.progress < 0.999f })
+                                            // stop capturing the app behind the sheet once the nav bar hits alpha 0 at 0.6
+                                            .glassRoot(glassState, isActive = { playerBottomSheetState.progress < 0.6f })
                                     ) {
                                     com.mochyy.mochymusic.ui.screens.settings.modules.ModuleAppBackground(
                                         currentRoute = currentRoute,
@@ -1401,24 +1393,26 @@ class MainActivity : ComponentActivity() {
                     }
                     }
 
-                    // the steered device's little pill rides just above the mini player, or the tabs with nothing playing, and steps aside while the player is open
-                    val playerOpen by remember { derivedStateOf { playerBottomSheetState.progress > 0.2f } }
-                    val steerPillLift = androidx.compose.animation.core.animateDpAsState(
-                        targetValue = 8.dp + when {
-                            wideBar != null -> bottomInset + navRowHeight
-                            playerBottomSheetState.isDismissed -> bottomInset + navPadding
-                            else -> bottomInset + navPadding + MiniPlayerHeight
-                        },
-                        label = "steerPillLift",
-                    )
-                    if (!playerOpen) {
-                        Box(Modifier.fillMaxSize()) {
-                            com.mochyy.mochymusic.ui.screens.devices.ControllingPill(
-                                Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(start = miniPill.start)
-                                    .offset { androidx.compose.ui.unit.IntOffset(0, -steerPillLift.value.roundToPx()) },
-                            )
+                    // kept in its own scope so crossing progress 0.2 mid-spring never recomposes the root scaffold
+                    com.mochyy.mochymusic.ui.utils.OwnScope {
+                        val playerOpen by remember { derivedStateOf { playerBottomSheetState.progress > 0.2f } }
+                        val steerPillLift = androidx.compose.animation.core.animateDpAsState(
+                            targetValue = 8.dp + when {
+                                wideBar != null -> bottomInset + navRowHeight
+                                playerBottomSheetState.isDismissed -> bottomInset + navPadding
+                                else -> bottomInset + navPadding + MiniPlayerHeight
+                            },
+                            label = "steerPillLift",
+                        )
+                        if (!playerOpen) {
+                            Box(Modifier.fillMaxSize()) {
+                                com.mochyy.mochymusic.ui.screens.devices.ControllingPill(
+                                    Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(start = miniPill.start)
+                                        .offset { androidx.compose.ui.unit.IntOffset(0, -steerPillLift.value.roundToPx()) },
+                                )
+                            }
                         }
                     }
 

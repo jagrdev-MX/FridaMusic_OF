@@ -9,9 +9,12 @@ import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.module.catalog.ExplorePage
 import com.mochyy.mochymusic.module.catalog.HomePage
 import kotlinx.serialization.json.Json
+import java.io.File
 
+// stores each feed payload in its own cache file instead of SharedPreferences so megabytes of json aren't pinned in heap forever
 class HomeFeedCache(context: Context) {
-    private val prefs = context.getSharedPreferences("home_feed_cache", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val dir = File(appContext.cacheDir, "home_feed").apply { mkdirs() }
     private val json = Json { ignoreUnknownKeys = true }
 
     fun loadHomePage(): HomePage? = load(KEY_HOME_PAGE)
@@ -36,19 +39,45 @@ class HomeFeedCache(context: Context) {
     fun saveCategories(value: List<HomeCategory>) = save(KEY_CATEGORIES, value)
 
     private inline fun <reified T> load(key: String): T? {
-        val raw = prefs.getString(key, null) ?: return null
+        val file = File(dir, "$key.json")
+        val raw = runCatching { if (file.isFile) file.readText() else null }.getOrNull()
+            ?: migrateLegacy(key, file)
+            ?: return null
         return try {
             json.decodeFromString<T>(raw)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
 
     private inline fun <reified T> save(key: String, value: T) {
         try {
-            prefs.edit { putString(key, json.encodeToString(value)) }
-        } catch (e: Exception) {
+            val encoded = json.encodeToString(value)
+            val tmp = File(dir, "$key.json.tmp")
+            val target = File(dir, "$key.json")
+            tmp.writeText(encoded)
+            if (!tmp.renameTo(target)) {
+                target.writeText(encoded)
+                tmp.delete()
+            }
+        } catch (_: Exception) {
         }
+    }
+
+    // one-time migration from the old SharedPreferences store so upgrading users keep warm feeds while emptying the heap-pinned xml
+    private fun migrateLegacy(key: String, target: File): String? {
+        val legacyFile = File(appContext.filesDir.parentFile, "shared_prefs/home_feed_cache.xml")
+        if (!legacyFile.exists()) return null
+        val prefs = appContext.getSharedPreferences("home_feed_cache", Context.MODE_PRIVATE)
+        val raw = prefs.getString(key, null) ?: return null
+        runCatching {
+            target.writeText(raw)
+            prefs.edit { remove(key) }
+            if (prefs.all.isEmpty() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                appContext.deleteSharedPreferences("home_feed_cache")
+            }
+        }
+        return raw
     }
 
     private companion object {

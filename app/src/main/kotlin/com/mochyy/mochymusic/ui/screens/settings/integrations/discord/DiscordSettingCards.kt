@@ -147,9 +147,15 @@ internal fun DiscordSwitchCard(
     description: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
 ) {
-    DiscordCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    DiscordCard(
+        modifier = Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.48f },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = if (enabled) Modifier.clickable { onCheckedChange(!checked) } else Modifier,
+        ) {
             Column(
                 Modifier
                     .weight(1f)
@@ -164,7 +170,7 @@ internal fun DiscordSwitchCard(
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
-            AppSwitch(checked = checked, onCheckedChange = onCheckedChange)
+            AppSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
         }
     }
 }

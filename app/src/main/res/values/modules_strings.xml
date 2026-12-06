@@ -6,6 +6,7 @@
     <string name="module_adds_look">Look</string>
     <string name="module_adds_audio">Audio effects</string>
     <string name="module_adds_metadata">Song info</string>
+    <string name="module_adds_integration">Integration</string>
     <string name="modules_beta">BETA</string>
     <string name="module_status_signed_out">Not signed in</string>
     <string name="module_status_expired">Sign in again · %1$s</string>
@@ -77,6 +78,7 @@
     <string name="module_use_look">Its look replaces your look settings while it\'s on, and yours come back when you turn it off.</string>
     <string name="module_use_audio">Its effects show up in the mixer\'s Add effect list while it\'s on. Turning it off takes them out of your mix.</string>
     <string name="module_use_metadata">What it knows about a song shows first in About song.</string>
+    <string name="module_use_integration">Connects your %1$s account for playlists, saved albums, history and links under Settings → Integrations.</string>
     <string name="module_enable">Enable</string>
     <string name="module_info">Module info</string>
     <string name="module_info_added">Added</string>
@@ -97,6 +99,9 @@
     <string name="module_local_network">Local network &amp; Tailscale</string>
     <string name="module_local_network_desc">Lets this module reach servers on your home network or Tailscale, like a server you host yourself. It still can\'t reach this phone or Mochy itself. Only turn this on for modules you trust.</string>
     <string name="module_local_network_added">This module lives on your local network or Tailscale, so it\'s allowed to reach local servers. It still can\'t reach this phone, and you can turn this off on its page.</string>
+    <string name="module_this_phone_added">This module lives on a server on this phone, like one running in Termux. It can reach that one port and nothing else on the phone.</string>
+    <string name="modules_link_needs_http">That server is on this phone or uses plain http on your network. Turn on Allow HTTP in Settings → Security &amp; privacy, then try again.</string>
+    <string name="module_http_off">Allow HTTP is off. Turn it on in Settings → Security &amp; privacy to use this module.</string>
     <string name="module_server_needs_local">This server is on your local network or Tailscale. Turn on Local network &amp; Tailscale on this module\'s page, then add it again.</string>
     <string name="module_data_saver_capped">While data saver is working, songs from this module play at %1$s to use less data.</string>
     <string name="module_data_saver_no_cap">This module has no lighter stream, so it plays as usual. Turn it off while you\'re on mobile data to save more.</string>

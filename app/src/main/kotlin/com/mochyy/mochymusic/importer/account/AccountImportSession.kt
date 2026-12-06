@@ -93,7 +93,7 @@ class AccountImportSession(
     private var lastChoosing: AccountImportState.Choosing? = null
 
     fun start() {
-        if (service == AccountService.YOUTUBE_MUSIC) refreshYouTube() else startSignIn()
+        if (service == AccountService.YOUTUBE_MUSIC) refreshYouTube() else startSignIn(allowReuseModule = true)
     }
 
     /** Signs in like an import does, then reads only [targets]. */
@@ -104,12 +104,24 @@ class AccountImportSession(
 
     // ---- sign-in ----
 
-    private fun startSignIn() {
+    private fun startSignIn(allowReuseModule: Boolean = true) {
         library = null
         lastChoosing = null
-        _state.value = AccountImportState.SigningIn
         connectJob?.cancel()
         connectJob = scope.launch(Dispatchers.IO) {
+            if (allowReuseModule) {
+                val existing = when (service) {
+                    AccountService.APPLE_MUSIC -> AppleMusicConnector.fromExistingModule()
+                    AccountService.SPOTIFY -> SpotifyConnector.fromExistingModule()
+                    else -> null
+                }
+                if (existing != null) {
+                    library = existing
+                    afterConnect()
+                    return@launch
+                }
+            }
+            _state.value = AccountImportState.SigningIn
             var retryJob: Job? = null
             try {
                 for (signal in connectSignal) {
@@ -179,7 +191,7 @@ class AccountImportSession(
         workJob?.cancel()
         credentials.clear()
         library = null
-        start()
+        if (service == AccountService.YOUTUBE_MUSIC) refreshYouTube() else startSignIn(allowReuseModule = false)
     }
 
     fun refreshYouTube() {

@@ -47,6 +47,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.link.phone.LiveDevice
 import com.mochyy.mochymusic.link.phone.PairedDevice
@@ -76,10 +79,11 @@ fun PopupSheetState.showDeviceIntegration(link: DevicesLink) {
 // opens the sheet whenever requests goes up, for the link's notification
 @Composable
 fun DeviceIntegrationOpener(requests: Int) {
+    if (requests <= 0) return
     val sheets = LocalZoomOutOverlayState.current
     val link = rememberDevicesLink()
     LaunchedEffect(requests) {
-        if (requests > 0) sheets.showDeviceIntegration(link)
+        sheets.showDeviceIntegration(link)
     }
 }
 
@@ -94,13 +98,16 @@ private fun ColumnScope.DeviceIntegrationContent(link: DevicesLink) {
     var stays by remember { mutableStateOf(link.host.staysReachable) }
     // pairing and finding devices both need the wi-fi, which android 17 asks about first
     com.mochyy.mochymusic.link.AskForLocalNetwork(onGranted = { link.host.advertiseAgain() })
-    // a device drops to "not around" on its own, so the list looks at the clock now and then
+    // a device drops to "not around" on its own, so the list looks at the clock only while on screen
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        link.host.checkPeersNow()
-        while (true) {
-            delay(15_000)
-            now = System.currentTimeMillis()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            link.host.checkPeersNow()
+            while (true) {
+                delay(15_000)
+                now = System.currentTimeMillis()
+            }
         }
     }
     val around = remember(live, now) { link.host.liveDevices(now).associateBy { it.id } }

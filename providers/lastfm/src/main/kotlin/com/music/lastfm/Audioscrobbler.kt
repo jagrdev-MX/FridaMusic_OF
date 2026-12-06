@@ -159,8 +159,13 @@ class Audioscrobbler(
 
         private const val USER_AGENT = "Mochy"
 
+        // host injects its pooled okhttp client so scrobbling shares connection pool and dispatcher threads
+        @Volatile
+        var httpClient: okhttp3.OkHttpClient? = null
+
         private val client by lazy {
             HttpClient(OkHttp) {
+                engine { httpClient?.let { preconfigured = it } }
                 install(HttpTimeout) {
                     connectTimeoutMillis = 15_000
                     requestTimeoutMillis = 30_000

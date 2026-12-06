@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Integrations Hub rows -->
+    <string name="integration_apple_music_name">Apple Music</string>
+    <string name="integration_apple_music_desc">Playlists, albums, history, links &amp; playback</string>
+    <string name="integration_spotify_name">Spotify</string>
+    <string name="integration_spotify_desc">Playlists, albums, history, links &amp; Canvas</string>
+    <string name="integration_connected_as">Connected · %1$s</string>
+    <string name="integration_connected">Connected</string>
+
+    <!-- Refined YouTube Music Integration page -->
+    <string name="yt_integration_subtitle">Two-way library, playlists &amp; listening history</string>
+    <string name="yt_integration_not_signed_in">Not signed in</string>
+    <string name="yt_integration_not_signed_in_desc">Sign in to mirror your playlists, likes, albums, artists, and listening history</string>
+    <string name="yt_integration_premium_badge">Premium</string>
+    <string name="yt_integration_synced_ago">Last synced %1$s</string>
+    <string name="yt_integration_never_synced">Not synced yet</string>
+    <string name="yt_integration_pending_badge">%1$d queued</string>
+    <string name="yt_integration_hold_title">Automatic sync is paused</string>
+    <string name="yt_integration_hold_desc">Paused after undoing a sync so your changes stay untouched. Resume whenever you\'re ready.</string>
+    <string name="yt_integration_hold_resume">Resume sync</string>
+    <string name="yt_integration_quick_history">Sync history</string>
+    <string name="yt_integration_quick_upload">Upload local</string>
+    <string name="yt_integration_section_sync">What stays in sync</string>
+    <string name="yt_integration_section_library">Library &amp; playback</string>
+    <string name="yt_integration_section_recovery">Recovery &amp; maintenance</string>
+    <string name="yt_integration_auto_sync_desc">Keeps likes, playlists, and history up to date with low memory &amp; battery use</string>
+    <string name="yt_integration_liked_songs_title">Liked songs</string>
+    <string name="yt_integration_liked_songs_desc">Keep your liked songs mirrored both ways</string>
+    <string name="yt_integration_playlists_title">Playlists (two-way mirror)</string>
+    <string name="yt_integration_playlists_desc">Mirrors created, renamed, reordered, and deleted playlists with YouTube Music</string>
+    <string name="yt_integration_new_playlists_desc">Automatically create a YouTube Music playlist whenever you make one locally</string>
+    <string name="yt_integration_library_title">Library &amp; uploaded songs</string>
+    <string name="yt_integration_library_desc">Sync songs saved in your library and your uploaded tracks</string>
+    <string name="yt_integration_albums_title">Saved albums</string>
+    <string name="yt_integration_albums_desc">Mirror bookmarked and uploaded albums from YouTube Music</string>
+    <string name="yt_integration_artists_title">Subscribed artists</string>
+    <string name="yt_integration_artists_desc">Keep subscribed artists and channels in sync</string>
+    <string name="yt_integration_pull_history_desc">Copy your YouTube Music listening history into Mochy</string>
+    <string name="yt_integration_report_plays_desc">Send your listens back to YouTube Music history &amp; recommendations</string>
+    <string name="yt_integration_browse_login_title">Personalize Home &amp; Explore</string>
+    <string name="yt_integration_browse_login_desc">Use your YouTube account for recommendations and mixes</string>
+    <string name="yt_integration_exclude_imports_desc">Keep playlists imported from Spotify, Apple Music, or Tidal local-only</string>
+    <string name="yt_integration_filter_active_title">Only selected playlists are syncing</string>
+    <string name="yt_integration_filter_active_desc">An onboarding filter limits which YouTube playlists sync. Reset to sync all playlists.</string>
+    <string name="yt_integration_filter_reset">Sync all playlists</string>
+    <string name="yt_integration_cleanup_dupes_title">Clean up duplicate playlists</string>
+    <string name="yt_integration_cleanup_dupes_desc">Remove duplicate synced entries pointing to the same YouTube playlist</string>
+    <string name="yt_integration_clear_synced_title">Clear synced YouTube data</string>
+    <string name="yt_integration_clear_synced_desc">Remove synced YouTube likes, albums, and playlists from this phone only</string>
+    <string name="yt_integration_clear_dialog_title">Clear synced data on this phone?</string>
+    <string name="yt_integration_clear_dialog_body">This removes synced YouTube likes, library items, and playlists from Mochy. Nothing is deleted from your YouTube Music account.</string>
+    <string name="yt_integration_clear_confirm">Clear local copy</string>
+    <string name="yt_integration_chip_likes">Likes</string>
+    <string name="yt_integration_chip_library">Library</string>
+    <string name="yt_integration_chip_playlists">Playlists</string>
+    <string name="yt_integration_chip_albums">Albums</string>
+    <string name="yt_integration_chip_artists">Artists</string>
+    <string name="yt_integration_chip_history">History</string>
+
+    <!-- Shared Service Integration UI (Apple Music & Spotify) -->
+    <string name="svc_integration_tab_playlists">Playlists</string>
+    <string name="svc_integration_tab_albums">Albums</string>
+    <string name="svc_integration_tab_history">History</string>
+    <string name="svc_integration_sign_in">Sign in to %1$s</string>
+    <string name="svc_integration_sign_out">Sign out</string>
+    <string name="svc_integration_verify">Verify</string>
+    <string name="svc_integration_refresh">Refresh</string>
+    <string name="svc_integration_module_settings">Module settings</string>
+    <string name="svc_integration_open_integration">Open integration</string>
+    <string name="svc_integration_open_integration_desc">Browse playlists, albums, listening history, and copy links</string>
+    <string name="svc_integration_not_connected">Not connected</string>
+    <string name="svc_integration_signed_out_hint">Sign in once to browse your playlists, saved albums, listening history, copy shareable links, and import directly into Mochy.</string>
+    <string name="svc_integration_loading">Loading from %1$s…</string>
+    <string name="svc_integration_empty_playlists">No playlists found in this account.</string>
+    <string name="svc_integration_empty_albums">No saved albums found in this account.</string>
+    <string name="svc_integration_empty_history">No recent listening history available.</string>
+    <string name="svc_integration_import_all_history">Import recent history as playlist</string>
+    <string name="svc_integration_import_playlist">Import to Mochy</string>
+    <string name="svc_integration_copy_link">Copy link</string>
+    <string name="svc_integration_paste_link_title">Copy or import from link</string>
+    <string name="svc_integration_paste_link_hint">Paste a %1$s playlist, album, or track link</string>
+    <string name="svc_integration_paste_button">Paste</string>
+    <string name="svc_integration_import_button">Import</string>
+    <string name="svc_integration_tracks_count">%1$d songs</string>
+    <string name="svc_integration_loading_tracks">Loading tracks…</string>
+    <string name="svc_integration_no_tracks">No tracks found.</string>
+    <string name="svc_integration_sign_out_title">Sign out of %1$s?</string>
+    <string name="svc_integration_sign_out_body">Clears your saved %1$s session from Mochy. Playlists you already imported stay in your library.</string>
+    <string name="apple_integration_subtitle">Playlists, saved albums, listening history &amp; lossless-ready module</string>
+    <string name="spotify_integration_subtitle">Playlists, saved albums, listening history, links &amp; Canvas</string>
+    <string name="spotify_integration_canvas_section">Now Playing Canvas</string>
+</resources>

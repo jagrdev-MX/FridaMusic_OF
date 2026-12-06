@@ -1782,19 +1782,22 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
 
+                com.mochyy.mochymusic.ui.utils.OwnScope {
                 val showHeroOverlay by remember { derivedStateOf { heroScrollProgressProvider() > 0.01f } }
                 if (showHeroOverlay) {
                     Box(
                         modifier = Modifier
                             .matchParentSize()
-                            .graphicsLayer { alpha = heroScrollProgressProvider().coerceIn(0f, 1f) }
+                            .graphicsLayer {
+                                val p = heroScrollProgressProvider().coerceIn(0f, 1f)
+                                val sp = (playerBottomSheetState?.progress ?: 0f).coerceIn(0f, 1f)
+                                // fade by alpha as the player rises instead of mutating maxBlurRadius and rebuilding the blur shader every frame
+                                alpha = p * (1f - sp * 1.5f).coerceIn(0f, 1f)
+                            }
                     ) {
                         ProgressiveGlassBackground(
                             state = homeGlassState,
-                            maxBlurRadius = {
-                                val sheetProgress = playerBottomSheetState?.progress ?: 0f
-                                50f * heroScrollProgressProvider().coerceIn(0f, 1f) * (1f - sheetProgress.coerceIn(0f, 1f))
-                            },
+                            maxBlurRadius = { 50f * heroScrollProgressProvider().coerceIn(0f, 1f) },
                             foundationColor = backgroundColor,
                             direction = BlurDirection.BottomToTop,
 
@@ -1825,7 +1828,9 @@ fun HomeScreen(
                             }
                     )
                 }
+                }
 
+                com.mochyy.mochymusic.ui.utils.OwnScope {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1855,12 +1860,15 @@ fun HomeScreen(
                                 .launchMarkTarget()
                                 .size(HomeMarkWidth, HomeMarkHeight)
                                 .graphicsLayer {
-                                    alpha = 1f - topBarProgress
+                                    val a = 1f - topBarProgress
+                                    alpha = a
                                     val scale = 1f - topBarProgress * 0.25f
                                     scaleX = scale
                                     scaleY = scale
                                     transformOrigin = TransformOrigin(0f, 0.5f)
-                                    renderEffect = BlurEffectCache.element(topBarProgress * 15f)
+                                    // drop the blur once hidden and step by 3 px so the 600 ms fade reuses ~5 tiny targets instead of 30
+                                    val blurPx = ((topBarProgress * 15f) / 3f).toInt() * 3f
+                                    renderEffect = if (a > 0.001f && blurPx > 0.5f) BlurEffectCache.element(blurPx) else null
                                 }
                         )
 
@@ -1876,7 +1884,9 @@ fun HomeScreen(
                             maxLines = 1,
                             modifier = Modifier.graphicsLayer {
                                 alpha = topBarProgress
-                                renderEffect = BlurEffectCache.element((1f - topBarProgress) * 15f)
+                                // drop the blur while at alpha 0 and step by 3 px so the title fade reuses ~5 tiny targets
+                                val blurPx = (((1f - topBarProgress) * 15f) / 3f).toInt() * 3f
+                                renderEffect = if (topBarProgress > 0.001f && blurPx > 0.5f) BlurEffectCache.element(blurPx) else null
                             }
                         )
                     }
@@ -1929,6 +1939,7 @@ fun HomeScreen(
                             }
                         }
                     }
+                }
                 }
             }
             }

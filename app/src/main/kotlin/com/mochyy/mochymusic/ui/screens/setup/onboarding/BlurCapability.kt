@@ -60,8 +60,8 @@ object BlurCapability {
     }
 
     fun decide(context: Context, probe: Probe?): Result {
-        // below Android 12 the app draws its glass without a blur at all, so there's nothing to turn off
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        // below Android 10 there is no hardware RenderNode capture for live glass blur
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             return Result(Verdict.NotApplicable, context.getString(R.string.onb_blur_needs_android_12))
         }
         val soc = socName()

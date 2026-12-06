@@ -11,7 +11,9 @@ import com.mochyy.mochymusic.ui.screens.devices.DeviceIntegrationRoute
 import com.mochyy.mochymusic.ui.screens.gesture.FontHighlightKey
 import com.mochyy.mochymusic.ui.screens.settings.importsync.YouTubeSyncRoute
 import com.mochyy.mochymusic.ui.screens.settings.integrations.IntegrationsRoute
+import com.mochyy.mochymusic.ui.screens.settings.integrations.apple.AppleMusicIntegrationRoute
 import com.mochyy.mochymusic.ui.screens.settings.integrations.discord.DiscordRoute
+import com.mochyy.mochymusic.ui.screens.settings.integrations.spotify.SpotifyRoute
 import com.mochyy.mochymusic.ui.screens.settings.integrations.scrobbleServiceRoute
 import com.mochyy.mochymusic.ui.screens.settings.modules.ModuleBrowserRoute
 
@@ -40,6 +42,7 @@ internal val SettingsCategoriesCatalog: List<SettingsCategoryDef> = listOf(
     SettingsCategoryDef("behaviour", "general_settings", R.string.settings_app_behaviour, R.drawable.settings),
     SettingsCategoryDef("customisation", "customisation_settings", R.string.settings_customisation_category, R.drawable.palette),
     SettingsCategoryDef("storage", "storage_settings", R.string.storage, R.drawable.storage),
+    SettingsCategoryDef("security", SecuritySettingsRoute, R.string.security_settings, R.drawable.security),
     SettingsCategoryDef("integrations", IntegrationsRoute, R.string.integrations, R.drawable.integration),
     SettingsCategoryDef("devices", DeviceIntegrationRoute, R.string.devices_title, R.drawable.cast_connected),
     SettingsCategoryDef("modules", "modules", R.string.settings_modules_category, R.drawable.library_add),
@@ -55,6 +58,7 @@ internal fun findSettingsCategory(raw: String): SettingsCategoryDef? {
         "behaviour", "behavior", "general", "general_settings", "app_behaviour" -> "behaviour"
         "customisation", "customization", "appearance", "customisation_settings" -> "customisation"
         "storage", "storage_settings" -> "storage"
+        "security", "privacy", "security_settings" -> "security"
         "integrations" -> "integrations"
         "devices", "device_integration" -> "devices"
         "modules" -> "modules"
@@ -127,6 +131,7 @@ internal val LocalizedSettingsPages = mapOf(
     "Now playing" to R.string.settings_now_playing,
     "Customisation" to R.string.settings_customisation_category,
     "Storage" to R.string.storage,
+    "Security & privacy" to R.string.security_settings,
     "Audio Lab" to R.string.settings_audio_lab_category,
     "Modules" to R.string.settings_modules_category,
     "Integrations" to R.string.integrations,
@@ -226,25 +231,35 @@ internal val SettingsIndex = listOf(
     SettingsEntry("Playback speed", "Audio Lab", "audio_fx", "tempo pitch slowed nightcore preserve pitch"),
     SettingsEntry("Exponential volume", "Audio Lab", "audio_fx", "volume curve logarithmic limit"),
     SettingsEntry("Modules", "Modules", "modules", "apple music source module plugin extension stream subscription"),
-    SettingsEntry("Apple Music", "Modules", "module/applemusic", "apple music itunes subscription stream aac"),
+    SettingsEntry("Apple Music", "Modules", "module/applemusic", "apple music itunes subscription stream aac playlists albums history"),
+    SettingsEntry("Spotify", "Modules", "module/spotify", "spotify module integration playlists albums history canvas"),
     SettingsEntry("Monochrome", "Modules", "module/monochrome", "monochrome lossless flac hi-res tidal"),
     SettingsEntry("Provider order", "Audio Lab", "audio_quality", "source order apple music monochrome youtube priority"),
     SettingsEntry("YouTube Music", "Audio Lab", "audio_quality", "youtube turn off disable provider only monochrome apple music"),
 
     // Integrations
+    SettingsEntry("YouTube Music", "Integrations", YouTubeSyncRoute, "youtube ytm sync account sign in likes library playlists history"),
+    SettingsEntry("Apple Music", "Integrations", AppleMusicIntegrationRoute, "apple music integration playlists albums library history link copy import"),
+    SettingsEntry("Spotify", "Integrations", SpotifyRoute, "spotify integration playlists liked songs albums history link copy import canvas"),
     SettingsEntry("Discord", "Integrations", DiscordRoute, "discord rich presence rpc status activity listening playing profile behaviour pause clear"),
     SettingsEntry("Last.fm", "Integrations", scrobbleServiceRoute(ScrobbleSite.LASTFM), "lastfm scrobble scrobbling history stats account sign in"),
     SettingsEntry("Libre.fm", "Integrations", scrobbleServiceRoute(ScrobbleSite.LIBREFM), "librefm scrobble scrobbling history stats account sign in"),
     SettingsEntry("ListenBrainz", "Integrations", scrobbleServiceRoute(ScrobbleSite.LISTENBRAINZ), "listenbrainz musicbrainz scrobble scrobbling history stats account token sign in"),
     SettingsEntry("Now Playing", "Integrations", scrobbleServiceRoute(ScrobbleSite.LASTFM), "scrobble now playing status profile lastfm librefm listenbrainz"),
     SettingsEntry("Send likes", "Integrations", scrobbleServiceRoute(ScrobbleSite.LASTFM), "love loved songs lastfm librefm listenbrainz scrobble"),
-    SettingsEntry("YouTube Music", "Integrations", YouTubeSyncRoute, "youtube ytm sync account sign in likes library playlists history"),
 
     // Storage
     SettingsEntry("Storage", "Storage", "storage_settings", "space disk size cache downloads clear free junk delete"),
     SettingsEntry("Music cache limit", "Storage", "storage_settings", "cache size limit space song stream"),
     SettingsEntry("Manage downloads", "Storage", "storage_settings", "downloads delete remove biggest offline space"),
     SettingsEntry("Remove all downloads", "Storage", "storage_settings", "delete clear downloads offline space"),
+
+    // Security & privacy
+    SettingsEntry("Security & privacy", "Security & privacy", SecuritySettingsRoute, "security privacy lock passcode pin screenshot recording http localhost termux", R.string.security_settings),
+    SettingsEntry("Passcode lock", "Security & privacy", SecuritySettingsRoute, "lock pin passcode password profile start open", R.string.security_passcode_lock),
+    SettingsEntry("Hide from screenshots", "Security & privacy", SecuritySettingsRoute, "screenshot screen recording record black secure recents preview drm", R.string.disable_screenshot),
+    SettingsEntry("Block audio recording", "Security & privacy", SecuritySettingsRoute, "audio record capture screen recorder rip drm internal sound", R.string.security_block_audio),
+    SettingsEntry("Allow HTTP", "Security & privacy", SecuritySettingsRoute, "http plain cleartext termux localhost 127.0.0.1 local server port home network lan nas tailscale self hosted module", R.string.security_allow_http),
 
     // Experimental & devices
     SettingsEntry("Device integration", "Import & sync", DeviceIntegrationRoute, "tv television android tv google tv phone tablet car head unit pair link sync stream downloads big screen remote control devices"),

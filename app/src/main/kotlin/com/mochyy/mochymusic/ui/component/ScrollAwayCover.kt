@@ -39,12 +39,20 @@ internal fun smoothstep(from: Float, to: Float, x: Float): Float {
     return t * t * (3f - 2f * t)
 }
 
-/** whether glass can blur here: android 12 and up, and the user hasn't turned blur off */
+/** whether cover-level RenderEffect blur can run here: android 12 and up, and the user hasn't turned blur off */
 @Composable
 fun rememberCoverBlurAvailable(): Boolean {
     if (com.mochyy.mochymusic.ui.theme.LookTheme.noBlur) return false
     val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
     return !disableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+}
+
+/** whether backdrop glass blur can run here: native on android 12+ and live gpu dual-kawase on android 10-11 */
+@Composable
+fun rememberGlassBlurAvailable(): Boolean {
+    if (com.mochyy.mochymusic.ui.theme.LookTheme.noBlur) return false
+    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
+    return !disableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 }
 
 // whether a thing can blur itself (the cover zooming away, a ring fading out): android 12 and up, with element blur on
@@ -80,13 +88,13 @@ fun ScrollAwayCover(
                 scaleY = zoom
                 transformOrigin = TransformOrigin(0.5f, 0.35f)
                 alpha = 1f - smoothstep(CoverFadeFrom, CoverFadeTo, p)
-                // the bottom dissolve cuts into its own buffer; at rest there's nothing to cut
-                compositingStrategy = if (p > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                // the bottom dissolve cuts into its own buffer only while partially scrolled; release once at rest or fully faded out
+                compositingStrategy = if (p > 0f && p < CoverFadeTo) CompositingStrategy.Offscreen else CompositingStrategy.Auto
             }
             .drawWithContent {
                 drawContent()
                 val p = progress()
-                if (p > 0f) {
+                if (p > 0f && p < CoverFadeTo) {
                     drawRect(Color.Black.copy(alpha = CoverDim * p))
                     // the dissolve only changes its bottom band, above it the gradient is solid and dst in with solid is nothing so only the band is darwn
                     val clear = 0.1f + 0.45f * smoothstep(0f, 0.8f, p)
@@ -110,7 +118,8 @@ fun ScrollAwayCover(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    compositingStrategy = if (progress() > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                    val p = progress()
+                    compositingStrategy = if (p > 0f && p < CoverFadeTo) CompositingStrategy.Offscreen else CompositingStrategy.Auto
                 }
                 .then(
                     if (frameBlur) {
@@ -127,30 +136,41 @@ fun ScrollAwayCover(
         if (frameBlur && highQuality) {
             // high quality: the same recording blurred more as it scrolls; fading a fixed blur over the sharp frame made its text bloom
             DownscaledBlur(
-                radius = { CoverSoftRadius * smoothstep(softFrom, CoverSoftBy, progress()) },
+                radius = {
+                    val p = progress()
+                    if (p <= softFrom || p >= CoverFadeTo) 0f else CoverSoftRadius * smoothstep(softFrom, CoverSoftBy, p)
+                },
                 tileMode = Shader.TileMode.CLAMP,
                 mask = null,
                 modifier = Modifier
                     .matchParentSize()
                     // at rest the sharp frame below already shows everything, so nothing is drawn or blurred here
-                    .graphicsLayer { alpha = if (progress() > softFrom) 1f else 0f },
+                    .graphicsLayer {
+                        val p = progress()
+                        alpha = if (p > softFrom && p < CoverFadeTo) 1f else 0f
+                    },
             ) {
                 drawLayer(frame)
             }
         } else if (frameBlur) {
-            // low quality: one fixed blur faded in, cheaper while scrolling but it blooms a little around text
-            Box(
+            // low quality: one fixed blur at downscaled resolution faded in, saving 4x pixels over a full-res cover blur
+            DownscaledBlur(
+                radius = {
+                    val p = progress()
+                    if (p > softFrom && p < CoverFadeTo) CoverSoftRadius else 0f
+                },
+                tileMode = Shader.TileMode.CLAMP,
+                mask = null,
                 modifier = Modifier
                     .matchParentSize()
                     .graphicsLayer {
-                        val soft = smoothstep(softFrom, CoverSoftBy, progress())
-                        alpha = soft
-                        // a blur layer re-blurs on every frame change even at alpha 0, so it's only switched on while it shows
-                        renderEffect = if (soft > 0f) BlurEffectCache.get(CoverSoftRadius, Shader.TileMode.CLAMP) else null
-                        clip = true
-                    }
-                    .drawBehind { drawLayer(frame) },
-            )
+                        val p = progress()
+                        alpha = if (p > softFrom && p < CoverFadeTo) smoothstep(softFrom, CoverSoftBy, p) else 0f
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    },
+            ) {
+                drawLayer(frame)
+            }
         }
     }
 }

@@ -256,16 +256,12 @@ class MochyWidgetManager @Inject constructor(
                     bindProgress(partial, duration, currentPosition)
                     appWidgetManager.partiallyUpdateAppWidget(tick.toIntArray(), partial)
                 } else {
-                    // a full drawing drops the old flip, a progress partial would replay it and blink the 4x2 every second
-                    tick.forEach { id ->
-                        appWidgetManager.updateAppWidget(
-                            id,
-                            createNowPlaying4x2RemoteViews(
-                                title, artist, isPlaying, isLiked, duration, currentPosition,
-                                staticLyric = true,
-                            )
-                        )
-                    }
+                    // a full drawing drops the old flip, built once and reused across every 4x2 instance
+                    val views = createNowPlaying4x2RemoteViews(
+                        title, artist, isPlaying, isLiked, duration, currentPosition,
+                        staticLyric = true,
+                    )
+                    tick.forEach { id -> appWidgetManager.updateAppWidget(id, views) }
                 }
             }
         }

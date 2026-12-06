@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.ui.component.damageBoundary
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -284,7 +285,7 @@ internal fun LyricsStylePreview(style: LyricsMotionStyle) {
         label = "lyricsPreviewScroll",
     )
 
-    Box(Modifier.fillMaxSize().trackOnScreen(onScreen)) {
+    Box(Modifier.fillMaxSize().trackOnScreen(onScreen).damageBoundary()) {
         Box(
             Modifier
                 .wrapContentSize(Alignment.TopStart, unbounded = true)

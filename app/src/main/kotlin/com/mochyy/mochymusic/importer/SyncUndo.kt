@@ -4,16 +4,17 @@ package com.mochyy.mochymusic.importer
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
-import androidx.room.withTransaction
+import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.constants.YtSyncHoldKey
 import com.mochyy.mochymusic.db.MusicDatabase
+import com.mochyy.mochymusic.db.entities.PlaylistEntity
 import com.mochyy.mochymusic.db.entities.PlaylistSongMap
 import com.mochyy.mochymusic.db.entities.SongEntity
 import com.mochyy.mochymusic.utils.dataStore
-import com.mochyy.mochymusic.backend.CatalogBackend
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.LocalDateTime
@@ -31,12 +32,28 @@ object SyncUndo {
         val librarySongs: Map<String, String>,
         val playlists: Map<String, List<Entry>>,
         val pushedLikes: List<String> = emptyList(),
+        val removedPlaylists: List<RemovedPlaylist> = emptyList(),
     )
 
     @Serializable
     private data class Entry(val songId: String, val setVideoId: String? = null)
 
+    @Serializable
+    private data class RemovedPlaylist(
+        val id: String,
+        val name: String,
+        val browseId: String? = null,
+        val thumbnailUrl: String? = null,
+        val isEditable: Boolean = true,
+        val description: String? = null,
+        val entries: List<Entry> = emptyList(),
+    )
+
     fun canUndo(context: Context): Boolean = synchronized(lock) { file(context).exists() }
+
+    fun clear(context: Context) {
+        synchronized(lock) { file(context).delete() }
+    }
 
     /** replaces the saved state with what the phone holds right now, before a sync touches it */
     suspend fun begin(context: Context, database: MusicDatabase) {
@@ -64,7 +81,29 @@ object SyncUndo {
         if (ids.isEmpty()) return
         synchronized(lock) {
             val journal = read(context) ?: return
-            write(context, journal.copy(pushedLikes = journal.pushedLikes + ids))
+            write(context, journal.copy(pushedLikes = (journal.pushedLikes + ids).distinct()))
+        }
+    }
+
+    /** remembers a synced playlist removed because YouTube dropped it, so Sync Undo can restore it locally */
+    fun recordRemovedPlaylist(
+        context: Context,
+        playlist: PlaylistEntity,
+        entries: List<Pair<String, String?>>,
+    ) {
+        synchronized(lock) {
+            val journal = read(context) ?: return
+            val snapshot = RemovedPlaylist(
+                id = playlist.id,
+                name = playlist.name,
+                browseId = playlist.browseId,
+                thumbnailUrl = playlist.thumbnailUrl,
+                isEditable = playlist.isEditable,
+                description = playlist.description,
+                entries = entries.map { Entry(it.first, it.second) },
+            )
+            val kept = journal.removedPlaylists.filterNot { it.id == playlist.id }
+            write(context, journal.copy(removedPlaylists = kept + snapshot))
         }
     }
 
@@ -85,13 +124,25 @@ object SyncUndo {
     }
 
     private suspend fun restoreLocal(database: MusicDatabase, journal: Journal) {
+        // batch song lookups instead of N+1 getSongById queries
+        val allNeededSongIds = buildSet {
+            addAll(journal.likedSongs.keys)
+            addAll(journal.librarySongs.keys)
+            journal.playlists.values.forEach { list -> list.forEach { add(it.songId) } }
+            journal.removedPlaylists.forEach { p -> p.entries.forEach { add(it.songId) } }
+        }
+        val songsById = HashMap<String, SongEntity>(allNeededSongIds.size)
+        allNeededSongIds.chunked(500).forEach { chunk ->
+            database.getSongsByIds(chunk).forEach { songsById[it.id] = it.song }
+        }
+
         val likeWrites = mutableListOf<SongEntity>()
         database.likedSongsByNameAsc().first().map { it.song }
             .filter { it.id !in journal.likedSongs }
             .forEach { likeWrites += it.copy(liked = false, likedDate = null) }
         for ((id, date) in journal.likedSongs) {
-            val song = database.getSongById(id)?.song ?: continue
-            val wanted = date?.let(LocalDateTime::parse)
+            val song = songsById[id] ?: continue
+            val wanted = date?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
             if (!song.liked || song.likedDate != wanted) likeWrites += song.copy(liked = true, likedDate = wanted)
         }
 
@@ -100,8 +151,8 @@ object SyncUndo {
             .filter { it.inLibrary != null && it.id !in journal.librarySongs }
             .forEach { libraryWrites += it.id to null }
         for ((id, date) in journal.librarySongs) {
-            val song = database.getSongById(id)?.song ?: continue
-            val wanted = LocalDateTime.parse(date)
+            val song = songsById[id] ?: continue
+            val wanted = runCatching { LocalDateTime.parse(date) }.getOrNull() ?: continue
             if (song.inLibrary != wanted) libraryWrites += id to wanted
         }
 
@@ -110,13 +161,33 @@ object SyncUndo {
             val now = database.playlistSongs(playlistId).first()
                 .sortedBy { it.map.position }
                 .map { Entry(it.map.songId, it.map.setVideoId) }
-            val usable = entries.filter { database.getSongById(it.songId) != null }
+            val usable = entries.filter { it.songId in songsById }
             if (now == usable) null else playlistId to usable
+        }
+
+        val playlistsToRestore = journal.removedPlaylists.filter { removed ->
+            database.playlist(removed.id).first() == null
         }
 
         database.withTransaction {
             likeWrites.forEach { update(it) }
             libraryWrites.forEach { (id, date) -> inLibrary(id, date) }
+            playlistsToRestore.forEach { removed ->
+                insert(
+                    PlaylistEntity(
+                        id = removed.id,
+                        name = removed.name,
+                        browseId = removed.browseId,
+                        thumbnailUrl = removed.thumbnailUrl,
+                        isEditable = removed.isEditable,
+                        bookmarkedAt = LocalDateTime.now(),
+                        description = removed.description,
+                    ),
+                )
+                removed.entries.filter { it.songId in songsById }.forEachIndexed { index, entry ->
+                    insert(PlaylistSongMap(playlistId = removed.id, songId = entry.songId, position = index, setVideoId = entry.setVideoId))
+                }
+            }
             playlistRewrites.forEach { (playlistId, entries) ->
                 clearPlaylist(playlistId)
                 entries.forEachIndexed { index, entry ->
@@ -133,6 +204,14 @@ object SyncUndo {
     }.getOrNull()
 
     private fun write(context: Context, journal: Journal) {
-        runCatching { file(context).writeText(json.encodeToString(journal)) }
+        runCatching {
+            val target = file(context)
+            val tmp = File(target.parentFile, "$FILE_NAME.tmp")
+            tmp.writeText(json.encodeToString(journal))
+            if (!tmp.renameTo(target)) {
+                tmp.copyTo(target, overwrite = true)
+                tmp.delete()
+            }
+        }
     }
 }

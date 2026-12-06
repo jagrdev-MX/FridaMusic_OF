@@ -38,6 +38,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
 import com.mochyy.mochymusic.extensions.togglePlayPause
@@ -45,6 +48,8 @@ import com.mochyy.mochymusic.lyrics.LyricsEntry
 import com.mochyy.mochymusic.lyrics.LyricsUtils
 import com.mochyy.mochymusic.ui.theme.LookFont
 import com.mochyy.mochymusic.ui.theme.LookTheme
+import com.mochyy.mochymusic.ui.component.damageBoundary
+import com.mochyy.mochymusic.ui.utils.OwnScope
 import com.mochyy.mochymusic.ui.utils.stableStatusBarsPadding
 import com.mochyy.mochymusic.utils.makeTimeString
 import com.mochyy.mochymusic.viewmodels.LyricsScreenViewModel
@@ -62,7 +67,8 @@ internal fun TerminalLyricsScreen(
 
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val lyricsEntity by playerConnection.currentLyrics.collectAsState(initial = null)
-    val progress by playerConnection.progressState.collectAsState()
+    // held as state so 15 hz progress ticks don't recompose the whole terminal lyrics screen
+    val progressState = playerConnection.progressState.collectAsState()
     val transport by playerConnection.uiState.transportState.collectAsState()
     val lyricsOffsetMs by playerConnection.lyricsOffsetMs.collectAsState()
 
@@ -95,21 +101,25 @@ internal fun TerminalLyricsScreen(
     val lines = parsedLyrics.first
     val isPlain = parsedLyrics.second
 
-    val activeIndex by remember(lines, isPlain) {
+    val activeIndex by remember(lines, isPlain, lyricsOffsetMs) {
         derivedStateOf {
             if (isPlain || lines.isEmpty()) -1
             else {
-                val pos = progress.position + lyricsOffsetMs.toLong()
-                lines.indexOfLast { it.time <= pos }
+                val pos = progressState.value.position + lyricsOffsetMs.toLong()
+                LyricsUtils.findCurrentLineIndex(lines, pos)
             }
         }
     }
 
-    var cursorOn by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(520L)
-            cursorOn = !cursorOn
+    // paused in background and kept as a state object so only the active row's cursor reads it
+    val cursorOnState = remember { mutableStateOf(true) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(520L)
+                cursorOnState.value = !cursorOnState.value
+            }
         }
     }
 
@@ -189,12 +199,15 @@ internal fun TerminalLyricsScreen(
             when {
                 lyricsEntity == null -> {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "> FETCHING LYRICS STREAM${if (cursorOn) " █" else ""}",
-                            color = ink,
-                            fontFamily = mono,
-                            fontSize = 15.sp,
-                        )
+                        OwnScope {
+                            Text(
+                                text = "> FETCHING LYRICS STREAM${if (cursorOnState.value) " █" else ""}",
+                                color = ink,
+                                fontFamily = mono,
+                                fontSize = 15.sp,
+                                modifier = Modifier.damageBoundary(),
+                            )
+                        }
                         Text(
                             text = "  WAITING FOR PROVIDER...",
                             color = muted,
@@ -205,19 +218,23 @@ internal fun TerminalLyricsScreen(
                 }
                 lines.isEmpty() -> {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "> ERR 404: NO LYRICS FOUND${if (cursorOn) " █" else ""}",
-                            color = accent,
-                            fontFamily = mono,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                        )
+                        OwnScope {
+                            Text(
+                                text = "> ERR 404: NO LYRICS FOUND${if (cursorOnState.value) " █" else ""}",
+                                color = accent,
+                                fontFamily = mono,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                modifier = Modifier.damageBoundary(),
+                            )
+                        }
                         if (onSwitchSource != null) {
                             TerminalActionChip("[SWITCH PROVIDER]", accent, line, outlineWidth, mono, onSwitchSource)
                         }
                     }
                 }
                 else -> {
+                    val pad = remember(cfg.prompt) { " ".repeat(cfg.prompt.length) }
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
@@ -227,10 +244,12 @@ internal fun TerminalLyricsScreen(
                         itemsIndexed(lines, key = { index, item -> "${index}_${item.time}" }) { index, entry ->
                             val isActive = !isPlain && index == activeIndex
                             val isPast = !isPlain && activeIndex >= 0 && index < activeIndex
-                            val prefix = when {
-                                !cfg.timestamps -> ""
-                                isPlain -> String.format("%03d | ", index + 1)
-                                else -> "[${makeTimeString(entry.time)}] "
+                            val prefix = remember(cfg.timestamps, isPlain, index, entry.time) {
+                                when {
+                                    !cfg.timestamps -> ""
+                                    isPlain -> String.format("%03d | ", index + 1)
+                                    else -> "[${makeTimeString(entry.time)}] "
+                                }
                             }
                             val textColor = when {
                                 isActive -> bg
@@ -239,8 +258,6 @@ internal fun TerminalLyricsScreen(
                             }
                             val rowBg = if (isActive) accent else Color.Transparent
                             val body = entry.text.ifBlank { "..." }
-                            val cursor = if (isActive && cfg.cursor && cursorOn) " █" else ""
-                            val pad = " ".repeat(cfg.prompt.length)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -258,15 +275,20 @@ internal fun TerminalLyricsScreen(
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
                                     fontSize = 13.sp,
                                 )
-                                Text(
-                                    text = "$body$cursor",
-                                    color = textColor,
-                                    fontFamily = mono,
-                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                                    fontSize = 15.sp,
-                                    lineHeight = 20.sp,
-                                    modifier = Modifier.weight(1f),
-                                )
+                                Box(Modifier.weight(1f)) {
+                                    OwnScope {
+                                        val cursor = if (isActive && cfg.cursor && cursorOnState.value) " █" else ""
+                                        Text(
+                                            text = "$body$cursor",
+                                            color = textColor,
+                                            fontFamily = mono,
+                                            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                            fontSize = 15.sp,
+                                            lineHeight = 20.sp,
+                                            modifier = Modifier.fillMaxWidth().then(if (isActive && cfg.cursor) Modifier.damageBoundary() else Modifier),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -275,20 +297,42 @@ internal fun TerminalLyricsScreen(
         }
 
         if (cfg.transport) {
-        Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(8.dp))
+            TerminalTransportBar(
+                progressState = progressState,
+                isPlaying = transport.isPlaying,
+                ink = ink,
+                accent = accent,
+                line = line,
+                outlineWidth = outlineWidth,
+                mono = mono,
+                onPrevious = { playerConnection.seekToPrevious() },
+                onTogglePlayPause = { playerConnection.player.togglePlayPause() },
+                onNext = { playerConnection.seekToNext() },
+            )
+        }
+    }
+}
 
-        // terminal status + transport bar
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(outlineWidth, line)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-        ) {
-            val pos = progress.position.coerceAtLeast(0L)
-            val dur = progress.duration.coerceAtLeast(1L)
-            val frac = (pos.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
+// isolated so the 1 hz second/bar string never recomposes the terminal lyrics list
+@Composable
+private fun TerminalTransportBar(
+    progressState: androidx.compose.runtime.State<com.mochyy.mochymusic.ui.player.models.ProgressState>,
+    isPlaying: Boolean,
+    ink: Color,
+    accent: Color,
+    line: Color,
+    outlineWidth: Dp,
+    mono: FontFamily,
+    onPrevious: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val statusText by remember(progressState) {
+        derivedStateOf {
+            val posSec = (progressState.value.position.coerceAtLeast(0L) / 1000L) * 1000L
+            val dur = progressState.value.duration.coerceAtLeast(1L)
+            val frac = (posSec.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
             val barCells = 12
             val filled = (frac * barCells).toInt().coerceIn(0, barCells)
             val asciiBar = buildString {
@@ -300,26 +344,36 @@ internal fun TerminalLyricsScreen(
                 }
                 append(']')
             }
-            Text(
-                text = "$asciiBar ${makeTimeString(pos)}/${makeTimeString(dur)}",
-                color = ink,
-                fontFamily = mono,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier.weight(1f),
-            )
-            TerminalActionChip("[<<]", ink, line, outlineWidth, mono) { playerConnection.seekToPrevious() }
-            TerminalActionChip(
-                if (transport.isPlaying) "[||]" else "[|>]",
-                accent,
-                line,
-                outlineWidth,
-                mono,
-            ) { playerConnection.player.togglePlayPause() }
-            TerminalActionChip("[>>]", ink, line, outlineWidth, mono) { playerConnection.seekToNext() }
+            "$asciiBar ${makeTimeString(posSec)}/${makeTimeString(dur)}"
         }
-        }
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(outlineWidth, line)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = statusText,
+            color = ink,
+            fontFamily = mono,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+            modifier = Modifier.weight(1f),
+        )
+        TerminalActionChip("[<<]", ink, line, outlineWidth, mono, onPrevious)
+        TerminalActionChip(
+            if (isPlaying) "[||]" else "[|>]",
+            accent,
+            line,
+            outlineWidth,
+            mono,
+            onTogglePlayPause,
+        )
+        TerminalActionChip("[>>]", ink, line, outlineWidth, mono, onNext)
     }
 }
 

@@ -43,6 +43,7 @@ import com.mochyy.mochymusic.ui.player.LyricsHeaderArtTopFromStatusBar
 import com.mochyy.mochymusic.ui.player.LyricsHeaderArtX
 import com.mochyy.mochymusic.ui.player.LyricsScreen
 import com.mochyy.mochymusic.ui.player.QueueScreen
+import com.mochyy.mochymusic.ui.utils.stableSystemBars
 import com.mochyy.mochymusic.ui.player.takesSoftLight
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.LookTheme
@@ -123,11 +124,14 @@ private fun StyleOverlayPage(
         androidx.compose.runtime.snapshotFlow { shown.value >= 0.999f }
             .collect { currentOnCovered(it) }
     }
-    if (!open && shown.value < 0.001f) return
+    val mounted by androidx.compose.runtime.remember {
+        androidx.compose.runtime.derivedStateOf { open || shown.value >= 0.001f }
+    }
+    if (!mounted) return
 
     val connection = LocalPlayerConnection.current ?: return
     val track by connection.uiState.trackInfo.collectAsState()
-    val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val nav = WindowInsets.stableSystemBars.asPaddingValues().calculateBottomPadding()
 
     val backgroundStyle by com.mochyy.mochymusic.utils.rememberEnumPreference(
         com.mochyy.mochymusic.constants.PlayerBackgroundStyleKey,

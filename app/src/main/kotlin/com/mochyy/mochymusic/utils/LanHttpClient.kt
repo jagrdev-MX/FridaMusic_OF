@@ -121,11 +121,12 @@ object LanHttpClient {
         return isPrivateLanAddress(address)
     }
 
-    // validates that the url is an http or https url whose host resolves only to a private lan address and when an expected host ip is given matches that exact ip
+    // validates that the url is an http or https url whose host resolves only to a private lan address (or what allowAddress lets through) and when an expected host ip is given matches that exact ip
     fun validateLanUrl(
         rawUrl: String,
         expectedHostIp: String? = null,
         allowLoopback: Boolean = false,
+        allowAddress: ((InetAddress) -> Boolean)? = null,
     ): ValidatedTarget {
         val uri = runCatching { URI(rawUrl.trim()) }.getOrNull()
             ?: throw IOException("Invalid LAN URL")
@@ -144,7 +145,7 @@ object LanHttpClient {
         val resolved = InetAddress.getAllByName(rawHost)
         if (resolved.isEmpty()) throw IOException("Host did not resolve")
         for (addr in resolved) {
-            val allowed = isPrivateLanAddress(addr) || (allowLoopback && addr.isLoopbackAddress)
+            val allowed = allowAddress?.invoke(addr) ?: (isPrivateLanAddress(addr) || (allowLoopback && addr.isLoopbackAddress))
             if (!allowed) {
                 throw IOException("Refused non-LAN destination address")
             }
@@ -175,8 +176,9 @@ object LanHttpClient {
         readTimeoutMs: Int = 30_000,
         expectedHostIp: String? = null,
         allowLoopback: Boolean = false,
+        allowAddress: ((InetAddress) -> Boolean)? = null,
     ): Response {
-        val target = validateLanUrl(url, expectedHostIp = expectedHostIp, allowLoopback = allowLoopback)
+        val target = validateLanUrl(url, expectedHostIp = expectedHostIp, allowLoopback = allowLoopback, allowAddress = allowAddress)
         val socket = openSocket(target, connectTimeoutMs, readTimeoutMs)
         try {
             val hostHeader = buildHostHeader(target.host, target.port, target.scheme)

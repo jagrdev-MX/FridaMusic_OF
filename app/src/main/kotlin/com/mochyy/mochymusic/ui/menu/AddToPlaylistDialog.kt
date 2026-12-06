@@ -125,7 +125,8 @@ internal suspend fun addToPlaylistKeepingSync(
     // a playlist you collaborate on reads as not editable (only its owner gets youtube's edit header) but takes your songs, and one that refuses them keeps them pending
     if (browseId == null || !context.isUserLoggedIn()) return
 
-    val nonLocalIds = database.getSongsByIds(ids).filterNot { it.song.isLocal }.map { it.id }.ifEmpty { ids }
+    // skip device-local files — never send local audio file IDs to YouTube
+    val nonLocalIds = database.getSongsByIds(ids).filterNot { it.song.isLocal }.map { it.id }
     if (nonLocalIds.isEmpty()) return
 
     CatalogBackend.addVideosToPlaylistWithSetVideoIds(browseId, nonLocalIds)

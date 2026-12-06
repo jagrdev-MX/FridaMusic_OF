@@ -217,9 +217,10 @@ constructor(
                 upsert(updatedSong)
 
                 updatedSong.thumbnailUrl?.let { url ->
+                    // disk-only precache so background downloads don't flood coil's ram cache with 1200 px covers
                     val request = ImageRequest.Builder(context)
                         .data(url)
-                        .memoryCachePolicy(CachePolicy.ENABLED)
+                        .memoryCachePolicy(CachePolicy.DISABLED)
                         .diskCachePolicy(CachePolicy.ENABLED)
                         .build()
                     SingletonImageLoader.get(context).enqueue(request)
@@ -473,13 +474,17 @@ constructor(
             DownloadQuality.LOW -> AudioQuality.LOW
         }
 
-    // keeps the batch up to date, the manager only reports a download starting, finishing or failing and not how far along it is so while anything downloads this asks twice a second, nothign is polled while idle
+    // polls active download progress only while a ui screen is actually observing _batch, avoiding 500 ms main-thread hops in background
     private suspend fun followBatches() {
         while (true) {
             downloads.first { map -> map.values.any { it.isUnderWay } }
             val ids = LinkedHashSet<String>()
             val songs = HashMap<String, com.mochyy.mochymusic.db.entities.Song?>()
             while (true) {
+                if (_batch.subscriptionCount.value == 0) {
+                    _batch.subscriptionCount.first { it > 0 }
+                    if (downloads.value.values.none { it.isUnderWay }) break
+                }
                 // the manager may only be read on the thread it was made on
                 val running = kotlinx.coroutines.withContext(Dispatchers.Main) {
                     downloadManager.currentDownloads.filter { it.isUnderWay }

@@ -253,22 +253,22 @@ fun SearchGlassTopBar(
                 modifier = Modifier
                     .matchParentSize()
                     .drawWithCache {
+                        // build the scrim brush once per size/theme and modulate its alpha while scrolling
+                        val boost = if (blurActive) 1f else 1.12f
+                        val grad = Brush.verticalGradient(
+                            0f to pageColor.copy(alpha = (0.95f * boost).coerceAtMost(1f)),
+                            0.45f to pageColor.copy(alpha = (0.72f * boost).coerceAtMost(1f)),
+                            0.78f to pageColor.copy(alpha = (0.34f * boost).coerceAtMost(1f)),
+                            1f to Color.Transparent,
+                        )
                         onDrawBehind {
                             val p = progressProvider().coerceIn(0f, 1f)
+                            if (p <= 0.001f) return@onDrawBehind
                             if (flatBar) {
                                 drawRect(pageColor.copy(alpha = p * FlatBarScrimAlpha))
-                                return@onDrawBehind
+                            } else {
+                                drawRect(brush = grad, alpha = p)
                             }
-
-                            val boost = if (blurActive) 1f else 1.12f
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    0f to pageColor.copy(alpha = (p * 0.95f * boost).coerceAtMost(1f)),
-                                    0.45f to pageColor.copy(alpha = (p * 0.72f * boost).coerceAtMost(1f)),
-                                    0.78f to pageColor.copy(alpha = (p * 0.34f * boost).coerceAtMost(1f)),
-                                    1f to Color.Transparent,
-                                )
-                            )
                         }
                     }
             )
@@ -284,7 +284,8 @@ fun SearchGlassTopBar(
                         .padding(horizontal = SearchHorizontalPadding)
                         .graphicsLayer {
                             val p = progressProvider().coerceIn(0f, 1f)
-                            alpha = (1f - p * 1.6f).coerceIn(0f, 1f)
+                            val a = (1f - p * 1.6f).coerceIn(0f, 1f)
+                            alpha = a
                             translationY = -p * titleTravelPx
                             val scale = 1f - p * 0.18f
                             scaleX = scale
@@ -292,7 +293,8 @@ fun SearchGlassTopBar(
                             transformOrigin = TransformOrigin(0f, 0.5f)
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                                 val quantised = ((p * 14f) / 3f).toInt() * 3
-                                renderEffect = if (quantised > 0 && com.mochyy.mochymusic.ui.utils.AppMotion.elementBlur) {
+                                // drop the blur once alpha reaches zero so scrolled lists never hold an idle render target
+                                renderEffect = if (a > 0.001f && quantised > 0 && com.mochyy.mochymusic.ui.utils.AppMotion.elementBlur) {
                                     blurCache.getOrPut(quantised) {
                                         android.graphics.RenderEffect.createBlurEffect(
                                             quantised.toFloat(),
@@ -587,13 +589,10 @@ fun MoodTile(
 
     var titleWraps by remember(title) { mutableStateOf(false) }
 
-    val tileBrush = remember(tint) {
-        Brush.linearGradient(
-            colors = listOf(
-                blendOver(tint.copy(alpha = 0.55f), SearchColors.Tile),
-                blendOver(tint.copy(alpha = 0.16f), SearchColors.Tile),
-            )
-        )
+    val tileStart = remember(tint) { blendOver(tint.copy(alpha = 0.55f), SearchColors.Tile) }
+    val tileEnd = remember(tint) { blendOver(tint.copy(alpha = 0.16f), SearchColors.Tile) }
+    val tileBrush = remember(tileStart, tileEnd) {
+        Brush.linearGradient(colors = listOf(tileStart, tileEnd))
     }
 
     Box(
@@ -610,20 +609,17 @@ fun MoodTile(
                 .align(Alignment.CenterEnd)
                 .padding(end = 2.dp)
                 .size(width = 84.dp, height = 76.dp)
-
-                // read in the layer, not in composition: the title's wrap is only known after layout, and every wrapping tile composed twice
-                .graphicsLayer {
-                    compositingStrategy = if (titleWraps) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-                }
+                // veil over the left edge with the tile's own colour instead of Offscreen + DstIn so every wrapping tile skips a gpu render target
                 .drawWithCache {
-                    val fade = Brush.horizontalGradient(
-                        0.00f to Color.Transparent,
-                        0.42f to Color.Black.copy(alpha = 0.55f),
-                        0.70f to Color.Black,
+                    val midColor = androidx.compose.ui.graphics.lerp(tileStart, tileEnd, 0.58f)
+                    val veil = Brush.horizontalGradient(
+                        0.00f to midColor,
+                        0.42f to midColor.copy(alpha = 0.45f),
+                        0.70f to Color.Transparent,
                     )
                     onDrawWithContent {
                         drawContent()
-                        if (titleWraps) drawRect(brush = fade, blendMode = BlendMode.DstIn)
+                        if (titleWraps) drawRect(brush = veil)
                     }
                 },
         ) {
@@ -689,7 +685,7 @@ private fun BoxScope.LayeredCover(
                 translationY = with(density) { offsetY.toPx() }
                 this.alpha = alpha
 
-                shape = RoundedCornerShape(8.dp)
+                shape = LayeredCoverShape
                 clip = true
             }
             .background(SearchColors.TileHigh),
@@ -705,6 +701,8 @@ private fun BoxScope.LayeredCover(
         }
     }
 }
+
+private val LayeredCoverShape = RoundedCornerShape(8.dp)
 
 private fun moodTint(stripeColor: Long): Color {
     val argb = stripeColor.toInt()

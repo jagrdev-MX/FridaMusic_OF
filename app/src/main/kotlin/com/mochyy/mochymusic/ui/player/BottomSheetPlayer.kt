@@ -1452,7 +1452,7 @@ private fun PlayerSheet(
                         SongInfoRow(
                             // only while the sheet is up, during a slide the title's root position moves every frame and the header morph reading it recomposed with it
                             onTitlePositioned = { if (state.isExpanded && !isTurntable) songInfoSourceRect = it },
-                            onChevronPositioned = { if (!isTurntable) chevronButtonRect = it },
+                            onChevronPositioned = { if (state.isExpanded && !isTurntable && chevronButtonRect != it) chevronButtonRect = it },
                             isExpandMenuOpen = { showExpandMenu },
                             hideChevron = { lyricsMounted },
                             onToggleExpandMenu = { showExpandMenu = !showExpandMenu },
@@ -1529,7 +1529,10 @@ private fun PlayerSheet(
                                     // over the buttons that open out from behind it
                                     .zIndex(1f)
                                     .onGloballyPositioned { coords ->
-                                        lyricsChevronRect = coords.boundsInRoot()
+                                        if (state.isExpanded) {
+                                            val rect = coords.boundsInRoot()
+                                            if (lyricsChevronRect != rect) lyricsChevronRect = rect
+                                        }
                                     }
                                     .graphicsLayer {
                                         val from = chevronButtonRect
@@ -1699,7 +1702,7 @@ private fun PlayerSheet(
                     onToggleExpandMenu = { showExpandMenu = !showExpandMenu },
                     hideChevron = { lyricsMounted },
                     onTitlePositioned = { if (state.isExpanded) songInfoSourceRect = it },
-                    onChevronPositioned = { chevronButtonRect = it },
+                    onChevronPositioned = { if (state.isExpanded && chevronButtonRect != it) chevronButtonRect = it },
                     likeBurst = likeBurst,
                     onSongInfoClick = { if (!studioEngaged) showSongDetails = true },
                     onStreamInfoClick = { if (!studioEngaged) showStreamInfo = true },

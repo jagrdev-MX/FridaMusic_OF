@@ -102,13 +102,20 @@ class IslandLyrics(
             val current = player()
             // playWhenReady stays on while the next song buffers, so the island doesn't drop out and back in at every song change
             val playingNow = current.playWhenReady && current.playbackState != Player.STATE_IDLE && current.playbackState != Player.STATE_ENDED
-            when {
+            val waitMs = when {
                 // the next song is a moment from reaching this loop, so the island keeps what it says until then
-                current.currentMediaItem?.mediaId != song.id -> Unit
-                !playingNow -> hide()
-                else -> post(song, sungLine(lyrics, current.currentPosition))
+                current.currentMediaItem?.mediaId != song.id -> PlayingTickMs
+                !playingNow -> {
+                    hide()
+                    PausedTickMs
+                }
+                else -> {
+                    val pos = current.currentPosition
+                    post(song, sungLine(lyrics, pos))
+                    lyrics.nextChangeInMs(pos, current.playbackParameters.speed, minMs = PlayingTickMs, maxMs = 1_500L)
+                }
             }
-            delay(if (playingNow) PlayingTickMs else PausedTickMs)
+            delay(waitMs)
         }
     }
 

@@ -83,10 +83,12 @@ internal fun switchItem(
     onCheckedChange: (Boolean) -> Unit,
     subOptionOf: Boolean? = null,
     visible: Boolean = true,
+    description: String? = null,
 ) = SettingsItem(
     title = { Text(title) },
     highlightKey = key,
     searchText = title,
+    descriptionText = description,
     icon = icon,
     iconShape = CircleShape,
     isVisible = visible && subOptionOf != false,

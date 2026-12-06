@@ -101,20 +101,24 @@ fun SeekBarTrack(
     val expand = expandProvider ?: { ownExpand.value }
 
     // the wave flattens out when playback is paused, the user grabs the bar or the track is loading, so the shape always shows whether audio is moving
-    val waveScale by animateFloatAsState(
+    val waveScaleState = animateFloatAsState(
         targetValue = if (animateWave && !active && !loading) 1f else 0f,
         animationSpec = tween(durationMillis = 320),
         label = "seekWaveScale",
     )
-    val loadingAlpha by animateFloatAsState(
+    val loadingAlphaState = animateFloatAsState(
         targetValue = if (loading) 1f else 0f,
         animationSpec = tween(durationMillis = if (loading) 320 else 220),
         label = "seekLoading",
     )
 
-    // one clock for the wave and loading sweep running only while one of them is on screen, it used to be an infinite transition that redrew every frame even with the music paused
-    val needsClock = (wavy && waveScale > 0f) || (wavy && animateWave && !active && !loading) ||
-        loading || loadingAlpha > 0f
+    // derived so animating waveScale or loadingAlpha redraws the canvas without recomposing the track at 120 hz
+    val needsClock by remember(wavy, animateWave, active, loading) {
+        androidx.compose.runtime.derivedStateOf {
+            (wavy && waveScaleState.value > 0f) || (wavy && animateWave && !active && !loading) ||
+                loading || loadingAlphaState.value > 0f
+        }
+    }
     val clockMs = remember { mutableLongStateOf(0L) }
     val wavePath = remember { Path() }
     LaunchedEffect(needsClock, clockRunning) {
@@ -140,6 +144,8 @@ fun SeekBarTrack(
     ) {
         val f = fractionProvider().coerceIn(0f, 1f)
         val open = expand()
+        val waveScale = waveScaleState.value
+        val loadingAlpha = loadingAlphaState.value
         val phase = if (wavy && waveScale > 0f) {
             (clockMs.longValue % WaveSpeedMillis) / WaveSpeedMillis.toFloat()
         } else {

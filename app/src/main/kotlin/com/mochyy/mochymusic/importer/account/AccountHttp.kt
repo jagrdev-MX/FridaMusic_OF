@@ -24,9 +24,10 @@ internal object AccountHttp {
     private val client by lazy {
         HttpClient(OkHttp) {
             engine {
-                config {
-                    followSslRedirects(false)
-                }
+                // derived from the shared client so account imports share dispatcher and connection pools
+                preconfigured = com.mochyy.mochymusic.utils.AppProxy.sharedClient.newBuilder()
+                    .followSslRedirects(false)
+                    .build()
             }
             install(HttpTimeout) {
                 connectTimeoutMillis = 15_000

@@ -155,6 +155,7 @@ import com.mochyy.mochymusic.constants.PersistentQueueKey
 import com.mochyy.mochymusic.constants.InfiniteQueueKey
 import com.mochyy.mochymusic.constants.PersistentShuffleAcrossQueuesKey
 import com.mochyy.mochymusic.constants.PlayerVolumeKey
+import com.mochyy.mochymusic.constants.BlockAudioCaptureKey
 import com.mochyy.mochymusic.constants.RememberShuffleAndRepeatKey
 import com.mochyy.mochymusic.constants.RepeatModeKey
 import com.mochyy.mochymusic.constants.ResumeOnBluetoothConnectKey
@@ -1007,6 +1008,7 @@ class MusicService :
         _playingFrom.update { all -> all.filterKeys { it in keepIds } }
         playerCrossmixProcessors.values.forEach { it.releaseIdleBuffers() }
         if (crossmixAnalysisInit) crossmixAnalysisRepository.trimMemory()
+        if (audioAnalysisInit) audioAnalysis.trimMemory()
         scope.launch { widgetManager.trimMemory(isPlaying = player.isPlaying) }
     }
 
@@ -1318,7 +1320,17 @@ class MusicService :
         }.collectLatest(scope) {
             // fades set the volume themselves each frame scaled by this, setting it mid-blend made the new song jump to full
             if (!transport.isFading && !isCrossfading) player.volume = it
-            if (crossmixDirector.isTransitioning) fadingPlayer?.volume = it
+            // guard with crossmixDirectorInit so startup doesn't eagerly boot crossmix when unused
+            if (crossmixDirectorInit && crossmixDirector.isTransitioning) fadingPlayer?.volume = it
+        }
+
+        // block audio recording in security & privacy: app-wide for every player made from now on, and the playing one is moved over straight away
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            dataStore.data.map { it[BlockAudioCaptureKey] ?: false }.distinctUntilChanged().collect(scope) { block ->
+                audioManager.setAllowedCapturePolicy(if (block) android.media.AudioAttributes.ALLOW_CAPTURE_BY_SYSTEM else android.media.AudioAttributes.ALLOW_CAPTURE_BY_ALL)
+                val attributes = musicAttributes(block)
+                if (player.audioAttributes != attributes) player.setAudioAttributes(attributes, false)
+            }
         }
 
         playerVolume.debounce(1000).collect(scope) { volume ->
@@ -1736,13 +1748,7 @@ class MusicService :
             .setHandleAudioBecomingNoisy(true)
             // local wake lock keeps background audio smooth without locking the wifi radio out of power-save mode
             .setWakeMode(C.WAKE_MODE_LOCAL)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                    .build(),
-                false,
-            )
+            .setAudioAttributes(musicAttributes(), false)
             .setSeekBackIncrementMs(5000)
             .setSeekForwardIncrementMs(5000)
             .setDeviceVolumeControlEnabled(true)
@@ -1829,6 +1835,14 @@ class MusicService :
             audioOutputs.effectRateCap = if (on) 48_000 else null
         }
     }
+
+    // screen recorders and other apps get silence when recording is blocked; the system's own live captions still hear it
+    private fun musicAttributes(blockCapture: Boolean = dataStore[BlockAudioCaptureKey] == true): AudioAttributes =
+        AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .setAllowedCapturePolicy(if (blockCapture) C.ALLOW_CAPTURE_BY_SYSTEM else C.ALLOW_CAPTURE_BY_ALL)
+            .build()
 
     private fun setupAudioFocusRequest() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -4114,8 +4128,10 @@ class MusicService :
                     .setUpstreamDataSourceFactory(
                         DefaultDataSource.Factory(
                             this,
-                            // youtube streams go out as short ranges below the cache, so the cache and the player only ever see one whole stream
-                            ChunkedStreamDataSource.Factory(OkHttpDataSource.Factory(streamHttpClient), CHUNK_LENGTH),
+                            // youtube streams go out as short ranges below the cache, so the cache and the player only ever see one whole stream; a module's plain http stream on the home network takes the lan client instead
+                            ModuleLanRouter.Factory(
+                                ChunkedStreamDataSource.Factory(OkHttpDataSource.Factory(streamHttpClient), CHUNK_LENGTH),
+                            ),
                         ),
                     ),
             ).setCacheWriteDataSinkFactory(null)
@@ -5036,6 +5052,7 @@ class MusicService :
         if (audioAnalysisInit) audioAnalysis.release()
         if (videoAudioSyncInit) videoAudioSync.release()
         if (lyricsAutoSyncInit) lyricsAutoSync.release()
+        playReporter.release()
         scope.cancel()
 
         player.release()
@@ -5139,8 +5156,8 @@ class MusicService :
 
     private fun startWidgetUpdates() {
         widgetUpdateJob?.cancel()
-        // skip the once-a-second tick completely when no ticking widget is placed on the home screen
-        if (!widgetManager.hasTickingWidgets) {
+        // skip the once-a-second tick when no ticking widget is placed or the screen is off (ACTION_SCREEN_ON restarts it)
+        if (!widgetManager.hasTickingWidgets || powerManager?.isInteractive == false) {
             widgetUpdateJob = null
             return
         }

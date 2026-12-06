@@ -83,32 +83,28 @@ internal fun PageBackgroundLayer(
         }
         is PageBackground.Picture -> {
             val wantBlur = !disableBlur && background.blur > 0.5f
-            val nativeBlur = wantBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             val rawModel = skin.resolve(background.image)
-            val model = if (wantBlur && !nativeBlur) rememberFallbackBlurredImage(rawModel, background.blur) else rawModel
+            val targetPx = if (background.blur < 10f) 384 else 192
+            val model = if (wantBlur) rememberFallbackBlurredImage(rawModel, background.blur, targetPx) else rawModel
             AsyncImage(
                 model = model,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().then(
-                    if (nativeBlur) Modifier.graphicsLayer { scaleX = 1.1f; scaleY = 1.1f }.blur(background.blur.dp) else Modifier,
-                ),
+                modifier = Modifier.fillMaxSize(),
             )
             if (background.dim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = background.dim)))
         }
         is PageBackground.SubjectCover -> {
             val url = subjectCover ?: return
             val wantBlur = !disableBlur && background.blur > 0.5f
-            val nativeBlur = wantBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             val rawModel = if (wantBlur) url.resize(256, 256) else url
-            val model = if (wantBlur && !nativeBlur) rememberFallbackBlurredImage(rawModel, background.blur) else rawModel
+            val targetPx = if (background.blur < 10f) 384 else 192
+            val model = if (wantBlur) rememberFallbackBlurredImage(rawModel, background.blur, targetPx) else rawModel
             AsyncImage(
                 model = model,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().then(
-                    if (nativeBlur) Modifier.graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }.blur(background.blur.dp) else Modifier,
-                ),
+                modifier = Modifier.fillMaxSize(),
             )
             if (background.dim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = background.dim)))
         }
@@ -118,16 +114,14 @@ internal fun PageBackgroundLayer(
             val url = playing?.thumbnailUrl ?: subjectCover
             if (url != null) {
                 val wantBlur = !disableBlur && background.blur > 0.5f
-                val nativeBlur = wantBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 val rawModel = if (wantBlur) url.resize(256, 256) else url
-                val model = if (wantBlur && !nativeBlur) rememberFallbackBlurredImage(rawModel, background.blur) else rawModel
+                val targetPx = if (background.blur < 10f) 384 else 192
+                val model = if (wantBlur) rememberFallbackBlurredImage(rawModel, background.blur, targetPx) else rawModel
                 AsyncImage(
                     model = model,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().then(
-                        if (nativeBlur) Modifier.graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }.blur(background.blur.dp) else Modifier,
-                    ),
+                    modifier = Modifier.fillMaxSize(),
                 )
             } else {
                 Box(Modifier.fillMaxSize().background(Color.Black))

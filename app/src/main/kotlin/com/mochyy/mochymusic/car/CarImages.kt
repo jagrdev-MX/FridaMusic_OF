@@ -30,6 +30,20 @@ class CarImages(private val context: Context) {
     private val covers = LruCache<String, CarIcon>(CachedCovers)
     private val loads = Semaphore(ParallelLoads)
 
+    init {
+        // weakly hook app memory trims so car cover bitmaps evict under pressure without pinning the session
+        val ref = java.lang.ref.WeakReference(covers)
+        var unregister: (() -> Unit)? = null
+        unregister = com.mochyy.mochymusic.utils.AppMemory.register { level ->
+            val cache = ref.get()
+            if (cache == null) {
+                unregister?.invoke()
+            } else if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+                cache.evictAll()
+            }
+        }
+    }
+
     // a cover, or the plain note when there's none or it won't load
     suspend fun cover(url: String?): CarIcon {
         if (url.isNullOrBlank()) return placeholder

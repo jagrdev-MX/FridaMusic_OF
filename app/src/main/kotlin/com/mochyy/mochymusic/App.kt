@@ -189,6 +189,8 @@ class App : Application(), SingletonImageLoader.Factory {
         )
 
         AppProxy.apply(AppProxy.configFrom(settings))
+        // share mochy's pooled okhttp client so last.fm scrobbling doesn't spin a second connection pool and dispatcher
+        com.music.lastfm.Audioscrobbler.httpClient = AppProxy.sharedClient
 
         CatalogBackend.useLoginForBrowse = settings[UseLoginForBrowse] ?: true
         CatalogBackend.ipVersion = settings[IpVersionKey]?.toEnum(defaultValue = IpVersion.AUTO) ?: IpVersion.AUTO
@@ -214,45 +216,50 @@ class App : Application(), SingletonImageLoader.Factory {
         }
     }
 
+    // one shared datastore collector replaces nine separate background coroutines watching the same preferences flow
     private fun observeSettingsChanges() {
         applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .map { it[OfflineModeKey] ?: false }
-                .distinctUntilChanged()
-                .collect { com.mochyy.mochymusic.utils.OfflineMode.set(it) }
-        }
+            var initialized = false
+            var lastOffline: Boolean? = null
+            var lastVisitor: String? = null
+            var lastDataSyncId: String? = null
+            var lastCookie: String? = null
+            var lastPremium: Boolean? = null
+            var lastLocaleKey: Pair<String?, String?>? = null
+            var lastProxy: Any? = null
+            var lastIpVersion: String? = null
+            var lastStreamBackend: StreamBackend? = null
 
-        applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .map { it[VisitorDataKey] }
-                .distinctUntilChanged()
-                .collect { visitorData ->
+            dataStore.data.collect { prefs ->
+                val offline = prefs[OfflineModeKey] ?: false
+                if (!initialized || offline != lastOffline) {
+                    lastOffline = offline
+                    com.mochyy.mochymusic.utils.OfflineMode.set(offline)
+                }
+
+                val visitorData = prefs[VisitorDataKey]
+                if (!initialized || visitorData != lastVisitor) {
+                    lastVisitor = visitorData
                     val cleaned = visitorData?.takeIf { it != "null" && it.isNotBlank() }
                     CatalogBackend.visitorData = cleaned
                         ?: CatalogBackend.refreshVisitorData().getOrNull()?.also { newVisitorData ->
                             dataStore.edit { settings -> settings[VisitorDataKey] = newVisitorData }
                         }
                 }
-        }
 
-        applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .map { it[DataSyncIdKey] }
-                .distinctUntilChanged()
-                .collect { dataSyncId ->
+                val dataSyncId = prefs[DataSyncIdKey]
+                if (!initialized || dataSyncId != lastDataSyncId) {
+                    lastDataSyncId = dataSyncId
                     CatalogBackend.dataSyncId = dataSyncId?.let {
                         it.takeIf { !it.contains("||") }
                             ?: it.takeIf { it.endsWith("||") }?.substringBefore("||")
                             ?: it.substringAfter("||")
                     }
                 }
-        }
 
-        applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .map { it[InnerTubeCookieKey] }
-                .distinctUntilChanged()
-                .collect { cookie ->
+                val cookie = prefs[InnerTubeCookieKey]
+                if (!initialized || cookie != lastCookie) {
+                    lastCookie = cookie
                     try {
                         CatalogBackend.cookie = cookie?.takeIf { it.isNotBlank() }
                     } catch (e: Exception) {
@@ -260,22 +267,17 @@ class App : Application(), SingletonImageLoader.Factory {
                         forgetAccount(this@App)
                     }
                 }
-        }
 
-        applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .map { it[YtAccountIsPremiumKey] }
-                .distinctUntilChanged()
-                .collect { isPremium ->
+                val isPremium = prefs[YtAccountIsPremiumKey]
+                if (!initialized || isPremium != lastPremium) {
+                    lastPremium = isPremium
                     CatalogBackend.accountIsPremium = isPremium
                 }
-        }
 
-        applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .map { it[ContentCountryKey] to it[ContentLanguageKey] }
-                .distinctUntilChanged()
-                .collect { (contentCountry, contentLanguage) ->
+                val localeKey = prefs[ContentCountryKey] to prefs[ContentLanguageKey]
+                if (!initialized || localeKey != lastLocaleKey) {
+                    lastLocaleKey = localeKey
+                    val (contentCountry, contentLanguage) = localeKey
                     val systemLocale = AppLanguage.systemLocale(this@App)
                     CatalogBackend.locale = CatalogLocale(
                         gl = contentCountry?.takeIf { it != SYSTEM_DEFAULT }
@@ -287,33 +289,27 @@ class App : Application(), SingletonImageLoader.Factory {
                             ?: "en"
                     )
                 }
-        }
 
-        applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .map { AppProxy.configFrom(it) }
-                .distinctUntilChanged()
-                .collect { config ->
-                    if (AppProxy.apply(config) && CatalogBackend.cookie == null) CatalogBackend.clearGuestSession()
+                val proxyConfig = AppProxy.configFrom(prefs)
+                if (!initialized || proxyConfig != lastProxy) {
+                    lastProxy = proxyConfig
+                    if (AppProxy.apply(proxyConfig) && CatalogBackend.cookie == null) CatalogBackend.clearGuestSession()
                 }
-        }
 
-        applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .map { it[IpVersionKey] }
-                .distinctUntilChanged()
-                .collect { ipVersion ->
+                val ipVersion = prefs[IpVersionKey]
+                if (!initialized || ipVersion != lastIpVersion) {
+                    lastIpVersion = ipVersion
                     CatalogBackend.ipVersion = ipVersion?.toEnum(defaultValue = IpVersion.AUTO) ?: IpVersion.AUTO
                 }
-        }
 
-        applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .map { it[StreamBackendKey]?.toEnum(defaultValue = StreamBackend.INNERTUBEX) ?: StreamBackend.INNERTUBEX }
-                .distinctUntilChanged()
-                .collectIndexed { _, backend ->
+                val backend = prefs[StreamBackendKey]?.toEnum(defaultValue = StreamBackend.INNERTUBEX) ?: StreamBackend.INNERTUBEX
+                if (!initialized || backend != lastStreamBackend) {
+                    lastStreamBackend = backend
                     CatalogBackend.streamEngine = if (backend == StreamBackend.CLASSIC) "legacy" else "innertubex"
                 }
+
+                initialized = true
+            }
         }
     }
 
@@ -338,8 +334,15 @@ class App : Application(), SingletonImageLoader.Factory {
             allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
 
             memoryCache {
+                // scale coil's bitmap pool by device ram tier so low-ram and mid-tier phones stay well below ram caps
+                val am = getSystemService(android.app.ActivityManager::class.java)
+                val percent = when {
+                    am?.isLowRamDevice == true -> 0.08
+                    (am?.memoryClass ?: 256) <= 256 -> 0.10
+                    else -> 0.12
+                }
                 MemoryCache.Builder()
-                    .maxSizePercent(context, 0.15)
+                    .maxSizePercent(context, percent)
                     .build()
             }
             if (cacheSize == 0) {
@@ -372,6 +375,7 @@ class App : Application(), SingletonImageLoader.Factory {
                 settings.remove(YtSyncHoldKey)
                 settings.remove(SelectedYtmPlaylistsKey)
                 settings.remove(YtSyncSourcesTaggedKey)
+                settings.remove(YtHistoryLastSeenKey)
             }
             Timber.d("forgetAccount: DataStore preferences cleared")
 
@@ -382,25 +386,22 @@ class App : Application(), SingletonImageLoader.Factory {
             CatalogBackend.accountIsPremium = null
             com.mochyy.mochymusic.importer.YouTubeLikesMemory.clear(context)
             com.mochyy.mochymusic.importer.PendingYouTubeLikes.clear(context)
+            com.mochyy.mochymusic.importer.PendingYouTubePlaylists.clear(context)
             com.mochyy.mochymusic.importer.PlaylistAddedHere.clearAll(context)
+            com.mochyy.mochymusic.importer.SyncUndo.clear(context)
+            com.mochyy.mochymusic.playback.YouTubePlayReporter.clearSentPlays()
 
-            Timber.d("forgetAccount: Clearing WebView CookieManager & WebStorage")
+            Timber.d("forgetAccount: Clearing only YouTube/Google WebView session (preserving Spotify/Apple/Tidal)")
             withContext(Dispatchers.Main) {
-                android.webkit.CookieManager.getInstance().apply {
-                    removeAllCookies { removed ->
-                        Timber.d("forgetAccount: CookieManager.removeAllCookies callback: removed=$removed")
-                    }
-                    flush()
-                }
-                android.webkit.WebStorage.getInstance().apply {
+                com.mochyy.mochymusic.ui.screens.settings.importsync.clearWebSession(
                     listOf(
                         "https://music.youtube.com",
                         "https://www.youtube.com",
                         "https://youtube.com",
                         "https://accounts.google.com",
                         "https://google.com",
-                    ).forEach { origin -> runCatching { deleteOrigin(origin) } }
-                }
+                    ),
+                )
             }
             Timber.d("forgetAccount: Logout process complete")
         }

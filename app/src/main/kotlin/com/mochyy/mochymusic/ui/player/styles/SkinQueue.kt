@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -253,8 +255,139 @@ private fun SkinQueueTree(
     val current = if (block.showCurrent) items.getOrNull(currentIdx) else null
     val rawUpNext = if (currentIdx + 1 in items.indices) items.subList(currentIdx + 1, items.size) else emptyList()
     val upNext = rawUpNext.take(block.limit)
-    val scroll = if (!preview) rememberScrollState() else null
     val textSize = block.text.size
+
+    if (!preview && block.height != null) {
+        // bounded queue trees recycle rows lazily so big queues never compose every item up front
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(block.gap),
+            modifier = modifier.fillMaxWidth().height(block.height),
+        ) {
+            if (history.isNotEmpty()) {
+                item(key = "branch_history", contentType = "branch") {
+                    Text(
+                        text = "├─ [${if (historyOpen) "-" else "+"}] HISTORY [${history.size}]/",
+                        color = artistColor,
+                        fontSize = textSize * 0.9f,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = block.collapsible) { historyOpen = !historyOpen }
+                            .padding(vertical = 2.dp),
+                    )
+                }
+                if (historyOpen) {
+                    itemsIndexed(history, key = { _, item -> "h_${item.uid}" }, contentType = { _, _ -> "row" }) { i, item ->
+                        val prefix = if (i == history.lastIndex) "│  └─ " else "│  ├─ "
+                        SkinTreeTrackRow(
+                            prefix = prefix,
+                            item = item,
+                            active = false,
+                            block = block,
+                            titleColor = artistColor,
+                            artistColor = artistColor,
+                            accentColor = accentColor,
+                            lineColor = lineColor,
+                            bgColor = bgColor,
+                            canMoveUp = false,
+                            canMoveDown = false,
+                            canRemove = block.remove,
+                            onPlay = { if (interactive()) onPlay(item.uid) },
+                            onMoveUp = {},
+                            onMoveDown = {},
+                            onRemove = { if (interactive()) onRemove(item.uid) },
+                        )
+                    }
+                }
+            }
+            if (current != null) {
+                item(key = "branch_now", contentType = "branch") {
+                    Text(
+                        text = "${if (upNext.isNotEmpty()) "├─" else "└─"} [*] NOW_PLAYING/",
+                        color = accentColor,
+                        fontSize = textSize * 0.9f,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    )
+                }
+                item(key = "now_${current.uid}", contentType = "row") {
+                    SkinTreeTrackRow(
+                        prefix = if (upNext.isNotEmpty()) "│  └─ " else "   └─ ",
+                        item = current,
+                        active = true,
+                        block = block,
+                        titleColor = titleColor,
+                        artistColor = artistColor,
+                        accentColor = accentColor,
+                        lineColor = lineColor,
+                        bgColor = bgColor,
+                        canMoveUp = false,
+                        canMoveDown = false,
+                        canRemove = false,
+                        onPlay = {},
+                        onMoveUp = {},
+                        onMoveDown = {},
+                        onRemove = {},
+                    )
+                }
+            }
+            item(key = "branch_upnext", contentType = "branch") {
+                Text(
+                    text = "└─ [${if (upNextOpen) "-" else "+"}] UP_NEXT [${upNext.size}]/",
+                    color = titleColor,
+                    fontSize = textSize * 0.9f,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = block.collapsible) { upNextOpen = !upNextOpen }
+                        .padding(vertical = 2.dp),
+                )
+            }
+            if (upNextOpen) {
+                if (upNext.isEmpty()) {
+                    item(key = "empty_upnext", contentType = "empty") {
+                        val note = block.empty ?: "(EMPTY)"
+                        Text("   └─ $note", color = artistColor, fontSize = textSize * 0.88f)
+                    }
+                } else {
+                    itemsIndexed(upNext, key = { _, item -> "u_${item.uid}" }, contentType = { _, _ -> "row" }) { i, item ->
+                        val branch = if (i == upNext.lastIndex) "   └─ " else "   ├─ "
+                        val num = if (block.numbers) "${String.format("%02d", i + 1)} " else ""
+                        SkinTreeTrackRow(
+                            prefix = "$branch$num",
+                            item = item,
+                            active = false,
+                            block = block,
+                            titleColor = titleColor,
+                            artistColor = artistColor,
+                            accentColor = accentColor,
+                            lineColor = lineColor,
+                            bgColor = bgColor,
+                            canMoveUp = block.reorder && i > 0,
+                            canMoveDown = block.reorder && i < upNext.lastIndex,
+                            canRemove = block.remove,
+                            onPlay = { if (interactive()) onPlay(item.uid) },
+                            onMoveUp = {
+                                if (interactive()) {
+                                    val afterUid = if (i >= 2) upNext[i - 2].uid else state.items.getOrNull(currentIdx)?.uid
+                                    if (afterUid != null) onMove(item.uid, afterUid)
+                                }
+                            },
+                            onMoveDown = {
+                                if (interactive()) {
+                                    val afterUid = upNext.getOrNull(i + 1)?.uid
+                                    if (afterUid != null) onMove(item.uid, afterUid)
+                                }
+                            },
+                            onRemove = { if (interactive()) onRemove(item.uid) },
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    val scroll = if (!preview) rememberScrollState() else null
 
     Column(
         verticalArrangement = Arrangement.spacedBy(block.gap),

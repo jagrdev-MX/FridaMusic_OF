@@ -261,7 +261,7 @@ internal fun AccountService.onSignInTick(
         }
 
         AccountService.APPLE_MUSIC -> {
-            view.evaluateJavascript(AppleAutoSignInJs, null)
+            // do NOT programmatically click Apple's sign-in button: CaptureWebView blocks non-user-gesture popups
             view.evaluateJavascript(ApplePageProbeJs, onApplePageProbe)
             onCookies(CookieManager.getInstance().getCookie("https://music.apple.com"))
         }

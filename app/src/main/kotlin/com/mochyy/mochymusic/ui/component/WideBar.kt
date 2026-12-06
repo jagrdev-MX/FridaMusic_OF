@@ -157,6 +157,7 @@ fun WideBarBackground(
     withPlayer: () -> Float,
     pureBlack: Boolean,
     modifier: Modifier = Modifier,
+    obscured: () -> Boolean = { false },
 ) {
     val glassState = LocalGlassState.current ?: remember { GlassState() }
     val accentWash = rememberChromeAccentWash()
@@ -186,6 +187,7 @@ fun WideBarBackground(
                 accentWash = accentWash,
                 modifier = Modifier.fillMaxSize(),
                 surface = ChromeSurface.WideBar,
+                obscured = obscured,
             )
         }
     }

@@ -193,11 +193,22 @@ internal data class WebModuleManifest(
         fun baseOf(link: String): String? {
             var text = link.trim()
             if (text.isEmpty()) return null
-            if (!text.contains("://")) text = "https://$text"
+            // a server on this phone (termux) or at a home network address almost never has https, so a bare one means plain http
+            if (!text.contains("://")) text = if (looksLocal(text)) "http://$text" else "https://$text"
             val uri = runCatching { URI(text) }.getOrNull() ?: return null
             if (uri.scheme !in setOf("https", "http") || uri.host.isNullOrBlank()) return null
             val path = uri.path.orEmpty().replace(Regex("/[^/]*\\.json$"), "").trimEnd('/')
             return URI(uri.scheme, uri.userInfo, uri.host, uri.port, path, uri.query, null).toString().trimEnd('/')
+        }
+
+        // localhost, 127.0.0.1 or a private ipv4 address (10.x, 172.16-31.x, 192.168.x, tailscale's 100.64-127.x) at the start of a bare link
+        private fun looksLocal(bare: String): Boolean {
+            val host = bare.substringBefore('/').substringBefore(':').lowercase()
+            if (host == "localhost" || host == "127.0.0.1") return true
+            val parts = host.split('.').map { it.toIntOrNull() ?: return false }
+            if (parts.size != 4 || parts.any { it !in 0..255 }) return false
+            val (a, b) = parts
+            return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 100 && b in 64..127)
         }
 
         // the service's own id under a web prefix, so it can never take the place of a built-in module

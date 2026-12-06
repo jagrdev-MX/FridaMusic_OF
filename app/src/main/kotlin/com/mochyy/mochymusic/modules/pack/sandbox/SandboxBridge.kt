@@ -34,12 +34,18 @@ internal class SandboxBridge(
     }
 
     override fun ask(method: String, args: String): String {
-        val (service, handle) = live()
-        return call { service.ask(handle, method, Blob.of(args)).text() }
+        PackSandbox.beginCall()
+        return try {
+            val (service, handle) = live()
+            call { service.ask(handle, method, Blob.of(args)).text() }
+        } finally {
+            PackSandbox.endCall()
+        }
     }
 
     override fun start(id: Long, method: String, args: String, data: ByteArray?, reply: BridgeReply) {
-        val once = ReplyServer(reply)
+        PackSandbox.beginCall()
+        val once = ReplyServer(reply, onFinish = PackSandbox::endCall)
         runCatching {
             val (service, handle) = live()
             service.start(handle, id, method, Blob.of(args), data?.let(Blob::of), once)
@@ -98,7 +104,10 @@ internal class SandboxBridge(
     }
 
     // a provider in the sandbox could answer twice or keep stepping after it's done; only its first ending counts
-    private class ReplyServer(private val reply: BridgeReply) : ISandboxReply.Stub() {
+    private class ReplyServer(
+        private val reply: BridgeReply,
+        private val onFinish: () -> Unit = {},
+    ) : ISandboxReply.Stub() {
         private val finished = AtomicBoolean(false)
 
         override fun step(json: Blob) {
@@ -107,13 +116,25 @@ internal class SandboxBridge(
 
         override fun done(json: Blob) {
             if (!finished.compareAndSet(false, true)) return
-            // an answer we can't read still has to end the call, or whoever asked waits forever
-            val text = runCatching { json.text() }.getOrElse { return reply.failed(it.message ?: "The pack sent a broken answer") }
-            runCatching { reply.done(text) }
+            try {
+                // an answer we can't read still has to end the call, or whoever asked waits forever
+                val text = runCatching { json.text() }.getOrElse {
+                    runCatching { reply.failed(it.message ?: "The pack sent a broken answer") }
+                    return
+                }
+                runCatching { reply.done(text) }
+            } finally {
+                onFinish()
+            }
         }
 
         override fun failed(message: String) {
-            if (finished.compareAndSet(false, true)) runCatching { reply.failed(message.take(4000)) }
+            if (!finished.compareAndSet(false, true)) return
+            try {
+                runCatching { reply.failed(message.take(4000)) }
+            } finally {
+                onFinish()
+            }
         }
     }
 

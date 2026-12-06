@@ -23,7 +23,7 @@ import com.mochyy.mochymusic.ui.component.BlurDirection
 import com.mochyy.mochymusic.ui.component.GlassPillBackground
 import com.mochyy.mochymusic.ui.component.GlassState
 import com.mochyy.mochymusic.ui.component.LocalBlurQuality
-import com.mochyy.mochymusic.ui.component.rememberCoverBlurAvailable
+import com.mochyy.mochymusic.ui.component.rememberGlassBlurAvailable
 import kotlin.math.roundToInt
 
 // the frost starts above the title row and runs past the screen's bottom so it never ends in view
@@ -70,10 +70,11 @@ fun CoverFrost(
     offsetProvider: () -> Float = { 0f },
 ) {
     val drawn by remember { derivedStateOf { progressProvider() > 0.5f && fadeProvider() > 0f } }
-    if (!drawn || !rememberCoverBlurAvailable()) return
+    if (!drawn || !rememberGlassBlurAvailable()) return
     val smooth = Build.VERSION.SDK_INT >= 33 && LocalBlurQuality.current == BlurQuality.HIGH
+    val preApi31 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && Build.VERSION.SDK_INT < Build.VERSION_CODES.S
     val radiusPx = with(LocalDensity.current) { FrostRadius.toPx() }
-    val top = if (smooth) FrostTop else FlatTop
+    val top = if (smooth || preApi31) FrostTop else FlatTop
     val currentProgress by rememberUpdatedState(progressProvider)
     val currentFade by rememberUpdatedState(fadeProvider)
     GlassPillBackground(
@@ -81,8 +82,10 @@ fun CoverFrost(
         blurRadius = { radiusPx },
         tileMode = android.graphics.Shader.TileMode.CLAMP,
         mask = if (smooth) ProgressiveMask else FlatMask,
-        progressive = if (smooth) BlurDirection.TopToBottom else null,
+        progressive = if (smooth || preApi31) BlurDirection.TopToBottom else null,
         progressiveRamp = FullAt,
+        fallbackMaskMode = 1,
+        fallbackMaskParam = 0.08f,
         modifier = Modifier
             .fillMaxWidth()
             .height(maxHeight * (FrostBottom - top))

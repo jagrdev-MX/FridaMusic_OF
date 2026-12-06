@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -66,24 +67,28 @@ class RemoteControl @Inject constructor(
 
     init {
         if (!context.isTelevision()) {
-            scope.launch { poll() }
-            scope.launch { host.arrivals.collect(::onArrival) }
+            // defer all remote-control watchers until at least one device is paired so 0-device users pay zero idle coroutines
             scope.launch {
-                wantedVolume.collect { volume ->
-                    command("volume", JSONObject().put("value", volume.toDouble()))
-                    delay(VolumeEveryMs)
+                host.devices.first { it.isNotEmpty() }
+                launch { poll() }
+                launch { host.arrivals.collect(::onArrival) }
+                launch {
+                    wantedVolume.collect { volume ->
+                        command("volume", JSONObject().put("value", volume.toDouble()))
+                        delay(VolumeEveryMs)
+                    }
                 }
-            }
-            // a device unlinked, or with remote control switched off, can't be steered any more
-            scope.launch {
-                host.devices.collect { list ->
-                    val steered = _target.value ?: return@collect
-                    if (list.none { it.id == steered.id && it.remoteControl }) stop()
+                // a device unlinked, or with remote control switched off, can't be steered any more
+                launch {
+                    host.devices.collect { list ->
+                        val steered = _target.value ?: return@collect
+                        if (list.none { it.id == steered.id && it.remoteControl }) stop()
+                    }
                 }
+                SettingsFollow(context, this@RemoteControl, host.foreground, scope).start()
+                // mochy may open after the device already turned up, which is an arrival too
+                host.liveDevices().firstOrNull { live -> autoControls(live.id) }?.let(::onArrival)
             }
-            SettingsFollow(context, this, scope).start()
-            // mochy may open after the device already turned up, which is an arrival too
-            host.liveDevices().firstOrNull { live -> autoControls(live.id) }?.let(::onArrival)
         }
     }
 

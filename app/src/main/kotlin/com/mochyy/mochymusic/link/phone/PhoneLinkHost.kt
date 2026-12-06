@@ -574,10 +574,10 @@ class PhoneLinkHost @Inject constructor(
         if (notifySync) PhoneLinkNotices.synced(context, device.name)
     }
 
-    // written at most once a minute, a tv calls every few seconds while it's open
+    // persisted at most every 15 minutes so routine tv hellos don't re-encrypt keystore and rewrite flash every minute
     private fun seen(device: PairedDevice) {
         val now = System.currentTimeMillis()
-        if (now - device.lastSeenAt < 60_000) return
+        if (now - device.lastSeenAt < 900_000L) return
         update(device.id) { it.copy(lastSeenAt = now) }
     }
 

@@ -152,6 +152,7 @@ internal object GlFallbackEngine {
 
     private var compositeProgram = 0
     private var compLocSharp = -1
+    private var compLocMid = -1
     private var compLocBlur = -1
     private var compLocTint = -1
     private var compLocFoundation = -1
@@ -331,9 +332,25 @@ internal object GlFallbackEngine {
         return currentTex
     }
 
+    /** clears compiled shader programs when hidden in the background so idle gl memory shrinks */
+    fun trimMemory(releasePrograms: Boolean) {
+        if (!releasePrograms || !initAttempted) return
+        val h = synchronized(this) { handler } ?: return
+        h.post {
+            if (!ready) return@post
+            makeDummyCurrent()
+            if (programCache.isNotEmpty()) {
+                programCache.values.forEach { if (it.id != 0) GLES30.glDeleteProgram(it.id) }
+                programCache.clear()
+            }
+            GLES30.glFlush()
+        }
+    }
+
     /** runs a blur-only frosted/progressive glass composite directly to the bound default egl surface */
     internal fun drawBlurComposite(
         sharpTex: Int,
+        midTex: Int,
         blurredTex: Int,
         outW: Int,
         outH: Int,
@@ -349,6 +366,9 @@ internal object GlFallbackEngine {
         GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, blurredTex)
         GLES30.glUniform1i(compLocBlur, 1)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, midTex)
+        GLES30.glUniform1i(compLocMid, 2)
         setColorVec4(compLocTint, params.tintArgb)
         setColorVec4(compLocFoundation, params.foundationArgb)
         setColorVec4(compLocWash, params.washArgb)
@@ -520,6 +540,7 @@ internal object GlFallbackEngine {
         kawaseUpLocOff = GLES30.glGetUniformLocation(up.id, "uOffset")
         compositeProgram = comp.id
         compLocSharp = GLES30.glGetUniformLocation(comp.id, "uSharpTex")
+        compLocMid = GLES30.glGetUniformLocation(comp.id, "uMidTex")
         compLocBlur = GLES30.glGetUniformLocation(comp.id, "uBlurTex")
         compLocTint = GLES30.glGetUniformLocation(comp.id, "uTint")
         compLocFoundation = GLES30.glGetUniformLocation(comp.id, "uFoundation")
@@ -681,6 +702,7 @@ void main() {
 precision mediump float;
 in vec2 vUv;
 uniform sampler2D uSharpTex;
+uniform sampler2D uMidTex;
 uniform sampler2D uBlurTex;
 uniform vec4 uTint;
 uniform vec4 uFoundation;
@@ -698,7 +720,11 @@ void main() {
     if (uProgDir == 1 || uProgDir == 2) {
         float along = (uProgDir == 1) ? down : vUv.y;
         float t = clamp(along / max(uProgRamp, 0.01), 0.0, 1.0);
-        c = mix(texture(uSharpTex, vUv), blurC, t * t);
+        float w = t * t;
+        vec4 midC = texture(uMidTex, vUv);
+        c = (w < 0.45)
+            ? mix(texture(uSharpTex, vUv), midC, w / 0.45)
+            : mix(midC, blurC, (w - 0.45) / 0.55);
     }
     if (uFoundation.a > 0.001) {
         vec4 f = vec4(uFoundation.rgb * uFoundation.a, uFoundation.a);

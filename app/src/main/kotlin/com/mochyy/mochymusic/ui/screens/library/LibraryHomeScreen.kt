@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -109,12 +110,28 @@ fun LibraryHomeScreen(
     val (hideImportBanner, onHideImportBannerChange) = rememberPreference(HideLibraryImportBannerKey, defaultValue = false)
 
     var query by remember { mutableStateOf(TextFieldValue()) }
-    val results = remember(query.text, songs, artists, albums, playlists, tab, shelfData) {
+    // filtered off the main thread so typing in a large library never stalls the keyboard frame
+    val results by produceState(
+        initialValue = emptyList(),
+        query.text,
+        songs,
+        artists,
+        albums,
+        playlists,
+        tab,
+        shelfData,
+    ) {
         val q = query.text.trim()
-        when {
-            q.isBlank() -> emptyList()
-            tab.shelf != null -> shelfData?.let { searchShelf(q, it.songs, it.artists, it.albums, it.playlists) }.orEmpty()
-            else -> searchLibrary(q, songs, artists, albums, playlists)
+        if (q.isBlank()) {
+            value = emptyList()
+            return@produceState
+        }
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            if (tab.shelf != null) {
+                shelfData?.let { searchShelf(q, it.songs, it.artists, it.albums, it.playlists) }.orEmpty()
+            } else {
+                searchLibrary(q, songs, artists, albums, playlists)
+            }
         }
     }
     val services = remember(importedSources, playlists, playlistSources, importedAlbums) {

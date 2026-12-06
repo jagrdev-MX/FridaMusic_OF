@@ -119,7 +119,13 @@ fun PlayerProgressSlider(
         progressFlow.collect { latest ->
             progress.value = latest
             pendingSeek?.let { if (abs(latest.position - it) < SeekLandedMs) pendingSeek = null }
-            if (sliderPosition == null) sliderState.value = (pendingSeek ?: latest.position).toFloat()
+            if (sliderPosition == null) {
+                // the custom track draws from PlaybackClock, so sliderState only needs 1 hz sync for accessibility and drag starts
+                val target = (pendingSeek ?: latest.position).toFloat()
+                if (target == 0f || abs(target - sliderState.value) >= 1000f) {
+                    sliderState.value = target
+                }
+            }
         }
     }
     // a seek the player never confirms (a failed stream, a song change) stops holding the bar after a moment

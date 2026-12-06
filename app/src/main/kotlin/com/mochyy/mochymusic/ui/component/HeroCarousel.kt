@@ -64,6 +64,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -754,22 +757,26 @@ private fun HeroPager(
     val obscured = com.mochyy.mochymusic.LocalAppContentObscured.current
     val heroHeld = remember(obscured, navSettledState) { { !navSettledState.value || obscured.value } }
 
+    val dragging by pagerState.interactionSource.collectIsDraggedAsState()
+    val heroLifecycle = LocalLifecycleOwner.current.lifecycle
+
     if (!isSingleItem) {
-        val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
-        LaunchedEffect(pagerState, items.size, isDragged, gacha.phase) {
-            if (isDragged) return@LaunchedEffect
-            // restarts after every manual swipe, so the next auto-advance never lands right on top of it
-            while (true) {
-                val onGacha = items[pagerState.currentPage.mod(items.size)] is GachaItem
-                // the gacha card waits for you, twice as long while idle, and once it has rolled it stays until you swipe on
-                if (onGacha && gacha.phase != GachaPhase.Idle) return@LaunchedEffect
-                delay(if (onGacha) HeroAdvanceMillis * 2 else HeroAdvanceMillis)
-                // scrolled away there's nothing to show the next card to, and mid transition or under the player nobody's looking either
-                if (heroScrollProgressProvider() > HeroStillFrom || heroHeld()) continue
-                pagerState.animateScrollToPage(
-                    pagerState.currentPage + 1,
-                    animationSpec = tween(HeroSlideMillis, easing = HeroSlideEasing),
-                )
+        LaunchedEffect(pagerState, items.size, dragging, gacha.phase, heroLifecycle) {
+            if (dragging) return@LaunchedEffect
+            // paused while backgrounded so the hero stops waking every 5.5 s and prefetching 1200 px covers
+            heroLifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    val onGacha = items[pagerState.currentPage.mod(items.size)] is GachaItem
+                    // the gacha card waits for you, twice as long while idle, and once it has rolled it stays until you swipe on
+                    if (onGacha && gacha.phase != GachaPhase.Idle) return@repeatOnLifecycle
+                    delay(if (onGacha) HeroAdvanceMillis * 2 else HeroAdvanceMillis)
+                    // scrolled away there's nothing to show the next card to, and mid transition or under the player nobody's looking either
+                    if (heroScrollProgressProvider() > HeroStillFrom || heroHeld()) continue
+                    pagerState.animateScrollToPage(
+                        pagerState.currentPage + 1,
+                        animationSpec = tween(HeroSlideMillis, easing = HeroSlideEasing),
+                    )
+                }
             }
         }
 
@@ -794,7 +801,6 @@ private fun HeroPager(
 
     // a swipe bows the wipe's edge and an auto advance keeps it straight, set when a finger lands and eased so grabbing a card mid advance doesn't snap
     var userSwipe by remember { mutableStateOf(false) }
-    val dragging by pagerState.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragging) { if (dragging) userSwipe = true }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.isScrollInProgress }.collect { if (!it) userSwipe = false }

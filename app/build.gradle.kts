@@ -479,6 +479,7 @@ dependencies {
     implementation(project(":modules:api"))
     implementation(project(":modules:pack"))
     implementation(project(":modules:applemusic"))
+    implementation(project(":modules:spotify"))
     implementation(project(":modules:monochrome"))
     implementation(project(":modules:jiosaavn"))
     implementation(project(":modules:bridge"))

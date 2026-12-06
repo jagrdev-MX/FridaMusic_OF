@@ -79,6 +79,7 @@ class TvActivity : ComponentActivity() {
         // the phone's launch intro never plays here; work that waits for it (the youtube token) starts now
         LaunchGate.skip()
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        com.mochyy.mochymusic.ui.utils.ScreenProtection.follow(this)
         TvProfiles.load(this)
         val skipPicker = TvProfiles.takePickedBeforeRestart(this) && TvProfiles.active() != null
         setContent {

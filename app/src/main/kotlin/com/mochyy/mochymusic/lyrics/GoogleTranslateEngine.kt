@@ -32,6 +32,7 @@ object GoogleTranslateEngine {
 
     private val client by lazy {
         HttpClient(OkHttp) {
+            engine { preconfigured = com.mochyy.mochymusic.utils.AppProxy.sharedClient }
             expectSuccess = false
             install(HttpTimeout) {
                 requestTimeoutMillis = 15_000

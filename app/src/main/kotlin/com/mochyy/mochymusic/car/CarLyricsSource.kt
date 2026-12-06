@@ -26,8 +26,13 @@ data class CarLyricLines(
         return if (index in lines.indices) index else -1
     }
 
-    // the next line with words in it, so a gap marker never counts as "what's sung next"
-    fun nextSungAfter(index: Int): LyricsEntry? = lines.drop(index + 1).firstOrNull { it.text.isNotBlank() }
+    // the next line with words in it, scanned by index so ticks allocate no list copies
+    fun nextSungAfter(index: Int): LyricsEntry? {
+        for (i in (index + 1).coerceAtLeast(0) until lines.size) {
+            if (lines[i].text.isNotBlank()) return lines[i]
+        }
+        return null
+    }
 
     // a long instrumental stretch after a line, when the car goes back to the song's own title and cover until singing starts again
     fun isBreak(index: Int, positionMs: Long): Boolean {
@@ -35,6 +40,35 @@ data class CarLyricLines(
         val next = nextSungAfter(index)
         return position > LyricsUtils.lineEndMs(lines, index) + BreakAfterLineMs &&
             (next == null || next.time - position > BreakBeforeLineMs)
+    }
+
+    // how long until the displayed line or break state can next change, letting island and car lyrics sleep between lines instead of polling at 11 hz
+    fun nextChangeInMs(positionMs: Long, speed: Float, minMs: Long = 90L, maxMs: Long = 1_500L): Long {
+        if (!synced || lines.isEmpty()) return maxMs
+        val pos = positionMs + offsetMs
+        val index = lineAt(positionMs)
+        var soonest = Long.MAX_VALUE
+        fun consider(atMs: Long) {
+            val delta = atMs - pos
+            if (delta in 1 until soonest) soonest = delta
+        }
+        lines.getOrNull(index + 1)?.let { consider(it.time) }
+        if (index >= 0) {
+            val nextSung = nextSungAfter(index)
+            if (isBreak(index, positionMs)) {
+                nextSung?.let {
+                    consider(it.time - BreakBeforeLineMs)
+                    consider(it.time)
+                }
+            } else {
+                val breakAt = LyricsUtils.lineEndMs(lines, index) + BreakAfterLineMs
+                if (nextSung == null || nextSung.time - breakAt > BreakBeforeLineMs) {
+                    consider(breakAt)
+                }
+            }
+        }
+        if (soonest == Long.MAX_VALUE) return maxMs
+        return (soonest / speed.coerceAtLeast(0.25f)).toLong().coerceIn(minMs, maxMs)
     }
 
     private companion object {

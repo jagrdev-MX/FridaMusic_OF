@@ -95,7 +95,7 @@ class ModulesViewModel @Inject constructor(
     val items: StateFlow<List<ModuleItem>> = _items.asStateFlow()
 
     private var testJob: Job? = null
-    private var signedIn = false
+    private val signedIn = java.util.concurrent.atomic.AtomicBoolean(false)
 
     // the module being updated right now, for its button's spinner
     private val _updating = MutableStateFlow<String?>(null)
@@ -134,6 +134,8 @@ class ModulesViewModel @Inject constructor(
     fun setEnabled(id: String, on: Boolean) = modules.setEnabled(id, on)
 
     fun hasLocalNetwork(id: String): Boolean = registry.hasLocalNetwork(id)
+
+    fun isOnThisPhone(id: String): Boolean = registry.isOnThisPhone(id)
 
     fun setLocalNetwork(id: String, on: Boolean) = registry.setLocalNetwork(id, on)
 
@@ -320,8 +322,8 @@ class ModulesViewModel @Inject constructor(
     /** a header from the sign-in page; [onDone] runs once, when the account is in */
     fun onSignInHeader(id: String, name: String, value: String, url: String, onDone: (AccountState) -> Unit) {
         val module = registry.module(id) ?: return
-        if (signedIn || !module.onSignInHeader(name, value, url)) return
-        signedIn = true
+        if (signedIn.get() || !module.onSignInHeader(name, value, url)) return
+        if (!signedIn.compareAndSet(false, true)) return
         viewModelScope.launch {
             val state = withContext(Dispatchers.IO) { runCatching { module.verifyAccount() }.getOrNull() } ?: module.accountState()
             // signing in is asking for it: the module plays from now on
@@ -331,7 +333,7 @@ class ModulesViewModel @Inject constructor(
     }
 
     fun resetSignIn() {
-        signedIn = false
+        signedIn.set(false)
     }
 
     /** what the import's musickit probe read off music.apple.com: the same two tokens the web player sends as headers */
@@ -515,11 +517,12 @@ class ModulesViewModel @Inject constructor(
         val safe = com.mochyy.mochymusic.modules.security.ModuleUrlGuard.sanitizeStream(stream, registry.reachOf(id))
             ?: throw java.io.IOException("Blocked unsafe stream URL")
         val drm = safe.drm as? StreamDrm.Widevine
-        // http-only datasource so a module can't trick exoplayer into opening file:// or content://
+        // http plus inline data: playlists (apple music hands its stream over as one), so a module still can't make exoplayer open file:// or content://; plain http on the home network goes over the lan client like playback's
         val httpFactory = androidx.media3.datasource.DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(false)
             .setDefaultRequestProperties(safe.headers)
-        val factory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(httpFactory)
+        val lanOrHttp = com.mochyy.mochymusic.playback.ModuleLanRouter.Factory(httpFactory)
+        val factory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(com.mochyy.mochymusic.playback.HttpOrInlineDataSource.Factory(lanOrHttp))
         if (drm != null) factory.setDrmSessionManagerProvider { WidevineDrm.sessionManager(drm.license) }
         val player = androidx.media3.exoplayer.ExoPlayer.Builder(context).setMediaSourceFactory(factory).build()
         var error: androidx.media3.common.PlaybackException? = null

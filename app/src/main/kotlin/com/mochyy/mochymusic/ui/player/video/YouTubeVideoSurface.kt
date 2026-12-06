@@ -30,6 +30,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import androidx.lifecycle.repeatOnLifecycle
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.constants.VideoQuality
 import com.mochyy.mochymusic.constants.VideoQualityKey
@@ -109,11 +110,14 @@ fun DriveYouTubeVideo(
         }
     }
 
-    LaunchedEffect(session) {
-        while (isActive) {
-            val player = playerConnection.player
-            session.sync(target(player.currentPosition), player.playbackParameters.speed, running)
-            delay(SyncIntervalMs)
+    val syncLifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(session, syncLifecycle) {
+        syncLifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (isActive) {
+                val player = playerConnection.player
+                session.sync(target(player.currentPosition), player.playbackParameters.speed, running)
+                delay(SyncIntervalMs)
+            }
         }
     }
 }
@@ -165,7 +169,8 @@ fun YouTubeVideoSurface(
     val barInsetX = remember(session) { Animatable(0f) }
     val barInsetY = remember(session) { Animatable(0f) }
 
-    LaunchedEffect(session) {
+    val surfaceLifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(session, surfaceLifecycle) {
         snapshotFlow { session.hasFrame }.first { it }
         val sampler = VideoFrameSampler(SampleSize)
         val pixels = IntArray(SampleSize * SampleSize)
@@ -173,26 +178,29 @@ fun YouTubeVideoSurface(
         val horizontal = LetterboxStabilizer()
         val zoomSpec = tween<Float>(BarZoomMs, easing = FastOutSlowInEasing)
         var read = false
-        while (isActive) {
-            delay(SampleIntervalMs)
-            // a paused frame never changes, so it's read once and then left alone
-            if ((read && !playing) || !textureView.isAvailable) continue
-            if (!sampler.read(session.frameSurface, textureView)) continue
-            read = true
+        // pause PixelCopy GPU readbacks and pixel scanning whenever the app leaves the screen
+        surfaceLifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (isActive) {
+                delay(SampleIntervalMs)
+                // a paused frame never changes, so it's read once and then left alone
+                if ((read && !playing) || !textureView.isAvailable) continue
+                if (!sampler.read(session.frameSurface, textureView)) continue
+                read = true
 
-            // analyse the frame off the main thread so scanning 20k pixels every 300ms never stalls a 120hz frame
-            val (reading, edges, tones) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                sampler.bitmap.getPixels(pixels, 0, SampleSize, 0, 0, SampleSize, SampleSize)
-                val r = VideoLetterbox.analyze(pixels, SampleSize, SampleSize)
-                val e = edgeColors(pixels, SampleSize, horizontal.inset, vertical.inset)
-                val t = com.mochyy.mochymusic.ui.player.flagship.ambientTones(pixels, SampleSize, SampleSize, horizontal.inset, vertical.inset)
-                Triple(r, e, t)
+                // analyse the frame off the main thread so scanning 20k pixels every 300ms never stalls a 120hz frame
+                val (reading, edges, tones) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    sampler.bitmap.getPixels(pixels, 0, SampleSize, 0, 0, SampleSize, SampleSize)
+                    val r = VideoLetterbox.analyze(pixels, SampleSize, SampleSize)
+                    val e = edgeColors(pixels, SampleSize, horizontal.inset, vertical.inset)
+                    val t = com.mochyy.mochymusic.ui.player.flagship.ambientTones(pixels, SampleSize, SampleSize, horizontal.inset, vertical.inset)
+                    Triple(r, e, t)
+                }
+                val now = SystemClock.uptimeMillis()
+                if (vertical.offer(reading.vertical, now)) launch { barInsetY.animateTo(vertical.inset, zoomSpec) }
+                if (horizontal.offer(reading.horizontal, now)) launch { barInsetX.animateTo(horizontal.inset, zoomSpec) }
+                currentOnAmbient?.invoke(edges)
+                currentOnFrameColors?.invoke(tones)
             }
-            val now = SystemClock.uptimeMillis()
-            if (vertical.offer(reading.vertical, now)) launch { barInsetY.animateTo(vertical.inset, zoomSpec) }
-            if (horizontal.offer(reading.horizontal, now)) launch { barInsetX.animateTo(horizontal.inset, zoomSpec) }
-            currentOnAmbient?.invoke(edges)
-            currentOnFrameColors?.invoke(tones)
         }
     }
 

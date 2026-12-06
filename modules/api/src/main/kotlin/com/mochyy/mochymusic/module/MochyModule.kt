@@ -29,6 +29,7 @@ enum class ModuleFeature {
     Catalog,
     Cover,
     Canvas,
+    Integration,
 }
 
 /** a module's own pictures: a square icon for its row and a wide banner over its page, each a link or a file path; null keeps mochy's own */

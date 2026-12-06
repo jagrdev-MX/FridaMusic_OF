@@ -21,6 +21,7 @@ abstract class ActivityLifecycleManager : BaseLifecycleContentProvider() {
 
     private val activityTimerRunnable: Runnable = object : Runnable {
         override fun run() {
+            if (activeActivities.isEmpty()) return
             try {
                 activeActivities.forEach { activity ->
                     try {
@@ -29,7 +30,9 @@ abstract class ActivityLifecycleManager : BaseLifecycleContentProvider() {
                         Timber.tag(TAG).w(e, "Error in activity timer")
                     }
                 }
-                handler.postDelayed(this, activityTimerDelayMillis.toLong())
+                if (activeActivities.isNotEmpty()) {
+                    handler.postDelayed(this, activityTimerDelayMillis.toLong())
+                }
             } catch (e: Exception) {
                 Timber.tag(TAG).w(e, "Error in activity timer runnable")
             }
@@ -38,6 +41,9 @@ abstract class ActivityLifecycleManager : BaseLifecycleContentProvider() {
 
     protected open val activityTimerDelayMillis: Int
         get() = 3000
+
+    protected open val enableActivityTimer: Boolean
+        get() = false
 
     protected open fun onActivityTimer(activity: Activity) {}
 
@@ -59,13 +65,17 @@ abstract class ActivityLifecycleManager : BaseLifecycleContentProvider() {
 
             override fun onActivityResumed(activity: Activity) {
                 activeActivities.add(activity)
-                handler.removeCallbacksAndMessages(null)
-                handler.post(activityTimerRunnable)
+                // only schedule the 3 s timer if a subclass actually opts in, stopping background main-looper wakeups
+                if (enableActivityTimer) {
+                    handler.removeCallbacks(activityTimerRunnable)
+                    handler.post(activityTimerRunnable)
+                }
                 this@ActivityLifecycleManager.onActivityResumed(activity)
             }
 
             override fun onActivityPaused(activity: Activity) {
                 activeActivities.remove(activity)
+                if (activeActivities.isEmpty()) handler.removeCallbacks(activityTimerRunnable)
                 this@ActivityLifecycleManager.onActivityPaused(activity)
             }
 

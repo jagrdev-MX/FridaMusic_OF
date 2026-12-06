@@ -43,6 +43,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -229,11 +232,14 @@ internal fun DiscordActivityPreview(
     settings: PresenceSettings,
     modifier: Modifier = Modifier,
 ) {
-    // a once-a-second clock moves the bar and the ring, like discord's own card
-    val now by produceState(System.currentTimeMillis()) {
-        while (true) {
-            delay(1_000)
-            value = System.currentTimeMillis()
+    // a once-a-second clock moves the bar and the ring while on screen, pausing automatically in background
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val now by produceState(System.currentTimeMillis(), lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(1_000)
+                value = System.currentTimeMillis()
+            }
         }
     }
     val activity = remember(track, settings, now) { PresenceActivity.build(track, settings, now) }

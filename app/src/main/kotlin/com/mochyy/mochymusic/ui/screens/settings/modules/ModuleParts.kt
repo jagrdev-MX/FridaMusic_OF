@@ -44,6 +44,7 @@ import com.mochyy.mochymusic.module.AccountState
 import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.applemusic.AppleMusicModule
 import com.mochyy.mochymusic.module.monochrome.MonochromeModule
+import com.mochyy.mochymusic.module.spotify.SpotifyModule
 import com.mochyy.mochymusic.modules.ModuleEntry
 import com.mochyy.mochymusic.modules.ModuleOrigin
 import com.mochyy.mochymusic.modules.browser.ModuleFeed
@@ -64,6 +65,7 @@ internal val StatusTrouble = Color(0xFFFFB340)
 
 private fun logoFor(id: String): Int? = when (id) {
     AppleMusicModule.Id -> R.drawable.provider_apple_music
+    SpotifyModule.Id -> R.drawable.provider_spotify
     MonochromeModule.Id -> R.drawable.provider_monochrome
     else -> null
 }
@@ -151,6 +153,7 @@ internal fun featureIcon(feature: ModuleFeature): Int = when (feature) {
     ModuleFeature.Catalog -> R.drawable.search_outline
     ModuleFeature.Cover -> R.drawable.image
     ModuleFeature.Canvas -> R.drawable.slow_motion_video
+    ModuleFeature.Integration -> R.drawable.integration
 }
 
 internal fun featureLabel(feature: ModuleFeature): Int = when (feature) {
@@ -162,6 +165,7 @@ internal fun featureLabel(feature: ModuleFeature): Int = when (feature) {
     ModuleFeature.Catalog -> R.string.module_adds_catalog
     ModuleFeature.Cover -> R.string.module_adds_cover
     ModuleFeature.Canvas -> R.string.module_adds_canvas
+    ModuleFeature.Integration -> R.string.module_adds_integration
 }
 
 /** "Songs · Lyrics", what a module adds in a few words */
@@ -209,7 +213,8 @@ internal val ModuleEntry.isLookOnly: Boolean
         !adds(ModuleFeature.Metadata) &&
         !adds(ModuleFeature.Catalog) &&
         !adds(ModuleFeature.Cover) &&
-        !adds(ModuleFeature.Canvas)
+        !adds(ModuleFeature.Canvas) &&
+        !adds(ModuleFeature.Integration)
 
 /** a module that only brings effects for the mixer */
 internal val ModuleEntry.isEffectsOnly: Boolean

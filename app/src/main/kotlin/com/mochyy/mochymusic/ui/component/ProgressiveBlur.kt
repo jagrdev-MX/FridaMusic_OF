@@ -79,8 +79,9 @@ private const val PreBlurOfSigma = 0.15f
 // below this (in the band's own pixels) the taps are close enough that nothing aliases
 private const val MinPreSigma = 0.6f
 
-// band edges land on whole pixels at every resolution, so the bands' pixels line up where they meet
+// band edges land on whole pixels at every resolution, and snapping capture padding coarsely lets animating radii reuse scratch render targets
 private const val BandGrid = 4f
+private const val CaptureGrid = 32f
 
 private const val MaxBands = 3
 
@@ -152,8 +153,16 @@ private class BandPlan {
                 before = max(before, r - (a - band.start))
                 after = max(after, a + r - band.end)
             }
-            band.captureStart = (kotlin.math.floor((band.start - before) / BandGrid) * BandGrid).coerceAtLeast(0f)
-            band.captureEnd = (ceil((band.end + after) / BandGrid) * BandGrid).coerceAtMost(length)
+            if (band.k >= 2) {
+                // half/quarter-res bands are tiny (~70-280 kb), so recording the full box keeps one fixed layerSize forever across all animating radii
+                band.captureStart = 0f
+                band.captureEnd = length
+            } else {
+                // full-res sharp band always starts at 0 and buckets its end to halves of length (at most 2 fixed RT sizes instead of dozens)
+                val half = ceil(length * 0.5f)
+                band.captureStart = 0f
+                band.captureEnd = if (band.end + after <= half) half else length
+            }
         }
     }
 
@@ -194,11 +203,10 @@ internal fun ProgressiveBlurBands(
     val currentOffscreen by rememberUpdatedState(offscreen)
     val currentDraw by rememberUpdatedState(draw)
     val low = LocalBlurQuality.current == com.mochyy.mochymusic.constants.BlurQuality.LOW
-    // low quality only ever uses one band, so skip allocating four idle graphics layers
+    // low quality only ever uses one band with no internal band clip, so skip allocating the extra frame layer too
     val layer0 = rememberGraphicsLayer()
-    val frame0 = rememberGraphicsLayer()
     val layers = if (low) arrayOf(layer0) else arrayOf(layer0, rememberGraphicsLayer(), rememberGraphicsLayer())
-    val frames = if (low) arrayOf(frame0) else arrayOf(frame0, rememberGraphicsLayer(), rememberGraphicsLayer())
+    val frames = if (low) null else arrayOf(rememberGraphicsLayer(), rememberGraphicsLayer(), rememberGraphicsLayer())
     val plan = remember { BandPlan() }
     val effects = remember { Array(MaxBands) { BandEffect() } }
 
@@ -211,9 +219,12 @@ internal fun ProgressiveBlurBands(
                     val length = if (across) full.width else full.height
                     if (length <= 0f || full.minDimension <= 0f) return@drawBehind
                     val r = currentRadius()
-                    // rounded the way BlurEffectCache rounds, at the coarsest resolution the blur reaches
-                    val coarsest = glassDownscale(r, low)
-                    val maxRadius = if (r > 0.5f) BlurEffectCache.quantize(r / coarsest) * coarsest else 0f
+                    // coarse quantization on animating progressive bars avoids rebuilding chained AGSL effects 30+ times during one scroll
+                    val maxRadius = when {
+                        r <= 0.5f -> 0f
+                        r <= 12f -> (r / 2f).roundToInt().coerceAtLeast(1) * 2f
+                        else -> (r / 4f).roundToInt().coerceAtLeast(3) * 4f
+                    }
                     plan.update(length, maxRadius, ramp, low)
                     val isOffscreen = currentOffscreen?.invoke() == true
 
@@ -246,20 +257,34 @@ internal fun ProgressiveBlurBands(
                         layer.clip = true
                         layer.compositingStrategy = if (isOffscreen) LayerCompositing.Offscreen else LayerCompositing.Auto
 
-                        val frame = frames[i]
-                        frame.record(layerSize) { drawLayer(layer) }
-                        frame.compositingStrategy = LayerCompositing.Offscreen
-                        frame.pivotOffset = Offset.Zero
-                        frame.scaleX = k
-                        frame.scaleY = k
-                        frame.topLeft = IntOffset(left.roundToInt(), top.roundToInt())
-                        frame.clip = true
-
-                        // only the band's own stretch shows; the rest of its picture is there for the taps
-                        if (across) {
-                            clipRect(left = shownFrom, top = 0f, right = shownTo, bottom = full.height) { drawLayer(frame) }
+                        // a single band covering the whole box has no inner seam clip, so drawing it scaled directly saves an entire offscreen fbo pass every frame
+                        val singleFullBand = frames == null ||
+                            (plan.count == 1 && band.captureStart <= 0f && band.captureEnd >= length && band.start <= 0f && band.end >= length)
+                        if (singleFullBand) {
+                            layer.pivotOffset = Offset.Zero
+                            layer.scaleX = k
+                            layer.scaleY = k
+                            layer.topLeft = IntOffset(left.roundToInt(), top.roundToInt())
+                            drawLayer(layer)
                         } else {
-                            clipRect(left = 0f, top = shownFrom, right = full.width, bottom = shownTo) { drawLayer(frame) }
+                            layer.scaleX = 1f
+                            layer.scaleY = 1f
+                            layer.topLeft = IntOffset.Zero
+                            val frame = frames[i]
+                            frame.record(layerSize) { drawLayer(layer) }
+                            frame.compositingStrategy = LayerCompositing.Offscreen
+                            frame.pivotOffset = Offset.Zero
+                            frame.scaleX = k
+                            frame.scaleY = k
+                            frame.topLeft = IntOffset(left.roundToInt(), top.roundToInt())
+                            frame.clip = true
+
+                            // only the band's own stretch shows; the rest of its picture is there for the taps
+                            if (across) {
+                                clipRect(left = shownFrom, top = 0f, right = shownTo, bottom = full.height) { drawLayer(frame) }
+                            } else {
+                                clipRect(left = 0f, top = shownFrom, right = full.width, bottom = shownTo) { drawLayer(frame) }
+                            }
                         }
                     }
                 },

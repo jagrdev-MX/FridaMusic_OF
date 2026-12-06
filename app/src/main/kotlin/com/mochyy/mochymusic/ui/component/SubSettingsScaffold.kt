@@ -144,7 +144,8 @@ fun SubSettingsScaffold(
             modifier = Modifier
                 .fillMaxSize()
 
-                .glassRoot(glassState, isActive = { !scrollState.isScrollInProgress })
+                // keep capturing live while collapsed instead of freezing during scroll, and skip completely while uncollapsed at rest
+                .glassRoot(glassState, isActive = { collapse.value > 0.01f })
                 .verticalScroll(scrollState)
                 .padding(horizontal = PagePadding)
         ) {
@@ -160,40 +161,45 @@ fun SubSettingsScaffold(
             Spacer(modifier = Modifier.height(bottomInset.calculateBottomPadding() + 24.dp))
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(totalHeaderHeight)
-                .align(Alignment.TopCenter)
-                .graphicsLayer { alpha = collapseProgress }
-        ) {
-            ProgressiveGlassBackground(
-                state = glassState,
-                maxBlurRadius = { 40f * collapseProgress },
-                foundationColor = headerFoundationColor.copy(alpha = 0.55f),
-                direction = BlurDirection.BottomToTop,
-                steps = 2,
-                modifier = Modifier.fillMaxSize()
-            )
+        com.mochyy.mochymusic.ui.utils.OwnScope {
+            val headerBlurVisible by remember { derivedStateOf { collapse.value > 0.01f } }
+            if (headerBlurVisible) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(totalHeaderHeight)
+                        .align(Alignment.TopCenter)
+                        .graphicsLayer { alpha = collapseProgress }
+                ) {
+                    ProgressiveGlassBackground(
+                        state = glassState,
+                        maxBlurRadius = { 40f * collapseProgress },
+                        foundationColor = headerFoundationColor.copy(alpha = 0.55f),
+                        direction = BlurDirection.BottomToTop,
+                        steps = 2,
+                        modifier = Modifier.fillMaxSize()
+                    )
 
-            val progressive = rememberProgressiveBlur()
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .drawWithCache {
-                        val gradient = if (progressive) {
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.90f),
-                                0.20f to Color.Black.copy(alpha = 0.50f),
-                                0.45f to Color.Black.copy(alpha = 0.18f),
-                                0.75f to Color.Transparent,
-                            )
-                        } else {
-                            SolidColor(Color.Black.copy(alpha = FlatBarScrimAlpha))
-                        }
-                        onDrawBehind { drawRect(brush = gradient) }
-                    }
-            )
+                    val progressive = rememberProgressiveBlur()
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .drawWithCache {
+                                val gradient = if (progressive) {
+                                    Brush.verticalGradient(
+                                        0f to Color.Black.copy(alpha = 0.90f),
+                                        0.20f to Color.Black.copy(alpha = 0.50f),
+                                        0.45f to Color.Black.copy(alpha = 0.18f),
+                                        0.75f to Color.Transparent,
+                                    )
+                                } else {
+                                    SolidColor(Color.Black.copy(alpha = FlatBarScrimAlpha))
+                                }
+                                onDrawBehind { drawRect(brush = gradient) }
+                            }
+                    )
+                }
+            }
         }
 
         Box(
@@ -280,6 +286,7 @@ fun SubSettingsScaffold(
         }
 
         if (searchBar != null) {
+            com.mochyy.mochymusic.ui.utils.OwnScope {
             val iconTappable by remember { derivedStateOf { collapse.value > 0.6f } }
 
             // one element whose real layout size and position are animated, a true warp and not a scaled copy, the search field fades out as it shrinks and an icon fades in on top so they read as one shape deforming into a circle
@@ -302,7 +309,8 @@ fun SubSettingsScaffold(
                         }
                     }
                     .graphicsLayer {
-                        shape = RoundedCornerShape(lerpDp(26.dp, BackButtonSize / 2, collapse.value))
+                        // both heights use half their own height as corner radius, so CircleShape matches every frame with zero allocation
+                        shape = CircleShape
                         clip = true
                     }
                     .background(LookTheme.cardFill(Color(0xFF2C2C2E)))
@@ -344,6 +352,7 @@ fun SubSettingsScaffold(
                         modifier = Modifier.size(if (searchOverlayVisible) 18.dp else 16.dp)
                     )
                 }
+            }
             }
 
             BackHandler(enabled = searchOverlayVisible) { searchOverlayVisible = false }

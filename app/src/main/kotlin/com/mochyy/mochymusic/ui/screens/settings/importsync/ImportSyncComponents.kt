@@ -61,7 +61,12 @@ const val YouTubeSyncRoute = "youtube_sync"
 @Composable
 fun rememberYouTubeSignedIn(): Boolean {
     val cookie by rememberPreference(InnerTubeCookieKey, "")
-    return remember(cookie) { runCatching { "SAPISID" in parseCookieString(cookie) }.getOrDefault(false) }
+    return remember(cookie) {
+        runCatching {
+            val map = parseCookieString(cookie)
+            "SAPISID" in map || "__Secure-3PAPISID" in map
+        }.getOrDefault(false)
+    }
 }
 
 /** same surface as a grouped settings card, for content that isn't a list of rows */

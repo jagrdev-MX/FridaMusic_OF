@@ -57,9 +57,12 @@ import com.mochyy.mochymusic.module.ItemListModule
 import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.ServerListModule
 import com.mochyy.mochymusic.module.applemusic.AppleMusicModule
+import com.mochyy.mochymusic.module.spotify.SpotifyModule
 import com.mochyy.mochymusic.modules.ModuleEntry
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.component.coverTintBackground
+import com.mochyy.mochymusic.ui.screens.settings.integrations.apple.AppleMusicIntegrationRoute
+import com.mochyy.mochymusic.ui.screens.settings.integrations.spotify.SpotifyRoute
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
@@ -141,9 +144,17 @@ fun ModuleScreen(navController: NavController, id: String, viewModel: ModulesVie
                     onCheck = { viewModel.verify(id) },
                     onSignOut = { viewModel.signOut(id) },
                 )
+                val integrationRoute = when (id) {
+                    AppleMusicModule.Id -> AppleMusicIntegrationRoute
+                    SpotifyModule.Id -> SpotifyRoute
+                    else -> null
+                }
+                if (integrationRoute != null) {
+                    OpenIntegrationCard(onClick = { navController.navigate(integrationRoute) })
+                }
                 if (entry.adds(ModuleFeature.AudioSource)) DataSaverCard(entry)
-                // a zip with nothing but looks never reaches the network, so it has nothing to allow
-                if (entry.origin !is com.mochyy.mochymusic.modules.ModuleOrigin.File) {
+                // a zip with nothing but looks never reaches the network, and one on this phone is let in by its own switch in security & privacy
+                if (entry.origin !is com.mochyy.mochymusic.modules.ModuleOrigin.File && !viewModel.isOnThisPhone(id)) {
                     var localNetwork by remember(id) { mutableStateOf(viewModel.hasLocalNetwork(id)) }
                     LocalNetworkCard(localNetwork) { on ->
                         localNetwork = on
@@ -263,6 +274,50 @@ internal fun BackButton(onClick: () -> Unit) {
         Icon(
             painterResource(R.drawable.arrow_back_ios), stringResource(R.string.back_content_desc),
             tint = Color.White, modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+private fun OpenIntegrationCard(onClick: () -> Unit) {
+    Spacer(Modifier.height(10.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White.copy(alpha = 0.1f), com.mochyy.mochymusic.ui.theme.RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+    ) {
+        Icon(
+            painterResource(R.drawable.integration),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.svc_integration_open_integration),
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = Color.White,
+            )
+            Text(
+                stringResource(R.string.svc_integration_open_integration_desc),
+                fontFamily = InterFontFamily,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                color = Color.White.copy(alpha = 0.65f),
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.7f),
+            modifier = Modifier.size(18.dp),
         )
     }
 }

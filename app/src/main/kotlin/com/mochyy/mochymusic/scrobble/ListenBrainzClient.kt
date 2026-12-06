@@ -131,6 +131,7 @@ internal class ListenBrainzClient(
 
         private val sharedClient by lazy {
             HttpClient(OkHttp) {
+                engine { preconfigured = com.mochyy.mochymusic.utils.AppProxy.sharedClient }
                 install(HttpTimeout) {
                     connectTimeoutMillis = 15_000
                     requestTimeoutMillis = 30_000

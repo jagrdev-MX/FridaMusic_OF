@@ -40,16 +40,28 @@ class GlassState {
     var renderNode by mutableStateOf<Any?>(null)
     var rootPosition by mutableStateOf(Offset.Zero)
     // bumped whenever glassRoot records a fresh display list so fallback gl surfaces skip idle captures
-    internal var drawGeneration: Long = 0L
-    // count of active api 29-30 fallback glass readers; api 29-30 skips recording when zero
+    @Volatile internal var drawGeneration: Long = 0L
+    // count of active fallback glass readers; api 29-30 skips recording when zero
     internal val fallbackReaders = mutableIntStateOf(0)
+    // notified whenever glassRoot records a fresh frame so api 29-32 fallback glass updates live instead of freezing on mount
+    private val fallbackListeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
 
-    internal fun addFallbackReader() {
+    internal fun addFallbackReader(onDraw: (() -> Unit)? = null) {
+        if (onDraw != null) fallbackListeners.add(onDraw)
         fallbackReaders.intValue++
     }
 
-    internal fun removeFallbackReader() {
+    internal fun removeFallbackReader(onDraw: (() -> Unit)? = null) {
+        if (onDraw != null) fallbackListeners.remove(onDraw)
         fallbackReaders.intValue = (fallbackReaders.intValue - 1).coerceAtLeast(0)
+    }
+
+    internal fun notifyFallbackReaders() {
+        val count = fallbackListeners.size
+        if (count == 0) return
+        for (i in 0 until count) {
+            runCatching { fallbackListeners[i].invoke() }
+        }
     }
 
     // drops the recorded screen display list when the window hides so gpu textures can be reclaimed
@@ -171,6 +183,7 @@ fun Modifier.glassRoot(state: GlassState, isActive: () -> Boolean = { true }): M
                     glassNodeEndRecording(node)
                 }
                 state.drawGeneration++
+                if (state.fallbackReaders.intValue > 0) state.notifyFallbackReaders()
 
                 if (glassNodeHasContent(node)) {
                     drawIntoCanvas { it.nativeCanvas.drawGlassNode(node) }
@@ -401,11 +414,13 @@ fun GlassPillBackground(
     progressive: BlurDirection? = null,
     // how far along the progressive blur reaches its full radius (1 is the far end), holding it from there on
     progressiveRamp: Float = 1f,
-    // opt-in gpu dual-kawase blur on android 10-11 (api 29-30) for module surfaces so standard screens keep zero overhead
-    fallbackBlur: Boolean = false,
+    // live gpu dual-kawase blur on android 10-11 (api 29-30) when blur is enabled
+    fallbackBlur: Boolean = true,
     // optional mask kind for the android 10-11 fallback blur (0 none, 1 top fade, 2 bottom fade, 3 radial)
     fallbackMaskMode: Int = 0,
     fallbackMaskParam: Float = 0.72f,
+    // lets bars outside LocalAppContentObscured pause fallback captures while the player covers them
+    obscured: (() -> Boolean)? = null,
     modifier: Modifier = Modifier
 ) {
     if (LookTheme.noBlur) {
@@ -438,6 +453,7 @@ fun GlassPillBackground(
             progressiveRamp = progressiveRamp,
             maskMode = fallbackMaskMode,
             maskParam = fallbackMaskParam,
+            obscuredOverride = obscured,
             modifier = modifier.then(if (shape != null) Modifier.clip(shape) else Modifier),
         )
         return
@@ -452,11 +468,14 @@ fun GlassPillBackground(
         modifier = modifier
             .then(if (shape != null) Modifier.clip(shape) else Modifier)
             .then(
-                // no blur below android 12 so nothing to read past the edges, and low quality keeps to what's right under the glass, a much smaller area to blur
+                // no blur below android 12 so nothing to read past the edges, low quality keeps to the bar itself, and snapping the margin to 16px steps stops animating radii from creating dozens of scratch render targets
                 if (bleed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     LocalBlurQuality.current == com.mochyy.mochymusic.constants.BlurQuality.HIGH
                 ) {
-                    Modifier.bleed { kotlin.math.ceil(radius()).toInt() }
+                    Modifier.bleed {
+                        val raw = kotlin.math.ceil(radius()).toInt()
+                        if (raw <= 0) 0 else ((raw + 15) / 16) * 16
+                    }
                 } else Modifier
             )
             .onGloballyPositioned { position = it.positionInWindow() },
@@ -510,7 +529,7 @@ fun ProgressiveGlassBackground(
     direction: BlurDirection = BlurDirection.TopToBottom,
     modifier: Modifier = Modifier,
     steps: Int = 5,
-    fallbackBlur: Boolean = false,
+    fallbackBlur: Boolean = true,
 ) {
     if (LookTheme.noBlur) {
         val flat = LookTheme.cardFill(foundationColor ?: Color.Black)
@@ -599,17 +618,22 @@ fun ProgressiveGlassBackground(
         }
         return
     }
+    val effectiveSteps = if (LocalBlurQuality.current == com.mochyy.mochymusic.constants.BlurQuality.LOW) {
+        steps.coerceAtMost(3)
+    } else {
+        steps
+    }
     Box(modifier = modifier) {
-        for (i in 1..steps) {
-            val fraction = i.toFloat() / steps
+        for (i in 1..effectiveSteps) {
+            val fraction = i.toFloat() / effectiveSteps
 
             val radiusProvider = { maxBlurRadius() * (fraction * fraction) }
 
-            val fadeStart = (i - 1).toFloat() / steps
+            val fadeStart = (i - 1).toFloat() / effectiveSteps
             val heightFraction = 1f - fadeStart
 
             if (heightFraction > 0f) {
-                val internalFadeDistance = (1f / steps) / heightFraction
+                val internalFadeDistance = (1f / effectiveSteps) / heightFraction
                 // each step fades in over its first slice, the mask runs inside the step's blur instead of a full width offscreen buffer per step every frame
                 val mask = remember(direction, internalFadeDistance) {
                     if (direction == BlurDirection.TopToBottom) {

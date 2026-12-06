@@ -179,6 +179,8 @@ internal class CanvasGif(
         val key = "$title|$artist|$source|$fps|$size"
         val now = System.currentTimeMillis()
         made[key]?.let { if (now < it.usableUntilMs) return it.url }
+        if (made.size > 64) made.entries.removeIf { now >= it.value.usableUntilMs }
+        if (failedAt.size > 64) failedAt.entries.removeIf { now - it.value >= RetryAfterFailureMs }
         if (failedAt[key]?.let { now - it < RetryAfterFailureMs } == true) return null
         if (working.add(key)) {
             CanvasQueue.add(
@@ -378,8 +380,9 @@ internal class CanvasGif(
             val k = size.toFloat() / minOf(vw, vh)
             val dw = (vw * k).roundToInt().coerceAtLeast(size)
             val dh = (vh * k).roundToInt().coerceAtLeast(size)
-            // as many workers as the phone can feed, each has its own retriever (not thread safe) and takes every nth frame
-            val workers = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(2, 6)
+            // cap concurrent native MediaMetadataRetriever decoders to 1 on low-ram phones and 2 otherwise to prevent 150+ mb native spikes
+            val am = context.getSystemService(android.app.ActivityManager::class.java)
+            val workers = if (am?.isLowRamDevice == true) 1 else 2
             // frames wait for the palette as 15-bit colours, half of what full pixels take; 360 full frames at 240 px ran a 256 MB heap out
             val frames = arrayOfNulls<ShortArray>(count)
             val samples = arrayOfNulls<IntArray>(count)

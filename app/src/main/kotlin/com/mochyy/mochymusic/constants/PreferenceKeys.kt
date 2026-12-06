@@ -144,6 +144,14 @@ val YtPullHistoryKey = booleanPreferencesKey("ytPullHistory")
 val YtHistoryLastSeenKey = stringPreferencesKey("ytHistoryLastSeen")
 /** Whether YouTube sync keeps Liked music in step (onboarding's "What to sync" can leave it out). */
 val YtSyncLikedSongsKey = booleanPreferencesKey("ytSyncLikedSongs")
+/** Whether YouTube sync keeps Library songs & uploads in step. */
+val YtSyncLibraryKey = booleanPreferencesKey("ytSyncLibrary")
+/** Whether YouTube sync keeps saved/created playlists in step. */
+val YtSyncPlaylistsKey = booleanPreferencesKey("ytSyncPlaylists")
+/** Whether YouTube sync keeps saved/uploaded albums in step. */
+val YtSyncAlbumsKey = booleanPreferencesKey("ytSyncAlbums")
+/** Whether YouTube sync keeps subscribed artists in step. */
+val YtSyncArtistsKey = booleanPreferencesKey("ytSyncArtists")
 // set after the first full sync that marked what youtube brought in, earlier syncs never marked anything so that one marks everything youtube has and not just what's new
 val YtSyncSourcesTaggedKey = booleanPreferencesKey("ytSyncSourcesTagged")
 /** Songs and playlists that came from other services stay on this phone, nothing goes up to YouTube for them. */
@@ -356,6 +364,9 @@ val MaxSongCacheSizeKey = intPreferencesKey("maxSongCacheSize")
 val PauseListenHistoryKey = booleanPreferencesKey("pauseListenHistory")
 val PauseSearchHistoryKey = booleanPreferencesKey("pauseSearchHistory")
 val DisableScreenshotKey = booleanPreferencesKey("disableScreenshot")
+// security & privacy: other apps can't record what mochy plays, and modules may use plain http on this phone and the home network; both off by default
+val BlockAudioCaptureKey = booleanPreferencesKey("blockAudioCapture")
+val AllowHttpKey = booleanPreferencesKey("allowHttp")
 
 // discord is signed in on its own page in the browser so mochy only ever holds a token discord gave it for this, never the password or login token
 val DiscordAccessTokenKey = stringPreferencesKey("discordAccessToken")

@@ -87,9 +87,17 @@ class CastMediaProxy(
         cleanStaleFiles(keep = (currentEntry as? Entry.LocalFile)?.file)
         val server = ServerSocket(0)
         serverSocket = server
-        val pool = Executors.newFixedThreadPool(MaxConnections) { r ->
+        com.mochyy.mochymusic.utils.OwnPorts.add(server.localPort)
+        // allow idle cast proxy threads to retire instead of holding 8 permanent threads after casting goes quiet
+        val pool = java.util.concurrent.ThreadPoolExecutor(
+            MaxConnections,
+            MaxConnections,
+            30L,
+            java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue(),
+        ) { r ->
             Thread(r, "CastProxy-conn").apply { isDaemon = true }
-        }
+        }.apply { allowCoreThreadTimeOut(true) }
         workers = pool
         Thread({ acceptLoop(server, pool) }, "CastProxy-accept").apply { isDaemon = true }.start()
         Timber.d("CastMediaProxy listening on port ${server.localPort}")
@@ -99,6 +107,7 @@ class CastMediaProxy(
     @Synchronized
     fun stop() {
         currentEntry = null
+        serverSocket?.let { com.mochyy.mochymusic.utils.OwnPorts.remove(it.localPort) }
         runCatching { serverSocket?.close() }
         serverSocket = null
         workers?.shutdownNow()

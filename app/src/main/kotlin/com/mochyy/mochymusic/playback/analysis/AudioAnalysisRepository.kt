@@ -53,13 +53,19 @@ class AudioAnalysisRepository(
     private val _state = MutableStateFlow<State?>(null)
     val state: StateFlow<State?> = _state.asStateFlow()
 
-    // nice 4: under the ui and audio threads, but out of the background group, since someone is watching it fill in
-    private val dispatcher = Executors.newSingleThreadExecutor { runnable ->
+    // nice 4: under the ui and audio threads, retires after 30 s idle so the analysis thread doesn't linger forever
+    private val dispatcher = java.util.concurrent.ThreadPoolExecutor(
+        1,
+        1,
+        30L,
+        java.util.concurrent.TimeUnit.SECONDS,
+        java.util.concurrent.LinkedBlockingQueue(),
+    ) { runnable ->
         Thread({
             android.os.Process.setThreadPriority(ReadPriority)
             runnable.run()
         }, "audio-analysis").apply { isDaemon = true }
-    }.asCoroutineDispatcher()
+    }.apply { allowCoreThreadTimeOut(true) }.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private var job: Job? = null
 
@@ -101,6 +107,10 @@ class AudioAnalysisRepository(
         if (current?.key != key || current !is State.Reading) return
         job?.cancel()
         _state.value = null
+    }
+
+    fun trimMemory() {
+        memory.evictAll()
     }
 
     fun release() {

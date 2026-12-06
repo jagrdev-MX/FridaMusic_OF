@@ -57,11 +57,28 @@ class Blob private constructor(private val bytes: ByteArray?, private val pipe: 
 
         fun of(text: String): Blob = of(text.toByteArray(Charsets.UTF_8))
 
-        // a pipe only holds 64 kb until the reader catches up, so the writing happens on its own thread
+        // bounded cached pool replaces unbounded raw thread spawns when large blobs cross the sandbox pipe
+        private val pipePool by lazy {
+            java.util.concurrent.ThreadPoolExecutor(
+                0,
+                4,
+                30L,
+                java.util.concurrent.TimeUnit.SECONDS,
+                java.util.concurrent.LinkedBlockingQueue(),
+            ) { r -> Thread(r, "SandboxPipe").apply { isDaemon = true } }
+        }
+
+        // a pipe only holds 64 kb until the reader catches up, so the writing happens on its own worker
         private fun piped(bytes: ByteArray): Blob {
             val (readEnd, writeEnd) = ParcelFileDescriptor.createPipe()
-            thread(name = "SandboxPipe", isDaemon = true) {
-                runCatching { ParcelFileDescriptor.AutoCloseOutputStream(writeEnd).use { it.write(bytes) } }
+            try {
+                pipePool.execute {
+                    runCatching { ParcelFileDescriptor.AutoCloseOutputStream(writeEnd).use { it.write(bytes) } }
+                }
+            } catch (t: Throwable) {
+                runCatching { readEnd.close() }
+                runCatching { writeEnd.close() }
+                throw t
             }
             return Blob(null, readEnd)
         }

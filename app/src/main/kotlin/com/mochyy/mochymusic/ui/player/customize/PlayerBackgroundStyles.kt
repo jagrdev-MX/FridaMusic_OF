@@ -133,11 +133,17 @@ private fun AppleMusicBackground(thumbnailUrl: String?, animate: Boolean, modifi
     val fallbackColorInt = MaterialTheme.colorScheme.primaryContainer.toArgb()
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
 
-    var palette by remember { mutableStateOf<List<Color>>(emptyList()) }
+    var palette by remember(thumbnailUrl) {
+        mutableStateOf(thumbnailUrl?.let { AppleMusicPaletteCache.get(it) } ?: emptyList())
+    }
 
     LaunchedEffect(thumbnailUrl) {
         if (thumbnailUrl == null) {
             palette = emptyList()
+            return@LaunchedEffect
+        }
+        AppleMusicPaletteCache.get(thumbnailUrl)?.let { cached ->
+            palette = cached
             return@LaunchedEffect
         }
         withContext(Dispatchers.IO) {
@@ -156,10 +162,12 @@ private fun AppleMusicBackground(thumbnailUrl: String?, animate: Boolean, modifi
                         .resizeBitmapArea(100 * 100)
                         .generate()
                 }
-                palette = com.mochyy.mochymusic.ui.theme.PlayerColorExtractor.extractAppleMusicColors(
+                val extracted = com.mochyy.mochymusic.ui.theme.PlayerColorExtractor.extractAppleMusicColors(
                     palette = generated,
                     fallbackColor = fallbackColorInt,
                 )
+                AppleMusicPaletteCache.put(thumbnailUrl, extracted)
+                palette = extracted
             }
         }
     }
@@ -181,12 +189,12 @@ private fun AppleMusicBackground(thumbnailUrl: String?, animate: Boolean, modifi
         }
     }
 
-    val blobColors = List(BlobCount) { index ->
+    val blobColorStates = List(BlobCount) { index ->
         animateColorAsState(
             targetValue = palette.getOrNull(index) ?: surfaceColor,
             animationSpec = tween(durationMillis = 800),
             label = "appleMusicBlob$index",
-        ).value
+        )
     }
 
     val base = palette.firstOrNull() ?: surfaceColor
@@ -194,25 +202,27 @@ private fun AppleMusicBackground(thumbnailUrl: String?, animate: Boolean, modifi
     Spacer(
         modifier = modifier
             .downscaledLayer()
-            .drawColorBlobs(base, blobColors) { drift.floatValue },
+            .drawColorBlobs(base, blobColorStates) { drift.floatValue },
     )
 }
+
+private val AppleMusicPaletteCache = android.util.LruCache<String, List<Color>>(32)
 
 private const val BlobCount = 6
 private const val TwoPi = (2.0 * Math.PI).toFloat()
 private const val BlobSpeedRadPerSec = TwoPi / 24f
 private const val BlobWakeMillis = 32L
 
-// prebuilds every radial and veil brush once per colour change, then only moves the circles each tick
+// prebuilds white radial masks once per size and tints them at draw time so 800 ms fades allocate zero brushes or recompositions
 private fun Modifier.drawColorBlobs(
     base: Color,
-    colors: List<Color>,
+    colors: List<androidx.compose.runtime.State<Color>>,
     phase: () -> Float,
 ): Modifier = drawWithCache {
     val radii = FloatArray(colors.size) { index -> size.minDimension * (0.55f + 0.08f * (index % 3)) }
-    val brushes = colors.mapIndexed { index, color ->
+    val masks = List(colors.size) { index ->
         Brush.radialGradient(
-            colors = listOf(color.copy(alpha = 0.55f), color.copy(alpha = 0f)),
+            colors = listOf(Color.White.copy(alpha = 0.55f), Color.Transparent),
             center = Offset.Zero,
             radius = radii[index],
         )
@@ -223,14 +233,22 @@ private fun Modifier.drawColorBlobs(
     onDrawBehind {
         drawRect(base)
         val t = phase()
-        for (index in brushes.indices) {
+        for (index in masks.indices) {
             val angle = t * (0.6f + index * 0.17f) + index * 1.05f
             val orbitX = size.width * (0.20f + 0.06f * (index % 3))
             val orbitY = size.height * (0.14f + 0.05f * (index % 4))
             val cx = size.width * (0.28f + 0.15f * (index % 3)) + orbitX * kotlin.math.cos(angle)
             val cy = size.height * (0.24f + 0.18f * (index % 4)) + orbitY * kotlin.math.sin(angle)
             translate(cx, cy) {
-                drawCircle(brush = brushes[index], radius = radii[index], center = Offset.Zero)
+                drawCircle(
+                    brush = masks[index],
+                    radius = radii[index],
+                    center = Offset.Zero,
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                        colors[index].value,
+                        androidx.compose.ui.graphics.BlendMode.Modulate,
+                    ),
+                )
             }
         }
         drawRect(brush = veil)

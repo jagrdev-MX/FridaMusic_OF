@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.component
 
+import android.content.ComponentCallbacks2
 import android.graphics.PorterDuff
 import android.os.Build
 import android.os.Handler
@@ -18,10 +19,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -32,6 +31,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -40,11 +40,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mochyy.mochymusic.LocalAppContentObscured
 import com.mochyy.mochymusic.constants.BlurQuality
 import com.mochyy.mochymusic.modules.skin.ActiveGlass
 import com.mochyy.mochymusic.modules.skin.SkinGlassFallback
+import com.mochyy.mochymusic.utils.AppMemory
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.ceil
@@ -67,6 +69,11 @@ private class BackdropGlHolder {
     val dirtyWhileBusy = AtomicBoolean(false)
     val postScheduled = AtomicBoolean(false)
     val glPending = AtomicBoolean(false)
+    val tickScheduled = AtomicBoolean(false)
+
+    // window position kept off compose state so moving a bar never recomposes it
+    var posX = 0f
+    var posY = 0f
 
     // latest request written on main thread, copied once per gl pass
     val lock = Any()
@@ -117,6 +124,21 @@ private class BackdropGlHolder {
     var capHeight = 0
     var capFoundationArgb = 0
     var capBackdropDirty = false
+
+    // drops gpu buffers when hidden in background so zero vram or hardware buffers stay pinned
+    fun releaseBuffersAsync() {
+        bitmap = null
+        inputSurface = null
+        lastBlurredTex = 0
+        lastDrawGen = -1L
+        pendingInput.set(false)
+        dirtyWhileBusy.set(false)
+        GlFallbackEngine.post {
+            input.release()
+            kawase.release()
+            output.release()
+        }
+    }
 }
 
 /** runs a module's transpiled glass.agsl (such as liquid glass) on android 10-12 via gles 3.0 and dual-kawase blur */
@@ -132,6 +154,7 @@ internal fun FallbackModuleChromeGlass(
     onFailed: (String) -> Unit,
     modifier: Modifier = Modifier,
     pill: ((Size) -> ChromePill?)? = null,
+    obscuredOverride: (() -> Boolean)? = null,
 ) {
     val density = LocalDensity.current
     val accent = MaterialTheme.colorScheme.primary.toArgb()
@@ -141,40 +164,69 @@ internal fun FallbackModuleChromeGlass(
     val chrome = (if (pureBlack) Color.Black else GlassChromeColor).toArgb()
     val renderScale = if (low) 0.5f else 0.75f
     val obscured = LocalAppContentObscured.current
+    val currentObscuredOverride by rememberUpdatedState(obscuredOverride)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    var position by remember { mutableStateOf(Offset.Zero) }
     val holder = remember { BackdropGlHolder() }
     val outputTick = remember { mutableIntStateOf(0) }
     val currentOnFailed by rememberUpdatedState(onFailed)
 
-    DisposableEffect(state, holder) {
-        state.addFallbackReader()
-        onDispose {
-            state.removeFallbackReader()
-            holder.released = true
-            holder.bitmap = null
-            GlFallbackEngine.post {
-                holder.input.release()
-                holder.kawase.release()
-                holder.output.release()
-            }
-        }
-    }
-
-    val samplerName = transpiled.shaderInputs.firstOrNull() ?: "content"
-
-    val dispatchGl = remember(holder, transpiled, samplerName) {
+    val scheduleTick = remember(holder, outputTick) {
         {
-            if (holder.glPending.compareAndSet(false, true)) {
-                GlFallbackEngine.post {
-                    runGlassPass(holder, transpiled.glsl, samplerName, outputTick, currentOnFailed)
+            if (!holder.released && holder.tickScheduled.compareAndSet(false, true)) {
+                MainHandler.post {
+                    holder.tickScheduled.set(false)
+                    if (!holder.released) outputTick.intValue++
                 }
             }
         }
     }
 
-    val captureRunnable = remember(holder, dispatchGl) {
+    DisposableEffect(state, holder, lifecycle) {
+        // wakes this bar's canvas whenever glassRoot records a new frame so the blur stays live during scrolls and animations
+        val onBackdropDrawn: () -> Unit = {
+            val hidden = obscured.value || currentObscuredOverride?.invoke() == true
+            if (!holder.released && !hidden && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && holder.lastDrawGen != state.drawGeneration) {
+                scheduleTick()
+            }
+        }
+        val lifecycleObserver = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> holder.releaseBuffersAsync()
+                Lifecycle.Event.ON_START -> {
+                    holder.lastDrawGen = -1L
+                    scheduleTick()
+                }
+                else -> Unit
+            }
+        }
+        val unregisterTrim = AppMemory.register { level ->
+            if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) holder.releaseBuffersAsync()
+        }
+        state.addFallbackReader(onBackdropDrawn)
+        lifecycle.addObserver(lifecycleObserver)
+        onDispose {
+            lifecycle.removeObserver(lifecycleObserver)
+            unregisterTrim()
+            state.removeFallbackReader(onBackdropDrawn)
+            holder.released = true
+            holder.releaseBuffersAsync()
+        }
+    }
+
+    val samplerName = transpiled.shaderInputs.firstOrNull() ?: "content"
+
+    val dispatchGl = remember(holder, transpiled, samplerName, scheduleTick) {
+        {
+            if (holder.glPending.compareAndSet(false, true)) {
+                GlFallbackEngine.post {
+                    runGlassPass(holder, transpiled.glsl, samplerName, scheduleTick, currentOnFailed)
+                }
+            }
+        }
+    }
+
+    val captureRunnable = remember(holder, dispatchGl, scheduleTick) {
         Runnable {
             holder.postScheduled.set(false)
             if (holder.released || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@Runnable
@@ -195,7 +247,7 @@ internal fun FallbackModuleChromeGlass(
                             if (holder.released) return@post
                             val made = holder.input.ensureSize(capW, capH)
                             holder.inputSurface = made
-                            if (made != null) MainHandler.post { outputTick.intValue++ }
+                            if (made != null) scheduleTick()
                         }
                         return@Runnable
                     }
@@ -220,9 +272,17 @@ internal fun FallbackModuleChromeGlass(
 
     Box(
         modifier = modifier
-            .onGloballyPositioned { position = it.positionInWindow() },
+            .onGloballyPositioned { coords ->
+                val p = coords.positionInWindow()
+                if (holder.posX != p.x || holder.posY != p.y) {
+                    holder.posX = p.x
+                    holder.posY = p.y
+                    scheduleTick()
+                }
+            },
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        // own graphicsLayer so bumping outputTick redraws only this bar and never invalidates glassRoot
+        Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
             // read here so new gpu frames only redraw this canvas and never recompose the bar
             outputTick.intValue
             val bmp = holder.bitmap
@@ -233,12 +293,13 @@ internal fun FallbackModuleChromeGlass(
                     dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
                 )
             }
-            if (obscured.value || size.width < 1f || size.height < 1f) return@Canvas
+            val hidden = obscured.value || currentObscuredOverride?.invoke() == true
+            if (hidden || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || size.width < 1f || size.height < 1f) return@Canvas
             val node = state.renderNode ?: return@Canvas
             if (!glassNodeHasContent(node)) return@Canvas
 
-            val relX = position.x - state.rootPosition.x
-            val relY = position.y - state.rootPosition.y
+            val relX = holder.posX - state.rootPosition.x
+            val relY = holder.posY - state.rootPosition.y
             val wash = accentWash?.invoke()
             val washArgb = if (wash != null && wash.alpha > 0f) wash.copy(alpha = wash.alpha * 0.6f).toArgb() else 0
             val lit = if (glass.drawsPill) pill?.invoke(size) else null
@@ -334,7 +395,7 @@ private fun runGlassPass(
     holder: BackdropGlHolder,
     glsl: String,
     samplerName: String,
-    outputTick: androidx.compose.runtime.MutableIntState,
+    scheduleTick: () -> Unit,
     onFailed: (String) -> Unit,
 ) {
     holder.glPending.set(false)
@@ -350,48 +411,53 @@ private fun runGlassPass(
         holder.reqHasNewInput = false
         u.copyFrom(holder.reqUniforms)
     }
-    if (capW <= 0 || capH <= 0 || outW <= 0 || outH <= 0) return
+    var drew = false
+    try {
+        if (capW <= 0 || capH <= 0 || outW <= 0 || outH <= 0) return
 
-    val prog = GlFallbackEngine.programFor(glsl)
-    if (prog.error != null || prog.id == 0) {
-        val msg = prog.error ?: "shader failed"
-        MainHandler.post { onFailed(msg) }
-        return
-    }
-    if (!holder.output.ensureSize(outW, outH) || !holder.output.makeCurrent()) return
-
-    if (hasNewInput) {
-        val updated = holder.input.updateTexImage()
-        holder.pendingInput.set(false)
-        if (updated) {
-            holder.kawase.ensureSize(capW, capH)
-            GlFallbackEngine.blitOesToFbo(holder.input.texId, holder.input.stMatrix, holder.kawase.fbo[0], capW, capH, washArgb)
-            holder.lastBlurredTex = GlFallbackEngine.runKawaseBlur(holder.kawase, blurPx)
+        val prog = GlFallbackEngine.programFor(glsl)
+        if (prog.error != null || prog.id == 0) {
+            val msg = prog.error ?: "shader failed"
+            MainHandler.post { onFailed(msg) }
+            return
         }
-    }
-    val contentTex = holder.lastBlurredTex
-    if (contentTex == 0) return
+        if (!holder.output.ensureSize(outW, outH) || !holder.output.makeCurrent()) return
 
-    GlFallbackEngine.drawAgslShader(
-        program = prog,
-        contentTex = contentTex,
-        samplerName = samplerName,
-        outW = outW,
-        outH = outH,
-        flipY = holder.output.usesHardwareBuffer,
-        u = u,
-    )
-    val bmp = holder.output.finishFrame() ?: return
-    if (holder.released) return
-    holder.bitmap = bmp
-    MainHandler.post {
-        if (!holder.released) outputTick.intValue++
+        if (hasNewInput) {
+            val updated = holder.input.updateTexImage()
+            holder.pendingInput.set(false)
+            if (updated) {
+                holder.kawase.ensureSize(capW, capH)
+                GlFallbackEngine.blitOesToFbo(holder.input.texId, holder.input.stMatrix, holder.kawase.fbo[0], capW, capH, washArgb)
+                holder.lastBlurredTex = GlFallbackEngine.runKawaseBlur(holder.kawase, blurPx)
+            }
+        }
+        val contentTex = holder.lastBlurredTex
+        if (contentTex == 0) return
+
+        GlFallbackEngine.drawAgslShader(
+            program = prog,
+            contentTex = contentTex,
+            samplerName = samplerName,
+            outW = outW,
+            outH = outH,
+            flipY = holder.output.usesHardwareBuffer,
+            u = u,
+        )
+        val bmp = holder.output.finishFrame() ?: return
+        if (holder.released) return
+        holder.bitmap = bmp
+        drew = true
+    } finally {
+        if (hasNewInput) holder.pendingInput.set(false)
+        // also redraw if a newer scroll frame landed while gl was busy, so the bar never stops on a stale frame
+        if (drew || holder.dirtyWhileBusy.get()) scheduleTick()
     }
 }
 
-// ---- module frosted / progressive backdrop blur on android 10-11 (api 29-30) ------------------
+// ---- frosted / progressive backdrop blur on android 10-11 (api 29-30) -------------------------
 
-/** gpu dual-kawase backdrop blur for module cards, boxes, blur bands and frosted chrome on android 10-11 */
+/** gpu dual-kawase backdrop blur for chrome, progressive bars and module surfaces on android 10-11 */
 @RequiresApi(Build.VERSION_CODES.Q)
 @Composable
 internal fun FallbackGlassBlur(
@@ -405,40 +471,70 @@ internal fun FallbackGlassBlur(
     maskMode: Int,
     maskParam: Float,
     modifier: Modifier = Modifier,
+    obscuredOverride: (() -> Boolean)? = null,
 ) {
     val low = LocalBlurQuality.current == BlurQuality.LOW
     val obscured = LocalAppContentObscured.current
+    val currentObscuredOverride by rememberUpdatedState(obscuredOverride)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // quarter-res capture gives 16x fewer pixels and smooth hardware bilinear upscaling
     val scale = if (low) 0.25f else 0.35f
 
-    var position by remember { mutableStateOf(Offset.Zero) }
     val holder = remember { BackdropGlHolder() }
     val outputTick = remember { mutableIntStateOf(0) }
 
-    DisposableEffect(state, holder) {
-        state.addFallbackReader()
-        onDispose {
-            state.removeFallbackReader()
-            holder.released = true
-            holder.bitmap = null
-            GlFallbackEngine.post {
-                holder.input.release()
-                holder.kawase.release()
-                holder.output.release()
+    val scheduleTick = remember(holder, outputTick) {
+        {
+            if (!holder.released && holder.tickScheduled.compareAndSet(false, true)) {
+                MainHandler.post {
+                    holder.tickScheduled.set(false)
+                    if (!holder.released) outputTick.intValue++
+                }
             }
         }
     }
 
-    val dispatchGl = remember(holder) {
+    DisposableEffect(state, holder, lifecycle) {
+        // wakes this glass canvas whenever glassRoot records a new frame so android 10-11 blur updates live
+        val onBackdropDrawn: () -> Unit = {
+            val hidden = obscured.value || currentObscuredOverride?.invoke() == true
+            if (!holder.released && !hidden && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && holder.lastDrawGen != state.drawGeneration) {
+                scheduleTick()
+            }
+        }
+        val lifecycleObserver = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> holder.releaseBuffersAsync()
+                Lifecycle.Event.ON_START -> {
+                    holder.lastDrawGen = -1L
+                    scheduleTick()
+                }
+                else -> Unit
+            }
+        }
+        val unregisterTrim = AppMemory.register { level ->
+            if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) holder.releaseBuffersAsync()
+        }
+        state.addFallbackReader(onBackdropDrawn)
+        lifecycle.addObserver(lifecycleObserver)
+        onDispose {
+            lifecycle.removeObserver(lifecycleObserver)
+            unregisterTrim()
+            state.removeFallbackReader(onBackdropDrawn)
+            holder.released = true
+            holder.releaseBuffersAsync()
+        }
+    }
+
+    val dispatchGl = remember(holder, scheduleTick) {
         {
             if (holder.glPending.compareAndSet(false, true)) {
-                GlFallbackEngine.post { runBlurOnlyPass(holder, outputTick) }
+                GlFallbackEngine.post { runBlurOnlyPass(holder, scheduleTick) }
             }
         }
     }
 
-    val captureRunnable = remember(holder, dispatchGl) {
+    val captureRunnable = remember(holder, dispatchGl, scheduleTick) {
         Runnable {
             holder.postScheduled.set(false)
             if (holder.released || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@Runnable
@@ -458,7 +554,7 @@ internal fun FallbackGlassBlur(
                             if (holder.released) return@post
                             val made = holder.input.ensureSize(cw, ch)
                             holder.inputSurface = made
-                            if (made != null) MainHandler.post { outputTick.intValue++ }
+                            if (made != null) scheduleTick()
                         }
                         return@Runnable
                     }
@@ -481,8 +577,18 @@ internal fun FallbackGlassBlur(
         }
     }
 
-    Box(modifier = modifier.onGloballyPositioned { position = it.positionInWindow() }) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier.onGloballyPositioned { coords ->
+            val p = coords.positionInWindow()
+            if (holder.posX != p.x || holder.posY != p.y) {
+                holder.posX = p.x
+                holder.posY = p.y
+                scheduleTick()
+            }
+        },
+    ) {
+        // own graphicsLayer so bumping outputTick redraws only this surface and never invalidates glassRoot
+        Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
             outputTick.intValue
             val bmp = holder.bitmap
             if (bmp != null) {
@@ -496,12 +602,13 @@ internal fun FallbackGlassBlur(
                 if (foundationColor != null) drawRect(foundationColor)
                 if (tint != Color.Transparent) drawRect(tint)
             }
-            if (obscured.value || size.width < 1f || size.height < 1f) return@Canvas
+            val hidden = obscured.value || currentObscuredOverride?.invoke() == true
+            if (hidden || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || size.width < 1f || size.height < 1f) return@Canvas
             val node = state.renderNode ?: return@Canvas
             if (!glassNodeHasContent(node)) return@Canvas
 
-            val relX = position.x - state.rootPosition.x
-            val relY = position.y - state.rootPosition.y
+            val relX = holder.posX - state.rootPosition.x
+            val relY = holder.posY - state.rootPosition.y
             val blurPx = radius().coerceAtLeast(0f)
             val tintArgb = tint.toArgb()
             val foundationArgb = foundationColor?.toArgb() ?: 0
@@ -565,7 +672,7 @@ internal fun FallbackGlassBlur(
     }
 }
 
-private fun runBlurOnlyPass(holder: BackdropGlHolder, outputTick: androidx.compose.runtime.MutableIntState) {
+private fun runBlurOnlyPass(holder: BackdropGlHolder, scheduleTick: () -> Unit) {
     holder.glPending.set(false)
     if (holder.released) return
     val comp = holder.glComposite
@@ -577,26 +684,31 @@ private fun runBlurOnlyPass(holder: BackdropGlHolder, outputTick: androidx.compo
         holder.reqHasNewInput = false
         comp.copyFrom(holder.reqComposite)
     }
-    if (capW <= 0 || capH <= 0) return
-    if (!holder.output.ensureSize(capW, capH) || !holder.output.makeCurrent()) return
+    var drew = false
+    try {
+        if (capW <= 0 || capH <= 0) return
+        if (!holder.output.ensureSize(capW, capH) || !holder.output.makeCurrent()) return
 
-    if (hasNewInput) {
-        val updated = holder.input.updateTexImage()
-        holder.pendingInput.set(false)
-        if (updated) {
-            holder.kawase.ensureSize(capW, capH)
-            GlFallbackEngine.blitOesToFbo(holder.input.texId, holder.input.stMatrix, holder.kawase.fbo[0], capW, capH, 0)
-            holder.lastBlurredTex = GlFallbackEngine.runKawaseBlur(holder.kawase, blurPx)
+        if (hasNewInput) {
+            val updated = holder.input.updateTexImage()
+            holder.pendingInput.set(false)
+            if (updated) {
+                holder.kawase.ensureSize(capW, capH)
+                GlFallbackEngine.blitOesToFbo(holder.input.texId, holder.input.stMatrix, holder.kawase.fbo[0], capW, capH, 0)
+                holder.lastBlurredTex = GlFallbackEngine.runKawaseBlur(holder.kawase, blurPx)
+            }
         }
-    }
-    val blurred = holder.lastBlurredTex
-    if (blurred == 0 || holder.kawase.levels == 0) return
-    GlFallbackEngine.drawBlurComposite(holder.kawase.tex[0], blurred, capW, capH, comp)
-    val bmp = holder.output.finishFrame() ?: return
-    if (holder.released) return
-    holder.bitmap = bmp
-    MainHandler.post {
-        if (!holder.released) outputTick.intValue++
+        val blurred = holder.lastBlurredTex
+        if (blurred == 0 || holder.kawase.levels == 0) return
+        val mid = if (holder.kawase.levels > 1) holder.kawase.tex[1] else blurred
+        GlFallbackEngine.drawBlurComposite(holder.kawase.tex[0], mid, blurred, capW, capH, comp)
+        val bmp = holder.output.finishFrame() ?: return
+        if (holder.released) return
+        holder.bitmap = bmp
+        drew = true
+    } finally {
+        if (hasNewInput) holder.pendingInput.set(false)
+        if (drew || holder.dirtyWhileBusy.get()) scheduleTick()
     }
 }
 
@@ -639,11 +751,31 @@ internal fun FallbackGlShaderBox(
     val currentOnFailed by rememberUpdatedState(onFailed)
     val scratch = remember { GlUniformBundle() }
 
-    DisposableEffect(holder) {
-        onDispose {
-            holder.released = true
+    DisposableEffect(holder, lifecycle) {
+        val releaseOutput: () -> Unit = {
             holder.bitmap = null
+            holder.lastSignature = Long.MIN_VALUE
             GlFallbackEngine.post { holder.output.release() }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> releaseOutput()
+                Lifecycle.Event.ON_START -> {
+                    holder.lastSignature = Long.MIN_VALUE
+                    outputTick.intValue++
+                }
+                else -> Unit
+            }
+        }
+        val unregisterTrim = AppMemory.register { level ->
+            if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) releaseOutput()
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            unregisterTrim()
+            holder.released = true
+            releaseOutput()
         }
     }
 

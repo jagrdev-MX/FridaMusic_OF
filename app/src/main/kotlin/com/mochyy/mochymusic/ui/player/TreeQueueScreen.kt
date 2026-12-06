@@ -34,11 +34,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.Player
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.ui.player.models.QueueItemData
 import com.mochyy.mochymusic.ui.theme.LookFont
 import com.mochyy.mochymusic.ui.theme.LookTheme
+import com.mochyy.mochymusic.ui.component.damageBoundary
+import com.mochyy.mochymusic.ui.utils.OwnScope
 import com.mochyy.mochymusic.ui.utils.stableStatusBarsPadding
 import com.mochyy.mochymusic.utils.makeTimeString
 import kotlinx.coroutines.delay
@@ -64,11 +69,15 @@ internal fun TreeQueueScreen(
 
     var historyOpen by remember { mutableStateOf(false) }
     var upNextOpen by remember { mutableStateOf(true) }
-    var cursorOn by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(520L)
-            cursorOn = !cursorOn
+    // paused in background and kept as a state object so blinking only recomposes the active row
+    val cursorOnState = remember { mutableStateOf(true) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(520L)
+                cursorOnState.value = !cursorOnState.value
+            }
         }
     }
 
@@ -208,26 +217,30 @@ internal fun TreeQueueScreen(
                 if (current != null) {
                     item(key = "now_${current.uid}") {
                         val pipe = if (upNext.isNotEmpty()) "│  └─ " else "   └─ "
-                        TreeTrackRow(
-                            prefix = pipe,
-                            item = current,
-                            active = true,
-                            cursorOn = cursorOn,
-                            canMoveUp = false,
-                            canMoveDown = false,
-                            canRemove = false,
-                            ink = ink,
-                            muted = muted,
-                            accent = accent,
-                            bg = bg,
-                            line = line,
-                            outlineWidth = outlineWidth,
-                            fontFamily = mono,
-                            onPlay = {},
-                            onMoveUp = {},
-                            onMoveDown = {},
-                            onRemove = {},
-                        )
+                        OwnScope {
+                            Box(Modifier.damageBoundary()) {
+                                TreeTrackRow(
+                                    prefix = pipe,
+                                    item = current,
+                                    active = true,
+                                    cursorOn = cursorOnState.value,
+                                    canMoveUp = false,
+                                    canMoveDown = false,
+                                    canRemove = false,
+                                    ink = ink,
+                                    muted = muted,
+                                    accent = accent,
+                                    bg = bg,
+                                    line = line,
+                                    outlineWidth = outlineWidth,
+                                    fontFamily = mono,
+                                    onPlay = {},
+                                    onMoveUp = {},
+                                    onMoveDown = {},
+                                    onRemove = {},
+                                )
+                            }
+                        }
                     }
                 }
 

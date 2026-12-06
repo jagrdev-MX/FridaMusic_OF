@@ -246,14 +246,15 @@ internal class Loop(private val timeline: SkinTimeline?, private val time: () ->
 }
 
 @Composable
-internal fun rememberLoop(timeline: SkinTimeline?, running: Boolean): Loop {
+internal fun rememberLoop(timeline: SkinTimeline?, running: Boolean, obscured: () -> Boolean = { false }): Loop {
     val time = remember { mutableFloatStateOf(0f) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val obscured = com.mochyy.mochymusic.LocalAppContentObscured.current
+    val appObscured = com.mochyy.mochymusic.LocalAppContentObscured.current
+    val currentObscured by rememberUpdatedState(obscured)
     LaunchedEffect(timeline, running, lifecycle) {
         if (timeline == null || !running) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            snapshotFlow { obscured.value }.collectLatest { covered ->
+            snapshotFlow { appObscured.value || currentObscured() }.collectLatest { covered ->
                 if (covered) return@collectLatest
                 var last = 0L
                 while (true) {

@@ -43,6 +43,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.mochyy.mochymusic.LocalAppContentObscured
+import com.mochyy.mochymusic.ui.component.damageBoundary
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -128,12 +133,17 @@ internal fun FlowLyricsView(
 ) {
     // the position moves every frame, but the list only hears about it when the sung line changes
     val current by remember(lines, position) { derivedStateOf { LyricsUtils.findCurrentLineIndex(lines, position.positionMs()) } }
-    var cursorOn by remember { mutableStateOf(true) }
-    LaunchedEffect(cursor, preview) {
+    // paused when hidden or in background and read only in drawWithContent so blinking never re-measures the lyric text
+    val cursorOnState = remember { mutableStateOf(true) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val obscured = LocalAppContentObscured.current
+    LaunchedEffect(cursor, preview, lifecycle) {
         if (!cursor || preview) return@LaunchedEffect
-        while (true) {
-            delay(520L)
-            cursorOn = !cursorOn
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(520L)
+                if (!obscured.value) cursorOnState.value = !cursorOnState.value
+            }
         }
     }
     val state = rememberLazyListState()
@@ -155,15 +165,7 @@ internal fun FlowLyricsView(
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
-            drawRect(
-                brush = Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.16f to Color.Black,
-                    0.84f to Color.Black,
-                    1f to Color.Transparent,
-                ),
-                blendMode = BlendMode.DstIn,
-            )
+            drawRect(brush = FlowEdgeFadeBrush, blendMode = BlendMode.DstIn)
         }
     LazyColumn(
         state = state,
@@ -189,8 +191,7 @@ internal fun FlowLyricsView(
                 label = "flowAlpha",
             )
             val stamp = if (timestamps) "[${makeTimeString(line.time)}] " else ""
-            val tail = if (sung && cursor && (cursorOn || preview)) " █" else ""
-            val text = (if (sung) prefix else blank) + stamp + line.text.ifBlank { Instrumental } + tail
+            val text = (if (sung) prefix else blank) + stamp + line.text.ifBlank { Instrumental }
             val layoutHolder = remember(text) { FlowLayoutHolder() }
             val wordRanges = remember(line, prefix, stamp) { if (sweep) flowWordRanges(line, prefix.length + stamp.length) else emptyList() }
             val rowFill = if (sung && activeFill != null) activeFill else Color.Transparent
@@ -199,6 +200,7 @@ internal fun FlowLyricsView(
                 sung && !sweep -> activeColor
                 else -> color
             }
+            val drawCursor = sung && cursor
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -231,12 +233,26 @@ internal fun FlowLyricsView(
                     onTextLayout = { layoutHolder.result = it },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (drawCursor) Modifier.damageBoundary() else Modifier)
                         .then(
-                            if (sweep && sung && !preview) Modifier.drawWithContent {
+                            if ((sweep && sung && !preview) || drawCursor) Modifier.drawWithContent {
                                 drawContent()
                                 val result = layoutHolder.result ?: return@drawWithContent
-                                val chars = flowSungChars(line, wordRanges, clock, prefix.length, text.length)
-                                drawFlowSweep(result, chars, activeColor)
+                                if (sweep && sung && !preview) {
+                                    val chars = flowSungChars(line, wordRanges, clock, prefix.length, text.length)
+                                    drawFlowSweep(result, chars, activeColor)
+                                }
+                                if (drawCursor && (preview || cursorOnState.value) && text.isNotEmpty()) {
+                                    val box = result.getBoundingBox(text.lastIndex)
+                                    val cursorW = (box.height * 0.48f).coerceAtLeast(4f)
+                                    val gapPx = (box.height * 0.22f).coerceAtLeast(2f)
+                                    val left = (box.right + gapPx).coerceAtMost((size.width - cursorW).coerceAtLeast(0f))
+                                    drawRect(
+                                        color = resolvedColor,
+                                        topLeft = androidx.compose.ui.geometry.Offset(left, box.top + box.height * 0.1f),
+                                        size = androidx.compose.ui.geometry.Size(cursorW, box.height * 0.8f),
+                                    )
+                                }
                             } else Modifier,
                         ),
                 )
@@ -261,6 +277,13 @@ internal fun FlowLyricsView(
         }
     }
 }
+
+private val FlowEdgeFadeBrush = Brush.verticalGradient(
+    0f to Color.Transparent,
+    0.16f to Color.Black,
+    0.84f to Color.Black,
+    1f to Color.Transparent,
+)
 
 private class FlowLayoutHolder {
     var result: TextLayoutResult? = null

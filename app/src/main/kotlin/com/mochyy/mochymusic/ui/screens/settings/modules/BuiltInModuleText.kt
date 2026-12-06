@@ -8,6 +8,7 @@ import com.mochyy.mochymusic.module.ModuleChoice
 import com.mochyy.mochymusic.module.applemusic.AppleMusicModule
 import com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule
 import com.mochyy.mochymusic.module.monochrome.MonochromeModule
+import com.mochyy.mochymusic.module.spotify.SpotifyModule
 import com.mochyy.mochymusic.modules.ModuleEntry
 import com.mochyy.mochymusic.modules.ModuleOrigin
 import java.util.Locale
@@ -18,6 +19,7 @@ internal fun builtInModuleDescription(entry: ModuleEntry): String {
     if (entry.origin != ModuleOrigin.BuiltIn) return entry.module.info.description
     val resource = when (entry.module) {
         is AppleMusicModule -> R.string.builtin_module_apple_description
+        is SpotifyModule -> R.string.builtin_module_spotify_description
         is MonochromeModule -> R.string.builtin_module_monochrome_description
         is JioSaavnModule -> R.string.builtin_module_jiosaavn_description
         else -> return entry.module.info.description

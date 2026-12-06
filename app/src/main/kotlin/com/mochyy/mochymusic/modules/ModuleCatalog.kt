@@ -66,6 +66,7 @@ class ModuleCatalog @Inject constructor() {
         "look", "theme" -> ModuleFeature.Look
         "metadata", "info" -> ModuleFeature.Metadata
         "effects", "fx", "dsp", "mixer" -> ModuleFeature.AudioProcessor
+        "integration", "account", "sync" -> ModuleFeature.Integration
         else -> null
     }
 

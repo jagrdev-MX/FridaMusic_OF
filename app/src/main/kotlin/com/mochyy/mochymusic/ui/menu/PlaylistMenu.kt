@@ -89,6 +89,7 @@ fun PlaylistMenu(
     val context = LocalContext.current
     val database = LocalDatabase.current
     val downloadUtil = LocalDownloadUtil.current
+    val syncUtils = com.mochyy.mochymusic.LocalSyncUtils.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val dbPlaylist by remember(database, playlist.id) { database.playlist(playlist.id) }.collectAsState(initial = playlist)
     var songs by remember {
@@ -210,20 +211,10 @@ fun PlaylistMenu(
                         showDeletePlaylistDialog = false
                         onDismiss()
                         database.transaction {
-
-                            if (playlist.playlist.bookmarkedAt != null) {
-
-                                update(playlist.playlist.toggleLike())
-                            }
-
                             delete(playlist.playlist)
                         }
-
-                        coroutineScope.launch(Dispatchers.IO) {
-                            playlist.playlist.browseId?.let { CatalogBackend.deletePlaylist(it) }
-                            // Its generated or picked cover is no use to anyone now.
-                            PlaylistCoverStore.deleteStale(context.applicationContext, playlist.id, null)
-                        }
+                        // runs on SyncUtils' application scope + durable offline queue so closing the menu never cancels deletion on YouTube
+                        syncUtils.deleteSyncedPlaylist(playlist.playlist, deleteLocally = false)
                     }
                 ) {
                     Text(text = stringResource(android.R.string.ok))
@@ -436,6 +427,7 @@ fun PlaylistMenu(
                                         context = context,
                                         topSongId = songs.firstOrNull()?.id,
                                         topSongArtworkUrl = songs.firstOrNull()?.song?.thumbnailUrl,
+                                        syncUtils = syncUtils,
                                     )
                                 }
                             )

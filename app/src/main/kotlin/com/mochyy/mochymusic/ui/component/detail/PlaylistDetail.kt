@@ -70,7 +70,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -366,14 +369,17 @@ fun PlaylistDetailScaffold(
         }
     }
 
-    // flips once the title has slid under the top bar, a soft spring with a little bounce on the way in and a calmer one on the way out
-    val collapsed by remember(scrollProgress) { derivedStateOf { scrollProgress.value > 0.55f } }
+    // observed in a flow so crossing 55% triggers the spring without recomposing the playlist screen
     val morph = remember { Animatable(0f) }
-    LaunchedEffect(collapsed) {
-        morph.animateTo(
-            targetValue = if (collapsed) 1f else 0f,
-            animationSpec = spring(dampingRatio = if (collapsed) 0.62f else 0.9f, stiffness = 360f),
-        )
+    LaunchedEffect(scrollProgress) {
+        snapshotFlow { scrollProgress.value > 0.55f }
+            .distinctUntilChanged()
+            .collectLatest { collapsed ->
+                morph.animateTo(
+                    targetValue = if (collapsed) 1f else 0f,
+                    animationSpec = spring(dampingRatio = if (collapsed) 0.62f else 0.9f, stiffness = 360f),
+                )
+            }
     }
     val glassState = remember { GlassState() }
     val scope = rememberCoroutineScope()
@@ -408,17 +414,24 @@ fun PlaylistDetailScaffold(
             .containerTransformTarget(sharedElementKey)
             .then(
                 if (effectiveRoundCapsule) {
-                    // pinned to the screen not the list, the colour holds at the top and settles into black over the lower half wherever the rows have scrolled
-                    Modifier.drawBehind {
-                        drawRect(Color.Black)
-                        drawRect(
-                            Brush.verticalGradient(
-                                0f to background.value,
-                                0.34f to background.value.copy(alpha = 0.86f),
-                                0.78f to background.value.copy(alpha = 0.18f),
-                                1f to Color.Transparent,
-                            )
+                    // pinned to the screen not the list, modulated at draw time so palette fades allocate no new gradients
+                    Modifier.drawWithCache {
+                        val mask = Brush.verticalGradient(
+                            0f to Color.White,
+                            0.34f to Color.White.copy(alpha = 0.86f),
+                            0.78f to Color.White.copy(alpha = 0.18f),
+                            1f to Color.Transparent,
                         )
+                        onDrawBehind {
+                            drawRect(Color.Black)
+                            drawRect(
+                                brush = mask,
+                                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                    background.value,
+                                    androidx.compose.ui.graphics.BlendMode.Modulate,
+                                ),
+                            )
+                        }
                     }
                 } else {
                     Modifier.drawBehind { drawRect(background.value) }
@@ -567,20 +580,25 @@ private fun PlaylistCoverBackdrop(
             modifier = Modifier
                 .matchParentSize()
                 .drawWithCache {
-                    val bg = background.value
                     val top = Brush.verticalGradient(
                         0f to Color.Black.copy(alpha = 0.34f),
                         1f to Color.Transparent,
                         endY = size.height * 0.24f,
                     )
-                    val bottom = Brush.verticalGradient(
+                    val bottomMask = Brush.verticalGradient(
                         0.56f to Color.Transparent,
-                        0.84f to bg.copy(alpha = 0.78f),
-                        1f to bg,
+                        0.84f to Color.White.copy(alpha = 0.78f),
+                        1f to Color.White,
                     )
                     onDrawBehind {
                         drawRect(top, size = Size(size.width, size.height * 0.24f))
-                        drawRect(bottom)
+                        drawRect(
+                            brush = bottomMask,
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                background.value,
+                                androidx.compose.ui.graphics.BlendMode.Modulate,
+                            ),
+                        )
                     }
                 }
         )
@@ -645,21 +663,26 @@ private fun PlaylistClassicBackdrop(
             modifier = Modifier
                 .matchParentSize()
                 .drawWithCache {
-                    val bg = background.value
                     val top = Brush.verticalGradient(
                         0f to Color.Black.copy(alpha = 0.3f),
                         1f to Color.Transparent,
                         endY = size.height * 0.25f,
                     )
                     // tinted a touch all the way down so the sharp square stands off it, then sinking into the page
-                    val bottom = Brush.verticalGradient(
-                        0f to bg.copy(alpha = 0.18f),
-                        0.5f to bg.copy(alpha = 0.4f),
-                        0.85f to bg.copy(alpha = 0.92f),
-                        1f to bg,
+                    val bottomMask = Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.18f),
+                        0.5f to Color.White.copy(alpha = 0.4f),
+                        0.85f to Color.White.copy(alpha = 0.92f),
+                        1f to Color.White,
                     )
                     onDrawBehind {
-                        drawRect(bottom)
+                        drawRect(
+                            brush = bottomMask,
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                background.value,
+                                androidx.compose.ui.graphics.BlendMode.Modulate,
+                            ),
+                        )
                         drawRect(top, size = Size(size.width, size.height * 0.25f))
                     }
                 }

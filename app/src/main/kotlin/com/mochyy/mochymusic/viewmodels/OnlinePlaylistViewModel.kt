@@ -50,7 +50,7 @@ class OnlinePlaylistViewModel @Inject constructor(
     val isLoadingMore = _isLoadingMore.asStateFlow()
 
     val dbPlaylist = database.playlistByBrowseId(playlistId)
-        .stateIn(viewModelScope, SharingStarted.Lazily, null)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     var continuation: String? = null
         private set
@@ -89,28 +89,29 @@ class OnlinePlaylistViewModel @Inject constructor(
     private fun startProactiveBackgroundLoading() {
         proactiveLoadJob?.cancel()
         proactiveLoadJob = viewModelScope.launch(Dispatchers.IO) {
+            val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
+            val seenIds = playlistSongs.value.mapTo(HashSet()) { it.id }
+            val seenTokens = HashSet<String>()
             var currentProactiveToken = continuation
-            while (currentProactiveToken != null && isActive) {
-
-                if (_isLoadingMore.value) {
-
-                    break
-                }
+            var pages = 0
+            while (currentProactiveToken != null && isActive && pages++ < 40 && seenTokens.add(currentProactiveToken)) {
+                if (_isLoadingMore.value) break
 
                 CatalogBackend.playlistContinuation(currentProactiveToken)
                     .onSuccess { playlistContinuationPage ->
-                        val currentSongs = playlistSongs.value.toMutableList()
-                        currentSongs.addAll(playlistContinuationPage.songs)
-                        playlistSongs.value = applySongFilters(currentSongs)
+                        val fresh = playlistContinuationPage.songs
+                            .filterVideoSongs(hideVideoSongs)
+                            .filter { seenIds.add(it.id) }
+                        if (fresh.isNotEmpty()) {
+                            playlistSongs.value = playlistSongs.value + fresh
+                        }
                         currentProactiveToken = playlistContinuationPage.continuation
-
                         this@OnlinePlaylistViewModel.continuation = currentProactiveToken
                     }.onFailure { throwable ->
                         reportException(throwable)
                         currentProactiveToken = null
                     }
             }
-
         }
     }
 

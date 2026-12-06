@@ -37,8 +37,8 @@ fun Modifier.lookTransitionGlitch(triggerKey: Any?): Modifier {
     val durationMs = if (LookTheme.glitchMotion) 360L else 280L
     val totalSteps = ((durationMs / 1000f) * fps).toInt().coerceIn(3, 12)
 
-    // -1 means settled (idle, zero overhead)
-    var step by remember { mutableIntStateOf(-1) }
+    // -1 means settled (idle, zero overhead); kept as state object so only graphicsLayer and draw phases read it
+    val stepState = remember { mutableIntStateOf(-1) }
     var initialized by remember { mutableStateOf(false) }
 
     LaunchedEffect(triggerKey, activeMotion) {
@@ -54,27 +54,28 @@ fun Modifier.lookTransitionGlitch(triggerKey: Any?): Modifier {
             withFrameNanos { now ->
                 val idx = ((now - start) / stepNanos).toInt()
                 if (idx >= totalSteps) {
-                    step = -1
+                    stepState.intValue = -1
                     done = true
                 } else if (idx != last) {
                     last = idx
-                    step = idx
+                    stepState.intValue = idx
                 }
             }
             if (done) break
         }
     }
 
-    if (step < 0) return this
-
-    val progress = ((step + 0.5f) / totalSteps.toFloat()).coerceIn(0f, 1f)
     val ink = LookTheme.line ?: LookTheme.ink ?: Color.White
     val flash = LookTheme.press ?: ink
     val paper = LookTheme.background ?: Color.Black
     val glitch = LookTheme.glitchMotion
+    val keyHash = triggerKey?.hashCode() ?: 13
 
     return this
         .graphicsLayer {
+            val step = stepState.intValue
+            if (step < 0) return@graphicsLayer
+            val progress = ((step + 0.5f) / totalSteps.toFloat()).coerceIn(0f, 1f)
             alpha = flickerOf(progress)
             translationX = (glitchJitterDp(progress) * if (glitch) 1.35f else 0.75f).dp.toPx()
             translationY = 0f
@@ -82,11 +83,13 @@ fun Modifier.lookTransitionGlitch(triggerKey: Any?): Modifier {
         }
         .drawWithContent {
             drawContent()
+            val step = stepState.intValue
+            if (step < 0) return@drawWithContent
             // horizontal broken-CRT tear bands & scan noise slices on stepped glitch frames
             val h = size.height
             val w = size.width
             if (h <= 0f || w <= 0f) return@drawWithContent
-            val seed = (step + 1) * 37 + (triggerKey?.hashCode() ?: 13)
+            val seed = (step + 1) * 37 + keyHash
             val bandCount = if (glitch) 5 else 3
             for (i in 0 until bandCount) {
                 val hash = ((seed * (i + 3) * 1103515245 + 12345) ushr 16) and 0x7FFF

@@ -2,6 +2,8 @@
 
 package com.mochyy.mochymusic.ui.menu
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -20,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +51,7 @@ import com.mochyy.mochymusic.ui.component.SheetActionCard
 import com.mochyy.mochymusic.ui.component.SheetActionCardRow
 import com.mochyy.mochymusic.ui.component.SheetDownloadCard
 import com.mochyy.mochymusic.ui.component.SheetSearchLauncher
+import com.mochyy.mochymusic.ui.component.TopToaster
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import kotlinx.coroutines.launch
 
@@ -79,7 +83,25 @@ fun LocalPlaylistMenu(
     // opens the review of songs that are in here more than once
     onRemoveDuplicates: (() -> Unit)? = null,
 ) {
+    val database = LocalDatabase.current
     val isYouTubePlaylist = playlist.playlist.browseId != null
+    val imported by remember(database, playlist.id) { database.importedPlaylist(playlist.id) }.collectAsState(initial = null)
+    val shareUrl = remember(playlist.playlist.browseId, imported) {
+        when {
+            !playlist.playlist.browseId.isNullOrBlank() ->
+                "https://music.youtube.com/playlist?list=${playlist.playlist.browseId}"
+            !imported?.remoteUrl.isNullOrBlank() -> imported?.remoteUrl
+            !imported?.remoteId.isNullOrBlank() -> when (imported?.source) {
+                "spotify" -> "https://open.spotify.com/playlist/${imported?.remoteId}"
+                "tidal" -> "https://tidal.com/browse/playlist/${imported?.remoteId}"
+                "deezer" -> "https://www.deezer.com/playlist/${imported?.remoteId}"
+                "youtube_music" -> "https://music.youtube.com/playlist?list=${imported?.remoteId}"
+                "apple_music" -> imported?.remoteId?.takeIf { it.startsWith("pl.") }?.let { "https://music.apple.com/playlist/$it" }
+                else -> null
+            }
+            else -> null
+        }
+    }
     val resync = rememberPlaylistResync(playlist.id, playlist.playlist.browseId, navController, onDismiss)
     var showAddToPlaylist by remember { mutableStateOf(false) }
     val topSong = remember(songs) {
@@ -308,6 +330,26 @@ fun LocalPlaylistMenu(
                     )
                 )
 
+                if (shareUrl != null) {
+                    add(
+                        Material3MenuItemData(
+                            title = { Text(stringResource(R.string.copy_link)) },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.link),
+                                    contentDescription = null
+                                )
+                            },
+                            onClick = {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                cm?.setPrimaryClip(ClipData.newPlainText(playlist.playlist.name, shareUrl))
+                                TopToaster.show(text = context.getString(R.string.link_copied), iconRes = R.drawable.link)
+                                onDismiss()
+                            }
+                        )
+                    )
+                }
+
                 add(
                     Material3MenuItemData(
                         title = { Text(stringResource(R.string.share)) },
@@ -319,10 +361,9 @@ fun LocalPlaylistMenu(
                             )
                         },
                         onClick = {
-                            val shareText = if (isYouTubePlaylist) {
-                                "https://music.youtube.com/playlist?list=${playlist.playlist.browseId}"
-                            } else {
-                                songs.joinToString("\n") { it.song.song.title }
+                            val shareText = shareUrl ?: songs.joinToString("\n") { item ->
+                                val artists = item.song.artists.joinToString(", ") { it.name }
+                                if (artists.isNotBlank()) "${item.song.song.title} — $artists" else item.song.song.title
                             }
                             val sendIntent: Intent = Intent().apply {
                                 action = Intent.ACTION_SEND

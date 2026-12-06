@@ -271,11 +271,11 @@ class PlayerConnection(
             database.song(it?.id)
         }
 
-    // how many ms the current song's lyrics are shifted, positive shows each line sooner so it's added to the playback position wherever lyrics are timed
+    // how many ms the current song's lyrics are shifted, kept lazy so it doesn't hold an active room collector with no lyrics ui mounted
     val lyricsOffsetMs: StateFlow<Int> = currentSong
         .map { it?.song?.lyricsOffset ?: 0 }
         .distinctUntilChanged()
-        .stateIn(scope, SharingStarted.Eagerly, 0)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val currentLyrics = mediaMetadata.flatMapLatest { mediaMetadata ->
         database.lyrics(mediaMetadata?.id)
@@ -1070,6 +1070,8 @@ class PlayerConnection(
         super.onTracksChanged(tracks)
         val format = player.audioFormat ?: return
         val mediaItem = player.currentMediaItem ?: return
+        // online streams never need local format upsert; skip the room query right away
+        if (mediaItem.metadata?.localUri == null) return
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
                 val isLocal = database.song(mediaItem.mediaId).first()?.song?.isLocal == true
@@ -1101,6 +1103,8 @@ class PlayerConnection(
         super.onMediaMetadataChanged(mediaMetadata)
         val artworkData = mediaMetadata.artworkData ?: return
         val mediaItem = player.currentMediaItem ?: return
+        // online tracks already carry remote cover urls; only local files extract embedded artwork
+        if (mediaItem.metadata?.localUri == null) return
 
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {

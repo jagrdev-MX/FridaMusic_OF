@@ -112,11 +112,12 @@ private fun boxBlurVertical(pixels: IntArray, width: Int, height: Int, radius: I
     }
 }
 
-// builds a small coil-cached blurred image request for api < 31 so static module backgrounds blur once off the main thread
+// builds a small coil-cached blurred image request so static backdrops blur once off the main thread without a full-screen gpu target
 @Composable
 internal fun rememberFallbackBlurredImage(model: Any?, blurDp: Float, targetPx: Int = 192): Any? {
     val context = LocalContext.current
-    val radiusPx = (blurDp * 0.45f).roundToInt().coerceIn(2, 24)
+    val scale = targetPx / 192f
+    val radiusPx = (blurDp * 0.45f * scale).roundToInt().coerceIn(2, (24 * scale).roundToInt())
     return remember(context, model, radiusPx, targetPx) {
         if (model == null) null else buildFallbackBlurredRequest(context, model, radiusPx, targetPx)
     }

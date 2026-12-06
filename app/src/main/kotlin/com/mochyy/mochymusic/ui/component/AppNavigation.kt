@@ -241,6 +241,7 @@ fun AppNavigationBar(
                 accentWash = accentWash,
                 modifier = Modifier.fillMaxSize(),
                 pill = glassPill,
+                obscured = obscured,
             )
 
             Row(

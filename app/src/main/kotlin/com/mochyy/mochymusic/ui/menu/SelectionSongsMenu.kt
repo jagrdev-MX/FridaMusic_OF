@@ -449,12 +449,24 @@ fun SelectionSongMenu(
                                 },
                                 onClick = {
                                     onDismiss()
-                                    var i = 0
+                                    val ordered = songPosition.sortedBy { it.position }
+                                    val playlistId = ordered.first().playlistId
                                     database.query {
-                                        songPosition.forEach { cur ->
+                                        var i = 0
+                                        ordered.forEach { cur ->
                                             move(cur.playlistId, cur.position - i, Int.MAX_VALUE)
                                             delete(cur.copy(position = Int.MAX_VALUE))
                                             i++
+                                        }
+                                    }
+                                    coroutineScope.launch(Dispatchers.IO) {
+                                        val browseId = database.playlistEntity(playlistId)?.browseId
+                                        if (browseId != null) {
+                                            syncUtils.removeSongsFromSyncedPlaylist(
+                                                playlistId = playlistId,
+                                                browseId = browseId,
+                                                songs = ordered.map { it.songId to it.setVideoId },
+                                            )
                                         }
                                     }
                                     clearAction()

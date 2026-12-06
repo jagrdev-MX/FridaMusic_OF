@@ -147,7 +147,7 @@ internal fun ModuleNavBar(
                     if (bar.outline) drawChromeOutline(Offset.Zero, size, cornerRadius = bar.corner?.toPx()?.times(factor) ?: (size.height / 2f))
                 },
         ) {
-            if (bar.glass) FrostedChromeGlass(state = glassState, pureBlack = pureBlack, accentWash = accentWash, modifier = Modifier.fillMaxSize(), pill = glassPill, fallbackBlur = true)
+            if (bar.glass) FrostedChromeGlass(state = glassState, pureBlack = pureBlack, accentWash = accentWash, modifier = Modifier.fillMaxSize(), pill = glassPill, fallbackBlur = true, obscured = obscured)
             if (bar.fill.isNotEmpty()) Box(Modifier.fillMaxSize().background(barBrush(bar, accent, active.values)))
             if (active.program != null) {
                 BarShader(active, pill, slots.size, accent, pureBlack, obscured)
@@ -169,6 +169,7 @@ internal fun ModuleNavBar(
                             active = active,
                             lit = index == selectedIndex,
                             accent = accent,
+                            obscured = obscured,
                             onTap = { onTab(index) },
                             onDoubleTap = onSearchDoubleTap.takeIf { slot.screen == Screens.Search },
                         )
@@ -187,6 +188,7 @@ private fun RowScope.BarTabView(
     active: ActiveBar,
     lit: Boolean,
     accent: Color,
+    obscured: () -> Boolean,
     onTap: () -> Unit,
     onDoubleTap: (() -> Unit)?,
 ) {
@@ -196,7 +198,7 @@ private fun RowScope.BarTabView(
     val litness = animateFloatAsState(if (lit) 1f else 0f, tween(200), label = "module_tab_lit")
     val press = rememberOneShot(bar.press, trigger = null)
     val select = rememberOneShot(bar.select, trigger = lit.takeIf { it })
-    val idle = rememberLoop(bar.idle, running = lit)
+    val idle = rememberLoop(bar.idle, running = lit, obscured = obscured)
     val pose = remember { PoseSum() }
     val unlit = bar.color?.onChrome(accent, active.values) ?: Color.White.copy(alpha = UnlitAlpha)
     val shown = bar.active?.onChrome(accent, active.values) ?: Color.White
@@ -206,6 +208,7 @@ private fun RowScope.BarTabView(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
+            .then(if (bar.idle != null && lit) Modifier.damageBoundary() else Modifier)
             .pressBounce(interaction, pressedScale = 0.85f)
             .clickable(interactionSource = interaction, indication = RemoteFocus) {
                 press.play()

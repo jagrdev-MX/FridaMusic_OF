@@ -14,11 +14,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.LocalDatabase
+import com.mochyy.mochymusic.LocalSyncUtils
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.InnerTubeCookieKey
 import com.mochyy.mochymusic.constants.YtSyncNewPlaylistsKey
 import com.mochyy.mochymusic.db.entities.PlaylistEntity
 import com.mochyy.mochymusic.extensions.isSyncEnabled
+import com.mochyy.mochymusic.module.catalog.parseCookieString
 import com.mochyy.mochymusic.playlistcover.CoverChoice
 import com.mochyy.mochymusic.playlistcover.PlaylistCoverStyle
 import com.mochyy.mochymusic.playlistcover.PlaylistCovers
@@ -41,11 +43,15 @@ fun CreatePlaylistDialog(
 ) {
     val menuState = LocalMenuState.current
     val database = LocalDatabase.current
+    val syncUtils = LocalSyncUtils.current
     val context = LocalContext.current
     val appContext = context.applicationContext
 
     val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
-    val isSignedIn = innerTubeCookie.isNotEmpty()
+    val isSignedIn = remember(innerTubeCookie) {
+        val parsed = runCatching { parseCookieString(innerTubeCookie) }.getOrDefault(emptyMap())
+        "SAPISID" in parsed || "__Secure-3PAPISID" in parsed
+    }
     val syncNewPlaylists by rememberPreference(YtSyncNewPlaylistsKey, false)
 
     // Decided up front so the cover's file, its seeded colours and the playlist all agree on it.
@@ -111,6 +117,10 @@ fun CreatePlaylistDialog(
                                     description = form.description.trim().ifBlank { null },
                                 )
                                 database.query { insert(playlist) }
+                                // if syncing was requested but offline/YouTube failed, queue it so the next sync creates & mirrors it automatically
+                                if (form.sync && signedIn && browseId == null) {
+                                    syncUtils.queuePlaylistCreate(playlistId, name)
+                                }
 
                                 withContext(Dispatchers.Main) {
                                     currentOnCreated?.invoke(playlistId)

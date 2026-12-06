@@ -36,12 +36,17 @@ internal class PhoneLibraryRoutes(
     // the whole library database, copied under its lock and squeezed on the way out
     fun snapshot(): LinkResponse {
         val work = File(context.cacheDir, "link_snapshot_${System.nanoTime()}.db")
-        val live = database.openHelper.writableDatabase
-        snapshotDatabase(File(requireNotNull(live.path)), work, begin = live::beginTransaction, end = live::endTransaction)
-        // sign-in state and the phone's own searches stay on the phone
-        SQLiteDatabase.openDatabase(work.path, null, SQLiteDatabase.OPEN_READWRITE).use { copy ->
-            runCatching { copy.execSQL("DELETE FROM search_history") }
-            runCatching { copy.execSQL("VACUUM") }
+        try {
+            val live = database.openHelper.writableDatabase
+            snapshotDatabase(File(requireNotNull(live.path)), work, begin = live::beginTransaction, end = live::endTransaction)
+            // sign-in state and the phone's own searches stay on the phone
+            SQLiteDatabase.openDatabase(work.path, null, SQLiteDatabase.OPEN_READWRITE).use { copy ->
+                runCatching { copy.execSQL("DELETE FROM search_history") }
+                runCatching { copy.execSQL("VACUUM") }
+            }
+        } catch (t: Throwable) {
+            work.delete()
+            throw t
         }
         return LinkResponse.stream(SnapshotType) { out ->
             try {
@@ -76,7 +81,7 @@ internal class PhoneLibraryRoutes(
 
     // one song's bytes, in whatever range the tv's player asks for
     fun file(request: LinkRequest, songId: String): LinkResponse {
-        localFiles()[songId]?.let { uri ->
+        localFile(songId)?.let { uri ->
             val length = lengthOf(uri) ?: return LinkResponse.status(404)
             val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull() ?: "audio/mpeg"
             return LinkResponse.ranged(request, length, mime) { start, count, out -> copyLocal(uri, start, count, out) }
@@ -84,7 +89,7 @@ internal class PhoneLibraryRoutes(
         val cache = downloadUtil.get().downloadCache
         val length = ContentMetadata.getContentLength(cache.getContentMetadata(songId))
         if (length <= 0 || !cache.isCached(songId, 0, length)) return LinkResponse.status(404)
-        val mime = mimeTypes()[songId] ?: "audio/mp4"
+        val mime = mimeTypeOf(songId) ?: "audio/mp4"
         return LinkResponse.ranged(request, length, mime) { start, count, out ->
             // no upstream: only what's already downloaded is read, nothing goes to youtube from here
             val source = CacheDataSource(cache, null)
@@ -192,6 +197,17 @@ internal class PhoneLibraryRoutes(
             buildMap { while (cursor.moveToNext()) cursor.getString(1)?.let { put(cursor.getString(0), it) } }
         }
 
+    // single-row lookups avoid full-table scans on every ranged byte request from a paired tv
+    private fun mimeTypeOf(songId: String): String? =
+        database.openHelper.readableDatabase
+            .query("SELECT mimeType FROM format WHERE id = ? LIMIT 1", arrayOf<Any?>(songId))
+            .use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+
+    private fun localFile(songId: String): Uri? =
+        database.openHelper.readableDatabase
+            .query("SELECT localUri FROM song WHERE id = ? AND localUri IS NOT NULL LIMIT 1", arrayOf<Any?>(songId))
+            .use { cursor -> if (cursor.moveToFirst()) cursor.getString(0)?.let(Uri::parse) else null }
+
     private fun localFiles(): Map<String, Uri> =
         database.openHelper.readableDatabase.query("SELECT id, localUri FROM song WHERE localUri IS NOT NULL").use { cursor ->
             buildMap { while (cursor.moveToNext()) put(cursor.getString(0), Uri.parse(cursor.getString(1))) }
@@ -204,19 +220,22 @@ internal class PhoneLibraryRoutes(
 
     private fun copyLocal(uri: Uri, start: Long, count: Long, out: OutputStream) {
         val descriptor = if (uri.scheme == "file" || uri.scheme == null) null else context.contentResolver.openFileDescriptor(uri, "r")
-        val input = descriptor?.let { FileInputStream(it.fileDescriptor) } ?: FileInputStream(File(requireNotNull(uri.path)))
-        input.use { stream ->
-            stream.channel.position(start)
-            val buffer = ByteArray(64 * 1024)
-            var left = count
-            while (left > 0) {
-                val read = stream.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
-                if (read < 0) break
-                out.write(buffer, 0, read)
-                left -= read
+        try {
+            val input = descriptor?.let { FileInputStream(it.fileDescriptor) } ?: FileInputStream(File(requireNotNull(uri.path)))
+            input.use { stream ->
+                stream.channel.position(start)
+                val buffer = ByteArray(64 * 1024)
+                var left = count
+                while (left > 0) {
+                    val read = stream.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                    left -= read
+                }
             }
+        } finally {
+            descriptor?.close()
         }
-        descriptor?.close()
     }
 
     // a computer's own playlists, kept here under ids of its own so they follow its renames and deletes; it always sends the whole list

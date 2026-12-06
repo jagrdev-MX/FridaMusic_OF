@@ -227,4 +227,83 @@ class AppleMusicModuleTest {
         assertTrue(module.resolve(espresso, emptyMap()) is ResolveResult.Unavailable)
         assertTrue(host.requests.isEmpty())
     }
+
+    @Test
+    fun `detects multilingual favorite songs playlists and lists albums and history`() = runBlocking {
+        val (module, _) = signedInModule { req ->
+            when {
+                req.url.contains("/v1/me/library/playlists") -> HttpResponse(
+                    200,
+                    """{"data":[
+                        {"id":"p.fav","attributes":{"name":"Lagu Favorit","canEdit":false}},
+                        {"id":"p.road","attributes":{"name":"Roadtrip","canEdit":true,"playParams":{"globalId":"pl.u-road123"}}}
+                    ]}""".toByteArray(),
+                )
+                req.url.contains("/v1/me/library/albums") -> HttpResponse(
+                    200,
+                    """{"data":[{"id":"l.alb1","attributes":{"name":"Blonde","artistName":"Frank Ocean","trackCount":17,"releaseDate":"2016-08-20","playParams":{"catalogId":"1146195596"}}}]}""".toByteArray(),
+                )
+                req.url.contains("/v1/me/recent/played/tracks") -> HttpResponse(
+                    200,
+                    """{"data":[{"id":"1146195721","attributes":{"name":"Nights","artistName":"Frank Ocean","albumName":"Blonde","durationInMillis":307151,"isrc":"QZ5C81600009","url":"https://music.apple.com/us/song/1146195721"}}]}""".toByteArray(),
+                )
+                else -> null
+            }
+        }
+        module.verifyAccount()
+
+        val playlists = module.playlists()
+        // Favorite Songs first, then virtual Library Songs, then user playlist
+        assertEquals(3, playlists.size)
+        assertTrue(playlists[0].isLiked)
+        assertEquals("Lagu Favorit", playlists[0].name)
+        assertTrue(playlists[1].isLibrary)
+        assertEquals("Roadtrip", playlists[2].name)
+        assertEquals("https://music.apple.com/us/playlist/pl.u-road123", playlists[2].shareUrl)
+
+        val albums = module.savedAlbums()
+        assertEquals(1, albums.size)
+        assertEquals("Blonde", albums[0].name)
+        assertEquals("2016", albums[0].releaseYear)
+        assertEquals("https://music.apple.com/us/album/1146195596", albums[0].shareUrl)
+
+        val history = module.listeningHistory()
+        assertEquals(1, history.size)
+        assertEquals("Nights", history[0].track.title)
+        assertEquals("QZ5C81600009", history[0].track.isrc)
+    }
+
+    @Test
+    fun `resolveLink falls back across storefronts and supports single-song album links`() = runBlocking {
+        val (module, host) = signedInModule { req ->
+            when {
+                req.url.contains("/v1/catalog/jp/playlists/pl.u-abc") -> HttpResponse(404, ByteArray(0))
+                req.url.contains("/v1/catalog/us/playlists/pl.u-abc") -> HttpResponse(
+                    200,
+                    """{"data":[{"id":"pl.u-abc","attributes":{"name":"Tokyo Pop","curatorName":"Apple Music"},"relationships":{"tracks":{"data":[{"id":"999","attributes":{"name":"Idol","artistName":"YOASOBI","albumName":"The Book 3","durationInMillis":213000,"isrc":"JPXX02300001"}}]}}}]}""".toByteArray(),
+                )
+                req.url.contains("/v1/catalog/us/songs/55555") -> HttpResponse(
+                    200,
+                    """{"data":[{"id":"55555","attributes":{"name":"Pink + White","artistName":"Frank Ocean","albumName":"Blonde","durationInMillis":184000,"isrc":"QZ5C81600003","url":"https://music.apple.com/us/song/55555"}}]}""".toByteArray(),
+                )
+                else -> null
+            }
+        }
+        module.verifyAccount()
+
+        // JP storefront 404s -> seamlessly falls back to account/US storefront
+        val resolvedPl = module.resolveLink("https://geo.music.apple.com/jp/playlist/tokyo-pop/pl.u-abc")
+        assertTrue(resolvedPl != null)
+        assertEquals("Tokyo Pop", resolvedPl!!.name)
+        assertEquals(1, resolvedPl.tracks.size)
+        assertEquals("JPXX02300001", resolvedPl.tracks[0].isrc)
+        assertTrue(host.requests.any { "/v1/catalog/jp/playlists/pl.u-abc" in it.url })
+        assertTrue(host.requests.any { "/v1/catalog/us/playlists/pl.u-abc" in it.url })
+
+        // Album URL with ?i=55555 resolves the exact single song
+        val resolvedSong = module.resolveLink("https://music.apple.com/album/blonde/1146195596?i=55555")
+        assertTrue(resolvedSong != null)
+        assertEquals("track", resolvedSong!!.kind)
+        assertEquals("Pink + White", resolvedSong.tracks.single().title)
+    }
 }

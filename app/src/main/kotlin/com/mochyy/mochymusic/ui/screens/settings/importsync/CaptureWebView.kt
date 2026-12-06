@@ -34,6 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -399,12 +402,15 @@ fun CaptureWebContent(
         }
     }
 
-    // single-page apps sign in without a new page load, so look again every couple of seconds
-    LaunchedEffect(mainWebView) {
+    // single-page apps sign in without a new page load, so look again while the capture screen is active
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(mainWebView, lifecycle) {
         val view = mainWebView ?: return@LaunchedEffect
-        while (true) {
-            delay(2000)
-            currentOnTick(view)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(2000)
+                currentOnTick(view)
+            }
         }
     }
 

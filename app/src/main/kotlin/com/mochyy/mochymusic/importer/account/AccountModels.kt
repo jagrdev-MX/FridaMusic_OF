@@ -3,9 +3,14 @@ package com.mochyy.mochymusic.importer.account
 import com.mochyy.mochymusic.importer.ImportedTrack
 import com.mochyy.mochymusic.importer.obj
 import com.mochyy.mochymusic.importer.string
+import com.mochyy.mochymusic.importer.toImportedTrack
+import com.mochyy.mochymusic.module.AccountState
+import com.mochyy.mochymusic.module.IntegrationPlaylist
+import com.mochyy.mochymusic.module.ServiceIntegrationModule
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import java.util.concurrent.ConcurrentHashMap
 
 enum class AccountService(
     val route: String,
@@ -40,7 +45,8 @@ enum class AccountService(
     APPLE_MUSIC(
         route = "apple_music",
         label = "Apple Music",
-        loginUrl = "https://music.apple.com/us/library/playlists",
+        // regionless path lets Apple route users directly to their own country's storefront
+        loginUrl = "https://music.apple.com/library/playlists",
         webOrigins = listOf("https://music.apple.com", "https://idmsa.apple.com", "https://authorize.music.apple.com", "https://www.apple.com"),
         playerOrigins = setOf("https://music.apple.com"),
         apiHosts = setOf("apple.com"),
@@ -315,4 +321,62 @@ class CapturedCredentials {
 // turns captured credentials into a library once they belong to a signed-in account
 interface AccountConnector {
     suspend fun connect(credentials: CapturedCredentials): AccountLibrary?
+}
+
+/** adapts an already signed-in ServiceIntegrationModule so account imports and re-syncs work without re-prompting WebView */
+internal class ServiceIntegrationAccountLibrary(
+    private val module: ServiceIntegrationModule,
+    override val accountName: String?,
+    override val accountPhotoUrl: String?,
+) : AccountLibrary {
+    private val playlistCache = ConcurrentHashMap<String, IntegrationPlaylist>()
+
+    override suspend fun playlists(): List<RemotePlaylist> {
+        val list = module.playlists(limit = 500)
+        playlistCache.clear()
+        return list.map { p ->
+            playlistCache[p.id] = p
+            RemotePlaylist(
+                id = p.id,
+                name = p.name,
+                trackCount = p.trackCount,
+                subtitle = when {
+                    p.isLiked -> "Imports as Liked songs"
+                    p.isLibrary -> p.description ?: "Every song in your library, into Library → Songs"
+                    !p.ownerName.isNullOrBlank() -> "by ${p.ownerName}"
+                    else -> null
+                },
+                isLiked = p.isLiked,
+                isLibrary = p.isLibrary,
+                coverUrl = p.artworkUrl,
+            )
+        }
+    }
+
+    override suspend fun tracks(playlist: RemotePlaylist): List<ImportedTrack> {
+        val target = playlistCache[playlist.id] ?: IntegrationPlaylist(
+            id = playlist.id,
+            name = playlist.name,
+            trackCount = playlist.trackCount,
+            artworkUrl = playlist.coverUrl,
+            isLiked = playlist.isLiked,
+            isLibrary = playlist.isLibrary,
+        )
+        return module.playlistTracks(target).map { it.toImportedTrack() }
+    }
+
+    companion object {
+        suspend fun fromModule(module: ServiceIntegrationModule?): AccountLibrary? {
+            if (module == null) return null
+            if (module.accountState() !is AccountState.SignedIn) return null
+            val verified = runCatching { module.verifyAccount() }.getOrNull() ?: return null
+            if (verified !is AccountState.SignedIn) return null
+            val profile = module.profile()
+            return ServiceIntegrationAccountLibrary(
+                module = module,
+                accountName = profile?.displayName ?: verified.label,
+                accountPhotoUrl = profile?.avatarUrl,
+            )
+        }
+    }
 }

@@ -13,7 +13,9 @@ import com.mochyy.mochymusic.backend.CanvasBackend
 import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.backend.CoverBackend
 import com.mochyy.mochymusic.backend.ExtendedMetadataBackend
+import com.mochyy.mochymusic.backend.ServiceIntegrationBackend
 import com.mochyy.mochymusic.constants.EnableMonochromeBackendKey
+import com.mochyy.mochymusic.constants.AllowHttpKey
 import com.mochyy.mochymusic.eq.mixer.ModuleProcessors
 import com.mochyy.mochymusic.lyrics.LyricsProviderRegistry
 import com.mochyy.mochymusic.lyrics.ModuleLyricsProvider
@@ -37,10 +39,12 @@ import com.mochyy.mochymusic.module.ModuleFields
 import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.ModuleStorage
 import com.mochyy.mochymusic.module.MultiLyricsModule
+import com.mochyy.mochymusic.module.ServiceIntegrationModule
 import com.mochyy.mochymusic.module.applemusic.AppleMusicModule
 import com.mochyy.mochymusic.module.bridge.BridgedModule
 import com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule
 import com.mochyy.mochymusic.module.monochrome.MonochromeModule
+import com.mochyy.mochymusic.module.spotify.SpotifyModule
 import com.mochyy.mochymusic.modules.code.CodeModules
 import com.mochyy.mochymusic.modules.code.CodeSkinModule
 import com.mochyy.mochymusic.modules.local.LocalModule
@@ -78,6 +82,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -169,7 +175,7 @@ class ModuleRegistry @Inject constructor(
     private val prefs = context.getSharedPreferences("source_modules", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val looks = ModuleLooks(context)
-    private val updates by lazy { ModuleUpdates(prefs, sandboxClient, localClient) }
+    private val updates by lazy { ModuleUpdates(prefs, sandboxClient, ::clientFor) }
 
     private val client by lazy {
         OkHttpClient.Builder()
@@ -184,15 +190,30 @@ class ModuleRegistry @Inject constructor(
     private val sandboxClient by lazy { ModuleUrlGuard.buildSandboxedClient(client) }
     // the same lock-down for modules allowed on the home network and tailscale, in a pool of its own
     private val localClient by lazy { ModuleUrlGuard.buildLocalClient(client) }
+    // one per port, for modules on a server on this phone
+    private val phoneClients = java.util.concurrent.ConcurrentHashMap<Int, OkHttpClient>()
 
     init {
         // every module's local network switch, known before the first module is attached or a saved link is read
         prefs.all.forEach { (key, value) ->
             if (key.startsWith(LocalNetworkKey) && value == true) ModuleNetworkAccess.set(key.removePrefix(LocalNetworkKey), true)
         }
+        // allow http in security & privacy, read on every call through reachOf and the guard
+        scope.launch {
+            context.dataStore.data.map { it[AllowHttpKey] == true }.distinctUntilChanged().collect { ModuleNetworkAccess.httpAllowed = it }
+        }
+    }
+
+    private fun clientFor(reach: ModuleUrlGuard.Reach): OkHttpClient = when (reach) {
+        ModuleUrlGuard.Reach.Public -> sandboxClient
+        ModuleUrlGuard.Reach.LocalNetwork -> localClient
+        is ModuleUrlGuard.Reach.ThisPhone -> phoneClients.getOrPut(reach.port) { ModuleUrlGuard.buildPhoneClient(client, reach.port) }
     }
 
     fun hasLocalNetwork(id: String): Boolean = ModuleNetworkAccess.allows(id)
+
+    /** added from a link to a server on this phone, which the home network switch has nothing to do with */
+    fun isOnThisPhone(id: String): Boolean = ModuleNetworkAccess.isOnThisPhone(id)
 
     internal fun reachOf(id: String): ModuleUrlGuard.Reach = ModuleNetworkAccess.reachOf(id)
 
@@ -229,8 +250,10 @@ class ModuleRegistry @Inject constructor(
         // the module player picked last time, kept here beside the switches
         ActiveSkin.restorePick(prefs.getString(PlayerPickKey, null).orEmpty())
         ActiveSkin.onPick = { key -> prefs.edit { putString(PlayerPickKey, key) } }
-        // the sandbox takes a moment to start, so it starts now when a community pack will need it
-        if (MochyPackManager.savedPacks(prefs).any { !it.official }) PackSandbox.warm(context)
+        // only pre-warm the isolated sandbox when a community pack actually has an enabled provider
+        if (MochyPackManager.savedPacks(prefs).any { pack -> !pack.official && pack.providerIds.any(::isEnabled) }) {
+            PackSandbox.warm(context)
+        }
         // lyrics modules have to be in the lyrics sources before the first song asks for lyrics
         startup = scope.launch {
             refresh()
@@ -424,6 +447,7 @@ class ModuleRegistry @Inject constructor(
             },
         )
         ModuleMetadata.sources = activeEntries.filter { it.adds(ModuleFeature.Metadata) }.mapNotNull { it.module as? MetadataModule }
+        ServiceIntegrationBackend.setModules(list.mapNotNull { it.module as? ServiceIntegrationModule })
         ModuleMenu.publish(activeEntries.mapNotNull { (it.module as? SkinSource)?.skin })
         publishAudio(list)
     }
@@ -500,12 +524,16 @@ class ModuleRegistry @Inject constructor(
             val source: ModuleSource? = null,
             // it lives on the home network or tailscale, so it's given local network access when it's added
             val localNetwork: Boolean = false,
+            // it lives on a server on this phone, at this port
+            val phonePort: Int? = null,
         ) : LinkCheck
         /** a verified .mochypck binary pack awaiting user confirmation before install */
         data class ReadyPack(val prepared: PreparedPack) : LinkCheck
         /** a .mochypck file failed cryptographic or schema verification */
         data class InvalidPack(val reason: String) : LinkCheck
         data object NotALink : LinkCheck
+        /** a server on this phone, or plain http on the home network, while allow http is off in security & privacy */
+        data object NeedsHttp : LinkCheck
         data object Unreachable : LinkCheck
         data object NotAModule : LinkCheck
         data object Website : LinkCheck
@@ -522,12 +550,19 @@ class ModuleRegistry @Inject constructor(
     suspend fun check(link: String): LinkCheck = withContext(Dispatchers.IO) {
         GitHubReleases.parse(link)?.let { return@withContext checkGitHub(it) }
         val base = WebModuleManifest.baseOf(link) ?: return@withContext LinkCheck.NotALink
-        // a link to the home network or tailscale was typed in by the person themselves, so it's read with local access and the module keeps it
-        val local = ModuleUrlGuard.isLocalNetworkUrl(base)
-        val reach = if (local) ModuleUrlGuard.Reach.LocalNetwork else ModuleUrlGuard.Reach.Public
+        // a link to this phone, the home network or tailscale was typed in by the person themselves, so it's read with that access and the module keeps it
+        val phonePort = ModuleUrlGuard.thisPhonePortOf(base)
+        val local = phonePort == null && ModuleUrlGuard.isLocalNetworkUrl(base)
+        val plainHttp = base.startsWith("http://", ignoreCase = true)
+        if (!ModuleNetworkAccess.httpAllowed && (phonePort != null || (local && plainHttp))) return@withContext LinkCheck.NeedsHttp
+        val reach = when {
+            phonePort != null -> ModuleUrlGuard.Reach.ThisPhone(phonePort)
+            local -> ModuleUrlGuard.Reach.LocalNetwork
+            else -> ModuleUrlGuard.Reach.Public
+        }
         if (!ModuleUrlGuard.isSafeRemoteUrl(base, reach = reach)) return@withContext LinkCheck.NotALink
         val text = runCatching {
-            ModuleUrlGuard.fetchCappedText(if (local) localClient else sandboxClient, "$base/manifest.json", MaxManifestBytes, reach) ?: throw IOException("blocked")
+            ModuleUrlGuard.fetchCappedText(clientFor(reach), "$base/manifest.json", MaxManifestBytes, reach) ?: throw IOException("blocked")
         }.getOrElse { return@withContext LinkCheck.Unreachable }
         if (WebModuleManifest.isWebsite(text)) return@withContext LinkCheck.Website
         val manifest = WebModuleManifest.parse(text) ?: return@withContext LinkCheck.NotAModule
@@ -537,6 +572,7 @@ class ModuleRegistry @Inject constructor(
             base, text, found.info.name, found.adds, alreadyAdded = module(found.info.id) != null, from = base.substringAfter("://"),
             source = ModuleSource.Link(base, ModuleUpdates.fingerprint(text)),
             localNetwork = local,
+            phonePort = phonePort,
         )
     }
 
@@ -652,7 +688,11 @@ class ModuleRegistry @Inject constructor(
         ready.code?.let { return installCode(ready, it, expectedId) }
         val manifest = requireNotNull(WebModuleManifest.parse(ready.manifestText))
         val base = ready.base
-        val reach = if (ready.localNetwork) ModuleUrlGuard.Reach.LocalNetwork else ModuleUrlGuard.Reach.Public
+        val reach = when {
+            ready.phonePort != null -> ModuleUrlGuard.Reach.ThisPhone(ready.phonePort)
+            ready.localNetwork -> ModuleUrlGuard.Reach.LocalNetwork
+            else -> ModuleUrlGuard.Reach.Public
+        }
         if (base != null && !ModuleUrlGuard.isSafeRemoteUrl(base, reach = reach)) return null
         val newId = if (base != null) WebModuleManifest.idFor(base, manifest) else LocalModule.idFor(manifest)
         if (expectedId != null && newId != expectedId) return null
@@ -665,6 +705,7 @@ class ModuleRegistry @Inject constructor(
         }
         val id = module.info.id
         if (ready.localNetwork) setLocalNetwork(id, true)
+        ModuleNetworkAccess.setPhonePort(id, ready.phonePort)
         synchronized(this) {
             if (base != null) {
                 val saved = savedWebModules().filter { it.optString("base") != base }
@@ -847,6 +888,7 @@ class ModuleRegistry @Inject constructor(
             context.getSharedPreferences(storageNameFor(id), Context.MODE_PRIVATE).edit { clear() }
             loaded = modules.filter { it.first.info.id != id }
         }
+        ModuleNetworkAccess.setPhonePort(id, null)
         refresh()
     }
 
@@ -864,7 +906,7 @@ class ModuleRegistry @Inject constructor(
     // ---- loading --------------------------------------------------------------------------------
 
     private fun load(): List<Pair<MochyModule, ModuleOrigin>> {
-        val builtIn = listOf<MochyModule>(AppleMusicModule(), MonochromeModule(), JioSaavnModule()).map { it to ModuleOrigin.BuiltIn }
+        val builtIn = listOf<MochyModule>(AppleMusicModule(), SpotifyModule(), MonochromeModule(), JioSaavnModule()).map { it to ModuleOrigin.BuiltIn }
         val apps = discover()
         val savedCode = savedCodeModules()
         CodeModules.tidy(context, savedCode.map { it.optString("folder") }.toSet())
@@ -882,7 +924,10 @@ class ModuleRegistry @Inject constructor(
             val base = saved.optString("base").takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val manifest = WebModuleManifest.parse(saved.optString("manifest")) ?: return@mapNotNull null
             val id = WebModuleManifest.idFor(base, manifest)
-            if (!ModuleUrlGuard.isSafeRemoteUrl(base, reach = ModuleNetworkAccess.reachOf(id))) return@mapNotNull null
+            val phonePort = ModuleUrlGuard.thisPhonePortOf(base)
+            ModuleNetworkAccess.setPhonePort(id, phonePort)
+            // one on this phone stays in the list while the switch is off, it just can't reach its server until it's back on
+            if (phonePort == null && !ModuleUrlGuard.isSafeRemoteUrl(base, reach = ModuleNetworkAccess.reachOf(id))) return@mapNotNull null
             WebModule(base, manifest, context.resources, filesFor(id)) to ModuleOrigin.Web(base)
         }
         val local = savedLocalModules().mapNotNull { saved ->
@@ -970,8 +1015,7 @@ class ModuleRegistry @Inject constructor(
         // read on every call, so turning local network access off takes effect straight away
         override fun http(request: HttpRequest): HttpResponse {
             val reach = ModuleNetworkAccess.reachOf(id)
-            val client = if (reach == ModuleUrlGuard.Reach.LocalNetwork) localClient else sandboxClient
-            return ModuleUrlGuard.executeSandboxed(client, id, request, reach)
+            return ModuleUrlGuard.executeSandboxed(clientFor(reach), id, request, reach)
         }
 
         override fun log(message: String) {
@@ -1020,7 +1064,7 @@ class ModuleRegistry @Inject constructor(
 
     companion object {
         private const val LocalNetworkKey = "local_network_"
-        private val BuiltInIds = setOf(AppleMusicModule.Id, MonochromeModule.Id, JioSaavnModule.Id)
+        private val BuiltInIds = setOf(AppleMusicModule.Id, SpotifyModule.Id, MonochromeModule.Id, JioSaavnModule.Id)
         private const val Tag = "ModuleRegistry"
         private const val WebModulesKey = "web_modules"
         private const val LocalModulesKey = "local_modules"

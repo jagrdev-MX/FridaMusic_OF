@@ -322,6 +322,17 @@ class CrossmixAnalysisRepository(
         }
         // written whole, then swapped in: a crash mid-write can't leave a half file to misread
         temp.renameTo(target)
+        pruneDiskCache()
+    }
+
+    // caps on-disk analysis files so months of listening never grow storage unbounded
+    private fun pruneDiskCache() {
+        val files = cacheDir.listFiles { f -> f.isFile && !f.name.endsWith(".tmp") } ?: return
+        if (files.size <= 500) return
+        files.sortBy { it.lastModified() }
+        for (i in 0 until files.size - 450) {
+            files[i].delete()
+        }
     }
 
     private fun cacheFile(mediaId: String): File {

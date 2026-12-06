@@ -34,7 +34,7 @@ import com.mochyy.mochymusic.ui.component.GlassState
 import com.mochyy.mochymusic.ui.component.BlurDirection
 import com.mochyy.mochymusic.ui.component.ProgressiveGlassBackground
 import com.mochyy.mochymusic.ui.component.rememberProgressiveBlur
-import com.mochyy.mochymusic.ui.component.rememberCoverBlurAvailable
+import com.mochyy.mochymusic.ui.component.rememberGlassBlurAvailable
 import com.mochyy.mochymusic.ui.player.models.TrackInfo
 import com.mochyy.mochymusic.ui.theme.PlayerColorExtractor
 import kotlinx.coroutines.Dispatchers
@@ -60,17 +60,23 @@ fun SeamBlur(
     if (!shouldExist) return
 
     val context = LocalContext.current
-    // without blur the glass below has nothing to draw yet still ran its mask effect and an offscreen layer below android 12, so the cover fades its own bottom edge instead
-    val blurAvailable = rememberCoverBlurAvailable() && !noBlur
+    // live glass blur works on android 10+ (native on 12+, gpu dual-kawase on 10-11)
+    val blurAvailable = rememberGlassBlurAvailable() && !noBlur
 
     val lowQuality = com.mochyy.mochymusic.ui.component.LocalBlurQuality.current == com.mochyy.mochymusic.constants.BlurQuality.LOW
 
     val bandTop = maxHeight * 0.52f
     val bandBottom = maxHeight * 0.74f
 
-    var scrimColor by remember(trackInfo.mediaId) { mutableStateOf(Color.Black) }
+    var scrimColor by remember(trackInfo.mediaId, trackInfo.thumbnailUrl) {
+        mutableStateOf(trackInfo.thumbnailUrl?.let { SeamScrimCache.get(it) } ?: Color.Black)
+    }
     LaunchedEffect(trackInfo.mediaId, trackInfo.thumbnailUrl) {
         val url = trackInfo.thumbnailUrl ?: return@LaunchedEffect
+        SeamScrimCache.get(url)?.let {
+            scrimColor = it
+            return@LaunchedEffect
+        }
         withContext(Dispatchers.IO) {
             try {
                 val request = ImageRequest.Builder(context)
@@ -91,7 +97,9 @@ fun SeamBlur(
                         palette = palette,
                         fallbackColor = android.graphics.Color.BLACK,
                     )
-                    scrimColor = colors.getOrNull(1) ?: Color.Black
+                    val picked = colors.getOrNull(1) ?: Color.Black
+                    SeamScrimCache.put(url, picked)
+                    scrimColor = picked
                 }
             } catch (_: Exception) {
             }
@@ -115,10 +123,10 @@ fun SeamBlur(
     ) {
         if (blurAvailable && rememberProgressiveBlur()) ProgressiveGlassBackground(
             state = glassState,
-            // low quality is a stack of steps whose first ones are barely blurred: more, stronger steps so it reads as tall as the smooth one
-            maxBlurRadius = { if (lowQuality) 90f else 60f },
+            // keep low quality lighter than high instead of stacking 8 heavy passes on android 12
+            maxBlurRadius = { 60f },
             direction = BlurDirection.TopToBottom,
-            steps = if (lowQuality) 8 else 5,
+            steps = if (lowQuality) 3 else 5,
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight()
@@ -128,6 +136,8 @@ fun SeamBlur(
             tileMode = android.graphics.Shader.TileMode.CLAMP,
             // faded top and bottom by the blur effect itself rather than by dst in a gradient over the glass in an offscreen layer of its own
             mask = SeamMask,
+            fallbackMaskMode = 1,
+            fallbackMaskParam = 0.25f,
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight()
@@ -150,6 +160,8 @@ fun SeamBlur(
         )
     }
 }
+
+private val SeamScrimCache = android.util.LruCache<String, Color>(32)
 
 private val SeamMask = Brush.verticalGradient(
     0f to Color.Transparent,

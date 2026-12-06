@@ -221,11 +221,25 @@ internal class ImportSteps(
         }
         if (intoLibrary) fileIntoLibrary(songIds)
 
-        // already linked to youtube: keep both sides in step
+        // already linked to youtube: keep both sides in step and record setVideoIds for later deletes/reorders
         val browseId = playlist.browseId
         if (browseId != null && signedIn && added.isNotEmpty()) {
             progress.update { it.copy(currentLabel = "Adding to \"${playlist.name}\" on YouTube") }
-            CatalogBackend.addVideosToPlaylist(browseId, added).onFailure {
+            PlaylistAddedHere.add(context, playlist.id, added)
+            CatalogBackend.addVideosToPlaylistWithSetVideoIds(browseId, added).onSuccess { pairs ->
+                PlaylistAddedHere.confirmAdded(context, playlist.id, pairs.map { it.first })
+                if (pairs.isNotEmpty()) {
+                    val queues = pairs.groupBy({ it.first }, { it.second }).mapValues { ArrayDeque(it.value) }
+                    val maps = database.playlistSongs(playlist.id).first().map { it.map }.sortedBy { it.position }
+                    database.withTransaction {
+                        maps.forEach { map ->
+                            if (map.setVideoId == null) {
+                                queues[map.songId]?.removeFirstOrNull()?.let { svid -> update(map.copy(setVideoId = svid)) }
+                            }
+                        }
+                    }
+                }
+            }.onFailure {
                 progress.update { p -> p.copy(youtubeFailures = p.youtubeFailures + playlist.name) }
             }
         }

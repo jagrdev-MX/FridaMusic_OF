@@ -130,9 +130,9 @@ private fun AddCheckedContent(ready: LinkCheck.Ready, viewModel: ModulesViewMode
             },
             onCancel = onCancel,
         )
-        if (ready.localNetwork) {
+        if (ready.localNetwork || ready.phonePort != null) {
             Text(
-                stringResource(R.string.module_local_network_added),
+                stringResource(if (ready.phonePort != null) R.string.module_this_phone_added else R.string.module_local_network_added),
                 color = Color.White.copy(alpha = 0.55f),
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
@@ -318,6 +318,7 @@ internal fun linkProblem(context: android.content.Context, result: LinkCheck): S
     is LinkCheck.ReadyPack -> null
     is LinkCheck.InvalidPack -> context.getString(R.string.modules_pack_invalid, result.reason)
     LinkCheck.NotALink -> context.getString(R.string.modules_link_not_a_link)
+    LinkCheck.NeedsHttp -> context.getString(R.string.modules_link_needs_http)
     LinkCheck.Unreachable -> context.getString(R.string.modules_link_unreachable)
     LinkCheck.NotAModule -> context.getString(R.string.modules_link_not_a_module)
     LinkCheck.Website -> context.getString(R.string.modules_link_website)

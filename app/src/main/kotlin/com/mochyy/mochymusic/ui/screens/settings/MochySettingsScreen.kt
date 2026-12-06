@@ -150,7 +150,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .glassRoot(glassState, isActive = { !scrollState.isScrollInProgress && collapseProgress > 0f }),
+                .glassRoot(glassState, isActive = { collapseProgress > 0f }),
         ) {
         Column(
             modifier = Modifier
@@ -380,6 +380,13 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                             iconRes = R.drawable.storage,
                             selected = selected == "storage_settings",
                             onClick = { open("storage_settings") }
+                        )
+
+                        CategoryBubble(
+                            title = stringResource(R.string.security_settings),
+                            iconRes = R.drawable.security,
+                            selected = selected == SecuritySettingsRoute,
+                            onClick = { open(SecuritySettingsRoute) }
                         )
 
                         CategoryBubble(

@@ -14,8 +14,10 @@ import java.net.URLEncoder
 internal object SoundCloudLink {
 
     private const val API = "https://api-v2.soundcloud.com"
-    private val SET_REGEX = Regex("soundcloud\\.com/([^/?#]+)/sets/([^/?#]+)")
-    private val CLIENT_ID_REGEX = Regex("\"clientId\":\"([A-Za-z0-9]{16,})\"")
+    // preserves optional private secret token (e.g. /user/sets/my-set/s-AbCdEf12345)
+    private val SET_REGEX = Regex("""soundcloud\.com/([^/?#]+)/sets/([^/?#]+)(?:/(s-[A-Za-z0-9_-]+))?""")
+    private val CLIENT_ID_REGEX = Regex("""(?:client_?id["']?\s*[:=]\s*["']?)([A-Za-z0-9]{20,40})""", RegexOption.IGNORE_CASE)
+    private val ASSET_SCRIPT_REGEX = Regex("""https://a-v2\.sndcdn\.com/assets/[^"'\s]+\.js""")
 
     // soundcloud only sends a playlist's first few songs whole, the rest are ids to look up in batches this big
     private const val TRACK_BATCH = 50
@@ -25,8 +27,13 @@ internal object SoundCloudLink {
 
     suspend fun fetch(url: String): ParsedImport {
         val match = SET_REGEX.find(url) ?: throw LinkImportException("Paste a SoundCloud playlist or album link.")
-        val (user, set) = match.destructured
-        val page = "https://soundcloud.com/$user/sets/$set"
+        val user = match.groupValues[1]
+        val set = match.groupValues[2]
+        val secret = match.groupValues[3].takeIf { it.isNotBlank() }
+        val page = buildString {
+            append("https://soundcloud.com/$user/sets/$set")
+            if (secret != null) append("/$secret")
+        }
         val playlist = api("$API/resolve?url=${URLEncoder.encode(page, "UTF-8")}") as? JsonObject
             ?: throw LinkImportException("SoundCloud sent something we couldn't read.")
 
@@ -105,7 +112,19 @@ internal object SoundCloudLink {
 
     private suspend fun readClientId(): String {
         val home = LinkImporter.getOk("https://soundcloud.com/", "SoundCloud")
-        return CLIENT_ID_REGEX.find(home)?.groupValues?.get(1)?.also { clientId = it }
-            ?: throw LinkImportException("SoundCloud changed its page, so we can't read links from it right now.")
+        CLIENT_ID_REGEX.find(home)?.groupValues?.get(1)?.let {
+            clientId = it
+            return it
+        }
+        // SoundCloud regularly moves client_id out of inline HTML into external asset bundles
+        val scripts = ASSET_SCRIPT_REGEX.findAll(home).map { it.value }.distinct().toList().takeLast(6)
+        for (scriptUrl in scripts.asReversed()) {
+            val js = runCatching { LinkImporter.getOk(scriptUrl, "SoundCloud") }.getOrNull() ?: continue
+            CLIENT_ID_REGEX.find(js)?.groupValues?.get(1)?.let {
+                clientId = it
+                return it
+            }
+        }
+        throw LinkImportException("SoundCloud changed its page, so we can't read links from it right now.")
     }
 }

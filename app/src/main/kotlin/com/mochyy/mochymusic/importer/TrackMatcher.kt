@@ -63,11 +63,39 @@ class TrackMatcher(
         val songs = search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG).map { it to score(track, it) }
         pick(track, songs, SONG_ACCEPT)?.let { return it }
 
+        // ISRC lookup resolves cross-country & non-Latin title mismatches directly to official Topic/ATV recordings
+        val isrc = track.isrc?.trim()?.takeIf { it.length >= 10 }
+        if (isrc != null) {
+            val byIsrc = search(isrc, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG).map { it to score(track, it) }
+            pick(track, byIsrc, SONG_FALLBACK_ACCEPT)?.let { return it }
+            // if ISRC returned a single studio track with close duration, trust it even when scripts differ (e.g. JP/EN)
+            val sourceSec = track.durationMs?.takeIf { it > 0 }?.div(1000.0)
+            byIsrc.firstOrNull { (cand, _) ->
+                cand.musicVideoType == MUSIC_VIDEO_TYPE_ATV &&
+                    (sourceSec == null || cand.duration?.let { abs(it - sourceSec) <= CLOSE_SECONDS + 2.0 } == true)
+            }?.first?.let { return it }
+        }
+
+        // Fallback query with album or raw unstripped title when localized/bracketed names prevented a match
+        val altQuery = fallbackSearchQuery(track, query)
+        val altSongs = if (altQuery != null) {
+            search(altQuery, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG).map { it to score(track, it) }
+        } else emptyList()
+        pick(track, altSongs, SONG_ACCEPT)?.let { return it }
+
         // some tracks only exist as uploads/videos on youtube
         val videos = search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_VIDEO).map { it to score(track, it) }
         pick(track, videos, VIDEO_ACCEPT)?.let { return it }
 
-        return pick(track, songs, SONG_FALLBACK_ACCEPT)
+        return pick(track, songs + altSongs, SONG_FALLBACK_ACCEPT)
+    }
+
+    private fun fallbackSearchQuery(track: ImportedTrack, primary: String): String? {
+        val raw = "${track.title} ${splitArtists(track.artist).firstOrNull().orEmpty()}".trim()
+        if (!raw.equals(primary, ignoreCase = true) && raw.isNotBlank()) return raw
+        val album = track.album?.trim()?.takeIf { it.isNotBlank() && !it.equals(track.title, ignoreCase = true) }
+        if (album != null) return "${cleanTitleForSearch(track.title)} $album".trim()
+        return null
     }
 
     /** best result at or above accept, looking first at ones within a few seconds of the track's length since live, sped-up or extended takes run a different length */
@@ -88,14 +116,14 @@ class TrackMatcher(
     }
 
     private suspend fun search(query: String, filter: com.mochyy.mochymusic.module.catalog.SearchFilter): List<SongItem> {
-        repeat(2) { attempt ->
+        repeat(3) { attempt ->
             try {
                 val result = CatalogBackend.search(query, filter).getOrThrow()
                 return result.items.filterIsInstance<SongItem>().take(10)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                if (attempt == 0) kotlinx.coroutines.delay(800)
+                if (attempt < 2) kotlinx.coroutines.delay(600L * (attempt + 1))
             }
         }
         return emptyList()

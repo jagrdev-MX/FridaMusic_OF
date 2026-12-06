@@ -135,7 +135,9 @@ internal class PillWindow(
             WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+            // floating lyrics sit over other apps, so hide from screenshots covers them too
+            com.mochyy.mochymusic.ui.utils.ScreenProtection.flagFor(context),
         PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.TOP or Gravity.START
@@ -188,11 +190,18 @@ internal class PillWindow(
         targets.hideNow()
         root.release()
         compose.animate().cancel()
+        // dispose compose immediately so effects don't linger if the screen is off and vsync doesn't fire
+        compose.disposeComposition()
         owner.destroy()
-        // hidden first and taken down after the next frame, so what's left on screen is an empty window, never the pills' shade
+        // hidden first and taken down after the next frame while interactive, or immediately if the screen is off
         root.visibility = View.INVISIBLE
-        Choreographer.getInstance().postFrameCallback {
-            root.post { runCatching { windowManager.removeView(root) } }
+        val interactive = context.getSystemService(android.os.PowerManager::class.java)?.isInteractive != false
+        if (interactive) {
+            Choreographer.getInstance().postFrameCallback {
+                root.post { runCatching { windowManager.removeView(root) } }
+            }
+        } else {
+            runCatching { windowManager.removeView(root) }
         }
     }
 

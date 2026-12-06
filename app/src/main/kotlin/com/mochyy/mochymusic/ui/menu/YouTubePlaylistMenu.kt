@@ -6,6 +6,9 @@ import com.mochyy.mochymusic.ui.component.SheetHeaderGap
 import com.mochyy.mochymusic.ui.component.SheetHeaderButton
 import com.mochyy.mochymusic.ui.component.SheetHeader
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
@@ -80,6 +83,7 @@ import com.mochyy.mochymusic.ui.component.Material3MenuGroup
 import com.mochyy.mochymusic.ui.component.Material3MenuItemData
 import com.mochyy.mochymusic.ui.component.NewAction
 import com.mochyy.mochymusic.ui.component.NewActionGrid
+import com.mochyy.mochymusic.ui.component.TopToaster
 import com.mochyy.mochymusic.ui.component.YouTubeListItem
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.resize
@@ -168,20 +172,15 @@ fun YouTubePlaylistMenu(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
-        onGetSong = { targetPlaylist ->
+        onGetSong = { _ ->
             val allSongs = songs
                 .ifEmpty {
-                    CatalogBackend.playlist(targetPlaylist.id).completed().getOrNull()?.songs.orEmpty()
+                    CatalogBackend.playlist(playlist.id).completed().getOrNull()?.songs.orEmpty()
                 }.map {
                     it.toMediaMetadata()
                 }
-            database.transaction {
+            database.withTransaction {
                 allSongs.forEach(::insert)
-            }
-            coroutineScope.launch(Dispatchers.IO) {
-                targetPlaylist.playlist.browseId?.let { playlistId ->
-                    CatalogBackend.addPlaylistToPlaylist(playlistId, targetPlaylist.id)
-                }
             }
             allSongs.map { it.id }
         },
@@ -276,7 +275,7 @@ fun YouTubePlaylistMenu(
                 }.map {
                     it.toMediaMetadata()
                 }
-            database.transaction {
+            database.withTransaction {
                 allSongs.forEach(::insert)
             }
             allSongs.map { it.id }
@@ -497,6 +496,18 @@ fun YouTubePlaylistMenu(
                         }
                     ),
                     Material3MenuItemData(
+                        title = { Text(text = stringResource(R.string.import_playlist)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.content_copy),
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = {
+                            showImportPlaylistDialog = true
+                        }
+                    ),
+                    Material3MenuItemData(
                         title = {
                             Text(
                                 text = stringResource(if (isPinned) R.string.unpin_from_speed_dial else R.string.pin_to_speed_dial)
@@ -593,6 +604,23 @@ fun YouTubePlaylistMenu(
                             }
                         )
                     }
+                    add(
+                        Material3MenuItemData(
+                            title = { Text(text = stringResource(R.string.copy_link)) },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.link),
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                cm?.setPrimaryClip(ClipData.newPlainText(playlist.title, playlist.shareLink))
+                                TopToaster.show(text = context.getString(R.string.link_copied), iconRes = R.drawable.link)
+                                onDismiss()
+                            }
+                        )
+                    )
                     add(
                         Material3MenuItemData(
                             title = { Text(text = stringResource(R.string.share)) },

@@ -45,11 +45,19 @@ object BlurEffectCache {
         }
     }
 
-    /** a blur on a thing itself (a lyric line, a morphing title, a menu row), gone while element blur is off */
+    /** a blur on a thing itself (a lyric line, a morphing title, a menu row), snapped coarser so animations don't churn dozens of skia targets */
     fun element(
         radius: Float,
         tileMode: Shader.TileMode = Shader.TileMode.CLAMP,
-    ): RenderEffect? = if (com.mochyy.mochymusic.ui.utils.AppMotion.elementBlur) get(radius, tileMode) else null
+    ): RenderEffect? {
+        if (!com.mochyy.mochymusic.ui.utils.AppMotion.elementBlur || radius <= 0.5f) return null
+        val snapped = when {
+            radius <= 16f -> (radius / 2f).roundToInt().coerceAtLeast(1) * 2f
+            radius <= 32f -> (radius / 4f).roundToInt().coerceAtLeast(4) * 4f
+            else -> (radius / 6f).roundToInt().coerceAtLeast(6) * 6f
+        }
+        return get(snapped, tileMode)
+    }
 
     /** The radius [get] actually blurs by: clamped on API <= 34 unless [allowLargeRadius]. */
     fun effectiveRadius(radius: Float, allowLargeRadius: Boolean = false): Float = when {

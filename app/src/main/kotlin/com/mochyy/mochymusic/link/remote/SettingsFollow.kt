@@ -11,13 +11,20 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-// while this phone steers a device its settings win there: all of them when steering starts or the device comes back, then each one as it's changed here
-internal class SettingsFollow(context: Context, private val remote: RemoteControl, private val scope: CoroutineScope) {
+// while this phone steers a device on screen its settings win there: all of them when steering starts or the device comes back, then each one as it's changed here
+internal class SettingsFollow(
+    context: Context,
+    private val remote: RemoteControl,
+    private val foreground: kotlinx.coroutines.flow.StateFlow<Boolean>,
+    private val scope: CoroutineScope,
+) {
     private val settings = LinkSettings(context)
 
     fun start() {
         scope.launch {
-            combine(remote.target, remote.reachable) { target, reachable -> target?.id?.takeIf { reachable } }
+            combine(remote.target, remote.reachable, foreground) { target, reachable, active ->
+                target?.id?.takeIf { reachable && active }
+            }
                 .distinctUntilChanged()
                 .collectLatest { steered ->
                     if (steered == null) return@collectLatest

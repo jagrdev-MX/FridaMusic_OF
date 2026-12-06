@@ -8,8 +8,10 @@ import android.database.sqlite.SQLiteDatabase
 import coil3.SingletonImageLoader
 import com.mochyy.mochymusic.backend.CanvasBackend
 import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.backend.ServiceIntegrationBackend
 import com.mochyy.mochymusic.lyrics.LyricsUtils
 import com.mochyy.mochymusic.ui.component.BlurEffectCache
+import com.mochyy.mochymusic.ui.component.GlFallbackEngine
 import com.mochyy.mochymusic.ui.player.video.YouTubeVideoSessions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +31,7 @@ object AppMemory {
         when {
             level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
                 imageCache?.clear()
+                GlFallbackEngine.trimMemory(releasePrograms = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
                 releaseHiddenUi(scope)
             }
             level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
@@ -53,6 +56,7 @@ object AppMemory {
     // the engines and caches only the visible ui needs, freed once nothing is on screen
     private fun releaseHiddenUi(scope: CoroutineScope) {
         BlurEffectCache.clear()
+        GlFallbackEngine.trimMemory(releasePrograms = false)
         YouTubeVideoSessions.releaseIdle()
         LyricsUtils.releaseKuromoji()
         ArtistPageCache.clear()
@@ -60,8 +64,11 @@ object AppMemory {
         SongVersions.trimMemory()
         com.mochyy.mochymusic.ui.player.info.SongAboutLoader.trimMemory()
         CanvasBackend.trimMemory()
+        ServiceIntegrationBackend.trimMemory()
+        com.mochyy.mochymusic.playback.YouTubePlayReporter.trimMemory()
         com.mochyy.mochymusic.ui.player.CanvasLookupStore.trimMemory()
         PlaybackLogManager.trimMemory()
+        com.music.shazamkit.Shazam.clearCache()
         scope.launch(Dispatchers.Main) {
             CatalogBackend.releaseWebViews()
         }
@@ -69,6 +76,8 @@ object AppMemory {
             // closing idle tls sockets writes close_notify; keep socket/http teardown off the main thread
             runCatching { CatalogBackend.trimMemory() }
             runCatching { AppProxy.connectionPool.evictAll() }
+            runCatching { com.mochyy.mochymusic.modules.security.ModuleUrlGuard.trimMemory() }
+            runCatching { com.mochyy.mochymusic.modules.pack.sandbox.PackSandbox.unbindIfIdle() }
             runCatching { SQLiteDatabase.releaseMemory() }
         }
     }

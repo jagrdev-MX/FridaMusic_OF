@@ -31,7 +31,16 @@ internal object PackSandbox {
     private var generation = 0
     // which start of the sandbox each pack's code went into, so a restart loads it once more
     private val loadedIn = HashMap<String, Int>()
-    private val connectionThread by lazy { Executors.newSingleThreadExecutor { Thread(it, "PackSandbox") } }
+    private val activeCalls = java.util.concurrent.atomic.AtomicInteger(0)
+    private val connectionThread by lazy {
+        java.util.concurrent.ThreadPoolExecutor(
+            1,
+            1,
+            30L,
+            TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue(),
+        ) { Thread(it, "PackSandbox").apply { isDaemon = true } }.apply { allowCoreThreadTimeOut(true) }
+    }
 
     /** true inside the sandbox process itself, where none of mochy's normal start-up may run */
     fun isSandboxProcess(): Boolean =
@@ -40,6 +49,28 @@ internal object PackSandbox {
     /** starts the sandbox early, so the first community provider rarely has to wait for it */
     fun warm(context: Context) {
         lock.withLock { bindLocked(context) }
+    }
+
+    /** marks an active ipc call so background trim never tears the sandbox down mid-request */
+    fun beginCall() {
+        activeCalls.incrementAndGet()
+    }
+
+    fun endCall() {
+        if (activeCalls.decrementAndGet() < 0) activeCalls.set(0)
+    }
+
+    /** unbinds the isolated sandbox process while idle so android can reclaim its ram in background */
+    fun unbindIfIdle() {
+        if (activeCalls.get() > 0) return
+        lock.withLock {
+            if (!bound || activeCalls.get() > 0) return
+            val app = appContext ?: return
+            service = null
+            bound = false
+            synchronized(loadedIn) { loadedIn.clear() }
+            runCatching { app.unbindService(connection) }
+        }
     }
 
     /** the running sandbox and which start of it this is; throws when it doesn't come up in time */
