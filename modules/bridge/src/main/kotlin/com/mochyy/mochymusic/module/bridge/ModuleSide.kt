@@ -9,6 +9,8 @@ import com.mochyy.mochymusic.module.CoverModule
 import com.mochyy.mochymusic.module.ExtendedMetadataModule
 import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.HttpResponse
+import com.mochyy.mochymusic.module.IntegrationAlbum
+import com.mochyy.mochymusic.module.IntegrationPlaylist
 import com.mochyy.mochymusic.module.ItemListModule
 import com.mochyy.mochymusic.module.LicenseServer
 import com.mochyy.mochymusic.module.LookModule
@@ -20,11 +22,13 @@ import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.ModuleStorage
 import com.mochyy.mochymusic.module.MultiLyricsModule
 import com.mochyy.mochymusic.module.ServerListModule
+import com.mochyy.mochymusic.module.ServiceIntegrationModule
 import com.mochyy.mochymusic.module.SourceModule
 import com.mochyy.mochymusic.module.SurfaceModule
 import com.mochyy.mochymusic.module.bridge.Wire.bool
 import com.mochyy.mochymusic.module.bridge.Wire.double
 import com.mochyy.mochymusic.module.bridge.Wire.int
+import com.mochyy.mochymusic.module.bridge.Wire.long
 import com.mochyy.mochymusic.module.bridge.Wire.obj
 import com.mochyy.mochymusic.module.bridge.Wire.strings
 import com.mochyy.mochymusic.module.bridge.Wire.text
@@ -107,6 +111,10 @@ class ModuleSide : ModuleBridge, SurfaceBridge {
         "forgetCanvasSession" -> JsonNull.also { (module as? CanvasModule)?.forgetCanvasSession() }
         "hasSpotifyCanvasSession" -> JsonPrimitive((module as? CanvasModule)?.hasSpotifyCanvasSession() == true)
         "trimCanvasMemory" -> JsonNull.also { (module as? CanvasModule)?.trimCanvasMemory() }
+        // service integration sync calls
+        "integrationProfile" -> (module as? ServiceIntegrationModule)?.profile()?.let { Wire.encode(it) } ?: JsonNull
+        "integrationShareUrlFor" -> JsonPrimitive((module as? ServiceIntegrationModule)?.shareUrlFor(args.text("kind").orEmpty(), args.text("id").orEmpty()))
+        "trimIntegrationMemory" -> JsonNull.also { (module as? ServiceIntegrationModule)?.trimMemory() }
         else -> throw IllegalArgumentException("$method isn't something a module answers")
     }
 
@@ -226,6 +234,43 @@ class ModuleSide : ModuleBridge, SurfaceBridge {
             val tracking = Wire.decodeOrNull<StreamTrackingInfo>(args["tracking"])
             JsonPrimitive(tracking != null && catalog().reportWatchtime(tracking, args.text("cpn").orEmpty(), args.double("playedSeconds") ?: 0.0, args.double("totalSeconds") ?: 0.0))
         }
+        // service integration async calls
+        "integrationPlaylists" -> Wire.encode(integration().playlists(args.int("limit") ?: 100))
+        "integrationPlaylistTracks" -> {
+            val pl = Wire.decodeOrNull<IntegrationPlaylist>(args["playlist"])
+            Wire.encode(if (pl != null) integration().playlistTracks(pl) else emptyList())
+        }
+        "integrationSavedAlbums" -> Wire.encode(integration().savedAlbums(args.int("limit") ?: 100))
+        "integrationAlbumTracks" -> {
+            val alb = Wire.decodeOrNull<IntegrationAlbum>(args["album"])
+            Wire.encode(if (alb != null) integration().albumTracks(alb) else emptyList())
+        }
+        "integrationListeningHistory" -> Wire.encode(integration().listeningHistory(args.int("limit") ?: 50))
+        "integrationResolveLink" -> integration().resolveLink(args.text("url").orEmpty())?.let { Wire.encode(it) } ?: JsonNull
+        "integrationSearch" -> Wire.encode(integration().search(args.text("query").orEmpty(), args.int("limit") ?: 20))
+        "integrationPersonalizedShelves" -> Wire.encode(integration().personalizedShelves())
+        "integrationRecommendations" -> Wire.encode(
+            integration().recommendations(
+                seedTracks = args.strings("seedTracks"),
+                seedArtists = args.strings("seedArtists"),
+                limit = args.int("limit") ?: 25,
+            ),
+        )
+        "integrationTopStats" -> Wire.encode(integration().topStats(args.text("timeRange") ?: "short_term", args.int("limit") ?: 25))
+        "integrationMatchTrackLink" -> JsonPrimitive(
+            integration().matchTrackLink(
+                title = args.text("title").orEmpty(),
+                artists = args.strings("artists"),
+                album = args.text("album"),
+                durationMs = args.long("durationMs"),
+                isrc = args.text("isrc"),
+            ),
+        )
+        "integrationSetTrackLiked" -> JsonPrimitive(integration().setTrackLiked(args.text("trackId").orEmpty(), args.bool("liked")))
+        "integrationCreatePlaylist" -> integration().createServicePlaylist(args.text("name").orEmpty(), args.text("description"))?.let { Wire.encode(it) } ?: JsonNull
+        "integrationRenamePlaylist" -> JsonPrimitive(integration().renameServicePlaylist(args.text("playlistId").orEmpty(), args.text("newName").orEmpty()))
+        "integrationAddTracksToPlaylist" -> JsonPrimitive(integration().addTracksToPlaylist(args.text("playlistId").orEmpty(), args.strings("trackIds")))
+        "integrationRemoveTracksFromPlaylist" -> JsonPrimitive(integration().removeTracksFromPlaylist(args.text("playlistId").orEmpty(), args.strings("trackIds")))
         else -> throw IllegalArgumentException("$method isn't something a module answers")
     }
 
@@ -268,6 +313,8 @@ class ModuleSide : ModuleBridge, SurfaceBridge {
     private fun source(): SourceModule = module as SourceModule
 
     private fun catalog(): CatalogModule = module as CatalogModule
+
+    private fun integration(): ServiceIntegrationModule = module as ServiceIntegrationModule
 
     private fun licenseId(server: LicenseServer): String {
         val id = licenseIds.incrementAndGet().toString()

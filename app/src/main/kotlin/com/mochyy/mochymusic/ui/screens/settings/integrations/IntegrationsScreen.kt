@@ -22,8 +22,7 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.backend.ServiceIntegrationBackend
 import com.mochyy.mochymusic.constants.AccountNameKey
 import com.mochyy.mochymusic.module.AccountState
-import com.mochyy.mochymusic.module.applemusic.AppleMusicModule
-import com.mochyy.mochymusic.module.spotify.SpotifyModule
+import com.mochyy.mochymusic.module.ServiceIds
 import com.mochyy.mochymusic.scrobble.ScrobbleSite
 import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
 import com.mochyy.mochymusic.ui.screens.settings.importsync.YouTubeSyncRoute
@@ -50,10 +49,12 @@ fun IntegrationsScreen(navController: NavController) {
 
     val ytSignedIn = rememberYouTubeSignedIn()
     val ytName by rememberPreference(AccountNameKey, "")
-    val appleState = remember(refreshTick) { ServiceIntegrationBackend.module(AppleMusicModule.Id)?.accountState() }
-    val appleProfile = remember(refreshTick) { ServiceIntegrationBackend.module(AppleMusicModule.Id)?.profile() }
-    val spotifyState = remember(refreshTick) { ServiceIntegrationBackend.module(SpotifyModule.Id)?.accountState() }
-    val spotifyProfile = remember(refreshTick) { ServiceIntegrationBackend.module(SpotifyModule.Id)?.profile() }
+    val appleMod = remember(refreshTick) { ServiceIntegrationBackend.module(ServiceIds.APPLE_MUSIC) }
+    val appleState = remember(refreshTick) { appleMod?.accountState() }
+    val appleProfile = remember(refreshTick) { appleMod?.profile() }
+    val spotifyMod = remember(refreshTick) { ServiceIntegrationBackend.module(ServiceIds.SPOTIFY) }
+    val spotifyState = remember(refreshTick) { spotifyMod?.accountState() }
+    val spotifyProfile = remember(refreshTick) { spotifyMod?.profile() }
 
     val ytDesc = if (ytSignedIn) {
         ytName.takeIf { it.isNotBlank() }?.let { stringResource(R.string.integration_connected_as, it) }
@@ -62,18 +63,18 @@ fun IntegrationsScreen(navController: NavController) {
         stringResource(R.string.module_youtube_desc)
     }
 
-    val appleDesc = if (appleState is AccountState.SignedIn) {
-        appleProfile?.region?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.integration_connected_as, it) }
+    val appleDesc = when {
+        appleMod == null -> stringResource(R.string.integration_pack_not_installed)
+        appleState is AccountState.SignedIn -> appleProfile?.region?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.integration_connected_as, it) }
             ?: stringResource(R.string.integration_connected)
-    } else {
-        stringResource(R.string.integration_apple_music_desc)
+        else -> stringResource(R.string.integration_apple_music_desc)
     }
 
-    val spotifyDesc = if (spotifyState is AccountState.SignedIn) {
-        spotifyProfile?.displayName?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.integration_connected_as, it) }
+    val spotifyDesc = when {
+        spotifyMod == null -> stringResource(R.string.integration_pack_not_installed)
+        spotifyState is AccountState.SignedIn -> spotifyProfile?.displayName?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.integration_connected_as, it) }
             ?: stringResource(R.string.integration_connected)
-    } else {
-        stringResource(R.string.integration_spotify_desc)
+        else -> stringResource(R.string.integration_spotify_desc)
     }
 
     SubSettingsScaffold(

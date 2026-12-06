@@ -21,7 +21,8 @@ enum class PackCapability(val bit: Long, val wireName: String, val label: String
     ARTIST_VIDEO(1L shl 14, "artist_video", "Artist videos"),
     ACCOUNT_SYNC(1L shl 15, "account_sync", "Account sync"),
     LOOK(1L shl 16, "look", "Looks & skins"),
-    AUDIO_PROCESSOR(1L shl 17, "audio_fx", "Audio effects");
+    AUDIO_PROCESSOR(1L shl 17, "audio_fx", "Audio effects"),
+    INTEGRATION(1L shl 18, "integration", "Service integration");
 
     companion object {
         fun maskOf(capabilities: Iterable<PackCapability>): Long =

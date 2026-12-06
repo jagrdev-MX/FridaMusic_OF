@@ -62,6 +62,9 @@ data class HomeCategory(
 
         /** this year's singles and albums from the artists you play most (Spotify's Release Radar idea) */
         NewFromArtists,
+
+        /** shelves powered by the Spotify pack's custom algorithm when Spotify Client Mode is active */
+        SpotifyForYou,
     }
 }
 
@@ -322,6 +325,7 @@ class HomeRecommender(
                 HomeCategory.Kind.YourGenre,
             ).map { ArrayDeque(parts[it].orEmpty()) }
             val ordered = buildList {
+                addAll(parts[HomeCategory.Kind.SpotifyForYou].orEmpty())
                 var first = true
                 while (rounds.any { it.isNotEmpty() }) {
                     rounds.forEach { queue -> queue.removeFirstOrNull()?.let(::add) }

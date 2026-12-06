@@ -277,6 +277,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -359,6 +360,9 @@ class MusicService :
 
     @Inject
     lateinit var widgetManager: MochyWidgetManager
+
+    @Inject
+    lateinit var serviceSyncEngine: com.mochyy.mochymusic.importer.ServiceSyncEngine
 
     private lateinit var audioManager: AudioManager
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -1093,6 +1097,7 @@ class MusicService :
         }
         observeOutputSettings()
         dropLocalSongCopies()
+        serviceSyncEngine.syncConnectedInBackground()
         sleepTimer = SleepTimer(scope, player)
         player.addListener(sleepTimer)
 
@@ -4850,6 +4855,16 @@ class MusicService :
                 } catch (_: SQLException) {
                 }
             }
+            val meta = mediaItem.metadata
+            if (meta != null) {
+                serviceSyncEngine.recordLocalPlay(meta, playbackStats.totalPlayTimeMs)
+            } else {
+                scope.launch(Dispatchers.IO) {
+                    database.song(mediaItem.mediaId).firstOrNull()?.toMediaMetadata()?.let { dbMeta ->
+                        serviceSyncEngine.recordLocalPlay(dbMeta, playbackStats.totalPlayTimeMs)
+                    }
+                }
+            }
         }
     }
 
@@ -5195,17 +5210,24 @@ class MusicService :
     }
 
     private fun shareSong() {
-        val songData = currentSong.value
-        val songId = songData?.song?.id ?: return
-
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=$songId")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val songData = currentSong.value ?: return
+        val songId = songData.song.id
+        scope.launch(Dispatchers.IO) {
+            val resolved = com.mochyy.mochymusic.backend.ServiceLinkResolver.resolvePreferredSongLink(
+                this@MusicService,
+                songData.toMediaMetadata(),
+            ) ?: "https://music.youtube.com/watch?v=$songId"
+            withContext(Dispatchers.Main) {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, resolved)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(Intent.createChooser(shareIntent, null).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
+            }
         }
-        startActivity(Intent.createChooser(shareIntent, null).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        })
     }
 
     suspend fun getStreamUrl(mediaId: String): String? {

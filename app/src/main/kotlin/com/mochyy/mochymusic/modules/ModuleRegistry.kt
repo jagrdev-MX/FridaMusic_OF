@@ -40,11 +40,9 @@ import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.ModuleStorage
 import com.mochyy.mochymusic.module.MultiLyricsModule
 import com.mochyy.mochymusic.module.ServiceIntegrationModule
-import com.mochyy.mochymusic.module.applemusic.AppleMusicModule
 import com.mochyy.mochymusic.module.bridge.BridgedModule
 import com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule
 import com.mochyy.mochymusic.module.monochrome.MonochromeModule
-import com.mochyy.mochymusic.module.spotify.SpotifyModule
 import com.mochyy.mochymusic.modules.code.CodeModules
 import com.mochyy.mochymusic.modules.code.CodeSkinModule
 import com.mochyy.mochymusic.modules.local.LocalModule
@@ -275,6 +273,11 @@ class ModuleRegistry @Inject constructor(
 
     fun module(id: String): MochyModule? = modules.firstOrNull { it.first.info.id == id }?.first
 
+    fun isOfficialOrBuiltIn(id: String): Boolean {
+        val origin = modules.firstOrNull { it.first.info.id == id }?.second ?: return false
+        return origin == ModuleOrigin.BuiltIn || (origin is ModuleOrigin.Pack && origin.official)
+    }
+
     fun all(): List<MochyModule> = modules.map { it.first }
 
     fun isEnabled(id: String): Boolean = prefs.getBoolean("enabled_$id", id == SourceModules.YouTubeId)
@@ -447,7 +450,15 @@ class ModuleRegistry @Inject constructor(
             },
         )
         ModuleMetadata.sources = activeEntries.filter { it.adds(ModuleFeature.Metadata) }.mapNotNull { it.module as? MetadataModule }
-        ServiceIntegrationBackend.setModules(list.mapNotNull { it.module as? ServiceIntegrationModule })
+        ServiceIntegrationBackend.setModules(
+            list.mapNotNull { entry ->
+                when (val m = entry.module) {
+                    is BridgedModule -> m.takeIf { it.supportsServiceIntegration }
+                    is ServiceIntegrationModule -> m
+                    else -> null
+                }
+            },
+        )
         ModuleMenu.publish(activeEntries.mapNotNull { (it.module as? SkinSource)?.skin })
         publishAudio(list)
     }
@@ -906,7 +917,7 @@ class ModuleRegistry @Inject constructor(
     // ---- loading --------------------------------------------------------------------------------
 
     private fun load(): List<Pair<MochyModule, ModuleOrigin>> {
-        val builtIn = listOf<MochyModule>(AppleMusicModule(), SpotifyModule(), MonochromeModule(), JioSaavnModule()).map { it to ModuleOrigin.BuiltIn }
+        val builtIn = listOf<MochyModule>(MonochromeModule(), JioSaavnModule()).map { it to ModuleOrigin.BuiltIn }
         val apps = discover()
         val savedCode = savedCodeModules()
         CodeModules.tidy(context, savedCode.map { it.optString("folder") }.toSet())
@@ -1064,7 +1075,7 @@ class ModuleRegistry @Inject constructor(
 
     companion object {
         private const val LocalNetworkKey = "local_network_"
-        private val BuiltInIds = setOf(AppleMusicModule.Id, SpotifyModule.Id, MonochromeModule.Id, JioSaavnModule.Id)
+        private val BuiltInIds = setOf(MonochromeModule.Id, JioSaavnModule.Id)
         private const val Tag = "ModuleRegistry"
         private const val WebModulesKey = "web_modules"
         private const val LocalModulesKey = "local_modules"

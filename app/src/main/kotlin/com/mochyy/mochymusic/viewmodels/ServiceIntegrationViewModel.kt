@@ -8,25 +8,39 @@ import androidx.lifecycle.viewModelScope
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.backend.CanvasBackend
 import com.mochyy.mochymusic.backend.ServiceIntegrationBackend
+import com.mochyy.mochymusic.extensions.toMediaItem
+import com.mochyy.mochymusic.importer.ImportMatches
 import com.mochyy.mochymusic.importer.ImportSource
 import com.mochyy.mochymusic.importer.LinkImportException
 import com.mochyy.mochymusic.importer.LinkImporter
 import com.mochyy.mochymusic.importer.ParsedImport
 import com.mochyy.mochymusic.importer.PlaylistAuthor
 import com.mochyy.mochymusic.importer.PlaylistOrigin
+import com.mochyy.mochymusic.importer.ServiceHistoryArchive
+import com.mochyy.mochymusic.importer.ServiceSyncEngine
+import com.mochyy.mochymusic.importer.ServiceSyncStatus
+import com.mochyy.mochymusic.importer.TrackMatcher
 import com.mochyy.mochymusic.importer.account.AccountService
 import com.mochyy.mochymusic.importer.toImportedTrack
+import com.mochyy.mochymusic.models.toMediaMetadata
 import com.mochyy.mochymusic.module.AccountState
 import com.mochyy.mochymusic.module.IntegrationAlbum
+import com.mochyy.mochymusic.module.IntegrationArtist
+import com.mochyy.mochymusic.module.IntegrationCapability
 import com.mochyy.mochymusic.module.IntegrationHistoryEntry
 import com.mochyy.mochymusic.module.IntegrationPlaylist
 import com.mochyy.mochymusic.module.IntegrationProfile
+import com.mochyy.mochymusic.module.IntegrationSearchResult
+import com.mochyy.mochymusic.module.IntegrationShelf
+import com.mochyy.mochymusic.module.IntegrationTopStats
 import com.mochyy.mochymusic.module.IntegrationTrack
+import com.mochyy.mochymusic.module.ServiceIds
 import com.mochyy.mochymusic.module.ServiceIntegrationModule
-import com.mochyy.mochymusic.module.applemusic.AppleMusicModule
-import com.mochyy.mochymusic.module.spotify.SpotifyModule
 import com.mochyy.mochymusic.modules.ModuleRegistry
 import com.mochyy.mochymusic.modules.SourceModules
+import com.mochyy.mochymusic.playback.PlayerConnection
+import com.mochyy.mochymusic.playback.queues.ListQueue
+import com.mochyy.mochymusic.playback.queues.YouTubeQueue
 import com.mochyy.mochymusic.ui.component.TopToaster
 import com.mochyy.mochymusic.ui.screens.settings.importsync.clearWebSession
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,16 +48,23 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
 enum class IntegrationTab {
+    ForYou,
+    Search,
     Playlists,
     Albums,
     History,
@@ -64,13 +85,27 @@ data class CollectionPreview(
 data class ServiceIntegrationUiState(
     val serviceId: String = "",
     val serviceName: String = "",
+    val installed: Boolean = false,
+    val supportsTopStats: Boolean = false,
+    val supportsRadio: Boolean = false,
+    val supportsWriteLikes: Boolean = false,
     val accountState: AccountState = AccountState.SignedOut,
     val profile: IntegrationProfile? = null,
     val verifying: Boolean = false,
-    val selectedTab: IntegrationTab = IntegrationTab.Playlists,
+    val syncStatus: ServiceSyncStatus = ServiceSyncStatus(),
+    val selectedTab: IntegrationTab = IntegrationTab.ForYou,
+    val shelves: List<IntegrationShelf> = emptyList(),
+    val forYouLoaded: Boolean = false,
+    val topStats: IntegrationTopStats? = null,
+    val topStatsRange: String = "short_term",
+    val loadingTopStats: Boolean = false,
+    val searchQuery: String = "",
+    val searchResult: IntegrationSearchResult? = null,
+    val searching: Boolean = false,
     val playlists: List<IntegrationPlaylist> = emptyList(),
     val albums: List<IntegrationAlbum> = emptyList(),
     val history: List<IntegrationHistoryEntry> = emptyList(),
+    val archivedHistory: List<ServiceHistoryArchive.ArchivedEntry> = emptyList(),
     val playlistsLoaded: Boolean = false,
     val albumsLoaded: Boolean = false,
     val historyLoaded: Boolean = false,
@@ -81,6 +116,7 @@ data class ServiceIntegrationUiState(
     val linkError: String? = null,
     val preview: CollectionPreview? = null,
     val preparingImport: Boolean = false,
+    val busyTrackKey: String? = null,
 )
 
 @HiltViewModel
@@ -88,6 +124,7 @@ class ServiceIntegrationViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val registry: ModuleRegistry,
     private val modules: SourceModules,
+    private val serviceSyncEngine: ServiceSyncEngine,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ServiceIntegrationUiState())
@@ -95,7 +132,10 @@ class ServiceIntegrationViewModel @Inject constructor(
 
     private var boundServiceId: String? = null
     private var entriesJob: Job? = null
+    private var syncStatusJob: Job? = null
     private var tabJob: Job? = null
+    private var topStatsJob: Job? = null
+    private var searchJob: Job? = null
     private var previewJob: Job? = null
     private var linkJob: Job? = null
     private var importJob: Job? = null
@@ -103,32 +143,61 @@ class ServiceIntegrationViewModel @Inject constructor(
     fun bind(serviceId: String) {
         if (boundServiceId == serviceId) {
             refreshAccountSnapshot()
+            refreshArchivedHistory(serviceId)
             return
         }
         boundServiceId = serviceId
         tabJob?.cancel()
+        topStatsJob?.cancel()
+        searchJob?.cancel()
         previewJob?.cancel()
         linkJob?.cancel()
         importJob?.cancel()
         entriesJob?.cancel()
+        syncStatusJob?.cancel()
 
         val mod = module(serviceId)
+        val caps = mod?.integrationCapabilities.orEmpty()
         _state.value = ServiceIntegrationUiState(
             serviceId = serviceId,
             serviceName = mod?.info?.name ?: serviceId,
+            installed = mod != null,
+            supportsTopStats = IntegrationCapability.TopStats in caps,
+            supportsRadio = IntegrationCapability.Radio in caps,
+            supportsWriteLikes = IntegrationCapability.WriteLibrary in caps,
             accountState = mod?.accountState() ?: AccountState.SignedOut,
             profile = mod?.profile(),
+            syncStatus = serviceSyncEngine.status.value[serviceId] ?: ServiceSyncStatus(),
         )
+
+        serviceSyncEngine.refreshMeta(serviceId)
+        refreshArchivedHistory(serviceId)
+
+        syncStatusJob = viewModelScope.launch {
+            serviceSyncEngine.status.collect { map ->
+                val status = map[serviceId] ?: ServiceSyncStatus()
+                val prevCount = _state.value.syncStatus.archivedHistoryCount
+                _state.update { it.copy(syncStatus = status) }
+                if (status.archivedHistoryCount != prevCount || !status.running) {
+                    refreshArchivedHistory(serviceId)
+                }
+            }
+        }
 
         entriesJob = viewModelScope.launch {
             modules.entries.collect {
                 val prevSignedIn = _state.value.accountState is AccountState.SignedIn
                 val current = module(serviceId)
+                val currentCaps = current?.integrationCapabilities.orEmpty()
                 val acct = current?.accountState() ?: AccountState.SignedOut
                 val prof = current?.profile()
                 _state.update {
                     it.copy(
                         serviceName = current?.info?.name ?: it.serviceName,
+                        installed = current != null,
+                        supportsTopStats = IntegrationCapability.TopStats in currentCaps,
+                        supportsRadio = IntegrationCapability.Radio in currentCaps,
+                        supportsWriteLikes = IntegrationCapability.WriteLibrary in currentCaps,
                         accountState = acct,
                         profile = prof,
                     )
@@ -152,14 +221,19 @@ class ServiceIntegrationViewModel @Inject constructor(
 
     fun refreshAccountSnapshot() {
         val id = boundServiceId ?: return
-        val mod = module(id) ?: return
-        val acct = mod.accountState()
+        val mod = module(id)
+        val caps = mod?.integrationCapabilities.orEmpty()
+        val acct = mod?.accountState() ?: AccountState.SignedOut
         val wasSignedIn = _state.value.accountState is AccountState.SignedIn
         _state.update {
             it.copy(
-                serviceName = mod.info.name,
+                serviceName = mod?.info?.name ?: it.serviceName,
+                installed = mod != null,
+                supportsTopStats = IntegrationCapability.TopStats in caps,
+                supportsRadio = IntegrationCapability.Radio in caps,
+                supportsWriteLikes = IntegrationCapability.WriteLibrary in caps,
                 accountState = acct,
-                profile = mod.profile(),
+                profile = mod?.profile(),
             )
         }
         if (acct is AccountState.SignedIn && (!wasSignedIn || !isCurrentTabLoaded())) {
@@ -169,11 +243,25 @@ class ServiceIntegrationViewModel @Inject constructor(
 
     fun onSignedInComplete() {
         modules.refresh()
-        if (boundServiceId == SpotifyModule.Id) {
+        val id = boundServiceId
+        if (id == ServiceIds.SPOTIFY) {
             CanvasBackend.warmUp()
         }
         refreshAccountSnapshot()
+        if (id != null) {
+            serviceSyncEngine.syncConnectedInBackground()
+        }
         loadActiveTab(force = true)
+    }
+
+    fun syncNow() {
+        val id = boundServiceId ?: return
+        serviceSyncEngine.syncNow(id)
+    }
+
+    fun syncHistoryNow() {
+        val id = boundServiceId ?: return
+        serviceSyncEngine.syncHistoryNow(id)
     }
 
     fun verifyAccount() {
@@ -202,12 +290,14 @@ class ServiceIntegrationViewModel @Inject constructor(
     fun signOut() {
         val id = boundServiceId ?: return
         tabJob?.cancel()
+        topStatsJob?.cancel()
+        searchJob?.cancel()
         previewJob?.cancel()
         module(id)?.signOut()
         modules.setEnabled(id, false)
         when (id) {
-            AppleMusicModule.Id -> clearWebSession(AccountService.APPLE_MUSIC.webOrigins)
-            SpotifyModule.Id -> {
+            ServiceIds.APPLE_MUSIC -> clearWebSession(AccountService.APPLE_MUSIC.webOrigins)
+            ServiceIds.SPOTIFY -> {
                 clearWebSession(AccountService.SPOTIFY.webOrigins)
                 CanvasBackend.forgetSession()
             }
@@ -226,6 +316,7 @@ class ServiceIntegrationViewModel @Inject constructor(
     fun selectTab(tab: IntegrationTab) {
         if (_state.value.selectedTab == tab) return
         _state.update { it.copy(selectedTab = tab, tabError = null) }
+        if (tab == IntegrationTab.Search) return
         if (_state.value.accountState is AccountState.SignedIn && !isTabLoaded(tab)) {
             loadActiveTab(force = false)
         }
@@ -233,21 +324,35 @@ class ServiceIntegrationViewModel @Inject constructor(
 
     fun refreshActiveTab() {
         if (_state.value.accountState !is AccountState.SignedIn) return
+        if (_state.value.selectedTab == IntegrationTab.Search) {
+            runSearch()
+            return
+        }
         loadActiveTab(force = true)
     }
 
     private fun isCurrentTabLoaded(): Boolean = isTabLoaded(_state.value.selectedTab)
 
     private fun isTabLoaded(tab: IntegrationTab): Boolean = when (tab) {
+        IntegrationTab.ForYou -> _state.value.forYouLoaded
+        IntegrationTab.Search -> true
         IntegrationTab.Playlists -> _state.value.playlistsLoaded
         IntegrationTab.Albums -> _state.value.albumsLoaded
         IntegrationTab.History -> _state.value.historyLoaded
+    }
+
+    private fun refreshArchivedHistory(serviceId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val archive = ServiceHistoryArchive.read(context, serviceId)
+            _state.update { it.copy(archivedHistory = archive) }
+        }
     }
 
     private fun loadActiveTab(force: Boolean) {
         val id = boundServiceId ?: return
         val mod = module(id) ?: return
         val tab = _state.value.selectedTab
+        if (tab == IntegrationTab.Search) return
         if (!force && isTabLoaded(tab)) return
 
         tabJob?.cancel()
@@ -255,6 +360,32 @@ class ServiceIntegrationViewModel @Inject constructor(
         tabJob = viewModelScope.launch {
             try {
                 when (tab) {
+                    IntegrationTab.ForYou -> {
+                        val (shelves, stats) = withContext(Dispatchers.IO) {
+                            coroutineScope {
+                                val s = async { mod.personalizedShelves() }
+                                val t = async {
+                                    if (IntegrationCapability.TopStats in mod.integrationCapabilities) {
+                                        runCatching { mod.topStats(_state.value.topStatsRange, 10) }.getOrNull()
+                                    } else {
+                                        null
+                                    }
+                                }
+                                s.await() to t.await()
+                            }
+                        }
+                        _state.update {
+                            it.copy(
+                                shelves = shelves,
+                                topStats = stats ?: it.topStats,
+                                forYouLoaded = true,
+                                loadingTab = false,
+                                profile = mod.profile() ?: it.profile,
+                                accountState = mod.accountState(),
+                            )
+                        }
+                    }
+
                     IntegrationTab.Playlists -> {
                         val list = withContext(Dispatchers.IO) { mod.playlists(limit = 200) }
                         _state.update {
@@ -282,10 +413,18 @@ class ServiceIntegrationViewModel @Inject constructor(
                     }
 
                     IntegrationTab.History -> {
-                        val list = withContext(Dispatchers.IO) { mod.listeningHistory(limit = 50) }
+                        val (list, archive) = withContext(Dispatchers.IO) {
+                            val remote = mod.listeningHistory(limit = 50)
+                            if (remote.isNotEmpty()) {
+                                ServiceHistoryArchive.mergeRemote(context, id, remote)
+                            }
+                            remote to ServiceHistoryArchive.read(context, id)
+                        }
+                        serviceSyncEngine.refreshMeta(id)
                         _state.update {
                             it.copy(
                                 history = list,
+                                archivedHistory = archive,
                                 historyLoaded = true,
                                 loadingTab = false,
                                 profile = mod.profile() ?: it.profile,
@@ -293,6 +432,8 @@ class ServiceIntegrationViewModel @Inject constructor(
                             )
                         }
                     }
+
+                    IntegrationTab.Search -> Unit
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -306,6 +447,158 @@ class ServiceIntegrationViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    // ---- Spotify Top Stats & Direct Search ----
+
+    fun selectTopStatsRange(range: String) {
+        if (_state.value.topStatsRange == range && _state.value.topStats != null) return
+        val mod = module() ?: return
+        _state.update { it.copy(topStatsRange = range, loadingTopStats = true) }
+        topStatsJob?.cancel()
+        topStatsJob = viewModelScope.launch {
+            val stats = withContext(Dispatchers.IO) {
+                runCatching { mod.topStats(range, 10) }.getOrNull()
+            }
+            _state.update { it.copy(topStats = stats ?: it.topStats, loadingTopStats = false) }
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _state.update { it.copy(searchQuery = query) }
+    }
+
+    fun runSearch() {
+        val q = _state.value.searchQuery.trim()
+        val mod = module() ?: return
+        if (q.isBlank()) return
+        searchJob?.cancel()
+        _state.update { it.copy(searching = true, tabError = null) }
+        searchJob = viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { mod.search(q, limit = 20) }
+                _state.update { it.copy(searchResult = result, searching = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Search failed for %s", _state.value.serviceId)
+                _state.update { it.copy(searching = false, tabError = e.message ?: "Search failed.") }
+            }
+        }
+    }
+
+    // ---- Direct Playback, Smart Radio & Two-Way Like ----
+
+    fun playTrack(track: IntegrationTrack, playerConnection: PlayerConnection?) {
+        if (playerConnection == null) return
+        val source = importSourceFor(_state.value.serviceId) ?: ImportSource.OTHER
+        val key = trackBusyKey(track)
+        viewModelScope.launch(Dispatchers.IO) {
+            _state.update { it.copy(busyTrackKey = key) }
+            try {
+                val matcher = TrackMatcher(ImportMatches.get(context), source)
+                val matched = matcher.match(track.toImportedTrack())
+                matcher.flush()
+                if (matched != null) {
+                    withContext(Dispatchers.Main) {
+                        playerConnection.playQueue(YouTubeQueue.radio(matched.toMediaMetadata()))
+                    }
+                } else {
+                    TopToaster.show(text = "Couldn't match \"${track.title}\" for playback", thumbnail = track.artworkUrl)
+                }
+            } finally {
+                _state.update { if (it.busyTrackKey == key) it.copy(busyTrackKey = null) else it }
+            }
+        }
+    }
+
+    fun startSmartRadio(seed: IntegrationTrack, playerConnection: PlayerConnection?) {
+        if (playerConnection == null) return
+        val mod = module() ?: return
+        val source = importSourceFor(_state.value.serviceId) ?: ImportSource.OTHER
+        val key = trackBusyKey(seed)
+        viewModelScope.launch(Dispatchers.IO) {
+            _state.update { it.copy(busyTrackKey = key) }
+            try {
+                val recs = runCatching {
+                    mod.recommendations(seedTracks = listOfNotNull(seed.id), limit = 16)
+                }.getOrDefault(emptyList())
+                val tracks = (listOf(seed) + recs).distinctBy { it.id ?: "${it.title}|${it.artist}" }
+                val matcher = TrackMatcher(ImportMatches.get(context), source)
+                val gate = Semaphore(4)
+                val items = coroutineScope {
+                    tracks.take(15).map { t ->
+                        async { gate.withPermit { runCatching { matcher.match(t.toImportedTrack()) }.getOrNull() } }
+                    }.awaitAll().filterNotNull().distinctBy { it.id }
+                }
+                matcher.flush()
+                if (items.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        playerConnection.playQueue(
+                            ListQueue(
+                                title = "${seed.title} Radio",
+                                items = items.map { it.toMediaItem() },
+                            ),
+                        )
+                    }
+                    TopToaster.show(text = "Started ${mod.info.name} Radio (${items.size} songs)", thumbnail = seed.artworkUrl)
+                } else {
+                    TopToaster.show(text = "Couldn't start radio for \"${seed.title}\"", thumbnail = seed.artworkUrl)
+                }
+            } finally {
+                _state.update { if (it.busyTrackKey == key) it.copy(busyTrackKey = null) else it }
+            }
+        }
+    }
+
+    fun startArtistRadio(artist: IntegrationArtist, playerConnection: PlayerConnection?) {
+        if (playerConnection == null) return
+        val mod = module() ?: return
+        val source = importSourceFor(_state.value.serviceId) ?: ImportSource.OTHER
+        val key = "artist:${artist.id}"
+        viewModelScope.launch(Dispatchers.IO) {
+            _state.update { it.copy(busyTrackKey = key) }
+            try {
+                val recs = runCatching {
+                    mod.recommendations(seedArtists = listOf(artist.id), limit = 16)
+                }.getOrDefault(emptyList())
+                val matcher = TrackMatcher(ImportMatches.get(context), source)
+                val gate = Semaphore(4)
+                val items = coroutineScope {
+                    recs.take(15).map { t ->
+                        async { gate.withPermit { runCatching { matcher.match(t.toImportedTrack()) }.getOrNull() } }
+                    }.awaitAll().filterNotNull().distinctBy { it.id }
+                }
+                matcher.flush()
+                if (items.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        playerConnection.playQueue(
+                            ListQueue(
+                                title = "${artist.name} Radio",
+                                items = items.map { it.toMediaItem() },
+                            ),
+                        )
+                    }
+                    TopToaster.show(text = "Started ${artist.name} Radio", thumbnail = artist.artworkUrl)
+                } else {
+                    TopToaster.show(text = "Couldn't start radio for ${artist.name}", thumbnail = artist.artworkUrl)
+                }
+            } finally {
+                _state.update { if (it.busyTrackKey == key) it.copy(busyTrackKey = null) else it }
+            }
+        }
+    }
+
+    fun saveTrackToService(track: IntegrationTrack) {
+        val mod = module() ?: return
+        val trackId = track.id ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val ok = runCatching { mod.setTrackLiked(trackId, true) }.getOrDefault(false)
+            TopToaster.show(
+                text = if (ok) "Saved \"${track.title}\" to ${mod.info.name}" else "Couldn't save track to ${mod.info.name}",
+                thumbnail = track.artworkUrl,
+            )
         }
     }
 
@@ -496,11 +789,12 @@ class ServiceIntegrationViewModel @Inject constructor(
     }
 
     fun importHistoryAsPlaylist(onReady: (ParsedImport, String) -> Unit) {
-        val entries = _state.value.history
-        if (entries.isEmpty()) return
-        val name = "${_state.value.serviceName} Recent History"
-        val tracks = entries.map { it.track.toImportedTrack() }
-        val cover = entries.firstNotNullOfOrNull { it.track.artworkUrl }
+        val tracksFromArchive = _state.value.archivedHistory.take(100).map { it.track }
+        val rawTracks = tracksFromArchive.ifEmpty { _state.value.history.map { it.track } }
+        if (rawTracks.isEmpty()) return
+        val name = "${_state.value.serviceName} All-Time History"
+        val tracks = rawTracks.map { it.toImportedTrack() }
+        val cover = rawTracks.firstNotNullOfOrNull { it.artworkUrl }
         val parsed = ParsedImport(
             likedSongs = emptyList(),
             playlists = mapOf(name to tracks),
@@ -542,9 +836,15 @@ class ServiceIntegrationViewModel @Inject constructor(
         TopToaster.show(text = context.getString(R.string.link_copied), iconRes = R.drawable.link)
     }
 
+    fun trackBusyKey(track: IntegrationTrack): String = "${track.id ?: track.title}|${track.artist}"
+
     private fun clearLoadedCollections() {
         _state.update {
             it.copy(
+                shelves = emptyList(),
+                forYouLoaded = false,
+                topStats = null,
+                searchResult = null,
                 playlists = emptyList(),
                 albums = emptyList(),
                 history = emptyList(),
@@ -558,17 +858,20 @@ class ServiceIntegrationViewModel @Inject constructor(
     }
 
     private fun importSourceFor(serviceId: String): ImportSource? = when (serviceId) {
-        AppleMusicModule.Id -> ImportSource.APPLE_MUSIC
-        SpotifyModule.Id -> ImportSource.SPOTIFY
+        ServiceIds.APPLE_MUSIC -> ImportSource.APPLE_MUSIC
+        ServiceIds.SPOTIFY -> ImportSource.SPOTIFY
         else -> null
     }
 
     override fun onCleared() {
         super.onCleared()
         tabJob?.cancel()
+        topStatsJob?.cancel()
+        searchJob?.cancel()
         previewJob?.cancel()
         linkJob?.cancel()
         importJob?.cancel()
         entriesJob?.cancel()
+        syncStatusJob?.cancel()
     }
 }

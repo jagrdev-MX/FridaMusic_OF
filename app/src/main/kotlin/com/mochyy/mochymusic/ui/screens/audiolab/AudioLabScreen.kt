@@ -217,7 +217,8 @@ private fun equalizerStatus(eq: EqSettings, userPresets: Map<String, String>): S
 @Composable
 private fun qualityName(q: AudioQuality, firstProvider: String?): String = when (firstProvider) {
     com.mochyy.mochymusic.module.monochrome.MonochromeModule.Id -> stringResource(R.string.lab_quality_monochrome)
-    com.mochyy.mochymusic.module.applemusic.AppleMusicModule.Id -> stringResource(R.string.lab_quality_apple_music)
+    com.mochyy.mochymusic.module.ServiceIds.APPLE_MUSIC -> stringResource(R.string.lab_quality_apple_music)
+    com.mochyy.mochymusic.module.ServiceIds.SPOTIFY -> "Spotify · AAC"
     else -> stringResource(
         R.string.lab_quality_youtube,
         stringResource(
@@ -393,7 +394,8 @@ private fun BoxScope.FxSketch(active: Boolean) {
 private fun BoxScope.QualitySketch(quality: AudioQuality, firstProvider: String?) {
     val fine = when {
         firstProvider == com.mochyy.mochymusic.module.monochrome.MonochromeModule.Id -> 1f
-        firstProvider == com.mochyy.mochymusic.module.applemusic.AppleMusicModule.Id -> 0.65f
+        firstProvider == com.mochyy.mochymusic.module.ServiceIds.APPLE_MUSIC -> 0.65f
+        firstProvider == com.mochyy.mochymusic.module.ServiceIds.SPOTIFY -> 0.65f
         quality == AudioQuality.LOW -> 0f
         quality == AudioQuality.MEDIUM -> 0.35f
         else -> 0.65f

@@ -16,11 +16,13 @@ include(":app")
 include(":providers:lastfm")
 include(":providers:shazamkit")
 
-// byos module api, compiled .mochypck format, bridge, and kept built-in source modules
+// byos module api, compiled .mochypck format, bridge, separate service packs, and kept built-in source modules
 include(":modules:api")
 include(":modules:pack")
 include(":modules:bridge")
 include(":modules:applemusic")
+include(":modules:applemusic-pack")
 include(":modules:spotify")
+include(":modules:spotify-pack")
 include(":modules:monochrome")
 include(":modules:jiosaavn")

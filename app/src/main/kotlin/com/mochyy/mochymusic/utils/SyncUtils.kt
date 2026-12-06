@@ -35,6 +35,7 @@ import com.mochyy.mochymusic.importer.ImportSource
 import com.mochyy.mochymusic.importer.PendingYouTubeLikes
 import com.mochyy.mochymusic.importer.PendingYouTubePlaylists
 import com.mochyy.mochymusic.importer.PlaylistAddedHere
+import com.mochyy.mochymusic.importer.ServiceSyncEngine
 import com.mochyy.mochymusic.importer.SyncUndo
 import com.mochyy.mochymusic.importer.YouTubeLikesMemory
 import com.mochyy.mochymusic.importer.YouTubePlaylistMirror
@@ -123,6 +124,7 @@ class SyncUtils @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: MusicDatabase,
     private val scrobbler: Scrobbler,
+    private val serviceSyncEngine: ServiceSyncEngine,
 ) {
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         if (throwable !is CancellationException) {
@@ -282,6 +284,7 @@ class SyncUtils @Inject constructor(
     }
 
     fun tryAutoSync() {
+        serviceSyncEngine.syncConnectedInBackground()
         syncScope.launch {
             if (!isLoggedIn()) {
                 Timber.d("Skipping auto sync - user not logged in")
@@ -308,7 +311,10 @@ class SyncUtils @Inject constructor(
 
     fun runAllSyncs() = performFullSync()
 
-    fun likeSong(s: SongEntity) = enqueue(SyncOperation.LikeSong(s))
+    fun likeSong(s: SongEntity) {
+        enqueue(SyncOperation.LikeSong(s))
+        serviceSyncEngine.pushLikeBySongIdIfEnabled(s)
+    }
     fun syncLikedSongs() = enqueue(SyncOperation.LikedSongs)
     fun syncLibrarySongs() = enqueue(SyncOperation.LibrarySongs)
     fun syncUploadedSongs() = enqueue(SyncOperation.UploadedSongs)

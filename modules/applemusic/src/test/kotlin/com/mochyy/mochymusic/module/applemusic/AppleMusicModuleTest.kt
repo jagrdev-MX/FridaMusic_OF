@@ -306,4 +306,49 @@ class AppleMusicModuleTest {
         assertEquals("track", resolvedSong!!.kind)
         assertEquals("Pink + White", resolvedSong.tracks.single().title)
     }
+
+    @Test
+    fun `supports search, Listen Now shelves, exact song link match and two-way library writes`() = runBlocking {
+        val (module, host) = signedInModule { req ->
+            when {
+                req.url.contains("/v1/catalog/us/search?") && "types=songs,albums,artists,playlists" in req.url -> HttpResponse(
+                    200,
+                    """{"results":{"songs":{"data":[{"id":"1740212434","attributes":{"name":"Espresso","artistName":"Sabrina Carpenter","albumName":"Short n' Sweet","durationInMillis":175459,"url":"https://music.apple.com/us/song/1740212434"}}]},"artists":{"data":[{"id":"ar1","attributes":{"name":"Sabrina Carpenter","genreNames":["Pop"],"url":"https://music.apple.com/us/artist/ar1"}}]},"albums":{"data":[{"id":"al1","attributes":{"name":"Short n' Sweet","artistName":"Sabrina Carpenter","releaseDate":"2024-08-23","trackCount":12}}]},"playlists":{"data":[{"id":"pl.1","attributes":{"name":"Pop Hits","curatorName":"Apple Music"}}]}}}""".toByteArray(),
+                )
+                req.url.contains("/v1/me/recommendations") -> HttpResponse(
+                    200,
+                    """{"data":[{"id":"rec1","attributes":{"title":{"stringForDisplay":"Top Picks for You"}},"relationships":{"contents":{"data":[{"id":"pl.1","type":"playlists","attributes":{"name":"Favorites Mix","curatorName":"Apple Music"}}]}}}]}""".toByteArray(),
+                )
+                req.url.contains("/v1/me/history/heavy-rotation") -> HttpResponse(200, """{"data":[]}""".toByteArray())
+                req.url.contains("/v1/me/ratings/songs/1740212434") && req.method == "PUT" -> HttpResponse(200, ByteArray(0))
+                req.url.endsWith("/v1/me/library/playlists") && req.method == "POST" -> HttpResponse(
+                    201,
+                    """{"data":[{"id":"p.created","attributes":{"name":"Apple Mix"}}]}""".toByteArray(),
+                )
+                req.url.endsWith("/v1/me/library/playlists/p.created/tracks") && req.method == "POST" ->
+                    HttpResponse(204, ByteArray(0))
+                else -> null
+            }
+        }
+        module.verifyAccount()
+
+        val search = module.search("Espresso", 10)
+        assertEquals("Espresso", search.tracks.single().title)
+        assertEquals("Sabrina Carpenter", search.artists.single().name)
+        assertEquals("Short n' Sweet", search.albums.single().name)
+        assertEquals("Pop Hits", search.playlists.single().name)
+
+        val shelves = module.personalizedShelves()
+        assertEquals("Top Picks for You", shelves.single().title)
+        assertEquals("Favorites Mix", shelves.single().playlists.single().name)
+
+        val matchedLink = module.matchTrackLink("Espresso", listOf("Sabrina Carpenter"), durationMs = 175_000)
+        assertTrue(matchedLink != null && matchedLink.startsWith("https://music.apple.com/us/") && "1740212434" in matchedLink)
+
+        assertTrue(module.setTrackLiked("1740212434", true))
+        val created = module.createServicePlaylist("Apple Mix", "Desc")
+        assertEquals("p.created", created?.id)
+        assertTrue(module.addTracksToPlaylist("p.created", listOf("1740212434")))
+        assertTrue(host.requests.any { it.method == "PUT" && "/v1/me/ratings/songs/1740212434" in it.url })
+    }
 }

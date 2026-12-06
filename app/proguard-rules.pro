@@ -154,6 +154,9 @@
 -keep class com.mochyy.mochymusic.module.bridge.shared.** { *; }
 -keep class com.mochyy.mochymusic.module.catalog.** { *; }
 -keep class com.mochyy.mochymusic.module.CatalogSessionConfig { *; }
+-keep class com.mochyy.mochymusic.module.Integration** { *; }
+-keep class com.mochyy.mochymusic.module.ResolvedLinkResult { *; }
+-keep class com.mochyy.mochymusic.importer.ServiceHistoryArchive$** { *; }
 -keep class com.mochyy.mochymusic.pack.** { *; }
 
 ## Ktor client engine (let r8 strip unused ktor openapi, network, and server packages)

@@ -9,6 +9,15 @@ import com.mochyy.mochymusic.module.CatalogSessionConfig
 import com.mochyy.mochymusic.module.CoverModule
 import com.mochyy.mochymusic.module.DiagnosticStep
 import com.mochyy.mochymusic.module.ExtendedMetadataModule
+import com.mochyy.mochymusic.module.IntegrationAlbum
+import com.mochyy.mochymusic.module.IntegrationCapability
+import com.mochyy.mochymusic.module.IntegrationHistoryEntry
+import com.mochyy.mochymusic.module.IntegrationPlaylist
+import com.mochyy.mochymusic.module.IntegrationProfile
+import com.mochyy.mochymusic.module.IntegrationSearchResult
+import com.mochyy.mochymusic.module.IntegrationShelf
+import com.mochyy.mochymusic.module.IntegrationTopStats
+import com.mochyy.mochymusic.module.IntegrationTrack
 import com.mochyy.mochymusic.module.ItemListModule
 import com.mochyy.mochymusic.module.ItemsAdded
 import com.mochyy.mochymusic.module.LicenseServer
@@ -24,8 +33,10 @@ import com.mochyy.mochymusic.module.ModuleItem
 import com.mochyy.mochymusic.module.ModuleServer
 import com.mochyy.mochymusic.module.MultiLyricsModule
 import com.mochyy.mochymusic.module.ResolveResult
+import com.mochyy.mochymusic.module.ResolvedLinkResult
 import com.mochyy.mochymusic.module.ServerListModule
 import com.mochyy.mochymusic.module.ServerProblem
+import com.mochyy.mochymusic.module.ServiceIntegrationModule
 import com.mochyy.mochymusic.module.SourceModule
 import com.mochyy.mochymusic.module.TrackMetadata
 import com.mochyy.mochymusic.module.TrackQuery
@@ -95,6 +106,7 @@ open class BridgedModule private constructor(private val bridge: ModuleBridge, a
     CatalogModule,
     CoverModule,
     CanvasModule,
+    ServiceIntegrationModule,
     ModuleArt,
     ModuleFields {
 
@@ -111,6 +123,8 @@ open class BridgedModule private constructor(private val bridge: ModuleBridge, a
     val supportsCover: Boolean = about.isCover
     val supportsCanvas: Boolean = about.isCanvas
     val supportsExtendedMetadata: Boolean = about.isExtendedMetadata
+    val supportsServiceIntegration: Boolean = about.isServiceIntegration
+    override val integrationCapabilities: Set<IntegrationCapability> = about.integrationCapabilities
 
     /** live framebuffer surface when the zip's code implements SurfaceModule; null for older or non-surface zips */
     val surface: SurfaceBridge? = (bridge as? SurfaceBridge)?.takeIf { runCatching { it.hasSurface() }.getOrDefault(false) }
@@ -250,7 +264,141 @@ open class BridgedModule private constructor(private val bridge: ModuleBridge, a
 
     override fun trimMemory() {
         if (supportsCatalog) runCatching { ask("trimMemory") }
+        if (supportsServiceIntegration) runCatching { ask("trimIntegrationMemory") }
     }
+
+    // ---- service integration ----
+
+    override fun profile(): IntegrationProfile? =
+        if (!supportsServiceIntegration) null else runCatching { Wire.decodeOrNull<IntegrationProfile>(ask("integrationProfile")) }.getOrNull()
+
+    override fun shareUrlFor(kind: String, id: String): String? =
+        if (!supportsServiceIntegration) null else runCatching {
+            (ask("integrationShareUrlFor", buildJsonObject {
+                put("kind", kind)
+                put("id", id)
+            }) as? JsonPrimitive)?.contentOrNull
+        }.getOrNull()
+
+    override suspend fun playlists(limit: Int): List<IntegrationPlaylist> =
+        if (!supportsServiceIntegration) emptyList() else Wire.decodeOrDefault(
+            call("integrationPlaylists", buildJsonObject { put("limit", limit) }),
+            emptyList(),
+        )
+
+    override suspend fun playlistTracks(playlist: IntegrationPlaylist): List<IntegrationTrack> =
+        if (!supportsServiceIntegration) emptyList() else Wire.decodeOrDefault(
+            call("integrationPlaylistTracks", buildJsonObject { put("playlist", Wire.encode(playlist)) }),
+            emptyList(),
+        )
+
+    override suspend fun savedAlbums(limit: Int): List<IntegrationAlbum> =
+        if (!supportsServiceIntegration) emptyList() else Wire.decodeOrDefault(
+            call("integrationSavedAlbums", buildJsonObject { put("limit", limit) }),
+            emptyList(),
+        )
+
+    override suspend fun albumTracks(album: IntegrationAlbum): List<IntegrationTrack> =
+        if (!supportsServiceIntegration) emptyList() else Wire.decodeOrDefault(
+            call("integrationAlbumTracks", buildJsonObject { put("album", Wire.encode(album)) }),
+            emptyList(),
+        )
+
+    override suspend fun listeningHistory(limit: Int): List<IntegrationHistoryEntry> =
+        if (!supportsServiceIntegration) emptyList() else Wire.decodeOrDefault(
+            call("integrationListeningHistory", buildJsonObject { put("limit", limit) }),
+            emptyList(),
+        )
+
+    override suspend fun resolveLink(url: String): ResolvedLinkResult? =
+        if (!supportsServiceIntegration) null else Wire.decodeOrNull(
+            call("integrationResolveLink", buildJsonObject { put("url", url) }),
+        )
+
+    override suspend fun search(query: String, limit: Int): IntegrationSearchResult =
+        if (!supportsServiceIntegration) IntegrationSearchResult() else Wire.decodeOrDefault(
+            call("integrationSearch", buildJsonObject {
+                put("query", query)
+                put("limit", limit)
+            }),
+            IntegrationSearchResult(),
+        )
+
+    override suspend fun personalizedShelves(): List<IntegrationShelf> =
+        if (!supportsServiceIntegration) emptyList() else Wire.decodeOrDefault(
+            call("integrationPersonalizedShelves"),
+            emptyList(),
+        )
+
+    override suspend fun recommendations(
+        seedTracks: List<String>,
+        seedArtists: List<String>,
+        limit: Int,
+    ): List<IntegrationTrack> =
+        if (!supportsServiceIntegration) emptyList() else Wire.decodeOrDefault(
+            call("integrationRecommendations", buildJsonObject {
+                put("seedTracks", Wire.strings(seedTracks))
+                put("seedArtists", Wire.strings(seedArtists))
+                put("limit", limit)
+            }),
+            emptyList(),
+        )
+
+    override suspend fun topStats(timeRange: String, limit: Int): IntegrationTopStats =
+        if (!supportsServiceIntegration) IntegrationTopStats(timeRange) else Wire.decodeOrDefault(
+            call("integrationTopStats", buildJsonObject {
+                put("timeRange", timeRange)
+                put("limit", limit)
+            }),
+            IntegrationTopStats(timeRange),
+        )
+
+    override suspend fun matchTrackLink(
+        title: String,
+        artists: List<String>,
+        album: String?,
+        durationMs: Long?,
+        isrc: String?,
+    ): String? =
+        if (!supportsServiceIntegration) null else (call("integrationMatchTrackLink", buildJsonObject {
+            put("title", title)
+            put("artists", Wire.strings(artists))
+            album?.let { put("album", it) }
+            durationMs?.let { put("durationMs", it) }
+            isrc?.let { put("isrc", it) }
+        }) as? JsonPrimitive)?.contentOrNull
+
+    override suspend fun setTrackLiked(trackId: String, liked: Boolean): Boolean =
+        supportsServiceIntegration && (call("integrationSetTrackLiked", buildJsonObject {
+            put("trackId", trackId)
+            put("liked", liked)
+        }) as? JsonPrimitive)?.booleanOrNull == true
+
+    override suspend fun createServicePlaylist(name: String, description: String?): IntegrationPlaylist? =
+        if (!supportsServiceIntegration) null else Wire.decodeOrNull(
+            call("integrationCreatePlaylist", buildJsonObject {
+                put("name", name)
+                description?.let { put("description", it) }
+            }),
+        )
+
+    override suspend fun renameServicePlaylist(playlistId: String, newName: String): Boolean =
+        supportsServiceIntegration && (call("integrationRenamePlaylist", buildJsonObject {
+            put("playlistId", playlistId)
+            put("newName", newName)
+        }) as? JsonPrimitive)?.booleanOrNull == true
+
+    override suspend fun addTracksToPlaylist(playlistId: String, trackIds: List<String>): Boolean =
+        supportsServiceIntegration && (call("integrationAddTracksToPlaylist", buildJsonObject {
+            put("playlistId", playlistId)
+            put("trackIds", Wire.strings(trackIds))
+        }) as? JsonPrimitive)?.booleanOrNull == true
+
+    override suspend fun removeTracksFromPlaylist(playlistId: String, trackIds: List<String>): Boolean =
+        supportsServiceIntegration && (call("integrationRemoveTracksFromPlaylist", buildJsonObject {
+            put("playlistId", playlistId)
+            put("trackIds", Wire.strings(trackIds))
+        }) as? JsonPrimitive)?.booleanOrNull == true
 
     override suspend fun releaseWebViews() {
         if (supportsCatalog) runCatching { call("releaseWebViews") }

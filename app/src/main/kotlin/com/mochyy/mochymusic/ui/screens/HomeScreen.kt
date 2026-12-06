@@ -1581,6 +1581,7 @@ fun HomeScreen(
                                             HomeCategory.Kind.YourGenre -> stringResource(R.string.home_because_you_listen_to)
                                             HomeCategory.Kind.NewGenre -> stringResource(R.string.home_try_something_new)
                                             HomeCategory.Kind.NewFromArtists -> null
+                                            HomeCategory.Kind.SpotifyForYou -> stringResource(R.string.home_spotify_for_you)
                                         },
                                         title = title,
                                         thumbnail = category.thumbnailUrl?.let { thumbnailUrl ->

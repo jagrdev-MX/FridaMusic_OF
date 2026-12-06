@@ -5,6 +5,9 @@ package com.mochyy.mochymusic.ui.player.info
 import android.content.Context
 import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.backend.ExtendedMetadataBackend
+import com.mochyy.mochymusic.backend.ServiceIntegrationBackend
+import com.mochyy.mochymusic.backend.ServiceLinkResolver
+import com.mochyy.mochymusic.module.ServiceIds
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.importer.account.AccountService
 import com.mochyy.mochymusic.models.MediaMetadata
@@ -175,6 +178,28 @@ object SongAboutLoader {
             val photos = artistPhotos(song, database)
             if (photos.isNotEmpty()) {
                 publish { about -> about.copy(artists = about.artists.map { a -> a.copy(imageUrl = photos[a.name] ?: a.imageUrl) }) }
+            }
+        }
+
+        // Resolve exact canonical track links from installed Spotify / Apple Music packs when metadata lacks IDs
+        launch {
+            val spUrl = if (ServiceIntegrationBackend.isInstalled(ServiceIds.SPOTIFY)) {
+                ServiceLinkResolver.resolveLinkFor(ServiceIds.SPOTIFY, song)
+            } else null
+            val amUrl = if (ServiceIntegrationBackend.isInstalled(ServiceIds.APPLE_MUSIC)) {
+                ServiceLinkResolver.resolveLinkFor(ServiceIds.APPLE_MUSIC, song)
+            } else null
+            if (spUrl != null || amUrl != null) {
+                publish { about ->
+                    val updatedLinks = about.links.map { link ->
+                        when {
+                            link.service == AccountService.SPOTIFY && spUrl != null -> link.copy(url = spUrl)
+                            link.service == AccountService.APPLE_MUSIC && amUrl != null -> link.copy(url = amUrl)
+                            else -> link
+                        }
+                    }
+                    about.copy(links = updatedLinks)
+                }
             }
         }
     }.flowOn(Dispatchers.IO)

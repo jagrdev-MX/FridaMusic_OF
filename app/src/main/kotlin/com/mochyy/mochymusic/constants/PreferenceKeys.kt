@@ -161,6 +161,22 @@ val YtSyncHoldKey = booleanPreferencesKey("ytSyncHold")
 /** Whether the signed-in YouTube account has YouTube Music Premium (unlocks 256 kbps AAC/Opus streams). */
 val YtAccountIsPremiumKey = booleanPreferencesKey("ytAccountIsPremium")
 
+// External service integrations (Spotify & Apple Music packs)
+/** Turns on full Spotify client mode: Spotify recommendations on Home, custom algorithm blending, Search & Spotify links. */
+val SpotifyClientModeKey = booleanPreferencesKey("spotifyClientMode")
+/** Preferred link format when copying a song link: "auto", "youtube", "spotify", or "applemusic". */
+val PreferredShareLinkSourceKey = stringPreferencesKey("preferredShareLinkSource")
+val SpotifyAutoSyncKey = booleanPreferencesKey("spotifyAutoSync")
+val SpotifySyncHistoryKey = booleanPreferencesKey("spotifySyncHistory")
+val SpotifySyncLikesKey = booleanPreferencesKey("spotifySyncLikes")
+val SpotifySyncPlaylistsKey = booleanPreferencesKey("spotifySyncPlaylists")
+val LastSpotifySyncKey = longPreferencesKey("lastSpotifySync")
+val AppleMusicAutoSyncKey = booleanPreferencesKey("appleMusicAutoSync")
+val AppleMusicSyncHistoryKey = booleanPreferencesKey("appleMusicSyncHistory")
+val AppleMusicSyncLikesKey = booleanPreferencesKey("appleMusicSyncLikes")
+val AppleMusicSyncPlaylistsKey = booleanPreferencesKey("appleMusicSyncPlaylists")
+val LastAppleMusicSyncKey = longPreferencesKey("lastAppleMusicSync")
+
 /** The profile ID card's "USR#" number and join date (epoch day), fixed when onboarding finishes. */
 val ProfileCardNumberKey = stringPreferencesKey("profileCardNumber")
 val ProfileJoinedEpochDayKey = longPreferencesKey("profileJoinedEpochDay")

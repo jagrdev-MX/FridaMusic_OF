@@ -34,6 +34,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.LocalPlayerConnection
+import com.mochyy.mochymusic.backend.ServiceLinkResolver
 import com.mochyy.mochymusic.constants.ElementBlurKey
 import com.mochyy.mochymusic.constants.LyricsHighBloomKey
 import com.mochyy.mochymusic.constants.LyricsMotionStyle
@@ -131,6 +132,13 @@ private fun SongShareDialog(
             onDismiss()
         }
         LaunchedEffect(session) {
+            launch {
+                val resolved = ServiceLinkResolver.resolvePreferredSongLink(context, song)
+                if (resolved != null) {
+                    session.link = resolved
+                    session.linkProvider = ServiceLinkResolver.providerDisplayName(resolved)
+                }
+            }
             launch { loadShareArt(context, session) }
             launch { loadAnimatedCover(context, session) }
             launch { findMusicVideo(session) }

@@ -124,7 +124,8 @@ jobs:
         run: |
           chmod +x gradlew
           suffix="FossRelease"
-          [ "$VARIANT" = "debug" ] && suffix="FossDebug"
+          packCap="Release"
+          [ "$VARIANT" = "debug" ] && suffix="FossDebug" && packCap="Debug"
           tasks=""
           for abi in $ABIS; do
             case "$abi" in
@@ -132,6 +133,7 @@ jobs:
               universal) tasks="$tasks :app:assembleUniversal$suffix" ;;
             esac
           done
+          tasks="$tasks :modules:spotify-pack:compileMochyPack$packCap :modules:applemusic-pack:compileMochyPack$packCap"
           ./gradlew $tasks --no-configuration-cache --console=plain --warning-mode summary
 
       - name: Check the APKs carry the right key
@@ -153,13 +155,29 @@ jobs:
             fi
             cp "$apk" out/
           done
+          packSuffix=""
+          [ "$VARIANT" = "debug" ] && packSuffix="-debug"
+          for svc in spotify applemusic; do
+            packApk="modules/$svc-pack/build/outputs/apk/$VARIANT/$svc-pack-$VARIANT.apk"
+            packFile="modules/$svc-pack/build/outputs/mochy-$svc$packSuffix.mochypck"
+            if [ ! -f "$packApk" ] || [ ! -f "$packFile" ]; then
+              echo "::error::missing compiled pack for $svc ($VARIANT)"
+              exit 1
+            fi
+            digest=$("$apksigner" verify --print-certs "$packApk" | grep 'certificate SHA-256 digest' | head -n 1 | awk '{print $NF}')
+            if [ "$digest" != "$expected" ]; then
+              echo "::error::$svc pack is signed with $digest, not mochy's $VARIANT key"
+              exit 1
+            fi
+            cp "$packFile" out/
+          done
 
       - name: Keep the apk on the run to download
         if: env.TAG == ''
         uses: actions/upload-artifact@v4
         with:
           name: mochy-${{ env.VERSION }}-${{ env.BUILD }}
-          path: out/*.apk
+          path: out/*
           retention-days: 14
 
       - name: Make the draft release
@@ -168,9 +186,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" out/*.apk --clobber
+            gh release upload "$TAG" out/* --clobber
           else
-            gh release create "$TAG" out/*.apk --draft --title "Mochy $VERSION" --notes "Mochy $VERSION"
+            gh release create "$TAG" out/* --draft --title "Mochy $VERSION" --notes "Mochy $VERSION"
           fi
 
       - name: Remove the keys from the runner

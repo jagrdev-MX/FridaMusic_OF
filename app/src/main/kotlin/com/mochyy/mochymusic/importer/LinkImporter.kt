@@ -5,9 +5,8 @@ package com.mochyy.mochymusic.importer
 import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.backend.ServiceIntegrationBackend
 import com.mochyy.mochymusic.backend.completed
-import com.mochyy.mochymusic.module.applemusic.AppleMusicModule
+import com.mochyy.mochymusic.module.ServiceIds
 import com.mochyy.mochymusic.module.catalog.CatalogArtistRef as Artist
-import com.mochyy.mochymusic.module.spotify.SpotifyModule
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -183,7 +182,7 @@ object LinkImporter {
         val id = match.groupValues[2]
 
         // 1. Try built-in Spotify integration module (unlimited tracks when signed in + multi-market API + embed fallback)
-        ServiceIntegrationBackend.resolveLink(SpotifyModule.Id, url)?.takeIf { it.tracks.isNotEmpty() }?.let { resolved ->
+        ServiceIntegrationBackend.resolveLink(ServiceIds.SPOTIFY, url)?.takeIf { it.tracks.isNotEmpty() }?.let { resolved ->
             return resolved.toParsedImport(ImportSource.SPOTIFY)
         }
 
@@ -299,7 +298,7 @@ object LinkImporter {
         val effectiveId = if (effectiveType == "song" && songParam != null) songParam else rawId
 
         // 1. Prefer AppleMusicModule's Catalog API resolver (multi-storefront fallback + full pagination + ISRC + single-track)
-        ServiceIntegrationBackend.resolveLink(AppleMusicModule.Id, url)?.takeIf { it.tracks.isNotEmpty() }?.let { resolved ->
+        ServiceIntegrationBackend.resolveLink(ServiceIds.APPLE_MUSIC, url)?.takeIf { it.tracks.isNotEmpty() }?.let { resolved ->
             return resolved.toParsedImport(ImportSource.APPLE_MUSIC)
         }
 

@@ -10,8 +10,11 @@ import com.mochyy.mochymusic.importer.long
 import com.mochyy.mochymusic.importer.obj
 import com.mochyy.mochymusic.importer.path
 import com.mochyy.mochymusic.importer.string
-import com.mochyy.mochymusic.module.applemusic.AppleMusicModule
+import com.mochyy.mochymusic.module.AppleMusicFavorites
+import com.mochyy.mochymusic.module.ServiceIds
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 private const val HOST = "https://amp-api.music.apple.com"
 private const val SERVICE = "Apple Music"
@@ -21,7 +24,7 @@ private const val LIBRARY_SONGS_ID = "apple:library-songs"
 object AppleMusicConnector : AccountConnector {
     /** reuses an already signed-in Apple Music module session so imports don't prompt WebView again */
     suspend fun fromExistingModule(): AccountLibrary? =
-        ServiceIntegrationAccountLibrary.fromModule(ServiceIntegrationBackend.module(AppleMusicModule.Id))
+        ServiceIntegrationAccountLibrary.fromModule(ServiceIntegrationBackend.module(ServiceIds.APPLE_MUSIC))
 
     override suspend fun connect(credentials: CapturedCredentials): AccountLibrary? {
         val userToken = credentials.appleUserToken ?: return null
@@ -74,7 +77,10 @@ private class AppleMusicLibrary(
             val id = item.string("id") ?: return@forEachPage
             val attributes = item["attributes"].obj()
             val name = attributes?.string("name") ?: "Untitled playlist"
-            val isFavorites = attributes != null && AppleMusicModule.isFavoriteSongsPlaylist(attributes)
+            val isFavorites = attributes != null && AppleMusicFavorites.isFavoriteSongs(
+                name = attributes.string("name"),
+                explicitFlag = (attributes["isFavoriteSongs"] as? JsonPrimitive)?.booleanOrNull,
+            )
             result += RemotePlaylist(
                 id = id,
                 name = name,

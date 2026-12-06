@@ -10,6 +10,7 @@ import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.db.entities.PlaylistEntity
 import com.mochyy.mochymusic.importer.PendingYouTubePlaylists
+import com.mochyy.mochymusic.importer.ServiceSyncEngine
 import com.mochyy.mochymusic.playlistcover.CoverChoice
 import com.mochyy.mochymusic.playlistcover.PlaylistCoverStore
 import com.mochyy.mochymusic.playlistcover.PlaylistCoverStyle
@@ -103,6 +104,8 @@ fun PopupSheetState.showEditPlaylistSheet(
                                             PendingYouTubePlaylists.invalidateFingerprint(appContext, bid)
                                         }
                                     }
+                                } else {
+                                    ServiceSyncEngine.from(appContext)?.pushPlaylistRenameIfLinked(current.id, name)
                                 }
                             }
 

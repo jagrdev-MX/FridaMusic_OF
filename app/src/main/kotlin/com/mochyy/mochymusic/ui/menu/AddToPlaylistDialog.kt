@@ -54,6 +54,8 @@ import com.mochyy.mochymusic.ui.component.SheetPillButton
 import com.mochyy.mochymusic.ui.component.SheetSearchField
 import com.mochyy.mochymusic.extensions.isUserLoggedIn
 import com.mochyy.mochymusic.importer.PlaylistAddedHere
+import com.mochyy.mochymusic.importer.ServiceSyncEngine
+import com.mochyy.mochymusic.models.toMediaMetadata
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.viewmodels.PlaylistsViewModel
 import com.mochyy.mochymusic.backend.CatalogBackend
@@ -123,7 +125,14 @@ internal suspend fun addToPlaylistKeepingSync(
     announceAddedToPlaylist(database, playlist, ids, context)
 
     // a playlist you collaborate on reads as not editable (only its owner gets youtube's edit header) but takes your songs, and one that refuses them keeps them pending
-    if (browseId == null || !context.isUserLoggedIn()) return
+    if (browseId == null) {
+        val nonLocal = database.getSongsByIds(ids).filterNot { it.song.isLocal }.map { it.toMediaMetadata() }
+        if (nonLocal.isNotEmpty()) {
+            ServiceSyncEngine.from(context)?.pushPlaylistTracksAddedIfLinked(playlist.id, nonLocal)
+        }
+        return
+    }
+    if (!context.isUserLoggedIn()) return
 
     // skip device-local files — never send local audio file IDs to YouTube
     val nonLocalIds = database.getSongsByIds(ids).filterNot { it.song.isLocal }.map { it.id }

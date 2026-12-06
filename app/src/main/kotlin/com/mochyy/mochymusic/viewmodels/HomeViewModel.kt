@@ -620,6 +620,12 @@ class HomeViewModel @Inject constructor(
 
         supervisorScope {
             launchSafely {
+                val spotifyRows = SpotifyHomeProvider.loadCategories(context, hideExplicit)
+                if (spotifyRows.isNotEmpty()) {
+                    publishCategories(HomeCategory.Kind.SpotifyForYou, spotifyRows)
+                }
+            }
+            launchSafely {
                 publishCategories(
                     HomeCategory.Kind.BecauseYouLike,
                     recommender.becauseYouLike(profile, profile.songSeeds.take(4), hideExplicit),

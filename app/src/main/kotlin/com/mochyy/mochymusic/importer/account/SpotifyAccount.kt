@@ -9,7 +9,7 @@ import com.mochyy.mochymusic.importer.long
 import com.mochyy.mochymusic.importer.obj
 import com.mochyy.mochymusic.importer.path
 import com.mochyy.mochymusic.importer.string
-import com.mochyy.mochymusic.module.spotify.SpotifyModule
+import com.mochyy.mochymusic.module.ServiceIds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
@@ -36,7 +36,7 @@ object SpotifyConnector : AccountConnector {
 
     /** reuses an already signed-in Spotify module session so imports don't prompt WebView again */
     suspend fun fromExistingModule(): AccountLibrary? =
-        ServiceIntegrationAccountLibrary.fromModule(ServiceIntegrationBackend.module(SpotifyModule.Id))
+        ServiceIntegrationAccountLibrary.fromModule(ServiceIntegrationBackend.module(ServiceIds.SPOTIFY))
 
     override suspend fun connect(credentials: CapturedCredentials): AccountLibrary? {
         SpotifyWebPlayer.connect(credentials)?.let { return it }

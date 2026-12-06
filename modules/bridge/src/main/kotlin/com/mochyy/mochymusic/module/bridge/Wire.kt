@@ -10,6 +10,7 @@ import com.mochyy.mochymusic.module.DiagnosticStep
 import com.mochyy.mochymusic.module.ExtendedMetadataModule
 import com.mochyy.mochymusic.module.FieldKind
 import com.mochyy.mochymusic.module.HttpRequest
+import com.mochyy.mochymusic.module.IntegrationCapability
 import com.mochyy.mochymusic.module.ItemListModule
 import com.mochyy.mochymusic.module.ItemProblem
 import com.mochyy.mochymusic.module.ItemsAdded
@@ -27,6 +28,7 @@ import com.mochyy.mochymusic.module.MultiLyricsModule
 import com.mochyy.mochymusic.module.ResolveResult
 import com.mochyy.mochymusic.module.ServerListModule
 import com.mochyy.mochymusic.module.ServerProblem
+import com.mochyy.mochymusic.module.ServiceIntegrationModule
 import com.mochyy.mochymusic.module.SignInSpec
 import com.mochyy.mochymusic.module.SourceStream
 import com.mochyy.mochymusic.module.StreamDrm
@@ -66,6 +68,8 @@ internal object Wire {
         val isCover: Boolean = false,
         val isCanvas: Boolean = false,
         val isExtendedMetadata: Boolean = false,
+        val isServiceIntegration: Boolean = false,
+        val integrationCapabilities: Set<IntegrationCapability> = emptySet(),
     )
 
     val Empty = JsonObject(emptyMap())
@@ -112,6 +116,12 @@ internal object Wire {
         put("isCover", module is CoverModule)
         put("isCanvas", module is CanvasModule)
         put("isExtendedMetadata", module is ExtendedMetadataModule)
+        if (module is ServiceIntegrationModule) {
+            put("isServiceIntegration", true)
+            put("integrationCapabilities", strings(module.integrationCapabilities.map { it.name }))
+        } else {
+            put("isServiceIntegration", false)
+        }
     }
 
     fun aboutFrom(o: JsonObject) = About(
@@ -129,6 +139,8 @@ internal object Wire {
         isCover = o.bool("isCover"),
         isCanvas = o.bool("isCanvas"),
         isExtendedMetadata = o.bool("isExtendedMetadata"),
+        isServiceIntegration = o.bool("isServiceIntegration"),
+        integrationCapabilities = o.strings("integrationCapabilities").mapNotNull { enumOrNull<IntegrationCapability>(it) }.toSet(),
     )
 
     private fun infoToJson(info: ModuleInfo) = buildJsonObject {
@@ -453,7 +465,7 @@ internal object Wire {
 
     fun JsonObject.strings(key: String): List<String> = (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
 
-    private fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
+    fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
 
     private fun JsonElement?.objects(): List<JsonObject> = (this as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
 

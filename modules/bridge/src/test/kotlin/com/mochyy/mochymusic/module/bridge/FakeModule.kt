@@ -4,6 +4,16 @@ import com.mochyy.mochymusic.module.AccountState
 import com.mochyy.mochymusic.module.DiagnosticStep
 import com.mochyy.mochymusic.module.FieldKind
 import com.mochyy.mochymusic.module.HttpRequest
+import com.mochyy.mochymusic.module.IntegrationAlbum
+import com.mochyy.mochymusic.module.IntegrationArtist
+import com.mochyy.mochymusic.module.IntegrationCapability
+import com.mochyy.mochymusic.module.IntegrationHistoryEntry
+import com.mochyy.mochymusic.module.IntegrationPlaylist
+import com.mochyy.mochymusic.module.IntegrationProfile
+import com.mochyy.mochymusic.module.IntegrationSearchResult
+import com.mochyy.mochymusic.module.IntegrationShelf
+import com.mochyy.mochymusic.module.IntegrationTopStats
+import com.mochyy.mochymusic.module.IntegrationTrack
 import com.mochyy.mochymusic.module.ItemListModule
 import com.mochyy.mochymusic.module.ItemProblem
 import com.mochyy.mochymusic.module.ItemsAdded
@@ -19,6 +29,7 @@ import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.ModuleInfo
 import com.mochyy.mochymusic.module.ModuleItem
 import com.mochyy.mochymusic.module.ResolveResult
+import com.mochyy.mochymusic.module.ServiceIntegrationModule
 import com.mochyy.mochymusic.module.SourceModule
 import com.mochyy.mochymusic.module.SourceStream
 import com.mochyy.mochymusic.module.StreamDrm
@@ -138,5 +149,100 @@ class FakeRichModule : MetadataModule, ModuleFields, ModuleArt, ItemListModule {
     override suspend fun addLink(link: String): ItemsAdded = ItemsAdded.Problem(ItemProblem.NotALink)
 
     override fun removeItem(id: String) = Unit
+}
+
+// a full service integration module running across the isolated bridge classloader
+class FakeIntegrationModule : ServiceIntegrationModule {
+    override val info = ModuleInfo("svc", "Service", "2.0", "Bridged service integration")
+    override val adds = setOf(ModuleFeature.Integration)
+    override val integrationCapabilities = setOf(
+        IntegrationCapability.Playlists,
+        IntegrationCapability.Albums,
+        IntegrationCapability.History,
+        IntegrationCapability.Search,
+        IntegrationCapability.Recommendations,
+        IntegrationCapability.TopStats,
+        IntegrationCapability.MadeForYou,
+        IntegrationCapability.Radio,
+        IntegrationCapability.WriteLibrary,
+        IntegrationCapability.WritePlaylists,
+    )
+
+    private lateinit var host: ModuleHost
+    override fun attach(host: ModuleHost) { this.host = host }
+    override fun accountState(): AccountState = AccountState.SignedIn("Mochy")
+    override fun profile() = IntegrationProfile(displayName = "Mochy", handle = "mochy", region = "US", planLabel = "Premium")
+
+    override suspend fun playlists(limit: Int) = listOf(
+        IntegrationPlaylist(id = "pl1", name = "Chill", trackCount = 10, shareUrl = "https://open.spotify.com/playlist/pl1"),
+    )
+
+    override suspend fun playlistTracks(playlist: IntegrationPlaylist) = listOf(
+        IntegrationTrack(id = "t1", title = "Espresso", artist = "Sabrina Carpenter", durationMs = 175_000, shareUrl = "https://open.spotify.com/track/t1"),
+    )
+
+    override suspend fun savedAlbums(limit: Int) = listOf(
+        IntegrationAlbum(id = "a1", name = "Short n' Sweet", artist = "Sabrina Carpenter", releaseYear = "2024"),
+    )
+
+    override suspend fun albumTracks(album: IntegrationAlbum) = playlistTracks(IntegrationPlaylist("x", "x"))
+
+    override suspend fun listeningHistory(limit: Int) = listOf(
+        IntegrationHistoryEntry(
+            track = IntegrationTrack(id = "t1", title = "Espresso", artist = "Sabrina Carpenter"),
+            playedAtMs = 1_700_000_000_000L,
+            contextName = "Daily Mix 1",
+        ),
+    )
+
+    override fun shareUrlFor(kind: String, id: String) = "https://open.spotify.com/$kind/$id"
+
+    override suspend fun search(query: String, limit: Int) = IntegrationSearchResult(
+        tracks = listOf(IntegrationTrack(id = "t1", title = query, artist = "Artist")),
+        artists = listOf(IntegrationArtist(id = "ar1", name = "Artist", genres = listOf("pop"))),
+    )
+
+    override suspend fun personalizedShelves() = listOf(
+        IntegrationShelf(id = "mfy", title = "Made For You", playlists = playlists(1)),
+    )
+
+    override suspend fun recommendations(seedTracks: List<String>, seedArtists: List<String>, limit: Int) =
+        listOf(IntegrationTrack(id = "r1", title = "Rec for ${seedTracks.firstOrNull() ?: seedArtists.firstOrNull()}", artist = "Artist"))
+
+    override suspend fun topStats(timeRange: String, limit: Int) = IntegrationTopStats(
+        timeRange = timeRange,
+        topTracks = listOf(IntegrationTrack(id = "t1", title = "Top Track", artist = "Artist")),
+        topArtists = listOf(IntegrationArtist(id = "ar1", name = "Top Artist")),
+    )
+
+    override suspend fun matchTrackLink(title: String, artists: List<String>, album: String?, durationMs: Long?, isrc: String?) =
+        "https://open.spotify.com/track/matched_${title.lowercase()}"
+
+    override suspend fun setTrackLiked(trackId: String, liked: Boolean): Boolean {
+        host.storage.set("liked:$trackId", liked.toString())
+        return true
+    }
+
+    override suspend fun createServicePlaylist(name: String, description: String?) =
+        IntegrationPlaylist(id = "created1", name = name, description = description)
+
+    override suspend fun renameServicePlaylist(playlistId: String, newName: String): Boolean {
+        host.storage.set("renamed:$playlistId", newName)
+        return true
+    }
+
+    override suspend fun addTracksToPlaylist(playlistId: String, trackIds: List<String>): Boolean {
+        host.storage.set("added:$playlistId", trackIds.joinToString(","))
+        return true
+    }
+
+    override suspend fun removeTracksFromPlaylist(playlistId: String, trackIds: List<String>): Boolean {
+        host.storage.set("removed:$playlistId", trackIds.joinToString(","))
+        return true
+    }
+
+    override fun trimMemory() {
+        host.storage.set("trimmed", "true")
+    }
 }
 

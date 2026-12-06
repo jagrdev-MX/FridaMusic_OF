@@ -56,8 +56,7 @@ import com.mochyy.mochymusic.module.AccountState
 import com.mochyy.mochymusic.module.ItemListModule
 import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.ServerListModule
-import com.mochyy.mochymusic.module.applemusic.AppleMusicModule
-import com.mochyy.mochymusic.module.spotify.SpotifyModule
+import com.mochyy.mochymusic.module.ServiceIds
 import com.mochyy.mochymusic.modules.ModuleEntry
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.component.coverTintBackground
@@ -145,8 +144,8 @@ fun ModuleScreen(navController: NavController, id: String, viewModel: ModulesVie
                     onSignOut = { viewModel.signOut(id) },
                 )
                 val integrationRoute = when (id) {
-                    AppleMusicModule.Id -> AppleMusicIntegrationRoute
-                    SpotifyModule.Id -> SpotifyRoute
+                    ServiceIds.APPLE_MUSIC -> AppleMusicIntegrationRoute
+                    ServiceIds.SPOTIFY -> SpotifyRoute
                     else -> null
                 }
                 if (integrationRoute != null) {
@@ -179,7 +178,7 @@ fun ModuleScreen(navController: NavController, id: String, viewModel: ModulesVie
                         navController.navigateUp()
                     }
                 }
-                if (id == AppleMusicModule.Id) {
+                if (id == ServiceIds.APPLE_MUSIC) {
                     Spacer(Modifier.height(14.dp))
                     Text(
                         stringResource(R.string.module_apple_limits), fontFamily = InterFontFamily, fontSize = 12.sp,

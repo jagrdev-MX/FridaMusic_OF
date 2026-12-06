@@ -34,8 +34,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.mochy.mochymusic"
         minSdk = 24
         targetSdk = 37
-        versionCode = 76
-        versionName = "10.0.0 build#1316"
+        versionCode = 77
+        versionName = "10.0.0 build#1317"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -478,8 +478,6 @@ dependencies {
     implementation(project(":providers:shazamkit"))
     implementation(project(":modules:api"))
     implementation(project(":modules:pack"))
-    implementation(project(":modules:applemusic"))
-    implementation(project(":modules:spotify"))
     implementation(project(":modules:monochrome"))
     implementation(project(":modules:jiosaavn"))
     implementation(project(":modules:bridge"))

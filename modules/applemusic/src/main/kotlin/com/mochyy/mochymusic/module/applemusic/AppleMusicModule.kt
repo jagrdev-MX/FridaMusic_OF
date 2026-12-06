@@ -1,15 +1,19 @@
 package com.mochyy.mochymusic.module.applemusic
 
 import com.mochyy.mochymusic.module.AccountState
+import com.mochyy.mochymusic.module.AppleMusicFavorites
 import com.mochyy.mochymusic.module.CatalogTrack
 import com.mochyy.mochymusic.module.DiagnosticStep
 import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.HttpResponse
 import com.mochyy.mochymusic.module.IntegrationAlbum
+import com.mochyy.mochymusic.module.IntegrationArtist
 import com.mochyy.mochymusic.module.IntegrationCapability
 import com.mochyy.mochymusic.module.IntegrationHistoryEntry
 import com.mochyy.mochymusic.module.IntegrationPlaylist
 import com.mochyy.mochymusic.module.IntegrationProfile
+import com.mochyy.mochymusic.module.IntegrationSearchResult
+import com.mochyy.mochymusic.module.IntegrationShelf
 import com.mochyy.mochymusic.module.IntegrationTrack
 import com.mochyy.mochymusic.module.LicenseServer
 import com.mochyy.mochymusic.module.MatchedTrack
@@ -19,6 +23,7 @@ import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.ModuleInfo
 import com.mochyy.mochymusic.module.ResolveResult
 import com.mochyy.mochymusic.module.ResolvedLinkResult
+import com.mochyy.mochymusic.module.ServiceIds
 import com.mochyy.mochymusic.module.ServiceIntegrationModule
 import com.mochyy.mochymusic.module.SignInSpec
 import com.mochyy.mochymusic.module.SourceModule
@@ -34,11 +39,13 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import java.io.IOException
 import java.net.URLEncoder
 import java.time.Instant
@@ -68,6 +75,12 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
         IntegrationCapability.LinkCopy,
         IntegrationCapability.LinkResolve,
         IntegrationCapability.Playback,
+        IntegrationCapability.Search,
+        IntegrationCapability.Recommendations,
+        IntegrationCapability.MadeForYou,
+        IntegrationCapability.Radio,
+        IntegrationCapability.WriteLibrary,
+        IntegrationCapability.WritePlaylists,
     )
 
     private lateinit var host: ModuleHost
@@ -386,6 +399,323 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
         }
         return "https://music.apple.com/$sf/$cleanKind/$id"
     }
+
+    // ---- search, personalized shelves, recommendations, link matching & two-way writes ---------
+
+    override suspend fun search(query: String, limit: Int): IntegrationSearchResult {
+        val clean = query.trim()
+        if (clean.isEmpty()) return IntegrationSearchResult()
+        val dev = developerToken().takeIf { it.isNotBlank() } ?: return IntegrationSearchResult()
+        val sf = storefront ?: "us"
+        val count = limit.coerceIn(1, 25)
+        val res = catalogGet("/v1/catalog/$sf/search?types=songs,albums,artists,playlists&limit=$count&term=${enc(clean)}", dev)
+        if (!res.ok) return IntegrationSearchResult()
+        val results = parse(res)["results"]?.jsonObject ?: return IntegrationSearchResult()
+
+        val tracks = results["songs"]?.jsonObject?.array("data").orEmpty()
+            .mapNotNull { parseAppleTrackItem(it.jsonObject, sf) }
+        val albums = results["albums"]?.jsonObject?.array("data").orEmpty().mapNotNull { el ->
+            val o = el.jsonObject
+            val id = o.string("id") ?: return@mapNotNull null
+            val attrs = o["attributes"]?.jsonObject ?: return@mapNotNull null
+            IntegrationAlbum(
+                id = id,
+                name = attrs.string("name") ?: return@mapNotNull null,
+                artist = attrs.string("artistName").orEmpty(),
+                trackCount = (attrs["trackCount"] as? JsonPrimitive)?.intOrNull,
+                releaseYear = attrs.string("releaseDate")?.take(4)?.takeIf { it.length == 4 },
+                artworkUrl = attrs["artwork"]?.jsonObject?.string("url")?.let(::artworkUrl),
+                shareUrl = attrs.string("url") ?: "https://music.apple.com/$sf/album/$id",
+            )
+        }
+        val artists = results["artists"]?.jsonObject?.array("data").orEmpty().mapNotNull { el ->
+            val o = el.jsonObject
+            val id = o.string("id") ?: return@mapNotNull null
+            val attrs = o["attributes"]?.jsonObject ?: return@mapNotNull null
+            IntegrationArtist(
+                id = id,
+                name = attrs.string("name") ?: return@mapNotNull null,
+                genres = attrs.array("genreNames").orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+                artworkUrl = attrs["artwork"]?.jsonObject?.string("url")?.let(::artworkUrl),
+                shareUrl = attrs.string("url") ?: "https://music.apple.com/$sf/artist/$id",
+            )
+        }
+        val playlists = results["playlists"]?.jsonObject?.array("data").orEmpty().mapNotNull { el ->
+            val o = el.jsonObject
+            val id = o.string("id") ?: return@mapNotNull null
+            val attrs = o["attributes"]?.jsonObject ?: return@mapNotNull null
+            IntegrationPlaylist(
+                id = id,
+                name = attrs.string("name") ?: return@mapNotNull null,
+                description = attrs["description"]?.jsonObject?.string("standard"),
+                ownerName = attrs.string("curatorName"),
+                artworkUrl = attrs["artwork"]?.jsonObject?.string("url")?.let(::artworkUrl),
+                shareUrl = attrs.string("url") ?: "https://music.apple.com/$sf/playlist/$id",
+            )
+        }
+        return IntegrationSearchResult(tracks = tracks, albums = albums, artists = artists, playlists = playlists)
+    }
+
+    override suspend fun personalizedShelves(): List<IntegrationShelf> {
+        if (userToken == null) return emptyList()
+        if (storefront == null) verifyAccount()
+        val sf = storefront ?: "us"
+        val shelves = mutableListOf<IntegrationShelf>()
+
+        // 1. Apple Music Listen Now / Made For You shelves
+        val recRes = apiWithRefresh("/v1/me/recommendations?limit=8")
+        if (recRes.ok) {
+            parse(recRes).array("data").orEmpty().forEach { el ->
+                val group = el.jsonObject
+                val id = group.string("id") ?: return@forEach
+                val attrs = group["attributes"]?.jsonObject ?: return@forEach
+                val title = attrs["title"]?.jsonObject?.string("stringForDisplay") ?: return@forEach
+                val contents = group["relationships"]?.jsonObject?.get("contents")?.jsonObject?.array("data").orEmpty()
+                val playlists = mutableListOf<IntegrationPlaylist>()
+                val albums = mutableListOf<IntegrationAlbum>()
+                contents.forEach { c ->
+                    val item = c.jsonObject
+                    val type = item.string("type").orEmpty()
+                    val cid = item.string("id") ?: return@forEach
+                    val cAttrs = item["attributes"]?.jsonObject ?: return@forEach
+                    val cname = cAttrs.string("name") ?: return@forEach
+                    val art = cAttrs["artwork"]?.jsonObject?.string("url")?.let(::artworkUrl)
+                    when {
+                        "playlists" in type -> playlists += IntegrationPlaylist(
+                            id = cid,
+                            name = cname,
+                            description = cAttrs["description"]?.jsonObject?.string("standard"),
+                            ownerName = cAttrs.string("curatorName"),
+                            artworkUrl = art,
+                            shareUrl = cAttrs.string("url") ?: "https://music.apple.com/$sf/playlist/$cid",
+                        )
+                        "albums" in type -> albums += IntegrationAlbum(
+                            id = cid,
+                            name = cname,
+                            artist = cAttrs.string("artistName").orEmpty(),
+                            trackCount = (cAttrs["trackCount"] as? JsonPrimitive)?.intOrNull,
+                            releaseYear = cAttrs.string("releaseDate")?.take(4)?.takeIf { it.length == 4 },
+                            artworkUrl = art,
+                            shareUrl = cAttrs.string("url") ?: "https://music.apple.com/$sf/album/$cid",
+                        )
+                    }
+                }
+                if (playlists.isNotEmpty() || albums.isNotEmpty()) {
+                    shelves += IntegrationShelf(
+                        id = "apple:rec:$id",
+                        title = title,
+                        kind = if (playlists.size >= albums.size) "playlists" else "albums",
+                        playlists = playlists,
+                        albums = albums,
+                    )
+                }
+            }
+        }
+
+        // 2. Heavy Rotation
+        val heavy = apiWithRefresh("/v1/me/history/heavy-rotation?limit=12")
+        if (heavy.ok) {
+            val albums = mutableListOf<IntegrationAlbum>()
+            val playlists = mutableListOf<IntegrationPlaylist>()
+            parse(heavy).array("data").orEmpty().forEach { el ->
+                val item = el.jsonObject
+                val type = item.string("type").orEmpty()
+                val cid = item.string("id") ?: return@forEach
+                val attrs = item["attributes"]?.jsonObject ?: return@forEach
+                val cname = attrs.string("name") ?: return@forEach
+                val art = attrs["artwork"]?.jsonObject?.string("url")?.let(::artworkUrl)
+                when {
+                    "playlists" in type -> playlists += IntegrationPlaylist(
+                        id = cid,
+                        name = cname,
+                        ownerName = attrs.string("curatorName"),
+                        artworkUrl = art,
+                        shareUrl = attrs.string("url") ?: "https://music.apple.com/$sf/playlist/$cid",
+                    )
+                    "albums" in type -> albums += IntegrationAlbum(
+                        id = cid,
+                        name = cname,
+                        artist = attrs.string("artistName").orEmpty(),
+                        artworkUrl = art,
+                        shareUrl = attrs.string("url") ?: "https://music.apple.com/$sf/album/$cid",
+                    )
+                }
+            }
+            if (albums.isNotEmpty() || playlists.isNotEmpty()) {
+                shelves += IntegrationShelf(
+                    id = "apple:heavy_rotation",
+                    title = "Heavy Rotation",
+                    subtitle = "What you've been playing most on Apple Music",
+                    kind = if (albums.size >= playlists.size) "albums" else "playlists",
+                    albums = albums,
+                    playlists = playlists,
+                )
+            }
+        }
+        return shelves
+    }
+
+    override suspend fun recommendations(
+        seedTracks: List<String>,
+        seedArtists: List<String>,
+        limit: Int,
+    ): List<IntegrationTrack> {
+        if (userToken == null) return emptyList()
+        val sf = storefront ?: "us"
+        val dev = developerToken().takeIf { it.isNotBlank() } ?: return emptyList()
+        val out = LinkedHashMap<String, IntegrationTrack>()
+        for (aid in seedArtists.take(3)) {
+            val res = catalogGet("/v1/catalog/$sf/artists/$aid/view/top-songs?limit=10", dev)
+            if (!res.ok) continue
+            parse(res).array("data").orEmpty().forEach { el ->
+                parseAppleTrackItem(el.jsonObject, sf)?.let { t ->
+                    out.putIfAbsent(t.id ?: "${t.title}|${t.artist}", t)
+                }
+            }
+        }
+        if (out.isEmpty()) {
+            listeningHistory(limit = limit).forEach { entry ->
+                val t = entry.track
+                out.putIfAbsent(t.id ?: "${t.title}|${t.artist}", t)
+            }
+        }
+        return out.values.take(limit.coerceIn(1, 50))
+    }
+
+    override suspend fun matchTrackLink(
+        title: String,
+        artists: List<String>,
+        album: String?,
+        durationMs: Long?,
+        isrc: String?,
+    ): String? {
+        if (title.isBlank()) return null
+        val dev = developerToken().takeIf { it.isNotBlank() } ?: return null
+        val sf = storefront ?: "us"
+        val query = TrackQuery(title = title, artists = artists, album = album, durationMs = durationMs, isrc = isrc)
+
+        // 1. Exact ISRC catalog filter
+        val cleanIsrc = isrc?.trim()?.takeIf { it.length >= 10 }
+        if (cleanIsrc != null) {
+            val res = catalogGet("/v1/catalog/$sf/songs?filter[isrc]=${enc(cleanIsrc)}", dev)
+            if (res.ok) {
+                val best = parse(res).array("data").orEmpty().firstOrNull()?.jsonObject
+                val id = best?.string("id")
+                val url = best?.get("attributes")?.jsonObject?.string("url")
+                if (url != null) return url
+                if (id != null) return shareUrlFor("song", id)
+            }
+        }
+
+        // 2. Title + artist catalog search scored with TrackMatcher
+        val term = "$title ${artists.firstOrNull().orEmpty()}".trim()
+        val res = catalogGet("/v1/catalog/$sf/search?types=songs&limit=8&term=${enc(term)}", dev)
+        if (!res.ok) return null
+        val songs = parse(res)["results"]?.jsonObject?.get("songs")?.jsonObject?.array("data").orEmpty()
+        var bestScore = 0f
+        var bestUrl: String? = null
+        for (el in songs) {
+            val obj = el.jsonObject
+            val id = obj.string("id") ?: continue
+            val attrs = obj["attributes"]?.jsonObject ?: continue
+            val candidate = CatalogTrack(
+                id = id,
+                title = attrs.string("name") ?: continue,
+                artist = attrs.string("artistName").orEmpty(),
+                album = attrs.string("albumName"),
+                durationMs = (attrs["durationInMillis"] as? JsonPrimitive)?.longOrNull,
+                isrc = attrs.string("isrc"),
+            )
+            val s = TrackMatcher.score(query, candidate)
+            if (s > bestScore) {
+                bestScore = s
+                bestUrl = attrs.string("url") ?: shareUrlFor("song", id)
+            }
+        }
+        return if (bestScore >= 0.72f) bestUrl else null
+    }
+
+    override suspend fun setTrackLiked(trackId: String, liked: Boolean): Boolean {
+        if (userToken == null) return false
+        val clean = trackId.removePrefix("apple:song:").removePrefix("apple:library-song:").trim()
+        if (clean.isEmpty()) return false
+        val path = "/v1/me/ratings/songs/$clean"
+        return if (liked) {
+            val body = buildJsonObject {
+                put("type", "ratings")
+                putJsonObject("attributes") { put("value", 1) }
+            }.toString()
+            apiMutate(path, "PUT", body).ok
+        } else {
+            apiMutate(path, "DELETE", null).ok
+        }
+    }
+
+    override suspend fun createServicePlaylist(name: String, description: String?): IntegrationPlaylist? {
+        if (userToken == null || name.isBlank()) return null
+        val body = buildJsonObject {
+            putJsonObject("attributes") {
+                put("name", name.trim())
+                description?.takeIf { it.isNotBlank() }?.let { put("description", it) }
+            }
+        }.toString()
+        val res = apiMutate("/v1/me/library/playlists", "POST", body)
+        if (!res.ok) return null
+        val item = parse(res).array("data")?.firstOrNull()?.jsonObject ?: return null
+        val id = item.string("id") ?: return null
+        val attrs = item["attributes"]?.jsonObject
+        return IntegrationPlaylist(
+            id = id,
+            name = attrs?.string("name") ?: name.trim(),
+            description = attrs?.get("description")?.jsonObject?.string("standard"),
+            shareUrl = "https://music.apple.com/library/playlist/$id",
+            isEditable = true,
+        )
+    }
+
+    override suspend fun addTracksToPlaylist(playlistId: String, trackIds: List<String>): Boolean {
+        if (userToken == null || playlistId.isBlank() || trackIds.isEmpty()) return false
+        val body = buildJsonObject {
+            put("data", buildJsonArray {
+                trackIds.forEach { raw ->
+                    val isLib = raw.startsWith("i.") || raw.startsWith("apple:library-song:")
+                    val clean = raw.removePrefix("apple:song:").removePrefix("apple:library-song:").trim()
+                    if (clean.isNotEmpty()) {
+                        add(buildJsonObject {
+                            put("id", clean)
+                            put("type", if (isLib) "library-songs" else "songs")
+                        })
+                    }
+                }
+            })
+        }.toString()
+        return apiMutate("/v1/me/library/playlists/$playlistId/tracks", "POST", body).ok
+    }
+
+    private fun apiMutate(path: String, method: String, body: String?): HttpResponse {
+        val first = rawApiMutate(path, method, body)
+        if ((first.code == 401 || first.code == 403) && refreshDeveloperToken()) {
+            return rawApiMutate(path, method, body)
+        }
+        return first
+    }
+
+    private fun rawApiMutate(path: String, method: String, body: String?): HttpResponse =
+        runCatching {
+            host.http(
+                HttpRequest(
+                    url = "https://amp-api.music.apple.com$path",
+                    method = method,
+                    headers = webHeaders + mapOf(
+                        "Authorization" to "Bearer ${developerToken()}",
+                        "Media-User-Token" to userToken.orEmpty(),
+                        "Accept" to "application/json",
+                    ),
+                    body = body?.toByteArray(Charsets.UTF_8),
+                    contentType = if (body != null) "application/json" else null,
+                ),
+            )
+        }.getOrElse { HttpResponse(599, ByteArray(0)) }
 
     /**
      * Country-resilient Apple Music link resolver using the official Catalog API (with anonymous
@@ -855,7 +1185,7 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
     }
 
     companion object {
-        const val Id = "applemusic"
+        const val Id = ServiceIds.APPLE_MUSIC
         const val LibrarySongsId = "apple:library-songs"
         const val ChoiceQuality = "quality"
         const val ChoiceRegion = "region"
@@ -873,25 +1203,13 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
         )
         private val AppleSongQueryRegex = Regex("""[?&]i=(\d+)""")
 
-        /** localized names Apple Music assigns to the built-in Favorite Songs smart playlist across storefronts */
-        val FavoriteSongsNames = setOf(
-            "favorite songs", "favourite songs",
-            "canciones favoritas", "titres favoris", "morceaux favoris",
-            "lieblingstitel", "músicas favoritas", "brani preferiti",
-            "お気に入り", "お気に入りの曲", "즐겨찾는 노래",
-            "lagu favorit", "เพลงโปรด", "bài hát yêu thích",
-            "喜爱的歌曲", "喜愛的歌曲", "любимые песни", "المفضلة",
-            "favori şarkılar", "ulubione utwory", "favoriete nummers",
-            "favoritlåtar", "favorittsanger", "suosikkikappaleet",
-            "oblíbené skladby", "kedvenc dalok", "αγαπημένα τραγούδια",
-            "שירים מועדפים", "पसंदीदा गाने",
-        )
+        val FavoriteSongsNames: Set<String> = AppleMusicFavorites.Names
 
-        fun isFavoriteSongsPlaylist(attributes: JsonObject): Boolean {
-            if ((attributes["isFavoriteSongs"] as? JsonPrimitive)?.booleanOrNull == true) return true
-            val name = (attributes["name"] as? JsonPrimitive)?.contentOrNull?.trim()?.lowercase() ?: return false
-            return name in FavoriteSongsNames
-        }
+        fun isFavoriteSongsPlaylist(attributes: JsonObject): Boolean =
+            AppleMusicFavorites.isFavoriteSongs(
+                name = (attributes["name"] as? JsonPrimitive)?.contentOrNull,
+                explicitFlag = (attributes["isFavoriteSongs"] as? JsonPrimitive)?.booleanOrNull,
+            )
 
         private val Regions = listOf(
             "us" to "United States", "gb" to "United Kingdom", "jp" to "Japan", "kr" to "South Korea",
