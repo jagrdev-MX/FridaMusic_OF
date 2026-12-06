@@ -17,7 +17,7 @@ import java.util.Locale
 import kotlin.math.log2
 import kotlin.math.roundToInt
 
-private fun Context.t(@StringRes id: Int, vararg args: Any): String = getString(id, *args)
+internal fun Context.t(@StringRes id: Int, vararg args: Any): String = getString(id, *args)
 
 /** one card of stats for nerds: a title and only the lines that have a real value */
 data class StatCard(val title: String, val lines: List<Pair<String, String>>)
@@ -74,18 +74,13 @@ private fun formatCard(c: Context, input: StatsInput): StatCard {
     val codec = input.facts?.codec ?: StreamFacts.codecOf(d.sampleMime, d.codecs)
     val lossless = codec in LosslessCodecs
     val sampleRate = d.sampleRate ?: input.facts?.sampleRate ?: input.youtubeFormat?.sampleRate
-    val fileSize = d.fileSizeBytes ?: input.youtubeFormat?.contentLength?.takeIf { it > 0 }
-    val statedBitrate = d.bitrate ?: input.youtubeFormat?.bitrate?.takeIf { it > 0 }
-    // a flac file says nothing of its bitrate: its size over its length does
-    val averageBitrate = if (statedBitrate == null && fileSize != null && input.durationMs > 0) {
-        (fileSize * 8_000 / input.durationMs).toInt()
-    } else null
+    val fileSize = fileSizeOf(input)
     return StatCard(
         title = codec?.let(::formatTitle) ?: c.t(R.string.pc_stat_format),
         lines = listOfNotNull(
             d.sourceBitDepth?.takeIf { lossless }?.let { c.t(R.string.pc_stat_bit_depth) to "$it-bit" },
             sampleRate?.let { c.t(R.string.pc_stat_sample_rate) to kHz(it) },
-            statedBitrate?.let { c.t(R.string.pc_stat_bitrate) to kbps(it) } ?: averageBitrate?.let { c.t(R.string.pc_stat_bitrate) to c.t(R.string.pc_stat_bitrate_average, kbps(it)) },
+            bitrateLine(c, input),
             d.channels?.let { c.t(R.string.pc_stat_channel_type) to channelName(c, it) },
             containerName(d.containerMime)?.let { c.t(R.string.pc_stat_container) to it },
             c.t(R.string.pc_stat_media_id) to input.mediaId,
@@ -95,6 +90,17 @@ private fun formatCard(c: Context, input: StatsInput): StatCard {
             fileSize?.let { c.t(R.string.pc_stat_file_size) to megabytes(it) },
         ),
     )
+}
+
+internal fun fileSizeOf(input: StatsInput): Long? = input.details.fileSizeBytes ?: input.youtubeFormat?.contentLength?.takeIf { it > 0 }
+
+/** the stream's own bitrate, or for a flac file, which says nothing of it, its size over its length */
+internal fun bitrateLine(c: Context, input: StatsInput): Pair<String, String>? {
+    val stated = input.details.bitrate ?: input.youtubeFormat?.bitrate?.takeIf { it > 0 }
+    if (stated != null) return c.t(R.string.pc_stat_bitrate) to kbps(stated)
+    val size = fileSizeOf(input) ?: return null
+    if (input.durationMs <= 0) return null
+    return c.t(R.string.pc_stat_bitrate) to c.t(R.string.pc_stat_bitrate_average, kbps((size * 8_000 / input.durationMs).toInt()))
 }
 
 private fun decoderCard(c: Context, input: StatsInput): StatCard {
@@ -119,7 +125,7 @@ private fun resamplerCard(c: Context, input: StatsInput): StatCard {
     val effects = input.effects
     if (d.resampledFrom != null && d.resampledTo != null) return mochyResamplerCard(c, d, effects)
     val inRate = d.decodedSampleRate ?: d.sampleRate ?: return StatCard(c.t(R.string.pc_stat_resampler), emptyList())
-    val outRate = input.mixer?.sampleRate ?: input.systemMixerRate?.takeIf { input.device?.kind in FixedRateKinds && input.castingTo == null }
+    val outRate = mixerOutRate(input)
     val timeStretch = effects.speed != 1f || effects.pitch != 1f
     val resampling = outRate != null && outRate != inRate
     val type = when {
@@ -143,6 +149,10 @@ private fun resamplerCard(c: Context, input: StatsInput): StatCard {
     )
 }
 
+/** the rate android's mixer takes the song to, only where it's known for sure: the dac's locked mixer, or the speaker and jack's fixed rate */
+internal fun mixerOutRate(input: StatsInput): Int? =
+    input.mixer?.sampleRate ?: input.systemMixerRate?.takeIf { input.device?.kind in FixedRateKinds && input.castingTo == null }
+
 // mochy's own filter did the work, so android's mixer is handed the rate it already runs at
 private fun mochyResamplerCard(c: Context, d: StreamDetails, effects: EffectsSnapshot): StatCard = StatCard(
     title = c.t(R.string.pc_stat_resampler),
@@ -158,20 +168,23 @@ private fun mochyResamplerCard(c: Context, d: StreamDetails, effects: EffectsSna
     ),
 )
 
+/** the names of every effect working on the sound right now, in the order they run */
+internal fun effectsChain(c: Context, e: EffectsSnapshot): List<String> = listOfNotNull(
+    e.equalizerBands?.let { c.t(R.string.pc_stat_eq_bands, it) },
+    c.t(R.string.pc_stat_spatial).takeIf { e.spatial },
+    c.t(R.string.pc_stat_mono).takeIf { e.mono },
+    c.t(R.string.pc_stat_reverb).takeIf { e.reverb },
+    c.t(R.string.pc_stat_loudness).takeIf { e.loudness },
+    c.t(R.string.pc_stat_volume_curve).takeIf { e.volumeCurve },
+    e.transitions,
+    c.t(R.string.pc_stat_skip_silence).takeIf { e.skipSilence },
+    c.t(R.string.pc_stat_haptics).takeIf { e.haptics },
+)
+
 private fun dspCard(c: Context, input: StatsInput): StatCard {
     val d = input.details
     val e = input.effects
-    val chain = listOfNotNull(
-        e.equalizerBands?.let { c.t(R.string.pc_stat_eq_bands, it) },
-        c.t(R.string.pc_stat_spatial).takeIf { e.spatial },
-        c.t(R.string.pc_stat_mono).takeIf { e.mono },
-        c.t(R.string.pc_stat_reverb).takeIf { e.reverb },
-        c.t(R.string.pc_stat_loudness).takeIf { e.loudness },
-        c.t(R.string.pc_stat_volume_curve).takeIf { e.volumeCurve },
-        e.transitions,
-        c.t(R.string.pc_stat_skip_silence).takeIf { e.skipSilence },
-        c.t(R.string.pc_stat_haptics).takeIf { e.haptics },
-    )
+    val chain = effectsChain(c, e)
     val floatPath = d.outputEncoding == C.ENCODING_PCM_FLOAT
     return StatCard(
         title = c.t(R.string.pc_stat_dsp),
@@ -193,9 +206,6 @@ private fun dspCard(c: Context, input: StatsInput): StatCard {
 private fun outputCard(c: Context, input: StatsInput): StatCard {
     val d = input.details
     val device = input.device
-    val frameBytes = (channelCountOf(d.outputChannelConfig) ?: 2) * (bytesPerSample(d.outputEncoding) ?: 2)
-    val bufferMs = d.outputBufferBytes?.let { bytes -> d.outputSampleRate?.takeIf { it > 0 }?.let { rate -> bytes * 1000L / (rate.toLong() * frameBytes) } }
-    val mixer = input.mixer
     return StatCard(
         title = c.t(R.string.pc_stat_output),
         lines = listOfNotNull(
@@ -206,17 +216,10 @@ private fun outputCard(c: Context, input: StatsInput): StatCard {
                 listOfNotNull(dev.maxSampleRate?.let(::kHz), dev.bitDepths.maxOrNull()?.let { "$it-bit" })
                     .takeIf { it.isNotEmpty() }?.let { c.t(R.string.pc_stat_takes_up_to) to it.joinToString(" · ") }
             },
-            mixer?.let {
-                c.t(R.string.pc_stat_dac_mixer) to c.t(
-                    if (it.bitPerfect) R.string.pc_stat_mixer_bitperfect else R.string.pc_stat_mixer_locked,
-                    listOfNotNull(kHz(it.sampleRate), StreamInspector.bitDepthOf(it.encoding)?.let { b -> "$b-bit" }).joinToString(" "),
-                )
-            },
+            mixerLine(c, input),
             input.passthrough,
-            d.outputEncoding?.let { enc ->
-                c.t(R.string.pc_stat_audio_track) to listOfNotNull(pcmShort(c, enc), d.outputSampleRate?.let(::kHz), channelCountOf(d.outputChannelConfig)?.let { n -> channelName(c, n) }).joinToString(" · ")
-            },
-            bufferMs?.takeIf { it > 0 }?.let { c.t(R.string.pc_stat_buffer) to "~$it ms" },
+            audioTrackLine(c, d),
+            bufferMsOf(d)?.let { c.t(R.string.pc_stat_buffer) to "~$it ms" },
             line(c.t(R.string.pc_stat_offload), c.t(R.string.pc_stat_on).takeIf { d.offload }),
             line(c.t(R.string.pc_stat_tunneling), c.t(R.string.pc_stat_on).takeIf { d.tunneling }),
             d.underruns.takeIf { it > 0 }?.let { c.t(R.string.pc_stat_underruns) to "$it" },
@@ -224,26 +227,46 @@ private fun outputCard(c: Context, input: StatsInput): StatCard {
     )
 }
 
+/** what the usb dac's own mixer was set to for this song, when passthrough set it */
+internal fun mixerLine(c: Context, input: StatsInput): Pair<String, String>? = input.mixer?.let {
+    c.t(R.string.pc_stat_dac_mixer) to c.t(
+        if (it.bitPerfect) R.string.pc_stat_mixer_bitperfect else R.string.pc_stat_mixer_locked,
+        listOfNotNull(kHz(it.sampleRate), StreamInspector.bitDepthOf(it.encoding)?.let { b -> "$b-bit" }).joinToString(" "),
+    )
+}
+
+internal fun audioTrackLine(c: Context, d: StreamDetails): Pair<String, String>? = d.outputEncoding?.let { enc ->
+    c.t(R.string.pc_stat_audio_track) to listOfNotNull(pcmShort(c, enc), d.outputSampleRate?.let(::kHz), channelCountOf(d.outputChannelConfig)?.let { n -> channelName(c, n) }).joinToString(" · ")
+}
+
+/** how much audio android's track holds, in ms */
+internal fun bufferMsOf(d: StreamDetails): Long? {
+    val frameBytes = (channelCountOf(d.outputChannelConfig) ?: 2) * (bytesPerSample(d.outputEncoding) ?: 2)
+    val bytes = d.outputBufferBytes ?: return null
+    val rate = d.outputSampleRate?.takeIf { it > 0 } ?: return null
+    return (bytes * 1000L / (rate.toLong() * frameBytes)).takeIf { it > 0 }
+}
+
 // a line with nothing to say isn't drawn at all, rather than drawn as "-"
 private fun line(label: String, value: String?): Pair<String, String>? = value?.let { label to it }
 
-private val LosslessCodecs = setOf("FLAC", "ALAC", "PCM")
+internal val LosslessCodecs = setOf("FLAC", "ALAC", "PCM")
 private val FixedRateKinds = setOf(AudioOutputs.Kind.PHONE, AudioOutputs.Kind.WIRED)
 
 // a dot and the codec like the mock (".flac" shown as .Flac), but acronyms said letter by letter stay in capitals
 private fun formatTitle(codec: String): String =
     if (codec in setOf("FLAC", "OPUS", "VORBIS", "ALAC")) ".${codec.lowercase().replaceFirstChar { it.uppercase() }}" else ".$codec"
 
-private fun kHz(rate: Int): String {
+internal fun kHz(rate: Int): String {
     val khz = rate / 1000.0
     return if (khz % 1.0 == 0.0) "${khz.toInt()} kHz" else String.format(Locale.US, "%.${if ((rate % 100) == 0) 1 else 2}f kHz", khz)
 }
 
-private fun kbps(bitsPerSecond: Int): String = String.format(Locale.getDefault(), "%,d kbps", (bitsPerSecond + 500) / 1000)
+internal fun kbps(bitsPerSecond: Int): String = String.format(Locale.getDefault(), "%,d kbps", (bitsPerSecond + 500) / 1000)
 
-private fun megabytes(bytes: Long): String = String.format(Locale.getDefault(), "%.1f MB", bytes / 1_048_576.0)
+internal fun megabytes(bytes: Long): String = String.format(Locale.getDefault(), "%.1f MB", bytes / 1_048_576.0)
 
-private fun channelName(c: Context, count: Int): String = when (count) {
+internal fun channelName(c: Context, count: Int): String = when (count) {
     1 -> c.t(R.string.pc_stat_mono)
     2 -> c.t(R.string.pc_stat_stereo)
     6 -> c.t(R.string.pc_stat_surround_51)
@@ -264,7 +287,7 @@ private fun containerName(mime: String?): String? = when (mime?.lowercase()) {
     else -> mime
 }
 
-private fun pcmName(c: Context, encoding: Int): String = when (encoding) {
+internal fun pcmName(c: Context, encoding: Int): String = when (encoding) {
     C.ENCODING_PCM_16BIT -> c.t(R.string.pc_stat_pcm_16)
     C.ENCODING_PCM_24BIT -> c.t(R.string.pc_stat_pcm_24)
     C.ENCODING_PCM_32BIT -> c.t(R.string.pc_stat_pcm_32)
@@ -287,7 +310,7 @@ private fun bytesPerSample(encoding: Int?): Int? = when (encoding) {
 
 private fun channelCountOf(channelConfig: Int?): Int? = channelConfig?.let { Integer.bitCount(it).takeIf { n -> n > 0 } }
 
-private fun routeName(c: Context, kind: AudioOutputs.Kind): String = when (kind) {
+internal fun routeName(c: Context, kind: AudioOutputs.Kind): String = when (kind) {
     AudioOutputs.Kind.PHONE -> c.t(R.string.pc_stat_route_speaker)
     AudioOutputs.Kind.WIRED -> c.t(R.string.pc_stat_route_wired)
     AudioOutputs.Kind.USB -> c.t(R.string.pc_stat_route_usb)

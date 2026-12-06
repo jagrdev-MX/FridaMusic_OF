@@ -214,6 +214,8 @@ val AudioPassFixedVolumeKey = booleanPreferencesKey("audioPassFixedVolume")
 val UsbDriverKey = stringPreferencesKey("usbDriver")
 // what "turn these off" on dac's stuff switched off, as json, until "turn these back on" puts it back
 val AudioPassRestoreKey = stringPreferencesKey("audioPassRestore")
+// stream info shows a usb dac song's road as a chain with a bit-perfect check, instead of the plain stats cards
+val SignalPathKey = booleanPreferencesKey("signalPath")
 
 /** how the passthrough switch reaches the dac; minSdk is the android each one needs */
 enum class AudioPassMode(val minSdk: Int) {
