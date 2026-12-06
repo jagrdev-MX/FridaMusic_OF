@@ -63,4 +63,70 @@ class PassPcmTest {
         output.flip()
         repeat(6) { assertEquals(0, output.get().toInt()) }
     }
+
+    @Test
+    fun `meter finds the peak and counts each clipped stretch once per channel`() {
+        // left sits at full scale four samples running, then three at the bottom; right only reaches half
+        val frames = listOf(
+            32767 to 16384, 32767 to 0, 32767 to 0, 32767 to -16384,
+            0 to 0, -32768 to 0, -32768 to 0, -32768 to 0,
+        )
+        val input = ByteBuffer.allocate(frames.size * 4).order(ByteOrder.LITTLE_ENDIAN)
+        frames.forEach { (left, right) ->
+            input.putShort(left.toShort())
+            input.putShort(right.toShort())
+        }
+        input.flip()
+        val output = ByteBuffer.allocate(frames.size * 4).order(ByteOrder.LITTLE_ENDIAN)
+        val meter = SampleMeter()
+
+        assertTrue(PassPcm.convert(input, C.ENCODING_PCM_16BIT, channels = 2, sourceBits = 16, outBits = 16, output = output, muted = false, meter = meter))
+        assertEquals(2, meter.clips)
+        assertEquals(1L shl 31, meter.peak)
+    }
+
+    @Test
+    fun `two full-scale samples in a row aren't a clip, and a muted song is still measured`() {
+        val input = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+        input.putShort(32767)
+        input.putShort(32767)
+        input.putShort(100)
+        input.putShort((-16384).toShort())
+        input.flip()
+        val meter = SampleMeter()
+
+        PassPcm.convert(input, C.ENCODING_PCM_16BIT, channels = 1, sourceBits = 16, outBits = 16, output = ByteBuffer.allocate(8), muted = true, meter = meter)
+        assertEquals(0, meter.clips)
+        assertEquals(0x7FFF0000L, meter.peak)
+    }
+
+    @Test
+    fun `24-bit float at full scale counts against the song's own ceiling`() {
+        // the top 24-bit step, 8388607/8388608, which a float holds exactly
+        val top = (8_388_607.0 / 8_388_608.0).toFloat()
+        val input = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)
+        repeat(3) { input.putFloat(top) }
+        input.flip()
+        val meter = SampleMeter()
+
+        assertTrue(PassPcm.convert(input, C.ENCODING_PCM_FLOAT, channels = 1, sourceBits = 24, outBits = 32, output = ByteBuffer.allocate(12), muted = false, meter = meter))
+        assertEquals(1, meter.clips)
+        assertEquals(SampleMeter.ceilingFor(24).toLong(), meter.peak)
+    }
+
+    @Test
+    fun `a float past full scale was never a 24-bit step, so it isn't exact`() {
+        val input = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN)
+        input.putFloat(1f)
+        input.flip()
+
+        assertFalse(PassPcm.convert(input, C.ENCODING_PCM_FLOAT, channels = 1, sourceBits = 24, outBits = 24, output = ByteBuffer.allocate(3), muted = false))
+    }
+
+    @Test
+    fun `ceilings sit at the top of 32 bits`() {
+        assertEquals(0x7FFF0000, SampleMeter.ceilingFor(16))
+        assertEquals(0x7FFFFF00, SampleMeter.ceilingFor(24))
+        assertEquals(Int.MAX_VALUE, SampleMeter.ceilingFor(32))
+    }
 }

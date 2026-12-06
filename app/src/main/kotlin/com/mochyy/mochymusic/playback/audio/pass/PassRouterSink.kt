@@ -260,7 +260,11 @@ class PassRouterSink(
     override fun setAudioSessionId(audioSessionId: Int) = normal.setAudioSessionId(audioSessionId)
     override fun setAuxEffectInfo(auxEffectInfo: AuxEffectInfo) = normal.setAuxEffectInfo(auxEffectInfo)
     override fun setPreferredDevice(audioDeviceInfo: AudioDeviceInfo?) = normal.setPreferredDevice(audioDeviceInfo)
-    override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) = normal.setOutputStreamOffsetUs(outputStreamOffsetUs)
+    override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) {
+        normal.setOutputStreamOffsetUs(outputStreamOffsetUs)
+        // marks a new song for the exclusive side's meter too
+        exclusive.setOutputStreamOffsetUs(outputStreamOffsetUs)
+    }
     override fun enableTunnelingV21() = normal.enableTunnelingV21()
     override fun disableTunneling() = normal.disableTunneling()
     override fun setOffloadMode(offloadMode: Int) = normal.setOffloadMode(offloadMode)

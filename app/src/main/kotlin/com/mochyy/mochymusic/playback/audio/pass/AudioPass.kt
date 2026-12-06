@@ -21,6 +21,7 @@ import timber.log.Timber
 import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.log10
 
 /** the one exclusive output every player shares: which songs may go to it, opening it, and what the page shows about it (docs/notes/audio-output.md) */
 class AudioPass(context: Context, private val outputs: AudioOutputs) {
@@ -28,11 +29,24 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
     sealed interface Status {
         data object Off : Status
         data object Waiting : Status
-        data class Playing(val mode: AudioPassMode, val device: String, val sampleRate: Int, val bits: Int, val sourceBits: Int, val lossless: Boolean, val exact: Boolean) : Status
+        data class Playing(
+            val mode: AudioPassMode,
+            val device: String,
+            val sampleRate: Int,
+            val bits: Int,
+            val sourceBits: Int,
+            val lossless: Boolean,
+            val exact: Boolean,
+            val bufferFrames: Long = 0,
+            val libusb: Boolean = false,
+        ) : Status
         data class Fell(val mode: AudioPassMode, val sampleRate: Int, val sourceBits: Int) : Status
     }
 
     data class DacVolume(val minDb: Double, val maxDb: Double, val currentDb: Double)
+
+    /** the loudest sample and the clipped spots of the song going to the dac so far; null peak while nothing louder than silence went out */
+    data class Levels(val peakDbfs: Float?, val clips: Int)
 
     /** why a song went the normal way while audio pass was on, so the stats sheet can say it instead of leaving people guessing */
     enum class Skip { Busy, Format, Lossy, Decoded16, FellBefore, NoDac, NoUsbAccess, DacCantPlay }
@@ -48,6 +62,9 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
 
     private val _dacVolume = MutableStateFlow<DacVolume?>(null)
     val dacVolume: StateFlow<DacVolume?> = _dacVolume.asStateFlow()
+
+    private val _levels = MutableStateFlow<Levels?>(null)
+    val levels: StateFlow<Levels?> = _levels.asStateFlow()
 
     /** whether the dac is mochy's to open, null with none plugged in */
     val usbPermitted: StateFlow<Boolean?> get() = usb.permitted
@@ -202,6 +219,7 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
         owner = null
         active = null
         _dacVolume.value = null
+        _levels.value = null
         notifyVolume()
         _status.value = if (engaged) Status.Waiting else Status.Off
     }
@@ -216,7 +234,17 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
     }
 
     internal fun playing(transport: PassTransport, sourceBits: Int, source: Format?, exact: Boolean) {
-        _status.value = Status.Playing(mode, transport.deviceName, transport.sampleRate, transport.bits, sourceBits, isLossless(source), exact)
+        _status.value = Status.Playing(
+            mode, transport.deviceName, transport.sampleRate, transport.bits, sourceBits, isLossless(source), exact,
+            bufferFrames = transport.capacityFrames,
+            libusb = mode == AudioPassMode.DIRECT_USB && driver == UsbDriver.LIBUSB,
+        )
+    }
+
+    /** what the meter read off the samples going out, from the playback thread a few times a second */
+    internal fun measured(peak: Long, clips: Int) {
+        val db = if (peak > 0) (20 * log10(peak / FullScale)).toFloat() else null
+        _levels.value = Levels(db, clips)
     }
 
     /** right after the direct driver lets go, android hasn't taken the dac back yet; a normal song started then would play from the speaker */
@@ -293,6 +321,9 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
         private const val HandBackMs = 3_000L
         const val VolumeSteps = 16
 
+        // the meter's samples sit at the top of 32 bits
+        private const val FullScale = 2147483648.0
+
         // below this the dac's range is all silence anyway, so the bar's travel starts here
         private const val FloorDb = -80.0
 
@@ -315,3 +346,7 @@ class AudioPass(context: Context, private val outputs: AudioOutputs) {
         }
     }
 }
+
+/** aaudio's exclusive streams: without hardware volume, android multiplies their samples by the phone's music volume (docs/notes/audio-output.md) */
+val AudioPassMode.usesAAudio: Boolean
+    get() = this == AudioPassMode.EXCLUSIVE_USB || this == AudioPassMode.EXCLUSIVE_DAC

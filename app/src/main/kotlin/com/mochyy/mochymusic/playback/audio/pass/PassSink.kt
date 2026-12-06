@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.playback.audio.pass
 
+import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.AuxEffectInfo
 import androidx.media3.common.C
@@ -39,6 +40,13 @@ class PassSink(private val pass: AudioPass) : AudioSink {
     private var draining = false
     private var exact = true
 
+    // a lossless song the decoder handed over at another rate or channel count was changed before it got here
+    private var reshaped = false
+
+    // the loudest sample and clipped spots of the song going out, told to the page a few times a second
+    private val meter = SampleMeter()
+    private var measuredAt = 0L
+
     /** whether this song can go out untouched right now */
     fun canTake(format: Format, source: Format?): Boolean = pass.canTake(format, source, this)
 
@@ -53,14 +61,27 @@ class PassSink(private val pass: AudioPass) : AudioSink {
         input = format
         this.source = source
         sourceBits = bits
+        reshaped = AudioPass.isLossless(source) && source != null &&
+            ((source.sampleRate > 0 && source.sampleRate != format.sampleRate) || (source.channelCount > 0 && source.channelCount != format.channelCount))
         pending = null
         pendingSource = null
         draining = false
+        newSong()
         // when the transport stays open for the next song, refresh the badge for the new song's depth and lossless state
         transport?.let { active ->
-            exact = true
+            exact = !reshaped
             pass.playing(active, bits, source, exact)
         }
+    }
+
+    // media3 says so right before a gapless next song's first buffer, which reuses the decoder and never configures
+    override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) = newSong()
+
+    private fun newSong() {
+        meter.reset()
+        measuredAt = 0L
+        // only the player holding the dac speaks for it; crossfade's other player resets quietly
+        if (transport != null) pass.measured(0L, 0)
     }
 
     override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) = configure(inputFormat, null)
@@ -100,7 +121,7 @@ class PassSink(private val pass: AudioPass) : AudioSink {
         val opened = pass.open(format, source, this)
         transport = opened
         transportPlaying = false
-        exact = true
+        exact = !reshaped
         pass.playing(opened, sourceBits, source, exact)
         return opened
     }
@@ -119,11 +140,16 @@ class PassSink(private val pass: AudioPass) : AudioSink {
         // a direct buffer, so the native outputs can read it without a copy
         val out = scratch?.takeIf { it.capacity() >= size } ?: ByteBuffer.allocateDirect(maxOf(size, 16_384)).order(ByteOrder.LITTLE_ENDIAN).also { scratch = it }
         out.clear()
-        val wasExact = PassPcm.convert(input, format.pcmEncoding, format.channelCount, sourceBits, output.bits, out, muted)
+        val wasExact = PassPcm.convert(input, format.pcmEncoding, format.channelCount, sourceBits, output.bits, out, muted, meter)
         out.flip()
         if (!wasExact && exact) {
             exact = false
             pass.playing(output, sourceBits, source, false)
+        }
+        val now = SystemClock.uptimeMillis()
+        if (now - measuredAt >= MeasureEveryMs) {
+            measuredAt = now
+            pass.measured(meter.peak, meter.clips)
         }
         return out
     }
@@ -190,6 +216,8 @@ class PassSink(private val pass: AudioPass) : AudioSink {
         closeTransport()
         input = null
         source = null
+        reshaped = false
+        meter.reset()
     }
 
     override fun release() = reset()
@@ -242,4 +270,9 @@ class PassSink(private val pass: AudioPass) : AudioSink {
     override fun disableTunneling() = Unit
 
     private fun framesToUs(frames: Long, rate: Int): Long = frames * 1_000_000L / rate
+
+    private companion object {
+        // often enough for the page to feel live, rare enough that the playback thread barely notices
+        const val MeasureEveryMs = 250L
+    }
 }

@@ -48,6 +48,7 @@ internal object PassPcm {
         outBits: Int,
         output: ByteBuffer,
         muted: Boolean,
+        meter: SampleMeter? = null,
     ): Boolean {
         input.order(ByteOrder.LITTLE_ENDIAN)
         output.order(ByteOrder.LITTLE_ENDIAN)
@@ -56,6 +57,9 @@ internal object PassPcm {
         // float holds a whole step of the song's depth exactly: 24 bits fit a float's mantissa
         val floatScale = (1L shl (minOf(sourceBits, 24) - 1)).toDouble()
         val floatShift = 32 - minOf(sourceBits, 24)
+        // full scale for the song's own depth, so a 24-bit song in a 32-bit container still counts its clipped spots
+        val ceiling = SampleMeter.ceilingFor(minOf(sourceBits, containerBits(encoding)))
+        var channel = 0
         var exact = true
         repeat(samples) {
             // every sample is lined up at the top of 32 bits, so one writer serves every container
@@ -79,9 +83,19 @@ internal object PassPcm {
                     }
                 }
             }
+            // measured before muting: it's the song's own level, not the silence of a muted moment
+            meter?.take(sample, channel, ceiling)
+            if (++channel == channels) channel = 0
             put(output, if (muted) 0 else sample, outBits)
         }
         return exact
+    }
+
+    // how many bits of a decoder's container carry the song; float carries 24 whole
+    private fun containerBits(encoding: Int): Int = when (encoding) {
+        C.ENCODING_PCM_16BIT -> 16
+        C.ENCODING_PCM_32BIT -> 32
+        else -> 24
     }
 
     private fun put(output: ByteBuffer, sample: Int, bits: Int) {
