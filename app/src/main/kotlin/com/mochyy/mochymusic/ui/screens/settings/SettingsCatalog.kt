@@ -217,6 +217,7 @@ internal val SettingsIndex = listOf(
     SettingsEntry("USB DAC passthrough", "Audio Lab", "audio_pass", "bit perfect bitperfect passthrough sample rate dac usb resample"),
     SettingsEntry("Hi-res output", "Audio Lab", "audio_pass", "hi res 24 bit float precision lossless flac quality"),
     SettingsEntry("Hi-fi resampler", "Audio Lab", "audio_pass", "resample sample rate 44.1 48 khz sinc src quality filter"),
+    SettingsEntry("Signal path", "Audio Lab", "audio_pass", "signal path chain integrity score bit perfect bitperfect verify check dac usb exclusive clipping peak", R.string.signal_path_option),
     SettingsEntry("Reverb", "Audio Lab", "audio_fx", "room hall echo space fx effect"),
     SettingsEntry("Loudness", "Audio Lab", "audio_fx", "boost louder compressor limiter night mode fx"),
     SettingsEntry("Audio Normalization", "Audio Lab", "audio_fx", "even out songs loudness volume gain replaygain normalize"),

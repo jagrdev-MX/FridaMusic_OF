@@ -196,6 +196,8 @@ fun AudioPassScreen(navController: NavController) {
                 onRestore = { service?.restorePassBlockers() },
             )
         }
+        Spacer(Modifier.height(12.dp))
+        SignalPathCard(service)
     }
 }
 
