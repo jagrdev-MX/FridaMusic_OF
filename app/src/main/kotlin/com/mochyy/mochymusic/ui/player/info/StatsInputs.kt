@@ -127,7 +127,9 @@ private val hardwareDecoders = ConcurrentHashMap<String, Boolean>()
 // android 10+ says outright; before that a google or c2.android software decoder gives itself away by name
 private fun isHardwareDecoder(name: String): Boolean = hardwareDecoders.getOrPut(name) {
     val info = runCatching { MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos.firstOrNull { it.name == name } }.getOrNull()
-    if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+    // a decoder the phone doesn't list is mochy's own (libflac, ffmpeg), which always runs in software
+    if (info == null) return@getOrPut false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         info.isHardwareAccelerated
     } else {
         val lower = name.lowercase()
