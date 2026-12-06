@@ -24,6 +24,14 @@ Nothing else was changed; `dirent.h` and `dr_mp3.h` were left out because nothin
 From [sndfilter](https://github.com/voidqk/sndfilter) by Sean Connelly, MIT License, with James Fung's
 changes from JamesDSP. Ported to C++ for Mochy; the full MIT notice is in `fx/reverb/progenitor.h`.
 
+## libFLAC
+
+The decoder half of [libFLAC](https://github.com/xiph/flac) 1.5.0 (release tarball, SHA-256
+`f2c1c76592a82ffff8413ba3c4a1299b6c7ab06c734dee03fd88630485c2b920`), vendored in `third_party/flac` for
+Audio Pass's native mode: `src/libFLAC` without the encoder, metadata editing and ogg files, and its
+headers. BSD-3-Clause (`third_party/flac/COPYING.Xiph`), Josh Coalson and the Xiph.Org Foundation.
+Unchanged; `android/config.h` is Mochy's own, written in place of libFLAC's cmake checks.
+
 ## libusb
 
 Vendored in `third_party/libusb` for optional USB DAC pass-through (`usb_io_libusb.cpp`).

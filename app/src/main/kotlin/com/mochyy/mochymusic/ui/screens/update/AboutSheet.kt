@@ -335,6 +335,13 @@ private val Licenses =
             assetPath = Lgpl21Asset,
         ),
         LicenseEntry(
+            tag = "BSD-3-Clause",
+            title = "libFLAC · BSD 3-Clause License",
+            subtitle = "by Josh Coalson & the Xiph.Org Foundation · Audio Pass native FLAC decoder",
+            url = "https://github.com/xiph/flac/blob/master/COPYING.Xiph",
+            assetPath = ThirdPartyNoticesAsset,
+        ),
+        LicenseEntry(
             tag = "Unlicense / MIT / ISC",
             title = "yt-dlp/ejs, astring & meriyah",
             subtitle = "bundled YouTube JS challenge solver libraries",
