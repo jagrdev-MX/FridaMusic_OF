@@ -22,10 +22,19 @@ object ServiceIntegrationBackend {
     private val _modules = MutableStateFlow<List<ServiceIntegrationModule>>(emptyList())
     val modules: StateFlow<List<ServiceIntegrationModule>> = _modules.asStateFlow()
 
+    /** monotonically incremented whenever packs load or a service signs in/out, so Home & Search react live */
+    private val _stateVersion = MutableStateFlow(0)
+    val stateVersion: StateFlow<Int> = _stateVersion.asStateFlow()
+
     fun setModules(list: List<ServiceIntegrationModule>) {
         byId.clear()
         list.forEach { byId[it.serviceId] = it }
         _modules.value = list
+        _stateVersion.value++
+    }
+
+    fun notifyAccountChanged() {
+        _stateVersion.value++
     }
 
     fun module(serviceId: String): ServiceIntegrationModule? = byId[serviceId]

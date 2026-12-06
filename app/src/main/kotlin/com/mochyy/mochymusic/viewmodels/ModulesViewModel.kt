@@ -201,6 +201,7 @@ class ModulesViewModel @Inject constructor(
     fun signOut(id: String) {
         registry.module(id)?.signOut()
         modules.setEnabled(id, false)
+        com.mochyy.mochymusic.backend.ServiceIntegrationBackend.notifyAccountChanged()
         _steps.value = emptyList()
     }
 
@@ -210,6 +211,7 @@ class ModulesViewModel @Inject constructor(
         viewModelScope.launch {
             withContext(Dispatchers.IO) { runCatching { registry.module(id)?.verifyAccount() } }
             modules.refresh()
+            com.mochyy.mochymusic.backend.ServiceIntegrationBackend.notifyAccountChanged()
             _checking.value = false
         }
     }
@@ -330,6 +332,7 @@ class ModulesViewModel @Inject constructor(
             val state = withContext(Dispatchers.IO) { runCatching { module.verifyAccount() }.getOrNull() } ?: module.accountState()
             // signing in is asking for it: the module plays from now on
             if (state is AccountState.SignedIn) modules.setEnabled(id, true) else modules.refresh()
+            com.mochyy.mochymusic.backend.ServiceIntegrationBackend.notifyAccountChanged()
             onDone(state)
         }
     }

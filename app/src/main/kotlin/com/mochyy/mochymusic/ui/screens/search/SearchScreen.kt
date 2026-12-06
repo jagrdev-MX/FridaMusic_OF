@@ -135,7 +135,15 @@ fun SearchScreen(
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
     val offlineMode by rememberPreference(com.mochyy.mochymusic.constants.OfflineModeKey, defaultValue = false)
     val catalogAvailable by com.mochyy.mochymusic.backend.CatalogBackend.isAvailable.collectAsState()
-    val localOnlySearch = offlineMode || !catalogAvailable
+    val homeProviderPref by rememberPreference(com.mochyy.mochymusic.constants.HomeSearchProviderKey, defaultValue = "")
+    val legacySpotifyPref by rememberPreference(com.mochyy.mochymusic.constants.SpotifyClientModeKey, defaultValue = false)
+    val svcVersion by com.mochyy.mochymusic.backend.ServiceIntegrationBackend.stateVersion.collectAsState()
+    val activeServiceName = remember(homeProviderPref, legacySpotifyPref, svcVersion) {
+        val id = homeProviderPref.ifBlank { if (legacySpotifyPref) com.mochyy.mochymusic.module.ServiceIds.SPOTIFY else "" }
+        id.takeIf { it.isNotBlank() && com.mochyy.mochymusic.backend.ServiceIntegrationBackend.isSignedIn(it) }
+            ?.let { com.mochyy.mochymusic.backend.ServiceIntegrationBackend.module(it)?.info?.name }
+    }
+    val localOnlySearch = offlineMode || (!catalogAvailable && activeServiceName == null)
     val profilePicStr by rememberPreference(ProfilePicUriKey, defaultValue = "")
 
     var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
@@ -264,6 +272,7 @@ fun SearchScreen(
                     SearchBrowseContent(
                         listState = browseListState,
                         navController = navController,
+                        activeServiceName = activeServiceName,
                     )
                 }
             }
@@ -305,7 +314,11 @@ fun SearchScreen(
                 value = query,
                 onValueChange = { query = it },
                 onSearch = commit,
-                placeholder = stringResource(R.string.search_tracks_placeholder),
+                placeholder = if (activeServiceName != null) {
+                    stringResource(R.string.search_service_placeholder, activeServiceName)
+                } else {
+                    stringResource(R.string.search_tracks_placeholder)
+                },
                 focused = active,
                 leading = if (active) {
                     {
@@ -364,6 +377,7 @@ private fun SearchBrowseContent(
     // tiles in a row: two upright, three in the wider pane on its side
     columns: Int = 2,
     topPadding: Dp = searchTopBarHeight(withTitle = true),
+    activeServiceName: String? = null,
 ) {
     val sections by viewModel.moodAndGenres.collectAsState()
     val catalogAvailable by com.mochyy.mochymusic.backend.CatalogBackend.isAvailable.collectAsState()
@@ -380,7 +394,7 @@ private fun SearchBrowseContent(
         ),
     ) {
         val list = sections
-        if (!catalogAvailable) {
+        if (!catalogAvailable && activeServiceName == null) {
             item(key = "byos_search_notice") {
                 com.mochyy.mochymusic.ui.screens.ByosOfflineBanner(
                     onOpenModules = {
@@ -388,6 +402,19 @@ private fun SearchBrowseContent(
                     },
                     modifier = Modifier.padding(horizontal = SearchHorizontalPadding, vertical = 16.dp),
                 )
+            }
+        } else if (!catalogAvailable && activeServiceName != null) {
+            item(key = "service_search_ready") {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = SearchHorizontalPadding, vertical = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.svc_integration_search_empty, activeServiceName),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SearchColors.Secondary,
+                    )
+                }
             }
         } else if (list == null) {
             item(key = "loading") {

@@ -224,7 +224,8 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
         val maxItems = limit.coerceIn(1, 500)
         val result = mutableListOf<IntegrationPlaylist>()
 
-        forEachApiPage("/v1/me/library/playlists?limit=100&include=catalog", maxItems = maxItems) { item ->
+        // Apple's /v1/me/library/playlists rejects include=catalog with HTTP 400 on web tokens; query clean path.
+        forEachApiPage("/v1/me/library/playlists?limit=100", maxItems = maxItems) { item ->
             val id = item.string("id") ?: return@forEachApiPage
             val attrs = item["attributes"]?.jsonObject ?: return@forEachApiPage
             val name = attrs.string("name") ?: "Untitled playlist"
@@ -273,8 +274,13 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
     }
 
     override suspend fun playlistTracks(playlist: IntegrationPlaylist): List<IntegrationTrack> {
-        if (userToken == null) return emptyList()
+        if (userToken == null && !playlist.id.startsWith("pl.")) return emptyList()
         val sf = storefront ?: "us"
+        // Catalog / Listen Now / Search playlists use catalog ids (pl.xxxx), not library ids (p.xxxx)
+        if (playlist.id.startsWith("pl.")) {
+            val dev = developerToken().takeIf { it.isNotBlank() } ?: return emptyList()
+            return resolveCatalogPlaylist(sf, playlist.id, dev)?.tracks.orEmpty()
+        }
         val path = if (playlist.id == LibrarySongsId || playlist.isLibrary) {
             "/v1/me/library/songs?limit=100&include=catalog"
         } else {
@@ -292,7 +298,7 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
         if (storefront == null) verifyAccount()
         val sf = storefront ?: "us"
         val albums = mutableListOf<IntegrationAlbum>()
-        forEachApiPage("/v1/me/library/albums?limit=100&include=catalog", maxItems = limit.coerceIn(1, 500)) { item ->
+        forEachApiPage("/v1/me/library/albums?limit=100", maxItems = limit.coerceIn(1, 500)) { item ->
             val id = item.string("id") ?: return@forEachApiPage
             val attrs = item["attributes"]?.jsonObject ?: return@forEachApiPage
             val name = attrs.string("name") ?: return@forEachApiPage
@@ -321,8 +327,13 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
     }
 
     override suspend fun albumTracks(album: IntegrationAlbum): List<IntegrationTrack> {
-        if (userToken == null) return emptyList()
         val sf = storefront ?: "us"
+        // Catalog / Listen Now / Search albums have numeric catalog ids
+        if (album.id.all(Char::isDigit)) {
+            val catalogTracks = resolveCatalogAlbumTracks(sf, album.id, album.name, album.artworkUrl)
+            if (catalogTracks.isNotEmpty()) return catalogTracks
+        }
+        if (userToken == null) return emptyList()
         val tracks = mutableListOf<IntegrationTrack>()
         forEachApiPage("/v1/me/library/albums/${album.id}/tracks?limit=100&include=catalog", maxItems = 500) { item ->
             parseAppleTrackItem(item, sf, fallbackAlbum = album.name, fallbackArt = album.artworkUrl)?.let { tracks += it }
@@ -552,6 +563,41 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
                 )
             }
         }
+
+        // 3. Recently Played Tracks on Apple Music
+        val recentTracks = listeningHistory(limit = 16).map { it.track }
+            .distinctBy { it.id ?: "${it.title}|${it.artist}" }
+        if (recentTracks.size >= 4) {
+            shelves += IntegrationShelf(
+                id = "apple:recently_played",
+                title = "Recently Played",
+                subtitle = "Jump back in from Apple Music",
+                kind = "tracks",
+                tracks = recentTracks,
+            )
+        }
+
+        // 4. Apple Music Storefront Top Charts
+        val dev = developerToken().takeIf { it.isNotBlank() }
+        if (dev != null) {
+            val chartRes = catalogGet("/v1/catalog/$sf/charts?types=songs&limit=15", dev)
+            if (chartRes.ok) {
+                val chartTracks = parse(chartRes)["results"]?.jsonObject
+                    ?.get("songs")?.jsonObject
+                    ?.array("data")?.firstOrNull()?.jsonObject
+                    ?.array("data").orEmpty()
+                    .mapNotNull { parseAppleTrackItem(it.jsonObject, sf) }
+                if (chartTracks.size >= 4) {
+                    shelves += IntegrationShelf(
+                        id = "apple:charts",
+                        title = "Apple Music Top Songs",
+                        subtitle = "Popular in ${storefrontName ?: sf.uppercase()}",
+                        kind = "tracks",
+                        tracks = chartTracks,
+                    )
+                }
+            }
+        }
         return shelves
     }
 
@@ -564,14 +610,44 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
         val sf = storefront ?: "us"
         val dev = developerToken().takeIf { it.isNotBlank() } ?: return emptyList()
         val out = LinkedHashMap<String, IntegrationTrack>()
-        for (aid in seedArtists.take(3)) {
-            val res = catalogGet("/v1/catalog/$sf/artists/$aid/view/top-songs?limit=10", dev)
+
+        val resolvedArtists = LinkedHashSet<String>()
+        resolvedArtists += seedArtists.filter { it.isNotBlank() }
+
+        // Resolve artist ids from seed tracks so track-seeded Smart Radio works natively on Apple Music
+        for (songId in seedTracks.filter { it.all(Char::isDigit) }.take(2)) {
+            val sRes = catalogGet("/v1/catalog/$sf/songs/$songId?include=artists", dev)
+            if (sRes.ok) {
+                parse(sRes).array("data")?.firstOrNull()?.jsonObject
+                    ?.get("relationships")?.jsonObject
+                    ?.get("artists")?.jsonObject
+                    ?.array("data").orEmpty()
+                    .mapNotNull { it.jsonObject.string("id") }
+                    .forEach { resolvedArtists += it }
+            }
+        }
+
+        // Expand via Apple Music's similar-artists view for genuine discovery
+        val similarArtists = LinkedHashSet<String>()
+        for (aid in resolvedArtists.take(2)) {
+            val simRes = catalogGet("/v1/catalog/$sf/artists/$aid/view/similar-artists?limit=6", dev)
+            if (simRes.ok) {
+                parse(simRes).array("data").orEmpty()
+                    .mapNotNull { it.jsonObject.string("id") }
+                    .forEach { similarArtists += it }
+            }
+        }
+
+        val targetArtists = (similarArtists + resolvedArtists).take(5)
+        for (aid in targetArtists) {
+            val res = catalogGet("/v1/catalog/$sf/artists/$aid/view/top-songs?limit=6", dev)
             if (!res.ok) continue
             parse(res).array("data").orEmpty().forEach { el ->
                 parseAppleTrackItem(el.jsonObject, sf)?.let { t ->
-                    out.putIfAbsent(t.id ?: "${t.title}|${t.artist}", t)
+                    if (t.id !in seedTracks) out.putIfAbsent(t.id ?: "${t.title}|${t.artist}", t)
                 }
             }
+            if (out.size >= limit) break
         }
         if (out.isEmpty()) {
             listeningHistory(limit = limit).forEach { entry ->
@@ -900,7 +976,12 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
         var pages = 0
         var count = 0
         while (next != null && pages++ < MaxApiPages && count < maxItems) {
-            val response = apiWithRefresh(next)
+            var response = apiWithRefresh(next)
+            // Some Apple Music library endpoints reject include=catalog with 400 on certain accounts/tokens; retry cleanly without it.
+            if (!response.ok && "&include=catalog" in next) {
+                val stripped = next.replace("&include=catalog", "")
+                response = apiWithRefresh(stripped)
+            }
             if (!response.ok) return
             val page = parse(response)
             val data = page.array("data").orEmpty()
@@ -1132,6 +1213,7 @@ class AppleMusicModule : SourceModule, ServiceIntegrationModule {
             "https://amp-api.music.apple.com$path",
             headers = webHeaders + buildMap {
                 put("Authorization", "Bearer ${developerToken()}")
+                put("Accept", "application/json")
                 userToken?.let { put("Media-User-Token", it) }
             },
         )

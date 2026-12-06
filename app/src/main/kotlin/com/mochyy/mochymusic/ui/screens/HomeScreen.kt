@@ -695,6 +695,7 @@ fun HomeScreen(
     val feedVideoKinds by viewModel.feedVideoKinds.collectAsState()
     val feedVideoRows by viewModel.feedVideoRows.collectAsState()
     val homeCategories by viewModel.homeCategories.collectAsState()
+    val activeHomeServiceName by viewModel.activeHomeServiceName.collectAsState()
 
     val speedDialItems by viewModel.speedDialItems.collectAsState()
     val pinnedItems by viewModel.pinnedItems.collectAsState()
@@ -1439,7 +1440,7 @@ fun HomeScreen(
                     }
                 }
 
-                if (!launchHold && !catalogAvailable) {
+                if (!launchHold && !catalogAvailable && activeHomeServiceName == null) {
                     item(key = "byos_offline_banner", contentType = "byos_banner") {
                         ByosOfflineBanner(
                             onOpenModules = {
@@ -1575,7 +1576,7 @@ fun HomeScreen(
                                         else -> category.title
                                     }
                                     HomeSectionTitle(
-                                        label = when (category.kind) {
+                                        label = category.label ?: when (category.kind) {
                                             HomeCategory.Kind.BecauseYouLike -> stringResource(R.string.home_because_you_like)
                                             HomeCategory.Kind.MoreLikeArtist -> stringResource(R.string.home_more_like)
                                             HomeCategory.Kind.YourGenre -> stringResource(R.string.home_because_you_listen_to)

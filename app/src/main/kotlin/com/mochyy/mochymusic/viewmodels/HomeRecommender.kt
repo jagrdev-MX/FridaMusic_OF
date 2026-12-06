@@ -46,6 +46,8 @@ data class HomeCategory(
     val thumbnailUrl: String? = null,
     // where the title's chevron goes: the artist, or the genre's page
     val endpoint: BrowseEndpoint? = null,
+    // optional eyebrow label supplied by a service module (e.g. "Spotify", "Apple Music")
+    val label: String? = null,
 ) {
     enum class Kind {
         /** "Because you like <song>": songs that grow out of one you play a lot (Apple's and Spotify's song shelves) */

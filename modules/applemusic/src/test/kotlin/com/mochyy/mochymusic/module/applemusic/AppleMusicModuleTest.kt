@@ -230,8 +230,11 @@ class AppleMusicModuleTest {
 
     @Test
     fun `detects multilingual favorite songs playlists and lists albums and history`() = runBlocking {
-        val (module, _) = signedInModule { req ->
+        val (module, host) = signedInModule { req ->
             when {
+                // Reject include=catalog on library playlists/albums just like Apple's real web API
+                req.url.contains("/v1/me/library/playlists") && "include=catalog" in req.url -> HttpResponse(400, ByteArray(0))
+                req.url.contains("/v1/me/library/albums") && "include=catalog" in req.url -> HttpResponse(400, ByteArray(0))
                 req.url.contains("/v1/me/library/playlists") -> HttpResponse(
                     200,
                     """{"data":[

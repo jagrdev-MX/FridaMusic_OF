@@ -7,6 +7,9 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mochyy.mochymusic.backend.CatalogBackend
+import com.mochyy.mochymusic.backend.ServiceIntegrationBackend
+import com.mochyy.mochymusic.constants.HomeSearchProviderKey
+import com.mochyy.mochymusic.constants.SpotifyClientModeKey
 import com.mochyy.mochymusic.module.catalog.AlbumItem
 import com.mochyy.mochymusic.module.catalog.CatalogArtistRef as Artist
 import com.mochyy.mochymusic.module.catalog.ArtistItem
@@ -150,6 +153,9 @@ class HomeViewModel @Inject constructor(
     /** "Because you like", "More like", genre and new-release rows, in the order Home shows them */
     val homeCategories = MutableStateFlow<List<HomeCategory>?>(null)
     private val categoryParts = ConcurrentHashMap<HomeCategory.Kind, List<HomeCategory>>()
+
+    /** name of the installed service module currently replacing Home & algorithm (e.g. "Spotify", "Apple Music"), or null for default catalog */
+    val activeHomeServiceName = MutableStateFlow<String?>(null)
 
     /** YouTube's own all-video shelves in the feed, by section index */
     val feedVideoKinds: StateFlow<Map<Int, FeedVideoKind>> = homePage
@@ -620,12 +626,6 @@ class HomeViewModel @Inject constructor(
 
         supervisorScope {
             launchSafely {
-                val spotifyRows = SpotifyHomeProvider.loadCategories(context, hideExplicit)
-                if (spotifyRows.isNotEmpty()) {
-                    publishCategories(HomeCategory.Kind.SpotifyForYou, spotifyRows)
-                }
-            }
-            launchSafely {
                 publishCategories(
                     HomeCategory.Kind.BecauseYouLike,
                     recommender.becauseYouLike(profile, profile.songSeeds.take(4), hideExplicit),
@@ -983,8 +983,12 @@ class HomeViewModel @Inject constructor(
 
         val offlineMode = context.dataStore.get(OfflineModeKey, false)
         val hasCatalog = CatalogBackend.isAvailable.value
+        val activeService = ServiceHomeProvider.activeModule(context)
+        activeHomeServiceName.value = activeService?.info?.name
         try {
-            if (!offlineMode && hasCatalog) {
+            if (!offlineMode && activeService != null) {
+                loadServiceHomePhase()
+            } else if (!offlineMode && hasCatalog) {
                 // set the cookie here rather than trusting the account collector to have run first, when it lost that race the account playlists were silently skipped
                 context.dataStore.get(InnerTubeCookieKey, "").takeIf { it.isNotEmpty() }?.let { CatalogBackend.cookie = it }
                 loadNetworkDataPhase()
@@ -998,11 +1002,68 @@ class HomeViewModel @Inject constructor(
         lastLoadAt = SystemClock.elapsedRealtime()
     }
 
+    /** Completely replaces Mochy's online Home feed, Hero carousel & algorithm rows with the active service module (Spotify, Apple Music, etc.) */
+    private suspend fun loadServiceHomePhase() {
+        val hideExplicit = context.dataStore.get(HideExplicitKey, false)
+        val hideAi = hidesAi()
+
+        // Clear any YouTube-only shelves so the Home screen belongs purely to the active service module
+        communityPlaylists.value = null
+        liveShows.value = null
+        musicVideos.value = null
+        explorePage.value = null
+        accountPlaylists.value = null
+        similarRecommendations.value = null
+        starterSongs.value = emptyList()
+        categoryParts.clear()
+
+        val feed = ServiceHomeProvider.loadHomeFeed(context, database, hideExplicit) ?: return
+        activeHomeServiceName.value = feed.serviceName
+
+        val filteredDaily = feed.dailyDiscover.filterNot { hideAi && (it.recommendation as? SongItem)?.isAiMusic() == true }
+        if (filteredDaily.isNotEmpty()) {
+            dailyDiscover.value = filteredDaily
+        }
+
+        val filteredCategories = feed.categories.mapNotNull { row ->
+            row.copy(items = row.items.withoutAi(hideAi)).takeIf { it.items.isNotEmpty() }
+        }
+        if (filteredCategories.isNotEmpty()) {
+            filteredCategories.groupBy { it.kind }.forEach { (k, v) -> categoryParts[k] = v }
+            homeCategories.value = HomeRecommender.arrange(categoryParts.toMap())
+        } else {
+            homeCategories.value = emptyList()
+        }
+
+        val filteredSections = feed.homePage.sections.mapNotNull { section ->
+            section.copy(items = section.items.withoutAi(hideAi)).takeIf { it.items.isNotEmpty() }
+        }
+        homePage.value = feed.homePage.copy(sections = filteredSections)
+        allTimeHits.value = feed.allTimeHits.withoutAi(hideAi).takeIf { it.isNotEmpty() }
+        artistListItems.value = feed.artistGroups.takeIf { it.isNotEmpty() }
+        allYtItems.value = filteredSections.flatMap { it.items } + filteredCategories.flatMap { it.items }
+    }
+
+    private fun clearOnlineHomeForProviderSwitch() {
+        homePage.value = null
+        explorePage.value = null
+        dailyDiscover.value = null
+        communityPlaylists.value = null
+        liveShows.value = null
+        musicVideos.value = null
+        allTimeHits.value = null
+        artistListItems.value = null
+        similarRecommendations.value = null
+        accountPlaylists.value = null
+        categoryParts.clear()
+        homeCategories.value = null
+    }
+
     private val _isLoadingMore = MutableStateFlow(false)
     val isLoadingMore: StateFlow<Boolean> = _isLoadingMore
 
     fun loadMoreYouTubeItems(continuation: String?) {
-        if (continuation == null || _isLoadingMore.value) return
+        if (continuation == null || _isLoadingMore.value || activeHomeServiceName.value != null) return
         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
         val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
         val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, true)
@@ -1101,6 +1162,10 @@ class HomeViewModel @Inject constructor(
             artistPages.clear()
             loadLocalDataPhase()
             if (context.dataStore.get(OfflineModeKey, false)) return
+            if (ServiceHomeProvider.isActive(context)) {
+                loadServiceHomePhase()
+                return
+            }
             supervisorScope {
                 launchSafely { getDailyDiscover() }
                 launchSafely { loadCategories() }
@@ -1194,6 +1259,8 @@ class HomeViewModel @Inject constructor(
         }
 
         viewModelScope.launch(Dispatchers.IO) {
+            // Only preload cached YouTube home feed when no external service module is replacing Home
+            if (ServiceHomeProvider.isActive(context)) return@launch
             homeFeedCache.loadHomePage()?.let { homePage.value = it }
             homeFeedCache.loadCommunityPlaylists()?.let { communityPlaylists.value = it }
             homeFeedCache.loadAllTimeHits()?.let { allTimeHits.value = it }
@@ -1266,6 +1333,30 @@ class HomeViewModel @Inject constructor(
                 } else {
                     homePage.value = null
                     explorePage.value = null
+                }
+            }
+        }
+
+        viewModelScope.launch(Dispatchers.IO) {
+            // Live switch: whenever the user chooses or disables Spotify/Apple Music as Home & Search (or signs in/out),
+            // immediately swap Mochy's Home feed & algorithm cleanly with zero restart required
+            var seenInitial = false
+            combine(
+                context.dataStore.data
+                    .map { (it[HomeSearchProviderKey] ?: "") to (it[SpotifyClientModeKey] ?: false) }
+                    .distinctUntilChanged(),
+                ServiceIntegrationBackend.stateVersion,
+            ) { pref, ver -> pref to ver }.collect { _ ->
+                val nextName = ServiceHomeProvider.activeModule(context)?.info?.name
+                if (!seenInitial) {
+                    seenInitial = true
+                    activeHomeServiceName.value = nextName
+                    return@collect
+                }
+                if (nextName != activeHomeServiceName.value) {
+                    activeHomeServiceName.value = nextName
+                    clearOnlineHomeForProviderSwitch()
+                    load()
                 }
             }
         }

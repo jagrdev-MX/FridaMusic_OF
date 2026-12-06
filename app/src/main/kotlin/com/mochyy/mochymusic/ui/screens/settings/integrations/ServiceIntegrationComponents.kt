@@ -6,7 +6,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,11 +58,7 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.importer.ServiceHistoryArchive
 import com.mochyy.mochymusic.module.AccountState
 import com.mochyy.mochymusic.module.IntegrationAlbum
-import com.mochyy.mochymusic.module.IntegrationArtist
 import com.mochyy.mochymusic.module.IntegrationPlaylist
-import com.mochyy.mochymusic.module.IntegrationSearchResult
-import com.mochyy.mochymusic.module.IntegrationShelf
-import com.mochyy.mochymusic.module.IntegrationTopStats
 import com.mochyy.mochymusic.module.IntegrationTrack
 import com.mochyy.mochymusic.ui.component.DefaultDialog
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
@@ -91,9 +86,9 @@ private val WarningAmber = Color(0xFFFFB340)
 private val DangerRed = Color(0xFFFF453A)
 
 /**
- * Shared native-client integration shell for separate Apple Music and Spotify `.mochypck` packs.
- * Hosts pack install card (when absent), account hero + live two-way sync bar, link paste/import,
- * For You / Search / Playlists / Albums / All-Time History tabs, direct playback, Smart Radio, and Top Stats.
+ * Clean integration settings shell for separate Apple Music and Spotify `.mochypck` packs.
+ * Hosts pack install card (when absent), account hero + live two-way sync bar, Home/Search/Sync toggles,
+ * link paste/import, and a crisp 3-tab library view (Playlists / Albums / All-Time History).
  */
 @Composable
 internal fun ServiceIntegrationPage(
@@ -181,7 +176,6 @@ internal fun ServiceIntegrationPage(
                     )
                 }
             } else {
-                // Primary full two-way sync button
                 val syncing = state.syncStatus.running
                 Box(
                     contentAlignment = Alignment.Center,
@@ -263,7 +257,6 @@ internal fun ServiceIntegrationPage(
                 }
             }
 
-            // Optional service-specific switches (Spotify Client Mode, Link Copy, Canvas, Two-Way Sync toggles)
             if (extraContent != null) {
                 Spacer(Modifier.height(10.dp))
                 extraContent()
@@ -285,17 +278,17 @@ internal fun ServiceIntegrationPage(
             },
         )
 
-        // Signed-in full client explorer (For You / Search / Playlists / Albums / All-Time History)
+        // Signed-in library explorer (Playlists / Albums / All-Time History)
         if (isSignedIn) {
             DiscordSectionTitle(title)
-            ServiceScrollableTabs(
+            ServiceSegmentedTabs(
                 selected = state.selectedTab,
                 onSelect = viewModel::selectTab,
             )
             Spacer(Modifier.height(12.dp))
 
             when {
-                state.selectedTab != IntegrationTab.Search && state.loadingTab && !hasContentForTab(state) -> {
+                state.loadingTab && !hasContentForTab(state) -> {
                     DiscordCard {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -338,45 +331,6 @@ internal fun ServiceIntegrationPage(
 
                 else -> {
                     when (state.selectedTab) {
-                        IntegrationTab.ForYou -> ForYouSection(
-                            serviceName = title,
-                            shelves = state.shelves,
-                            supportsTopStats = state.supportsTopStats,
-                            topStats = state.topStats,
-                            topStatsRange = state.topStatsRange,
-                            loadingTopStats = state.loadingTopStats,
-                            supportsRadio = state.supportsRadio,
-                            busyTrackKey = state.busyTrackKey,
-                            trackBusyKey = viewModel::trackBusyKey,
-                            onSelectRange = viewModel::selectTopStatsRange,
-                            onPlayTrack = { track -> viewModel.playTrack(track, playerConnection) },
-                            onSmartRadio = { track -> viewModel.startSmartRadio(track, playerConnection) },
-                            onArtistRadio = { artist -> viewModel.startArtistRadio(artist, playerConnection) },
-                            onOpenPlaylist = viewModel::openPlaylist,
-                            onOpenAlbum = viewModel::openAlbum,
-                            onCopyLink = { url, name -> viewModel.copyLink(url, name) },
-                        )
-
-                        IntegrationTab.Search -> SearchSection(
-                            serviceName = title,
-                            query = state.searchQuery,
-                            searching = state.searching,
-                            result = state.searchResult,
-                            supportsRadio = state.supportsRadio,
-                            supportsWriteLikes = state.supportsWriteLikes,
-                            busyTrackKey = state.busyTrackKey,
-                            trackBusyKey = viewModel::trackBusyKey,
-                            onQueryChange = viewModel::updateSearchQuery,
-                            onSearch = viewModel::runSearch,
-                            onPlayTrack = { track -> viewModel.playTrack(track, playerConnection) },
-                            onSmartRadio = { track -> viewModel.startSmartRadio(track, playerConnection) },
-                            onSaveTrack = viewModel::saveTrackToService,
-                            onArtistRadio = { artist -> viewModel.startArtistRadio(artist, playerConnection) },
-                            onOpenPlaylist = viewModel::openPlaylist,
-                            onOpenAlbum = viewModel::openAlbum,
-                            onCopyLink = { url, name -> viewModel.copyLink(url, name) },
-                        )
-
                         IntegrationTab.Playlists -> PlaylistsSection(
                             playlists = state.playlists,
                             preparingImport = state.preparingImport,
@@ -437,7 +391,6 @@ internal fun ServiceIntegrationPage(
         Spacer(Modifier.height(140.dp))
     }
 
-    // Tracklist inspection dialog for tapped playlist or album (with 1-tap Play per track!)
     state.preview?.let { preview ->
         CollectionPreviewDialog(
             preview = preview,
@@ -486,8 +439,6 @@ internal fun ServiceIntegrationPage(
 }
 
 private fun hasContentForTab(state: ServiceIntegrationUiState): Boolean = when (state.selectedTab) {
-    IntegrationTab.ForYou -> state.shelves.isNotEmpty() || state.topStats != null
-    IntegrationTab.Search -> true
     IntegrationTab.Playlists -> state.playlists.isNotEmpty()
     IntegrationTab.Albums -> state.albums.isNotEmpty()
     IntegrationTab.History -> state.archivedHistory.isNotEmpty() || state.history.isNotEmpty()
@@ -852,581 +803,42 @@ private fun ServiceLinkPasteCard(
 }
 
 @Composable
-private fun ServiceScrollableTabs(
+private fun ServiceSegmentedTabs(
     selected: IntegrationTab,
     onSelect: (IntegrationTab) -> Unit,
 ) {
     val tabs = listOf(
-        IntegrationTab.ForYou to stringResource(R.string.svc_integration_tab_for_you),
-        IntegrationTab.Search to stringResource(R.string.svc_integration_tab_search),
         IntegrationTab.Playlists to stringResource(R.string.svc_integration_tab_playlists),
         IntegrationTab.Albums to stringResource(R.string.svc_integration_tab_albums),
         IntegrationTab.History to stringResource(R.string.svc_integration_tab_all_history),
     )
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+            .height(40.dp)
+            .clip(CircleShape)
+            .background(DiscordColors.Field)
+            .padding(4.dp),
     ) {
         tabs.forEach { (tab, label) ->
             val active = tab == selected
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .height(36.dp)
+                    .weight(1f)
+                    .fillMaxHeight()
                     .clip(CircleShape)
-                    .background(if (active) Color.White else DiscordColors.Field)
-                    .clickable { onSelect(tab) }
-                    .padding(horizontal = 14.dp),
+                    .background(if (active) DiscordColors.FieldSelected else Color.Transparent)
+                    .clickable { onSelect(tab) },
             ) {
                 Text(
                     text = label,
-                    color = if (active) Color.Black else DiscordColors.Secondary,
+                    color = if (active) DiscordColors.Primary else DiscordColors.Secondary,
                     fontSize = 13.sp,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ForYouSection(
-    serviceName: String,
-    shelves: List<IntegrationShelf>,
-    supportsTopStats: Boolean,
-    topStats: IntegrationTopStats?,
-    topStatsRange: String,
-    loadingTopStats: Boolean,
-    supportsRadio: Boolean,
-    busyTrackKey: String?,
-    trackBusyKey: (IntegrationTrack) -> String,
-    onSelectRange: (String) -> Unit,
-    onPlayTrack: (IntegrationTrack) -> Unit,
-    onSmartRadio: (IntegrationTrack) -> Unit,
-    onArtistRadio: (IntegrationArtist) -> Unit,
-    onOpenPlaylist: (IntegrationPlaylist) -> Unit,
-    onOpenAlbum: (IntegrationAlbum) -> Unit,
-    onCopyLink: (String, String) -> Unit,
-) {
-    if (shelves.isEmpty() && topStats == null) {
-        EmptyStateCard(stringResource(R.string.svc_integration_empty_for_you))
-        return
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Personalized shelves (Made For You, Jump Back In, New Releases, Smart Picks, Listen Now)
-        shelves.forEach { shelf ->
-            DiscordCard {
-                Text(
-                    text = shelf.title,
-                    color = DiscordColors.Primary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                shelf.subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
-                    Text(
-                        text = sub,
-                        color = DiscordColors.Secondary,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-
-                if (shelf.playlists.isNotEmpty()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                    ) {
-                        shelf.playlists.take(12).forEach { pl ->
-                            ShelfSquareCard(
-                                title = pl.name,
-                                subtitle = pl.ownerName ?: pl.trackCount?.let { "$it songs" },
-                                artworkUrl = pl.artworkUrl,
-                                fallbackIcon = R.drawable.playlist_play,
-                                onClick = { onOpenPlaylist(pl) },
-                            )
-                        }
-                    }
-                }
-                if (shelf.albums.isNotEmpty()) {
-                    if (shelf.playlists.isNotEmpty()) Spacer(Modifier.height(10.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                    ) {
-                        shelf.albums.take(12).forEach { alb ->
-                            ShelfSquareCard(
-                                title = alb.name,
-                                subtitle = alb.artist,
-                                artworkUrl = alb.artworkUrl,
-                                fallbackIcon = R.drawable.album,
-                                onClick = { onOpenAlbum(alb) },
-                            )
-                        }
-                    }
-                }
-                if (shelf.tracks.isNotEmpty()) {
-                    if (shelf.playlists.isNotEmpty() || shelf.albums.isNotEmpty()) Spacer(Modifier.height(10.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        shelf.tracks.take(8).forEach { track ->
-                            ServiceTrackRow(
-                                track = track,
-                                subtitle = track.artist.ifBlank { track.album.orEmpty() },
-                                busy = busyTrackKey == trackBusyKey(track),
-                                showRadio = supportsRadio && track.id != null,
-                                showLike = false,
-                                onPlay = { onPlayTrack(track) },
-                                onRadio = { onSmartRadio(track) },
-                                onLike = {},
-                                onCopyLink = { url -> onCopyLink(url, track.title) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Spotify Wrapped-style Top Stats card
-        if (supportsTopStats) {
-            DiscordCard {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = stringResource(R.string.svc_integration_top_stats_title),
-                        color = DiscordColors.Primary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (loadingTopStats) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(14.dp),
-                            strokeWidth = 2.dp,
-                            color = Color.White,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                val ranges = listOf(
-                    "short_term" to stringResource(R.string.svc_integration_range_short),
-                    "medium_term" to stringResource(R.string.svc_integration_range_medium),
-                    "long_term" to stringResource(R.string.svc_integration_range_long),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ranges.forEach { (key, label) ->
-                        val active = topStatsRange == key
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (active) Color.White else DiscordColors.Field)
-                                .clickable { onSelectRange(key) }
-                                .padding(horizontal = 11.dp, vertical = 5.dp),
-                        ) {
-                            Text(
-                                text = label,
-                                color = if (active) Color.Black else DiscordColors.Secondary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                }
-
-                if (topStats != null && topStats.topArtists.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.svc_integration_top_artists),
-                        color = DiscordColors.Secondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                    ) {
-                        topStats.topArtists.take(10).forEach { artist ->
-                            ArtistChipCard(
-                                artist = artist,
-                                onClick = {
-                                    if (supportsRadio) onArtistRadio(artist)
-                                    else artist.shareUrl?.let { onCopyLink(it, artist.name) }
-                                },
-                            )
-                        }
-                    }
-                }
-
-                if (topStats != null && topStats.topTracks.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.svc_integration_top_tracks),
-                        color = DiscordColors.Secondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        topStats.topTracks.take(10).forEachIndexed { idx, track ->
-                            ServiceTrackRow(
-                                track = track,
-                                indexBadge = idx + 1,
-                                subtitle = track.artist.ifBlank { serviceName },
-                                busy = busyTrackKey == trackBusyKey(track),
-                                showRadio = supportsRadio && track.id != null,
-                                showLike = false,
-                                onPlay = { onPlayTrack(track) },
-                                onRadio = { onSmartRadio(track) },
-                                onLike = {},
-                                onCopyLink = { url -> onCopyLink(url, track.title) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchSection(
-    serviceName: String,
-    query: String,
-    searching: Boolean,
-    result: IntegrationSearchResult?,
-    supportsRadio: Boolean,
-    supportsWriteLikes: Boolean,
-    busyTrackKey: String?,
-    trackBusyKey: (IntegrationTrack) -> String,
-    onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
-    onPlayTrack: (IntegrationTrack) -> Unit,
-    onSmartRadio: (IntegrationTrack) -> Unit,
-    onSaveTrack: (IntegrationTrack) -> Unit,
-    onArtistRadio: (IntegrationArtist) -> Unit,
-    onOpenPlaylist: (IntegrationPlaylist) -> Unit,
-    onOpenAlbum: (IntegrationAlbum) -> Unit,
-    onCopyLink: (String, String) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        DiscordCard {
-            DiscordTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                hint = stringResource(R.string.svc_integration_search_hint, serviceName),
-            )
-            Spacer(Modifier.height(10.dp))
-            val canSearch = query.isNotBlank() && !searching
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp)
-                    .clip(CircleShape)
-                    .background(if (canSearch) Color.White else DiscordColors.FieldSelected)
-                    .clickable(enabled = canSearch, onClick = onSearch),
-            ) {
-                if (searching) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = Color.White,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.svc_integration_search_action),
-                        color = if (canSearch) Color.Black else DiscordColors.Secondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-        }
-
-        if (result == null) {
-            EmptyStateCard(stringResource(R.string.svc_integration_search_empty, serviceName))
-            return
-        }
-
-        if (result.tracks.isEmpty() && result.artists.isEmpty() && result.albums.isEmpty() && result.playlists.isEmpty()) {
-            EmptyStateCard(stringResource(R.string.search_no_results))
-            return
-        }
-
-        if (result.tracks.isNotEmpty()) {
-            DiscordCard {
-                DiscordCardTitle("Songs")
-                Spacer(Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    result.tracks.take(15).forEach { track ->
-                        ServiceTrackRow(
-                            track = track,
-                            subtitle = listOfNotNull(
-                                track.artist.takeIf { it.isNotBlank() },
-                                track.album?.takeIf { it.isNotBlank() },
-                            ).joinToString(" · "),
-                            busy = busyTrackKey == trackBusyKey(track),
-                            showRadio = supportsRadio && track.id != null,
-                            showLike = supportsWriteLikes && track.id != null,
-                            onPlay = { onPlayTrack(track) },
-                            onRadio = { onSmartRadio(track) },
-                            onLike = { onSaveTrack(track) },
-                            onCopyLink = { url -> onCopyLink(url, track.title) },
-                        )
-                    }
-                }
-            }
-        }
-
-        if (result.artists.isNotEmpty()) {
-            DiscordCard {
-                DiscordCardTitle("Artists")
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                ) {
-                    result.artists.take(10).forEach { artist ->
-                        ArtistChipCard(
-                            artist = artist,
-                            onClick = {
-                                if (supportsRadio) onArtistRadio(artist)
-                                else artist.shareUrl?.let { onCopyLink(it, artist.name) }
-                            },
-                        )
-                    }
-                }
-            }
-        }
-
-        if (result.albums.isNotEmpty()) {
-            DiscordCard {
-                DiscordCardTitle("Albums")
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                ) {
-                    result.albums.take(10).forEach { album ->
-                        ShelfSquareCard(
-                            title = album.name,
-                            subtitle = album.artist,
-                            artworkUrl = album.artworkUrl,
-                            fallbackIcon = R.drawable.album,
-                            onClick = { onOpenAlbum(album) },
-                        )
-                    }
-                }
-            }
-        }
-
-        if (result.playlists.isNotEmpty()) {
-            DiscordCard {
-                DiscordCardTitle("Playlists")
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                ) {
-                    result.playlists.take(10).forEach { playlist ->
-                        ShelfSquareCard(
-                            title = playlist.name,
-                            subtitle = playlist.ownerName,
-                            artworkUrl = playlist.artworkUrl,
-                            fallbackIcon = R.drawable.playlist_play,
-                            onClick = { onOpenPlaylist(playlist) },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShelfSquareCard(
-    title: String,
-    subtitle: String?,
-    artworkUrl: String?,
-    @DrawableRes fallbackIcon: Int,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .width(120.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
-    ) {
-        ArtworkTile(url = artworkUrl, fallbackIcon = fallbackIcon, sizeDp = 120)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = title,
-            color = DiscordColors.Primary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (!subtitle.isNullOrBlank()) {
-            Text(
-                text = subtitle,
-                color = DiscordColors.Secondary,
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ArtistChipCard(
-    artist: IntegrationArtist,
-    onClick: () -> Unit,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .width(84.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
-    ) {
-        if (!artist.artworkUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = artist.artworkUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(DiscordColors.Field),
-            )
-        } else {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(DiscordColors.Field),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.artist),
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.75f),
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-        }
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = artist.name,
-            color = DiscordColors.Primary,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun ServiceTrackRow(
-    track: IntegrationTrack,
-    subtitle: String,
-    busy: Boolean,
-    showRadio: Boolean,
-    showLike: Boolean,
-    onPlay: () -> Unit,
-    onRadio: () -> Unit,
-    onLike: () -> Unit,
-    onCopyLink: (String) -> Unit,
-    indexBadge: Int? = null,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(enabled = !busy, onClick = onPlay)
-            .padding(vertical = 4.dp),
-    ) {
-        if (indexBadge != null) {
-            Text(
-                text = "$indexBadge",
-                color = DiscordColors.Secondary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.width(22.dp),
-            )
-        }
-        ArtworkTile(url = track.artworkUrl, fallbackIcon = R.drawable.music_note, sizeDp = 42)
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = track.title,
-                color = if (busy) DiscordColors.Secondary else DiscordColors.Primary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle.isNotBlank()) {
-                Text(
-                    text = subtitle,
-                    color = DiscordColors.Secondary,
-                    fontSize = 11.sp,
-                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 1.dp),
-                )
-            }
-        }
-        if (showLike) {
-            IconButton(onClick = onLike, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.favorite_border),
-                    contentDescription = null,
-                    tint = DiscordColors.Secondary,
-                    modifier = Modifier.size(17.dp),
-                )
-            }
-        }
-        if (showRadio) {
-            IconButton(onClick = onRadio, enabled = !busy, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.radio),
-                    contentDescription = stringResource(R.string.svc_integration_smart_radio),
-                    tint = DiscordColors.Secondary,
-                    modifier = Modifier.size(17.dp),
-                )
-            }
-        }
-        track.shareUrl?.let { url ->
-            IconButton(onClick = { onCopyLink(url) }, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.link),
-                    contentDescription = stringResource(R.string.svc_integration_copy_link),
-                    tint = DiscordColors.Secondary,
-                    modifier = Modifier.size(17.dp),
                 )
             }
         }
@@ -1561,19 +973,59 @@ private fun AllTimeHistorySection(
                 relTime,
                 if (entry.origin == "mochy") localTag else entry.contextName,
             ).joinToString(" · ")
+            val busy = busyTrackKey == trackBusyKey(track)
 
             DiscordCard {
-                ServiceTrackRow(
-                    track = track,
-                    subtitle = sub,
-                    busy = busyTrackKey == trackBusyKey(track),
-                    showRadio = supportsRadio && track.id != null,
-                    showLike = false,
-                    onPlay = { onPlayTrack(track) },
-                    onRadio = { onSmartRadio(track) },
-                    onLike = {},
-                    onCopyLink = { url -> onCopyLink(url, track.title) },
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(enabled = !busy, onClick = { onPlayTrack(track) }),
+                ) {
+                    ArtworkTile(url = track.artworkUrl, fallbackIcon = R.drawable.music_note, sizeDp = 44)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = track.title,
+                            color = if (busy) DiscordColors.Secondary else DiscordColors.Primary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (sub.isNotBlank()) {
+                            Text(
+                                text = sub,
+                                color = DiscordColors.Secondary,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
+                    if (supportsRadio && track.id != null) {
+                        IconButton(onClick = { onSmartRadio(track) }, enabled = !busy, modifier = Modifier.size(34.dp)) {
+                            Icon(
+                                painter = painterResource(R.drawable.radio),
+                                contentDescription = stringResource(R.string.svc_integration_smart_radio),
+                                tint = DiscordColors.Secondary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    track.shareUrl?.let { url ->
+                        IconButton(onClick = { onCopyLink(url, track.title) }, modifier = Modifier.size(34.dp)) {
+                            Icon(
+                                painter = painterResource(R.drawable.link),
+                                contentDescription = stringResource(R.string.svc_integration_copy_link),
+                                tint = DiscordColors.Secondary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
     }

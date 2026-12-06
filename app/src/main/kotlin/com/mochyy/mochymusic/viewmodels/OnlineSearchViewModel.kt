@@ -15,14 +15,13 @@ import com.mochyy.mochymusic.backend.ServiceIntegrationBackend
 import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.constants.HideYoutubeShortsKey
-import com.mochyy.mochymusic.constants.SpotifyClientModeKey
 import com.mochyy.mochymusic.extensions.toMediaItem
 import com.mochyy.mochymusic.importer.ImportMatches
 import com.mochyy.mochymusic.importer.ImportSource
 import com.mochyy.mochymusic.importer.TrackMatcher
-import com.mochyy.mochymusic.importer.toImportedTrack
 import com.mochyy.mochymusic.models.ItemsPage
 import com.mochyy.mochymusic.models.toMediaMetadata
+import com.mochyy.mochymusic.module.IntegrationArtist
 import com.mochyy.mochymusic.module.IntegrationSearchResult
 import com.mochyy.mochymusic.module.IntegrationTrack
 import com.mochyy.mochymusic.module.ServiceIds
@@ -50,12 +49,6 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-enum class OnlineSearchSource(val serviceId: String?, val label: String) {
-    YOUTUBE(null, "YouTube"),
-    SPOTIFY(ServiceIds.SPOTIFY, "Spotify"),
-    APPLE_MUSIC(ServiceIds.APPLE_MUSIC, "Apple Music"),
-}
-
 @HiltViewModel
 class OnlineSearchViewModel
 @Inject
@@ -69,25 +62,33 @@ constructor(
     var summaryPage by mutableStateOf<SearchSummaryPage?>(null)
     val viewStateMap = mutableStateMapOf<String, ItemsPage?>()
 
-    val availableSources: List<OnlineSearchSource> = buildList {
-        add(OnlineSearchSource.YOUTUBE)
-        if (ServiceIntegrationBackend.isSignedIn(ServiceIds.SPOTIFY)) add(OnlineSearchSource.SPOTIFY)
-        if (ServiceIntegrationBackend.isSignedIn(ServiceIds.APPLE_MUSIC)) add(OnlineSearchSource.APPLE_MUSIC)
-    }
-
-    val searchSource = MutableStateFlow(OnlineSearchSource.YOUTUBE)
-    val serviceResults = mutableStateMapOf<OnlineSearchSource, IntegrationSearchResult?>()
+    /** non-null when an installed service module (Spotify, Apple Music, etc.) is replacing Mochy Search */
+    var activeServiceId by mutableStateOf<String?>(null)
+        private set
+    var activeServiceName by mutableStateOf<String?>(null)
+        private set
+    var serviceResult by mutableStateOf<IntegrationSearchResult?>(null)
+        private set
     var serviceSearching by mutableStateOf(false)
+        private set
     var serviceBusyTrackKey by mutableStateOf<String?>(null)
+        private set
 
     init {
         viewModelScope.launch {
-            val spotifyClientMode = runCatching { context.dataStore.get(SpotifyClientModeKey, false) }.getOrDefault(false)
-            if (spotifyClientMode && OnlineSearchSource.SPOTIFY in availableSources) {
-                selectSource(OnlineSearchSource.SPOTIFY)
+            val activeMod = ServiceHomeProvider.activeModule(context)
+            if (activeMod != null) {
+                activeServiceId = activeMod.serviceId
+                activeServiceName = activeMod.info.name
+                serviceSearching = true
+                val res = withContext(Dispatchers.IO) {
+                    runCatching { activeMod.search(query, limit = 25) }.getOrElse { IntegrationSearchResult() }
+                }
+                serviceResult = res
+                serviceSearching = false
+                return@launch
             }
-        }
-        viewModelScope.launch {
+
             filter.collect { filter ->
                 if (filter == null) {
                     if (summaryPage == null) {
@@ -138,6 +139,7 @@ constructor(
         copy(summaries = summaries.map { section -> section.copy(items = section.items.distinctBy { it.id }) })
 
     fun loadMore() {
+        if (activeServiceId != null) return
         val filter = filter.value?.value
         viewModelScope.launch {
             if (filter == null) return@launch
@@ -161,41 +163,27 @@ constructor(
         }
     }
 
-    fun selectSource(source: OnlineSearchSource) {
-        searchSource.value = source
-        val serviceId = source.serviceId ?: return
-        if (serviceResults[source] != null || query.isBlank()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            withContext(Dispatchers.Main) { serviceSearching = true }
-            val result = runCatching {
-                ServiceIntegrationBackend.search(serviceId, query, limit = 20)
-            }.getOrElse { IntegrationSearchResult() }
-            withContext(Dispatchers.Main) {
-                serviceResults[source] = result
-                serviceSearching = false
-            }
-        }
-    }
-
-    fun playServiceTrack(
-        track: IntegrationTrack,
-        source: OnlineSearchSource,
-        playerConnection: PlayerConnection,
-    ) {
-        val importSource = if (source == OnlineSearchSource.SPOTIFY) ImportSource.SPOTIFY else ImportSource.APPLE_MUSIC
-        val key = "${track.id ?: track.title}|${track.artist}"
+    fun playServiceTrack(track: IntegrationTrack, playerConnection: PlayerConnection) {
+        val serviceId = activeServiceId ?: return
+        val importSource = importSourceOf(serviceId)
+        val key = trackKey(track)
         viewModelScope.launch(Dispatchers.IO) {
             withContext(Dispatchers.Main) { serviceBusyTrackKey = key }
             try {
-                val matcher = TrackMatcher(ImportMatches.get(context), importSource)
-                val matched = matcher.match(track.toImportedTrack())
-                matcher.flush()
-                if (matched != null) {
-                    withContext(Dispatchers.Main) {
-                        playerConnection.playQueue(YouTubeQueue.radio(matched.toMediaMetadata()))
+                val matcher = if (CatalogBackend.isAvailable.value) TrackMatcher(ImportMatches.get(context), importSource) else null
+                val songItem = try {
+                    ServiceHomeProvider.toPlayableSongItem(track, serviceId, matcher)
+                } finally {
+                    matcher?.flush()
+                }
+                withContext(Dispatchers.Main) {
+                    if (CatalogBackend.isAvailable.value && !songItem.id.startsWith("svc:")) {
+                        playerConnection.playQueue(YouTubeQueue.radio(songItem.toMediaMetadata()))
+                    } else {
+                        playerConnection.playQueue(
+                            ListQueue(title = track.title, items = listOf(songItem.toMediaItem())),
+                        )
                     }
-                } else {
-                    TopToaster.show("Could not match \"${track.title}\" for playback", thumbnail = track.artworkUrl)
                 }
             } finally {
                 withContext(Dispatchers.Main) {
@@ -205,14 +193,11 @@ constructor(
         }
     }
 
-    fun startServiceRadio(
-        seed: IntegrationTrack,
-        source: OnlineSearchSource,
-        playerConnection: PlayerConnection,
-    ) {
-        val serviceId = source.serviceId ?: return
-        val importSource = if (source == OnlineSearchSource.SPOTIFY) ImportSource.SPOTIFY else ImportSource.APPLE_MUSIC
-        val key = "${seed.id ?: seed.title}|${seed.artist}"
+    fun startServiceRadio(seed: IntegrationTrack, playerConnection: PlayerConnection) {
+        val serviceId = activeServiceId ?: return
+        val serviceName = activeServiceName ?: serviceId
+        val importSource = importSourceOf(serviceId)
+        val key = trackKey(seed)
         viewModelScope.launch(Dispatchers.IO) {
             withContext(Dispatchers.Main) { serviceBusyTrackKey = key }
             try {
@@ -222,14 +207,17 @@ constructor(
                     limit = 16,
                 )
                 val candidates = (listOf(seed) + recs).distinctBy { it.id ?: "${it.title}|${it.artist}" }
-                val matcher = TrackMatcher(ImportMatches.get(context), importSource)
+                val matcher = if (CatalogBackend.isAvailable.value) TrackMatcher(ImportMatches.get(context), importSource) else null
                 val gate = Semaphore(4)
-                val items = coroutineScope {
-                    candidates.take(15).map { t ->
-                        async { gate.withPermit { runCatching { matcher.match(t.toImportedTrack()) }.getOrNull() } }
-                    }.awaitAll().filterNotNull().distinctBy { it.id }
+                val items = try {
+                    coroutineScope {
+                        candidates.take(15).map { t ->
+                            async { gate.withPermit { ServiceHomeProvider.toPlayableSongItem(t, serviceId, matcher) } }
+                        }.awaitAll().distinctBy { it.id }
+                    }
+                } finally {
+                    matcher?.flush()
                 }
-                matcher.flush()
                 if (items.isNotEmpty()) {
                     withContext(Dispatchers.Main) {
                         playerConnection.playQueue(
@@ -239,9 +227,7 @@ constructor(
                             ),
                         )
                     }
-                    TopToaster.show("Started ${source.label} Radio (${items.size} tracks)", thumbnail = seed.artworkUrl)
-                } else {
-                    TopToaster.show("Could not build radio for \"${seed.title}\"", thumbnail = seed.artworkUrl)
+                    TopToaster.show("Started $serviceName Radio (${items.size} tracks)", thumbnail = seed.artworkUrl)
                 }
             } finally {
                 withContext(Dispatchers.Main) {
@@ -249,5 +235,56 @@ constructor(
                 }
             }
         }
+    }
+
+    fun startArtistRadio(artist: IntegrationArtist, playerConnection: PlayerConnection) {
+        val serviceId = activeServiceId ?: return
+        val serviceName = activeServiceName ?: serviceId
+        val importSource = importSourceOf(serviceId)
+        val key = "artist:${artist.id}"
+        viewModelScope.launch(Dispatchers.IO) {
+            withContext(Dispatchers.Main) { serviceBusyTrackKey = key }
+            try {
+                val recs = ServiceIntegrationBackend.recommendations(
+                    serviceId = serviceId,
+                    seedArtists = listOf(artist.id),
+                    limit = 16,
+                )
+                val matcher = if (CatalogBackend.isAvailable.value) TrackMatcher(ImportMatches.get(context), importSource) else null
+                val gate = Semaphore(4)
+                val items = try {
+                    coroutineScope {
+                        recs.take(15).map { t ->
+                            async { gate.withPermit { ServiceHomeProvider.toPlayableSongItem(t, serviceId, matcher) } }
+                        }.awaitAll().distinctBy { it.id }
+                    }
+                } finally {
+                    matcher?.flush()
+                }
+                if (items.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        playerConnection.playQueue(
+                            ListQueue(
+                                title = "${artist.name} Radio",
+                                items = items.map { it.toMediaItem() },
+                            ),
+                        )
+                    }
+                    TopToaster.show("Started ${artist.name} Radio ($serviceName)", thumbnail = artist.artworkUrl)
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    if (serviceBusyTrackKey == key) serviceBusyTrackKey = null
+                }
+            }
+        }
+    }
+
+    fun trackKey(track: IntegrationTrack): String = "${track.id ?: track.title}|${track.artist}"
+
+    private fun importSourceOf(serviceId: String): ImportSource = when (serviceId) {
+        ServiceIds.SPOTIFY -> ImportSource.SPOTIFY
+        ServiceIds.APPLE_MUSIC -> ImportSource.APPLE_MUSIC
+        else -> ImportSource.OTHER
     }
 }

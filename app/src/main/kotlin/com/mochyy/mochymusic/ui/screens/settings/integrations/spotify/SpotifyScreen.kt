@@ -10,6 +10,7 @@ import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.backend.CanvasBackend
 import com.mochyy.mochymusic.backend.ServiceLinkResolver
+import com.mochyy.mochymusic.constants.HomeSearchProviderKey
 import com.mochyy.mochymusic.constants.PreferredShareLinkSourceKey
 import com.mochyy.mochymusic.constants.SpotifyAutoSyncKey
 import com.mochyy.mochymusic.constants.SpotifyCanvasKey
@@ -29,7 +30,9 @@ private val SpotifyGreen = Color(0xFF1DB954)
 
 @Composable
 fun SpotifyScreen(navController: NavController) {
-    val (clientMode, setClientMode) = rememberPreference(SpotifyClientModeKey, defaultValue = false)
+    val name = stringResource(R.string.integration_spotify_name)
+    val (homeProvider, setHomeProvider) = rememberPreference(HomeSearchProviderKey, defaultValue = "")
+    val (legacySpotifyMode, setLegacySpotifyMode) = rememberPreference(SpotifyClientModeKey, defaultValue = false)
     val (preferredLinkSource, setPreferredLinkSource) = rememberPreference(
         PreferredShareLinkSourceKey,
         defaultValue = ServiceLinkResolver.SOURCE_AUTO,
@@ -40,9 +43,11 @@ fun SpotifyScreen(navController: NavController) {
     val (syncLikes, setSyncLikes) = rememberPreference(SpotifySyncLikesKey, defaultValue = true)
     val (syncPlaylists, setSyncPlaylists) = rememberPreference(SpotifySyncPlaylistsKey, defaultValue = true)
 
+    val isSpotifyHomeActive = homeProvider == ServiceIds.SPOTIFY || (homeProvider.isBlank() && legacySpotifyMode)
+
     ServiceIntegrationPage(
         serviceId = ServiceIds.SPOTIFY,
-        title = stringResource(R.string.integration_spotify_name),
+        title = name,
         subtitle = stringResource(R.string.spotify_integration_subtitle),
         packHighlights = stringResource(R.string.spotify_pack_highlights),
         brandIcon = R.drawable.provider_spotify,
@@ -50,12 +55,15 @@ fun SpotifyScreen(navController: NavController) {
         navController = navController,
         extraContent = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DiscordSectionTitle(stringResource(R.string.spotify_client_mode_section))
+                DiscordSectionTitle(stringResource(R.string.svc_home_search_section))
                 DiscordSwitchCard(
-                    title = stringResource(R.string.spotify_client_mode_title),
-                    description = stringResource(R.string.spotify_client_mode_desc),
-                    checked = clientMode,
-                    onCheckedChange = setClientMode,
+                    title = stringResource(R.string.svc_use_for_home_search_title, name),
+                    description = stringResource(R.string.svc_use_for_home_search_desc, name),
+                    checked = isSpotifyHomeActive,
+                    onCheckedChange = { on ->
+                        setHomeProvider(if (on) ServiceIds.SPOTIFY else "")
+                        setLegacySpotifyMode(on)
+                    },
                 )
                 DiscordSwitchCard(
                     title = stringResource(R.string.spotify_copy_links_title),

@@ -13,7 +13,9 @@ import com.mochyy.mochymusic.constants.AppleMusicAutoSyncKey
 import com.mochyy.mochymusic.constants.AppleMusicSyncHistoryKey
 import com.mochyy.mochymusic.constants.AppleMusicSyncLikesKey
 import com.mochyy.mochymusic.constants.AppleMusicSyncPlaylistsKey
+import com.mochyy.mochymusic.constants.HomeSearchProviderKey
 import com.mochyy.mochymusic.constants.PreferredShareLinkSourceKey
+import com.mochyy.mochymusic.constants.SpotifyClientModeKey
 import com.mochyy.mochymusic.module.ServiceIds
 import com.mochyy.mochymusic.ui.screens.settings.integrations.ServiceIntegrationPage
 import com.mochyy.mochymusic.ui.screens.settings.integrations.discord.DiscordSectionTitle
@@ -26,6 +28,9 @@ private val AppleMusicPink = Color(0xFFFA233B)
 
 @Composable
 fun AppleMusicIntegrationScreen(navController: NavController) {
+    val name = stringResource(R.string.integration_apple_music_name)
+    val (homeProvider, setHomeProvider) = rememberPreference(HomeSearchProviderKey, defaultValue = "")
+    val (_, setLegacySpotifyMode) = rememberPreference(SpotifyClientModeKey, defaultValue = false)
     val (preferredLinkSource, setPreferredLinkSource) = rememberPreference(
         PreferredShareLinkSourceKey,
         defaultValue = ServiceLinkResolver.SOURCE_AUTO,
@@ -35,9 +40,11 @@ fun AppleMusicIntegrationScreen(navController: NavController) {
     val (syncLikes, setSyncLikes) = rememberPreference(AppleMusicSyncLikesKey, defaultValue = true)
     val (syncPlaylists, setSyncPlaylists) = rememberPreference(AppleMusicSyncPlaylistsKey, defaultValue = true)
 
+    val isAppleHomeActive = homeProvider == ServiceIds.APPLE_MUSIC
+
     ServiceIntegrationPage(
         serviceId = ServiceIds.APPLE_MUSIC,
-        title = stringResource(R.string.integration_apple_music_name),
+        title = name,
         subtitle = stringResource(R.string.apple_integration_subtitle),
         packHighlights = stringResource(R.string.apple_pack_highlights),
         brandIcon = R.drawable.provider_apple_music,
@@ -45,7 +52,16 @@ fun AppleMusicIntegrationScreen(navController: NavController) {
         navController = navController,
         extraContent = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DiscordSectionTitle(stringResource(R.string.svc_sync_section_title))
+                DiscordSectionTitle(stringResource(R.string.svc_home_search_section))
+                DiscordSwitchCard(
+                    title = stringResource(R.string.svc_use_for_home_search_title, name),
+                    description = stringResource(R.string.svc_use_for_home_search_desc, name),
+                    checked = isAppleHomeActive,
+                    onCheckedChange = { on ->
+                        setHomeProvider(if (on) ServiceIds.APPLE_MUSIC else "")
+                        if (on) setLegacySpotifyMode(false)
+                    },
+                )
                 DiscordSwitchCard(
                     title = stringResource(R.string.apple_copy_links_title),
                     description = stringResource(R.string.apple_copy_links_desc),
@@ -56,6 +72,8 @@ fun AppleMusicIntegrationScreen(navController: NavController) {
                         )
                     },
                 )
+
+                DiscordSectionTitle(stringResource(R.string.svc_sync_section_title))
                 DiscordSwitchCard(
                     title = stringResource(R.string.svc_sync_auto_title),
                     description = stringResource(R.string.svc_sync_auto_desc),

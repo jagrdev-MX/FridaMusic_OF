@@ -124,6 +124,10 @@
     <string name="spotify_client_mode_section">Spotify Client Mode</string>
     <string name="spotify_client_mode_title">Enable Spotify Client Mode</string>
     <string name="spotify_client_mode_desc">Adds Spotify Made For You &amp; algorithm shelves to Home, defaults Search to Spotify, and copies Spotify links</string>
+    <string name="search_service_placeholder">Search %1$s…</string>
+    <string name="svc_home_search_section">Home &amp; Search</string>
+    <string name="svc_use_for_home_search_title">Use %1$s for Home &amp; Search</string>
+    <string name="svc_use_for_home_search_desc">Replaces Mochy\'s Home feed, algorithm, Search, and song links with %1$s</string>
     <string name="spotify_copy_links_title">Always copy Spotify song links</string>
     <string name="spotify_copy_links_desc">Resolve and copy open.spotify.com/track links anywhere you share or copy a song</string>
     <string name="apple_copy_links_title">Always copy Apple Music song links</string>

@@ -161,8 +161,10 @@ val YtSyncHoldKey = booleanPreferencesKey("ytSyncHold")
 /** Whether the signed-in YouTube account has YouTube Music Premium (unlocks 256 kbps AAC/Opus streams). */
 val YtAccountIsPremiumKey = booleanPreferencesKey("ytAccountIsPremium")
 
-// External service integrations (Spotify & Apple Music packs)
-/** Turns on full Spotify client mode: Spotify recommendations on Home, custom algorithm blending, Search & Spotify links. */
+// External service integrations (module-based: Spotify, Apple Music, or any installed ServiceIntegrationModule)
+/** Active module id replacing Mochy's Home feed, algorithm & Search ("" = default catalog, e.g. "spotify", "applemusic"). */
+val HomeSearchProviderKey = stringPreferencesKey("homeSearchProvider")
+/** Legacy toggle kept synced with HomeSearchProviderKey == "spotify". */
 val SpotifyClientModeKey = booleanPreferencesKey("spotifyClientMode")
 /** Preferred link format when copying a song link: "auto", "youtube", "spotify", or "applemusic". */
 val PreferredShareLinkSourceKey = stringPreferencesKey("preferredShareLinkSource")

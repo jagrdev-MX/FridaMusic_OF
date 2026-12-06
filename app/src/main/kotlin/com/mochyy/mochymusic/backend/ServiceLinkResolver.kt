@@ -5,6 +5,7 @@ package com.mochyy.mochymusic.backend
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import com.mochyy.mochymusic.constants.HomeSearchProviderKey
 import com.mochyy.mochymusic.constants.PreferredShareLinkSourceKey
 import com.mochyy.mochymusic.constants.SpotifyClientModeKey
 import com.mochyy.mochymusic.models.MediaMetadata
@@ -40,24 +41,26 @@ object ServiceLinkResolver {
     suspend fun resolvePreferredSongLink(context: Context, song: MediaMetadata): String? {
         val pref = runCatching { context.dataStore.get(PreferredShareLinkSourceKey, SOURCE_AUTO) }
             .getOrDefault(SOURCE_AUTO)
-        val spotifyClientMode = runCatching { context.dataStore.get(SpotifyClientModeKey, false) }
-            .getOrDefault(false)
+        val activeHomeProvider = activeProviderId(context)
 
         val targetService = when (pref) {
             SOURCE_SPOTIFY -> ServiceIds.SPOTIFY
             SOURCE_APPLE_MUSIC -> ServiceIds.APPLE_MUSIC
             SOURCE_YOUTUBE -> null
-            else -> if (spotifyClientMode && ServiceIntegrationBackend.isSignedIn(ServiceIds.SPOTIFY)) {
-                ServiceIds.SPOTIFY
-            } else {
-                null
-            }
+            else -> activeHomeProvider?.takeIf { ServiceIntegrationBackend.isSignedIn(it) }
         }
 
         if (targetService != null && ServiceIntegrationBackend.isInstalled(targetService)) {
             resolveLinkFor(targetService, song)?.let { return it }
         }
         return youtubeFallback(song)
+    }
+
+    suspend fun activeProviderId(context: Context): String? {
+        val explicit = runCatching { context.dataStore.get(HomeSearchProviderKey, "") }.getOrDefault("")
+        if (explicit.isNotBlank()) return explicit
+        val legacySpotify = runCatching { context.dataStore.get(SpotifyClientModeKey, false) }.getOrDefault(false)
+        return if (legacySpotify) ServiceIds.SPOTIFY else null
     }
 
     /** explicitly resolves a Spotify or Apple Music link for [song] via the installed service pack */
@@ -93,12 +96,12 @@ object ServiceLinkResolver {
     suspend fun preferredSourceLabel(context: Context): String? {
         val pref = runCatching { context.dataStore.get(PreferredShareLinkSourceKey, SOURCE_AUTO) }
             .getOrDefault(SOURCE_AUTO)
-        val spotifyClientMode = runCatching { context.dataStore.get(SpotifyClientModeKey, false) }
-            .getOrDefault(false)
+        val activeHomeProvider = activeProviderId(context)
         return when {
             pref == SOURCE_SPOTIFY && ServiceIntegrationBackend.isInstalled(ServiceIds.SPOTIFY) -> "Spotify"
             pref == SOURCE_APPLE_MUSIC && ServiceIntegrationBackend.isInstalled(ServiceIds.APPLE_MUSIC) -> "Apple Music"
-            pref == SOURCE_AUTO && spotifyClientMode && ServiceIntegrationBackend.isSignedIn(ServiceIds.SPOTIFY) -> "Spotify"
+            pref == SOURCE_AUTO && activeHomeProvider != null && ServiceIntegrationBackend.isSignedIn(activeHomeProvider) ->
+                ServiceIntegrationBackend.module(activeHomeProvider)?.info?.name
             else -> null
         }
     }
