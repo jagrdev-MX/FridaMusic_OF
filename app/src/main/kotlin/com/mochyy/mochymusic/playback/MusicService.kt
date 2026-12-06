@@ -4120,7 +4120,8 @@ class MusicService :
                     .setUpstreamDataSourceFactory(
                         DefaultDataSource.Factory(
                             this,
-                            OkHttpDataSource.Factory(streamHttpClient),
+                            // youtube streams go out as short ranges below the cache, so the cache and the player only ever see one whole stream
+                            ChunkedStreamDataSource.Factory(OkHttpDataSource.Factory(streamHttpClient), CHUNK_LENGTH),
                         ),
                     ),
             ).setCacheWriteDataSinkFactory(null)
@@ -4225,12 +4226,25 @@ class MusicService :
     private fun holdsWhole(cache: SimpleCache, mediaId: String, dataSpec: DataSpec): Boolean {
         val length = when {
             dataSpec.length >= 0 -> dataSpec.length
-            else -> runCatching {
-                androidx.media3.datasource.cache.ContentMetadata.getContentLength(cache.getContentMetadata(mediaId))
-            }.getOrNull()?.takeIf { it > 0L }?.let { (it - dataSpec.position).coerceAtLeast(1L) }
+            else -> cachedSongLength(cache, mediaId)?.let { (it - dataSpec.position).coerceAtLeast(1L) }
                 ?: requiredCachedLength(mediaId, dataSpec)
         }
         return cache.isCached(mediaId, dataSpec.position, length)
+    }
+
+    // the song's size as the cache has it; a stream that stopped early used to be kept as the song's end and cut it there on every replay, so a short one is dropped
+    private fun cachedSongLength(cache: SimpleCache, mediaId: String): Long? {
+        val cached = runCatching {
+            androidx.media3.datasource.cache.ContentMetadata.getContentLength(cache.getContentMetadata(mediaId))
+        }.getOrNull()?.takeIf { it > 0L } ?: return null
+        if (cache !== playerCache) return cached
+        val real = runCatching {
+            runBlocking(Dispatchers.IO) { database.format(mediaId).first()?.contentLength }
+        }.getOrNull()?.takeIf { it > 0L }
+        if (real == null || cached >= real) return cached
+        Timber.tag(TAG).i("Cached copy of $mediaId stops at $cached of $real bytes, dropping it")
+        runCatching { playerCache.removeResource(mediaId) }
+        return null
     }
 
     // youtube can give a diffrent file for the same song, so old cached bytes from another stream are dropped before they get glued on
@@ -4301,10 +4315,6 @@ class MusicService :
     // the song share's preview and video read the song through this, so they hit the same cache and get the same links playback does
     fun shareDataSourceFactory(): DataSource.Factory = createDataSourceFactory()
 
-    // a reader that wants less than a chunk, like the warm-up of a song's start, only asks youtube for what it reads
-    private fun chunkFor(dataSpec: DataSpec): Long =
-        if (dataSpec.length != C.LENGTH_UNSET.toLong()) minOf(dataSpec.length, CHUNK_LENGTH) else CHUNK_LENGTH
-
     private fun createDataSourceFactory(): DataSource.Factory {
         // songs already on the phone are read straight from their file; only what comes over the network goes through the caches
         val upstream = LocalBypassDataSource.Factory(DefaultDataSource.Factory(this), createCacheDataSource())
@@ -4352,10 +4362,8 @@ class MusicService :
 
                 songUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }?.let { cached ->
                     scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
-                    // keep each open capped to a chunk so seeks and background decoders never pull the whole file at once
                     return@Factory dataSpec
                         .withUri(cached.first.toUri())
-                        .subrange(dataSpec.uriPositionOffset, chunkFor(dataSpec))
                         .withRequestHeaders(dataSpec.httpRequestHeaders + songStreamHeaders[mediaId].orEmpty())
                 }
             } else {
@@ -4451,7 +4459,6 @@ class MusicService :
 
                 return@Factory dataSpec
                     .withUri(streamUrl.toUri())
-                    .subrange(dataSpec.uriPositionOffset, chunkFor(dataSpec))
                     .withRequestHeaders(dataSpec.httpRequestHeaders + nonNullPlayback.headers)
             }
         }
@@ -5248,6 +5255,19 @@ class MusicService :
         val sameSong = reason != Player.DISCONTINUITY_REASON_AUTO_TRANSITION &&
             oldPosition.mediaItemIndex == newPosition.mediaItemIndex
         playReporter.onJump(oldPosition.positionMs, newPosition.positionMs, sameSong)
+        if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) noteEarlyEnd(oldPosition)
+    }
+
+    // a streamed song that moved on by itself well before its length is written to the playback log, so a cut short stream can be told from a real end
+    private fun noteEarlyEnd(oldPosition: Player.PositionInfo) {
+        val item = oldPosition.mediaItem ?: return
+        val lengthMs = (item.metadata?.duration ?: 0) * 1000L
+        if (lengthMs <= 0L || lengthMs - oldPosition.positionMs <= EARLY_END_SLACK_MS || playsOffline(item)) return
+        com.mochyy.mochymusic.utils.PlaybackLogManager.log(
+            com.mochyy.mochymusic.utils.PlaybackLogLevel.WARNING,
+            "Ended early at ${com.mochyy.mochymusic.utils.makeTimeString(oldPosition.positionMs)} of ${com.mochyy.mochymusic.utils.makeTimeString(lengthMs)}",
+            item.mediaId,
+        )
     }
 
     private fun scheduleCrossfade() {
@@ -6218,6 +6238,9 @@ class MusicService :
         const val ERROR_CODE_NO_STREAM = 1000001
         // each request for a youtube stream is capped to this, googlevideo slows down long open ended reads and a megabyte a request is what the desktop app uses
         const val CHUNK_LENGTH = 1024 * 1024L
+
+        // a music video's audio or a studio swap can run a few seconds off the listed length, so only a bigger gap counts as an early end
+        const val EARLY_END_SLACK_MS = 10_000L
 
         // start of the cache key for a module's stream, its own key keeps it apart from youtube's stream cached under the bare id
         const val ModuleCacheKeyPrefix = "module|"
