@@ -6,9 +6,9 @@
         android:shortcutId="search"
         android:shortcutShortLabel="@string/search">
         <intent
-            android:action="com.jagr.fridamusic.action.SEARCH"
-            android:targetClass="com.jagr.fridamusic.MainActivity"
-            android:targetPackage="com.jagr.fridamusic" />
+            android:action="com.mochyy.mochymusic.action.SEARCH"
+            android:targetClass="com.mochyy.mochymusic.MainActivity"
+            android:targetPackage="com.mochy.mochymusic" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -16,8 +16,8 @@
         android:shortcutId="library"
         android:shortcutShortLabel="@string/filter_library">
         <intent
-            android:action="com.jagr.fridamusic.action.LIBRARY"
-            android:targetClass="com.jagr.fridamusic.MainActivity"
-            android:targetPackage="com.jagr.fridamusic" />
+            android:action="com.mochyy.mochymusic.action.LIBRARY"
+            android:targetClass="com.mochyy.mochymusic.MainActivity"
+            android:targetPackage="com.mochy.mochymusic" />
     </shortcut>
 </shortcuts>

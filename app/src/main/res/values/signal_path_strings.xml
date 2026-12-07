@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- signal path: a usb dac song's road as a chain in stream info, with a check that every bit arrives untouched -->
+    <string name="signal_path_option">Signal path</string>
+    <string name="signal_path_option_desc">With a USB DAC, Stream info shows each song\'s whole road to it as a chain, and checks that every bit arrives untouched.</string>
+    <string name="signal_path_idle">Play a song to see its signal path.</string>
+    <string name="signal_path_title">Signal path</string>
+
+    <string name="signal_stage_source">Source</string>
+    <string name="signal_stage_decoder">Decoder</string>
+    <string name="signal_stage_resampler">Sample rate converter</string>
+    <string name="signal_stage_dsp">DSP chain</string>
+    <string name="signal_stage_output">Output</string>
+
+    <string name="signal_badge_lossless">Lossless</string>
+    <string name="signal_badge_lossy">Lossy</string>
+    <string name="signal_badge_decoded">Decoded</string>
+    <string name="signal_badge_exact">Exact</string>
+    <string name="signal_badge_cut">Cut to 16-bit</string>
+    <string name="signal_badge_reshaped">Changed</string>
+    <string name="signal_badge_rounded">Rounded</string>
+    <string name="signal_badge_bypassed">Bypassed</string>
+    <string name="signal_badge_mochy">Mochy hi-fi</string>
+    <string name="signal_badge_android">Android</string>
+    <string name="signal_badge_stretch">Time stretch</string>
+    <string name="signal_badge_as_needed">Android decides</string>
+    <string name="signal_badge_casting">Casting</string>
+    <string name="signal_badge_flat">Flat</string>
+    <string name="signal_badge_active">Active</string>
+    <string name="signal_badge_bitperfect">Bit-perfect</string>
+    <string name="signal_badge_exclusive">Exclusive</string>
+    <string name="signal_badge_shared">Shared</string>
+    <string name="signal_badge_bluetooth">Bluetooth</string>
+
+    <string name="signal_line_resolution">Resolution</string>
+    <string name="signal_line_engine">Engine</string>
+    <string name="signal_line_precision">Precision</string>
+    <string name="signal_line_resampling">Resampling</string>
+    <string name="signal_line_path">Path</string>
+    <string name="signal_line_dac">DAC</string>
+    <string name="signal_line_stream_rate">Stream rate</string>
+    <string name="signal_line_equalizer">Equalizer</string>
+    <string name="signal_line_stream">Stream</string>
+
+    <string name="signal_value_pair">%1$s · %2$s</string>
+    <string name="signal_value_bits_rate">%1$d-bit / %2$s</string>
+    <string name="signal_value_float_holds">32-bit float, holds all %1$d bits</string>
+    <string name="signal_value_none_bitperfect">None, bit-perfect</string>
+    <string name="signal_value_none">None</string>
+    <string name="signal_value_mochy_rs">%1$s → %2$s, Mochy\'s sinc filter</string>
+    <string name="signal_value_android_rs">%1$s → %2$s in Android\'s mixer</string>
+    <string name="signal_value_off">Off</string>
+    <string name="signal_value_untouched">Untouched</string>
+    <string name="signal_value_stream">%1$s / %2$d-bit</string>
+    <string name="signal_value_stream_padded">%1$s / %2$d-bit in %3$d-bit slots</string>
+    <string name="signal_value_buffer">%1$d frames · %2$d ms</string>
+
+    <string name="signal_path_bitperfect_usb">Android\'s bit-perfect USB output</string>
+    <string name="signal_path_direct_usb">Mochy\'s own USB driver</string>
+    <string name="signal_path_direct_libusb">Mochy\'s USB driver, through libusb</string>
+    <string name="signal_path_aaudio_usb">Exclusive AAudio stream to the USB DAC</string>
+    <string name="signal_path_aaudio_dac">Exclusive AAudio stream to the built-in DAC</string>
+    <string name="signal_path_mixer_bitperfect">Android\'s mixer, DAC set to bit-perfect</string>
+    <string name="signal_path_mixer_song_rate">Android\'s mixer at the song\'s rate</string>
+    <string name="signal_path_mixer">Android\'s shared mixer</string>
+    <string name="signal_path_bluetooth">Bluetooth, re-encoded on the way</string>
+
+    <!-- the integrity card under the chain -->
+    <string name="signal_integrity">Signal integrity</string>
+    <string name="signal_score">%1$d/100</string>
+    <string name="signal_check_path">Path</string>
+    <string name="signal_check_source">Source</string>
+    <string name="signal_check_samples">Samples</string>
+    <string name="signal_check_decoder">Decoder</string>
+    <string name="signal_check_resampling">Resampling</string>
+    <string name="signal_check_effects">Effects</string>
+    <string name="signal_check_volume">Volume</string>
+    <string name="signal_check_dither">Dither</string>
+    <string name="signal_check_clipping">Clipping</string>
+    <string name="signal_check_peak">Peak level</string>
+
+    <string name="signal_value_casting">Casting to %1$s</string>
+    <string name="signal_value_lossless">Lossless</string>
+    <string name="signal_value_lossless_bits">Lossless, %1$d-bit</string>
+    <string name="signal_value_lossy">Lossy, %1$s</string>
+    <string name="signal_value_exact">Exact, every bit as decoded</string>
+    <string name="signal_value_untouched_after_decode">Untouched after decoding</string>
+    <string name="signal_value_rounded">Rounded before Mochy got them</string>
+    <string name="signal_value_reshaped">The decoder changed the rate or channels</string>
+    <string name="signal_value_converted">Converted by Mochy to a rate the DAC takes</string>
+    <string name="signal_value_decoder_exact">Exact, the file\'s own depth and rate</string>
+    <string name="signal_value_cut">Cut to 16-bit</string>
+    <string name="signal_value_bypassed">Bypassed</string>
+    <string name="signal_value_stretch">Speed or pitch changed</string>
+    <string name="signal_value_as_needed">Android decides</string>
+    <string name="signal_value_effects_none">None</string>
+    <string name="signal_value_volume_dac">Set on the DAC</string>
+    <string name="signal_value_volume_dac_db">Set on the DAC, %1$s dB</string>
+    <string name="signal_value_volume_fixed">Full, the DAC has no volume of its own</string>
+    <string name="signal_value_volume_full">Phone at full, untouched</string>
+    <string name="signal_value_volume_scaled">Android may scale it, phone at %1$d%%</string>
+    <string name="signal_value_volume_mochy">Mochy turns it to %1$d%%</string>
+    <string name="signal_value_volume_normalized">Even out songs changes it</string>
+    <string name="signal_value_volume_mixer">Android\'s mixer sets it</string>
+    <string name="signal_value_clean">Clean</string>
+    <plurals name="signal_value_clips">
+        <item quantity="one">%1$d clipped spot in the recording</item>
+        <item quantity="other">%1$d clipped spots in the recording</item>
+    </plurals>
+    <string name="signal_value_peak">%1$s dBFS</string>
+</resources>

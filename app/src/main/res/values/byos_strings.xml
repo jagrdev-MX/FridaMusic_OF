@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_adds_catalog">Catalog &amp; search</string>
+    <string name="module_adds_cover">Covers</string>
+    <string name="module_adds_canvas">Canvas</string>
+
+    <string name="byos_offline_badge">Local offline mode</string>
+    <string name="byos_no_pack_title">No source pack installed</string>
+    <string name="byos_no_pack_body">Mochy runs locally offline until you add a .mochypck source pack for streaming, search, covers, or lyrics.</string>
+    <string name="byos_import_pack">Import .mochypck</string>
+    <string name="byos_open_modules">Manage modules &amp; packs</string>
+
+    <string name="modules_packs_section">Module packs (.mochypck)</string>
+    <string name="modules_packs_empty">Tap to import a .mochypck source pack from your device</string>
+    <string name="modules_pack_verified">Verified official pack</string>
+    <string name="modules_pack_community">Community pack</string>
+    <string name="modules_pack_preinstalled">Preinstalled</string>
+    <string name="modules_pack_trust_title">Install community pack?</string>
+    <string name="modules_pack_trust_body">This .mochypck isn\'t signed with Mochy\'s key. Its code runs in a locked sandbox, away from your files, logins and keys, but it still sees what Mochy asks it, like the songs you search for. Only add packs from people you trust.</string>
+    <string name="modules_pack_fingerprint">SHA-256: %1$s</string>
+    <string name="modules_pack_providers_count">%1$d providers bundled</string>
+    <string name="modules_pack_invalid">That .mochypck file could not be verified: %1$s</string>
+    <string name="modules_choose_pack_or_zip">Choose .mochypck or .zip</string>
+
+    <plurals name="modules_pack_brings">
+        <item quantity="one">Also adds %d module</item>
+        <item quantity="other">Also adds %d modules</item>
+    </plurals>
+    <string name="modules_pack_module_in_pack">Comes in the pack</string>
+    <string name="modules_pack_module_from_store">From the module store</string>
+    <plurals name="modules_pack_remove_modules">
+        <item quantity="one">Also remove the module it added</item>
+        <item quantity="other">Also remove the %d modules it added</item>
+    </plurals>
+    <string name="modules_pack_skipped">%1$s wasn\'t added: %2$s</string>
+
+    <string name="pack_module_broken">Something went wrong adding it</string>
+    <string name="pack_module_store_failed">Couldn\'t get it from the module store</string>
+    <string name="pack_module_store_signed_out">Sign in to the module store to add it</string>
+    <string name="pack_module_not_a_module">It isn\'t something a pack can add</string>
+    <string name="pack_module_have_it">You already have it</string>
+
+    <string name="cipher_byos_status_pack">Managed by source pack</string>
+    <string name="cipher_byos_status_none">No stream pack installed</string>
+    <string name="cipher_byos_desc">Stream decryption and player scripts live inside your installed .mochypck backend pack rather than Mochy core.</string>
+    <string name="cipher_byos_refresh_done">Requested fresh stream engine warm-up in the active pack.</string>
+    <string name="cipher_byos_cleared">Cleared stream engine caches in the active pack.</string>
+</resources>

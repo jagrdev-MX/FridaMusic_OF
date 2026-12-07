@@ -11,7 +11,7 @@
     android:paddingTop="8dp"
     android:paddingBottom="8dp"
     android:gravity="center_vertical"
-    android:theme="@style/Theme.Widget.echomusic">
+    android:theme="@style/Theme.Widget.mochy">
 
     <!-- Album Art - Square -->
     <ImageView

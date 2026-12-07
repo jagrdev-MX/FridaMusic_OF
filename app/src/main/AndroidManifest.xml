@@ -3,102 +3,1103 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
+    <!-- android 16 only promotes a notification to a live update with this; it's what hyperos puts on its island (lyrics, the update download) -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- the floating lyrics pill, only asked for when someone turns it on -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- lets android auto draw mochy's own player from the media session -->
+    <uses-permission android:name="androidx.car.app.MEDIA_TEMPLATES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- the tv link: a quiet background service so a paired tv can reach the phone, and the wi-fi discovery it needs -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- android 17 asks before an app reaches other devices on the wi-fi; without it the tv and phone link can't find or reach anything -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- lets the player ask a usb dac to run at the song's own rate, or bit-perfect, on android 14+ -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!--    bluetooth connect-->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- For Android 11 (API 30) and below -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <!-- Optional: If you also need to scan for Bluetooth devices -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+
+    <!-- library local lets mochy find the songs alredy on the phone, android 13 has its own audio permission and older phones need the general storage one -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+
+    <!-- settings storage lets downloads and the song cache live in any folder the user picks, they're kept in the player's own format which needs plain file access there, all files access on android 11 and up and the old storage permission before -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+
+    <!-- Microphone feature for music recognition (not required) -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+<!--    install permission-->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Android TV -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <queries>
-        <package android:name="com.discord" />
+        <intent>
+            <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
+        </intent>
+        <!-- source modules installed as their own app (modules/SourceModules.kt) -->
+        <intent>
+            <action android:name="com.mochyy.mochymusic.SOURCE_MODULE" />
+        </intent>
+        <!-- the song share sends straight to these three -->
         <package android:name="com.instagram.android" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="com.facebook.katana" />
+        <!-- vivo's music card, so island lyrics know the phone has an origin island and the card can bind on android 11+ -->
+        <package android:name="com.vivo.musicwidgetmix" />
+        <!-- the migration sheet looks for the new mochy, its own app from 10.0.0 on (MoveToNewMochyViewModel) -->
+        <package android:name="com.mochy.mochymusic" />
+        <package android:name="com.mochy.mochymusic.debug" />
     </queries>
-
     <application
         android:name=".App"
-        android:allowBackup="true"
-        android:label="@string/app_name"
-        android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
+        android:allowBackup="false"
+        android:appCategory="audio"
+        android:banner="@mipmap/tv_banner"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:usesCleartextTraffic="false"
-        tools:replace="android:label">
+        android:supportsRtl="false"
+        android:theme="@style/Theme.mochy"
+        tools:targetApi="tiramisu">
+        <uses-library
+            android:name="org.apache.http.legacy"
+            android:required="false" />
 
-        <meta-data
-            android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc" />
+        <!-- community .mochypck code runs here: its own isolated process with no files, keys or network of its own -->
+        <service
+            android:name=".modules.pack.sandbox.PackSandboxService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":pack_sandbox" />
 
+        <activity
+            android:name=".ui.screens.CrashActivity"
+            android:exported="false"
+            android:theme="@style/Theme.mochy"
+            android:excludeFromRecents="true"
+            android:process=":crash" />
+
+        <!-- the big-screen app; the tv home screen only lists main + leanback launcher, so this is what a tv opens -->
+        <activity
+            android:name=".ui.tv.TvActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:theme="@style/Theme.mochy"
+            android:windowSoftInputMode="adjustNothing">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- a turn of the phone only lays compose out again, so the open player, its video and any sheet carry on instead of starting over -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:theme="@style/Theme.App.Starting"
+            android:windowSoftInputMode="adjustResize">
+            <!-- not in the launcher itself: one of the icon aliases below is, the one picked in customisation -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.APP_MUSIC" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.MUSIC_PLAYER" />
-
-                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.MUSIC_PLAYER" />
+
+                <category android:name="android.intent.category.APP_MUSIC" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
+            <!-- Youtube filter -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data
-                    android:host="album"
-                    android:scheme="fridamusic" />
-                <data android:host="artist" />
-                <data android:host="playlist" />
-                <data android:host="local-playlist" />
-                <data android:host="home" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="youtube.com" />
+                <data android:host="m.youtube.com" />
+                <data android:host="www.youtube.com" />
+                <data android:host="music.youtube.com" />
+                <!-- video prefix -->
+                <data android:pathPrefix="/v/" />
+                <data android:pathPrefix="/embed/" />
+                <data android:pathPrefix="/watch" />
+                <!-- channel prefix -->
+                <data android:pathPrefix="/channel/" />
+                <data android:pathPrefix="/user/" />
+                <data android:pathPrefix="/c/" />
+                <!-- playlist prefix -->
+                <data android:pathPrefix="/playlist" />
+                <!-- browse prefix -->
+                <data android:pathPrefix="/browse/" />
+                <!-- search prefix -->
+                <data android:pathPrefix="/search" />
+            </intent-filter>
+
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="youtu.be" />
+                <data android:pathPrefix="/" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="vnd.youtube" />
+                <data android:scheme="vnd.youtube.launch" />
+            </intent-filter>
+
+            <!-- Share filter -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- Audio files shared from other apps or a file manager -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
 
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:mimeType="audio/*" />
                 <data android:mimeType="application/ogg" />
-                <data android:mimeType="application/x-ogg" />
             </intent-filter>
+
+        </activity>
+
+        <!-- the launcher icons: exactly one is enabled at a time (utils/AppIcons.kt), the default until another is picked -->
+        <activity-alias
+            android:name=".IconDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkWhite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_white"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_white"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkBlack"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_black"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_black"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkMaterial"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_material"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_material"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkTransparent"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_transparent"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_transparent"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutline"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineWhite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_white"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_white"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineBlack"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_black"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_black"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineMaterial"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_material"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_material"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineTransparent"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_transparent"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_transparent"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeWhite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_white"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_white"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeDark"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_dark"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_dark"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeMaterial"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_material"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_material"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeTransparent"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_transparent"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_transparent"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <!-- each icon type on each custom colour, picked from the swatches under Customize -->
+        <activity-alias
+            android:name=".IconMarkRed"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_red"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_red"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkOrange"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_orange"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_orange"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkYellow"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_yellow"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_yellow"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkGreen"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_green"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_green"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkTeal"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_teal"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_teal"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkSky"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_sky"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_sky"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkBlue"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_blue"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_blue"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkIndigo"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_indigo"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_indigo"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkPurple"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_purple"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_purple"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkPink"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_pink"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_pink"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkGraphite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_graphite"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_graphite"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMarkCream"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_mark_custom_cream"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_mark_custom_cream"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineRed"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_red"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_red"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineOrange"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_orange"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_orange"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineYellow"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_yellow"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_yellow"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineGreen"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_green"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_green"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineTeal"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_teal"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_teal"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineSky"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_sky"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_sky"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineBlue"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_blue"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_blue"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineIndigo"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_indigo"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_indigo"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlinePurple"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_purple"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_purple"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlinePink"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_pink"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_pink"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineGraphite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_graphite"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_graphite"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOutlineCream"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_outline_custom_cream"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_outline_custom_cream"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeRed"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_red"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_red"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeOrange"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_orange"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_orange"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeYellow"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_yellow"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_yellow"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeGreen"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_green"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_green"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeTeal"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_teal"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_teal"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeSky"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_sky"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_sky"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeBlue"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_blue"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_blue"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeIndigo"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_indigo"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_indigo"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimePurple"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_purple"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_purple"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimePink"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_pink"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_pink"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeGraphite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_graphite"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_graphite"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconAnimeCream"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon_anime_custom_cream"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/app_icon_anime_custom_cream"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.FileProvider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/provider_paths" />
+        </provider>
+
+        <!-- local songs' covers for Android Auto, widgets and the lock screen, which can't open files in Mochy's own folder; read only, covers folder only -->
+        <provider
+            android:name="com.mochyy.mochymusic.importer.LocalArtworkProvider"
+            android:authorities="${applicationId}.localartwork"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
+        <provider
+            android:name="com.dpi.DensityScaler"
+            android:authorities="${applicationId}.com.dpi.DensityScaler"
+            android:enabled="true"
+            android:exported="false" />
+
+        <!-- Discord's login page sends the browser back here once the user says yes -->
+        <activity
+            android:name=".discord.DiscordLoginActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data
-                    android:scheme="${discordRedirectScheme}"
-                    android:sspPrefix="/authorize/callback" />
+                <data android:scheme="${discordRedirectScheme}" />
             </intent-filter>
         </activity>
 
+        <!-- dropbox's and onedrive's sign-in pages send the browser back here for cloud backups -->
         <activity
-            android:name=".CrashActivity"
-            android:exported="false"
+            android:name=".backup.CloudLoginActivity"
+            android:exported="true"
             android:excludeFromRecents="true"
-            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar" />
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="mochy-backup" />
+            </intent-filter>
+        </activity>
+
+        <!-- the module feed's discord sign-in sends the browser back here with a session -->
+        <activity
+            android:name=".modules.browser.ModuleBrowserLoginActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="mochy-modules" android:host="signed-in" />
+            </intent-filter>
+        </activity>
 
         <service
             android:name=".playback.MusicService"
@@ -110,7 +1111,53 @@
                 <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
+            <!-- vivo's music card on originos looks for this before it offers the heart, the loop button, lyrics and its lists, it still connects with the browser action above -->
+            <intent-filter>
+                <action android:name="com.vivo.musicwidgetmix.support.service" />
+            </intent-filter>
         </service>
+
+        <!-- mochy's own android auto screens: tabs, lists, the player and lyrics, all from google's car templates -->
+        <service
+            android:name=".car.MochyCarAppService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.MEDIA" />
+            </intent-filter>
+        </service>
+
+        <!-- "hey google, play … on mochy" on the phone: the assistant only offers apps that take this intent with no data, and the phone is often locked in the car -->
+        <activity
+            android:name=".playback.voice.VoicePlayActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            tools:targetApi="27">
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- keeps a paired tv able to reach this phone while mochy is closed -->
+        <service
+            android:name=".link.phone.PhoneLinkService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <receiver
+            android:name=".link.phone.PhoneLinkBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".playback.ExoDownloadService"
@@ -118,63 +1165,103 @@
             android:foregroundServiceType="dataSync">
             <intent-filter>
                 <action android:name="androidx.media3.exoplayer.downloadService.action.RESTART" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
 
-        <activity
-            android:name=".recognition.RecognitionLaunchActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTop" />
-
-        <service
-            android:name=".recognition.RecognitionForegroundService"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
-        <service
-            android:name=".widget.MusicRecognizerWidgetService"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
         <receiver
-            android:name=".widget.MusicRecognizerWidgetReceiver"
-            android:exported="false"
-            android:label="@string/recognize_music">
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <!-- the media player template and the tabbed home need car api 8 -->
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="8" />
+        <!-- Music Widget -->
+        <receiver
+            android:name=".widget.MusicWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_music_player">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mochyy.mochymusic.widget.PLAY_PAUSE" />
+                <action android:name="com.mochyy.mochymusic.widget.LIKE" />
+                <action android:name="com.mochyy.mochymusic.widget.UPDATE_WIDGET" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/music_widget_info" />
+        </receiver>
+
+        <!-- Turntable Widget -->
+        <receiver
+            android:name=".widget.TurntableWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_turntable">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mochyy.mochymusic.widget.TURNTABLE_PLAY_PAUSE" />
+                <action android:name="com.mochyy.mochymusic.widget.TURNTABLE_LIKE" />
+                <action android:name="com.mochyy.mochymusic.widget.UPDATE_TURNTABLE_WIDGET" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/turntable_widget_info" />
+        </receiver>
+
+        <!-- Now playing widgets: 2x2 card, 4x1 pill, 4x2 card -->
+        <receiver
+            android:name=".widget.NowPlaying2x2WidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_np_2x2">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
+
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/recognizer_widget_info" />
+                android:resource="@xml/np_2x2_widget_info" />
         </receiver>
-        <service
-            android:name=".quicksettings.MusicRecognizerTileService"
+
+        <receiver
+            android:name=".widget.NowPlaying4x1WidgetReceiver"
             android:exported="true"
-            android:icon="@drawable/mic"
-            android:label="@string/recognize_music"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            android:label="@string/widget_np_4x1">
             <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-        </service>
-        <service
-            android:name="androidx.work.impl.foreground.SystemForegroundService"
-            android:foregroundServiceType="dataSync"
-            tools:node="merge" />
-        <service
-            android:name=".playback.DownloadRestartJobService"
-            android:exported="true"
-            android:permission="android.permission.BIND_JOB_SERVICE" />
 
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
             <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/provider_paths" />
-        </provider>
+                android:name="android.appwidget.provider"
+                android:resource="@xml/np_4x1_widget_info" />
+        </receiver>
 
+        <receiver
+            android:name=".widget.NowPlaying4x2WidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_np_4x2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/np_4x2_widget_info" />
+        </receiver>
+
+        <!-- Google Cast Options Provider -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.mochyy.mochymusic.cast.CastOptionsProvider" />
     </application>
 
 </manifest>

@@ -7,7 +7,7 @@
     android:background="@drawable/widget_background"
     android:padding="16dp"
     android:gravity="center_vertical"
-    android:theme="@style/Theme.Widget.echomusic">
+    android:theme="@style/Theme.Widget.mochy">
 
     <!-- Album Art Section (Left) -->
     <ImageView
@@ -60,7 +60,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:baselineAligned="false" android:orientation="horizontal"
+            android:orientation="horizontal"
             android:gravity="center_vertical">
 
             <!-- Like Button -->

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- settings, security & privacy: the passcode lock, hiding from screenshots, blocking audio recording, servers on this phone -->
+<resources>
+    <string name="security_settings">Security &amp; privacy</string>
+    <string name="security_section_lock">Lock</string>
+    <string name="security_passcode_lock">Passcode lock</string>
+    <string name="security_passcode_lock_desc">Asks for your profile\'s passcode every time Mochy starts. Music keeps playing from the notification.</string>
+    <string name="security_section_privacy">Privacy</string>
+    <string name="security_block_audio">Block audio recording</string>
+    <string name="security_block_audio_desc">Screen recorders and other apps get silence instead of your music. Live captions still work.</string>
+    <string name="security_section_network">Network</string>
+    <string name="security_allow_http">Allow HTTP</string>
+    <string name="security_allow_http_desc">Lets modules use plain http to a server on this phone, like one in Termux, or on your home network and Tailscale. The internet always stays https, and a module on this phone only reaches the one port it was added with.</string>
+</resources>

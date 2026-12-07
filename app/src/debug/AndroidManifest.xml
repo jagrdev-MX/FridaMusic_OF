@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- puts the install packages permission back for debug builds, the foss manifest strips it for f-droid releases and that also stripped it from foss debug builds which are the ones updated through the in app updater, and without it asking if installs are allowed throws and the installer never appears -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="replace" />
+
+</manifest>
