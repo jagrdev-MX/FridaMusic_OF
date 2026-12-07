@@ -6,20 +6,20 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # WEB_REMIX Streaming - WebView JavaScript interfaces
--keepclassmembers class com.jagr.fridamusic.utils.sabr.EjsNTransformSolver$SolverWebView {
+-keepclassmembers class com.mochyy.mochymusic.utils.sabr.EjsNTransformSolver$SolverWebView {
     @android.webkit.JavascriptInterface public *;
 }
--keepclassmembers class com.jagr.fridamusic.utils.cipher.CipherWebView {
+-keepclassmembers class com.mochyy.mochymusic.utils.cipher.CipherWebView {
     @android.webkit.JavascriptInterface public *;
 }
--keepclassmembers class com.jagr.fridamusic.utils.potoken.PoTokenWebView {
+-keepclassmembers class com.mochyy.mochymusic.utils.potoken.PoTokenWebView {
     @android.webkit.JavascriptInterface public *;
 }
 
 # Keep streaming utility classes
--keep class com.jagr.fridamusic.utils.cipher.** { *; }
--keep class com.jagr.fridamusic.utils.sabr.** { *; }
--keep class com.jagr.fridamusic.utils.potoken.** { *; }
+-keep class com.mochyy.mochymusic.utils.cipher.** { *; }
+-keep class com.mochyy.mochymusic.utils.sabr.** { *; }
+-keep class com.mochyy.mochymusic.utils.potoken.** { *; }
 
 # Keep coroutine continuation for WebView callbacks
 -keepclassmembers class * {
@@ -112,16 +112,16 @@
 -dontwarn java.beans.Introspector
 -dontwarn java.beans.PropertyDescriptor
 
-# Keep all classes within the kuromoji package
+# Keep all classes within the kuromoji package so Japanese kanji tokenization and dictionary loading work in release builds
 -keep class com.atilika.kuromoji.** { *; }
 
 ## Queue Persistence Rules
 # Keep queue-related classes to prevent serialization issues in release builds
--keep class com.jagr.fridamusic.models.PersistQueue { *; }
--keep class com.jagr.fridamusic.models.PersistPlayerState { *; }
--keep class com.jagr.fridamusic.models.QueueData { *; }
--keep class com.jagr.fridamusic.models.QueueType { *; }
--keep class com.jagr.fridamusic.playback.queues.** { *; }
+-keep class com.mochyy.mochymusic.models.PersistQueue { *; }
+-keep class com.mochyy.mochymusic.models.PersistPlayerState { *; }
+-keep class com.mochyy.mochymusic.models.QueueData { *; }
+-keep class com.mochyy.mochymusic.models.QueueType { *; }
+-keep class com.mochyy.mochymusic.playback.queues.** { *; }
 
 # Keep serialization methods for queue persistence
 -keepclassmembers class * implements java.io.Serializable {
@@ -129,13 +129,8 @@
     private void readObject(java.io.ObjectInputStream);
 }
 
-## UCrop Rules
--dontwarn com.yalantis.ucrop**
--keep class com.yalantis.ucrop** { *; }
--keep interface com.yalantis.ucrop** { *; }
-
 ## Google Cast Rules
--keep class com.jagr.fridamusic.cast.** { *; }
+-keep class com.mochyy.mochymusic.cast.** { *; }
 -keep class com.google.android.gms.cast.** { *; }
 -keep class androidx.mediarouter.** { *; }
 
@@ -143,25 +138,29 @@
 -dontwarn com.google.re2j.**
 
 # Vibra fingerprint library
--keep class com.jagr.fridamusic.recognition.VibraSignature { *; }
--keepclassmembers class com.jagr.fridamusic.recognition.VibraSignature {
+-keep class com.mochyy.mochymusic.recognition.VibraSignature { *; }
+-keepclassmembers class com.mochyy.mochymusic.recognition.VibraSignature {
     native <methods>;
 }
 
-# Discord Social SDK JNI bridge
--keep class com.jagr.fridamusic.discord.DiscordSocialSdkBridge { *; }
--keepclassmembers class com.jagr.fridamusic.discord.DiscordSocialSdkBridge {
+# Module store native signing bridge
+-keep class com.mochyy.mochymusic.modules.browser.StoreSignature { *; }
+-keepclassmembers class com.mochyy.mochymusic.modules.browser.StoreSignature {
     native <methods>;
 }
 
-## Kotlin Reflection Fix
--keep class kotlin.Metadata { *; }
--keep class kotlin.reflect.** { *; }
--dontwarn kotlin.reflect.**
+## Modules from a zip and compiled .mochypck packs
+# a pack's code reaches mochy through the bridge and serializable catalog/pack wire types
+-keep class com.mochyy.mochymusic.module.bridge.shared.** { *; }
+-keep class com.mochyy.mochymusic.module.catalog.** { *; }
+-keep class com.mochyy.mochymusic.module.CatalogSessionConfig { *; }
+-keep class com.mochyy.mochymusic.module.Integration** { *; }
+-keep class com.mochyy.mochymusic.module.ResolvedLinkResult { *; }
+-keep class com.mochyy.mochymusic.importer.ServiceHistoryArchive$** { *; }
+-keep class com.mochyy.mochymusic.pack.** { *; }
 
-## Ktor Serialization
--keep class io.ktor.** { *; }
--keepclassmembers class io.ktor.** { *; }
+## Ktor client engine (let r8 strip unused ktor openapi, network, and server packages)
+-keep class io.ktor.client.engine.okhttp.** { *; }
 -dontwarn io.ktor.**
 
 ## Shazam Models
@@ -176,17 +175,5 @@
     *** Companion;
 }
 -keepclasseswithmembers class com.music.shazamkit.models.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
-
-## Listen Together Serialization
--keep class com.jagr.fridamusic.listentogether.** { *; }
--keepclassmembers class com.jagr.fridamusic.listentogether.** {
-    *;
-}
--keepclassmembers class com.jagr.fridamusic.listentogether.** {
-    *** Companion;
-}
--keepclasseswithmembers class com.jagr.fridamusic.listentogether.** {
     kotlinx.serialization.KSerializer serializer(...);
 }

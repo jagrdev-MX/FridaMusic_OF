@@ -1,8 +1,9 @@
+// DensityScaler.kt
+
 package com.dpi
 
 import android.content.Context
 import timber.log.Timber
-
 
 class DensityScaler : BaseLifecycleContentProvider() {
 
@@ -14,11 +15,10 @@ class DensityScaler : BaseLifecycleContentProvider() {
     }
 
     companion object {
-        private const val PREFS_NAME = "echomusic_settings"
+        private const val PREFS_NAME = "mochy_settings"
         private const val KEY_DENSITY_SCALE = "density_scale_factor"
         private const val DEFAULT_SCALE_FACTOR = 1.0f
 
-        
         private fun getScaleFactorFromPreferences(context: Context): Float {
             return try {
                 val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

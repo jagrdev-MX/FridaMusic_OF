@@ -1,377 +1,196 @@
-name: Android Release Pipeline
+name: Release
 
+# a tag like mochy-10.0.0 builds the signed release and leaves it as a draft; started by hand without a tag it builds one apk to download, no release
 on:
+  push:
+    tags: [ 'mochy-*' ]
   workflow_dispatch:
     inputs:
-      channel:
-        description: "Canal de la Release"
-        required: true
-        type: choice
-        default: OFICIAL
-        options:
-          - OFICIAL
-          - BETA-ABIERTA
-          - ALPHA
-      distribution:
-        description: "Distribución para GitHub Releases"
-        required: true
-        type: choice
-        default: gms
-        options:
-          - gms
-          - foss
-      apk_asset_name:
-        description: "Nombre opcional del APK publicado (vacío = nombre automático; .apk se agrega si falta)"
+      tag:
+        description: 'Tag to release, like mochy-10.0.0. Leave empty to only build an apk to download'
         required: false
-        type: string
-        default: ""
-      publish_release:
-        description: "Publicar la Release al terminar (desactívalo para dejarla como draft)"
-        required: true
-        type: boolean
-        default: true
+        default: ''
+      build:
+        description: 'What to build when there is no tag'
+        type: choice
+        options: [ release-arm64, debug-arm64, release-universal ]
+        default: release-arm64
 
 permissions:
   contents: write
 
-concurrency:
-  group: android-release
-  cancel-in-progress: false
-
 jobs:
   release:
-    name: Build y Release Android
+    name: Build signed APKs
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-
-    outputs:
-      published: ${{ steps.result.outputs.published }}
-      release_tag: ${{ steps.meta.outputs.tag }}
-
+    # forks never get the keys, and a build without them would be signed with a throwaway one
+    if: github.repository == 'realidkroo/Mochy-Music'
+    env:
+      TAG: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+      BUILD: ${{ github.event.inputs.build || 'release-arm64' }}
+      # sha-256 of mochy's release certificate; the 8.5.x updater only hands over to an apk signed with exactly this
+      RELEASE_CERT_SHA256: 76660fe9afde54a5850c1ea32753d3d49e9f5667dc7af09feaa1fd823de7da6a
+      # the debug key from the dev mac, so these debug builds install over the ones built there
+      DEBUG_CERT_SHA256: a0ed962891984c29e8b7cbc06349795841d52ab20c93ae2d5adf118384bb1ba2
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
+          ref: ${{ env.TAG }}
 
-      - name: Configurar JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: gradle
-
-      - name: Resolver metadata de la Release
-        id: meta
-        shell: bash
-        env:
-          CHANNEL: ${{ inputs.channel }}
-          DISTRIBUTION: ${{ inputs.distribution }}
-          ASSET_NAME_INPUT: ${{ inputs.apk_asset_name }}
+      - name: Work out what to build
         run: |
-          set -euo pipefail
-
-          python <<'PY' > "$RUNNER_TEMP/fridamusic-version.env"
-          import pathlib
-          import re
-
-          text = pathlib.Path("app/build.gradle.kts").read_text(encoding="utf-8")
-
-          version_name = re.search(r'versionName\s*=\s*"([^"]+)"', text)
-          version_code = re.search(r'versionCode\s*=\s*(\d+)', text)
-
-          if not version_name or not version_code:
-              raise SystemExit("No se pudo resolver versionName/versionCode desde app/build.gradle.kts")
-
-          version = version_name.group(1).strip()
-          code = version_code.group(1).strip()
-
-          if not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", version):
-              raise SystemExit(f"versionName no cumple el formato esperado U.X.Y.Z: {version}")
-
-          print(f"VERSION_NAME={version}")
-          print(f"VERSION_CODE={code}")
-          PY
-
-          source "$RUNNER_TEMP/fridamusic-version.env"
-
-          case "$CHANNEL" in
-            OFICIAL)
-              RELEASE_TITLE="FridaMusic v${VERSION_NAME} — Lanzamiento oficial"
-              PRERELEASE=false
-              ;;
-            BETA-ABIERTA)
-              RELEASE_TITLE="FridaMusic v${VERSION_NAME} — Beta abierta"
-              PRERELEASE=true
-              ;;
-            ALPHA)
-              RELEASE_TITLE="FridaMusic v${VERSION_NAME} — Alpha"
-              PRERELEASE=true
-              ;;
-            *)
-              echo "Canal no soportado: $CHANNEL" >&2
-              exit 1
-              ;;
-          esac
-
-          case "$DISTRIBUTION" in
-            gms)
-              GRADLE_TASK=":app:assembleUniversalGmsGithub"
-              DIST_LABEL="gms"
-              ;;
-            foss)
-              GRADLE_TASK=":app:assembleUniversalFossGithub"
-              DIST_LABEL="foss"
-              ;;
-            *)
-              echo "Distribución no soportada: $DISTRIBUTION" >&2
-              exit 1
-              ;;
-          esac
-
-          TAG="${CHANNEL}-v${VERSION_NAME}-release-apk"
-          DEFAULT_ASSET_NAME="FridaMusic_Reborn_v${VERSION_NAME}-${DIST_LABEL}-github_by_FridaLabs.apk"
-
-          if [ -n "$ASSET_NAME_INPUT" ]; then
-            if [[ "$ASSET_NAME_INPUT" == */* || "$ASSET_NAME_INPUT" == *\\* ]]; then
-              echo "El nombre personalizado del APK debe ser solo un nombre de archivo, sin rutas." >&2
+          version=$(grep 'versionName =' app/build.gradle.kts | head -n 1 | sed 's/.*versionName = "\(.*\)".*/\1/; s/ build#.*//')
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ -n "$TAG" ]; then
+            if [ "$TAG" != "mochy-$version" ]; then
+              echo "::error::tag $TAG doesn't match versionName $version in app/build.gradle.kts"
               exit 1
             fi
-            ASSET_NAME="$ASSET_NAME_INPUT"
+            echo "VARIANT=release" >> "$GITHUB_ENV"
+            echo "ABIS=arm64 universal" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          case "$BUILD" in
+            release-arm64) echo "VARIANT=release" >> "$GITHUB_ENV"; echo "ABIS=arm64" >> "$GITHUB_ENV" ;;
+            debug-arm64) echo "VARIANT=debug" >> "$GITHUB_ENV"; echo "ABIS=arm64" >> "$GITHUB_ENV" ;;
+            release-universal) echo "VARIANT=release" >> "$GITHUB_ENV"; echo "ABIS=universal" >> "$GITHUB_ENV" ;;
+            *) echo "::error::don't know how to build $BUILD"; exit 1 ;;
+          esac
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set Up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+
+      - name: Put the signing key in place
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ "$VARIANT" = "debug" ]; then
+            needed="DEBUG_KEYSTORE_BASE64"
           else
-            ASSET_NAME="$DEFAULT_ASSET_NAME"
+            needed="RELEASE_KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD"
+          fi
+          for name in $needed; do
+            if [ -z "${!name}" ]; then
+              echo "::error::the $name secret is missing, so this build can't be signed with mochy's key"
+              exit 1
+            fi
+          done
+          if [ "$VARIANT" = "debug" ]; then
+            mkdir -p ~/.android
+            echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
+          else
+            mkdir -p app/keystore
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > app/keystore/release.keystore
           fi
 
-          if [[ "${ASSET_NAME,,}" != *.apk ]]; then
-            ASSET_NAME="${ASSET_NAME}.apk"
-          fi
-
-          if [ "$ASSET_NAME" = ".apk" ]; then
-            echo "El nombre personalizado del APK no puede estar vacío." >&2
-            exit 1
-          fi
-
-          {
-            echo "version_name=$VERSION_NAME"
-            echo "version_code=$VERSION_CODE"
-            echo "tag=$TAG"
-            echo "title=$RELEASE_TITLE"
-            echo "prerelease=$PRERELEASE"
-            echo "gradle_task=$GRADLE_TASK"
-            echo "asset_name=$ASSET_NAME"
-          } >> "$GITHUB_OUTPUT"
-
-          echo "Versión:      $VERSION_NAME ($VERSION_CODE)"
-          echo "Canal:        $CHANNEL"
-          echo "Distribución: $DISTRIBUTION"
-          echo "Tag:          $TAG"
-          echo "APK asset:    $ASSET_NAME"
-          echo "Gradle task:  $GRADLE_TASK"
-
-      - name: Validar que la Release no exista
-        shell: bash
+      - name: Warn about missing service keys
         env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
-          REPOSITORY: ${{ github.repository }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LIBREFM_API_KEY: ${{ secrets.LIBREFM_API_KEY }}
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          MODULE_STORE_KEY: ${{ secrets.MODULE_STORE_KEY }}
         run: |
-          set -euo pipefail
+          for name in LASTFM_API_KEY LIBREFM_API_KEY DISCORD_CLIENT_ID DROPBOX_APP_KEY MODULE_STORE_KEY; do
+            [ -z "${!name}" ] && echo "::warning::the $name secret is missing, that feature won't work in this build"
+          done
+          true
 
-          if gh release view "$RELEASE_TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then
-            echo "Ya existe una Release con el tag $RELEASE_TAG" >&2
-            exit 1
-          fi
-
-          if git rev-parse --verify --quiet "refs/tags/$RELEASE_TAG" >/dev/null; then
-            echo "Ya existe el tag Git $RELEASE_TAG" >&2
-            exit 1
-          fi
-
-      - name: Validar firma Android
-        shell: bash
+      - name: Build the APKs
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          MODULE_STORE_KEY: ${{ secrets.MODULE_STORE_KEY }}
+          LIBREFM_API_KEY: ${{ secrets.LIBREFM_API_KEY }}
+          LIBREFM_SECRET: ${{ secrets.LIBREFM_SECRET }}
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
         run: |
-          set -euo pipefail
-
-          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Falta ANDROID_KEYSTORE_BASE64" >&2; exit 1; }
-          test -n "$STORE_PASSWORD" || { echo "Falta STORE_PASSWORD" >&2; exit 1; }
-          test -n "$KEY_ALIAS" || { echo "Falta KEY_ALIAS" >&2; exit 1; }
-          test -n "$KEY_PASSWORD" || { echo "Falta KEY_PASSWORD" >&2; exit 1; }
-
-          mkdir -p app/keystore
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/keystore/release.keystore
-          test -s app/keystore/release.keystore || { echo "El keystore decodificado está vacío" >&2; exit 1; }
-
-          chmod 600 app/keystore/release.keystore
-          echo "Keystore temporal preparado correctamente."
-
-      - name: Ejecutar pruebas unitarias mínimas
-        shell: bash
-        run: |
-          set -euo pipefail
           chmod +x gradlew
-          ./gradlew :app:testUniversalFossDebugUnitTest --stacktrace
+          suffix="FossRelease"
+          packCap="Release"
+          [ "$VARIANT" = "debug" ] && suffix="FossDebug" && packCap="Debug"
+          tasks=""
+          for abi in $ABIS; do
+            case "$abi" in
+              arm64) tasks="$tasks :app:assembleArm64$suffix" ;;
+              universal) tasks="$tasks :app:assembleUniversal$suffix" ;;
+            esac
+          done
+          tasks="$tasks :modules:spotify-pack:compileMochyPack$packCap :modules:applemusic-pack:compileMochyPack$packCap"
+          ./gradlew $tasks --no-configuration-cache --console=plain --warning-mode summary
 
-      - name: Compilar APK GitHub
-        id: build
-        shell: bash
-        env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          GRADLE_TASK: ${{ steps.meta.outputs.gradle_task }}
-          ASSET_NAME: ${{ steps.meta.outputs.asset_name }}
+      - name: Check the APKs carry the right key
         run: |
-          set -euo pipefail
+          expected="$RELEASE_CERT_SHA256"
+          [ "$VARIANT" = "debug" ] && expected="$DEBUG_CERT_SHA256"
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner
+          mkdir -p out
+          for abi in $ABIS; do
+            apk=$(find app/build/outputs/apk -name "app-$abi-foss-$VARIANT.apk" | head -n 1)
+            if [ -z "$apk" ]; then
+              echo "::error::no $abi $VARIANT apk was built"
+              exit 1
+            fi
+            digest=$("$apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256 digest' | head -n 1 | awk '{print $NF}')
+            if [ "$digest" != "$expected" ]; then
+              echo "::error::$abi apk is signed with $digest, not mochy's $VARIANT key"
+              exit 1
+            fi
+            cp "$apk" out/
+          done
+          packSuffix=""
+          [ "$VARIANT" = "debug" ] && packSuffix="-debug"
+          for svc in spotify applemusic; do
+            packApk="modules/$svc-pack/build/outputs/apk/$VARIANT/$svc-pack-$VARIANT.apk"
+            packFile="modules/$svc-pack/build/outputs/mochy-$svc$packSuffix.mochypck"
+            if [ ! -f "$packApk" ] || [ ! -f "$packFile" ]; then
+              echo "::error::missing compiled pack for $svc ($VARIANT)"
+              exit 1
+            fi
+            digest=$("$apksigner" verify --print-certs "$packApk" | grep 'certificate SHA-256 digest' | head -n 1 | awk '{print $NF}')
+            if [ "$digest" != "$expected" ]; then
+              echo "::error::$svc pack is signed with $digest, not mochy's $VARIANT key"
+              exit 1
+            fi
+            cp "$packFile" out/
+          done
 
-          ./gradlew "$GRADLE_TASK" --stacktrace
-
-          mapfile -t APKS < <(find app/build/outputs/apk -type f -iname '*.apk' -print | sort)
-
-          if [ "${#APKS[@]}" -ne 1 ]; then
-            echo "Se esperaba exactamente un APK y se encontraron ${#APKS[@]}:" >&2
-            printf ' - %s\n' "${APKS[@]:-<ninguno>}" >&2
-            exit 1
-          fi
-
-          SOURCE_APK="${APKS[0]}"
-          RELEASE_APK="$RUNNER_TEMP/$ASSET_NAME"
-          cp "$SOURCE_APK" "$RELEASE_APK"
-
-          echo "apk_path=$RELEASE_APK" >> "$GITHUB_OUTPUT"
-          echo "APK preparado: $ASSET_NAME"
-          sha256sum "$RELEASE_APK"
-
-      - name: Guardar APK como artifact del workflow
+      - name: Keep the apk on the run to download
+        if: env.TAG == ''
         uses: actions/upload-artifact@v4
         with:
-          name: FridaMusic-${{ steps.meta.outputs.version_name }}-${{ inputs.distribution }}-github
-          path: ${{ steps.build.outputs.apk_path }}
-          if-no-files-found: error
+          name: mochy-${{ env.VERSION }}-${{ env.BUILD }}
+          path: out/*
           retention-days: 14
 
-      - name: Resolver Release Android anterior
-        id: previous
-        shell: bash
+      - name: Make the draft release
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
         run: |
-          set -euo pipefail
-
-          PREVIOUS_TAG="$(gh api "repos/$REPOSITORY/releases?per_page=100" \
-            --jq '[.[] | select(.draft == false) | select(any(.assets[]?; ((.content_type // "") == "application/vnd.android.package-archive") or (.name | ascii_downcase | endswith(".apk"))))][0].tag_name // ""')"
-
-          echo "tag=$PREVIOUS_TAG" >> "$GITHUB_OUTPUT"
-
-          if [ -n "$PREVIOUS_TAG" ]; then
-            echo "Release Android anterior: $PREVIOUS_TAG"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
           else
-            echo "No existe una Release Android anterior con APK en este repositorio."
+            gh release create "$TAG" out/* --draft --title "Mochy $VERSION" --notes "Mochy $VERSION"
           fi
 
-      - name: Crear Release draft y adjuntar APK
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
-          RELEASE_TITLE: ${{ steps.meta.outputs.title }}
-          APK_PATH: ${{ steps.build.outputs.apk_path }}
-          PREVIOUS_TAG: ${{ steps.previous.outputs.tag }}
-        run: |
-          set -euo pipefail
-
-          ARGS=(
-            "$RELEASE_TAG"
-            "$APK_PATH"
-            --repo "$REPOSITORY"
-            --target "$GITHUB_SHA"
-            --title "$RELEASE_TITLE"
-            --draft
-            --generate-notes
-          )
-
-          if [ -n "$PREVIOUS_TAG" ]; then
-            ARGS+=(--notes-start-tag "$PREVIOUS_TAG")
-          fi
-
-          gh release create "${ARGS[@]}"
-          echo "Release draft creada con el APK adjunto."
-
-      - name: Publicar Release
-        if: ${{ inputs.publish_release }}
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
-          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
-        run: |
-          set -euo pipefail
-
-          if [ "$PRERELEASE" = "true" ]; then
-            gh release edit "$RELEASE_TAG" \
-              --repo "$REPOSITORY" \
-              --draft=false \
-              --prerelease=true
-          else
-            gh release edit "$RELEASE_TAG" \
-              --repo "$REPOSITORY" \
-              --draft=false \
-              --prerelease=false
-          fi
-
-          echo "Release publicada:"
-          gh release view "$RELEASE_TAG" --repo "$REPOSITORY" --json url --jq '.url'
-
-      - name: Resultado
-        id: result
+      - name: Remove the keys from the runner
         if: always()
-        shell: bash
-        env:
-          SHOULD_PUBLISH: ${{ inputs.publish_release }}
-        run: |
-          if [ "$SHOULD_PUBLISH" = "true" ] && [ "${{ job.status }}" = "success" ]; then
-            echo "published=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "published=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Eliminar keystore temporal
-        if: always()
-        shell: bash
-        run: rm -f app/keystore/release.keystore
-
-  discord-release:
-    name: Discord APK Release
-    needs: release
-    if: needs.release.outputs.published == 'true'
-    uses: ./.github/workflows/discord-release.yml
-    with:
-      release_tag: ${{ needs.release.outputs.release_tag }}
-    secrets: inherit
-
-  discord-changelog:
-    name: Discord Changelog
-    needs: release
-    if: needs.release.outputs.published == 'true'
-    uses: ./.github/workflows/discord-changelog.yml
-    with:
-      release_tag: ${{ needs.release.outputs.release_tag }}
-    secrets: inherit
-
-  telegram-release:
-    name: Telegram APK Release
-    needs: release
-    if: needs.release.outputs.published == 'true'
-    uses: ./.github/workflows/telegram-release.yml
-    with:
-      release_tag: ${{ needs.release.outputs.release_tag }}
-      product_name: "FridaMusic"
-      test_mode: false
-    secrets: inherit
+        run: rm -f app/keystore/release.keystore ~/.android/debug.keystore

@@ -1,10 +1,11 @@
+// BaseLifecycleContentProvider.kt
+
 package com.dpi
 
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
-
 
 abstract class BaseLifecycleContentProvider : ContentProvider() {
 

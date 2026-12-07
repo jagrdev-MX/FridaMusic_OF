@@ -11,44 +11,18 @@ dependencyResolutionManagement {
     }
 }
 
-// F-Droid doesn't support foojay-resolver plugin
-// plugins {
-//     id("org.gradle.toolchains.foojay-resolver-convention") version("1.0.0")
-// }
+rootProject.name = "mochy"
+include(":app")
+include(":providers:lastfm")
+include(":providers:shazamkit")
 
-rootProject.name = "FridaMusic Reborn"
-include(
-    ":app",
-    ":innertube",
-    ":paxsenixlyrics",
-    ":kugou",
-    ":betterlyrics",
-    ":lrclib",
-    ":simpmusic",
-    ":youlyplus",
-    ":shazamkit",
-    ":artistvideo",
-    ":jiosaavn",
-    ":canvas",
-    ":echomusiccanvas",
-    ":applecanvas",
-    ":unison"
-)
-
-
-// Use a local copy of NewPipe Extractor by uncommenting the lines below.
-// We assume, that echomusic and NewPipe Extractor have the same parent directory.
-// If this is not the case, please change the path in includeBuild().
-//
-// For this to work you also need to change the implementation in innertube/build.gradle.kts
-// to one which does not specify a version.
-// From:
-//      implementation(libs.newpipe.extractor)
-// To:
-//      implementation("com.github.teamnewpipe:NewPipeExtractor")
-//includeBuild("../NewPipeExtractor") {
-//    dependencySubstitution {
-//        substitute(module("com.github.teamnewpipe:NewPipeExtractor")).using(project(":extractor"))
-//    }
-//}
-include(":jiosaavn")
+// byos module api, compiled .mochypck format, bridge, separate service packs, and kept built-in source modules
+include(":modules:api")
+include(":modules:pack")
+include(":modules:bridge")
+include(":modules:applemusic")
+include(":modules:applemusic-pack")
+include(":modules:spotify")
+include(":modules:spotify-pack")
+include(":modules:monochrome")
+include(":modules:jiosaavn")

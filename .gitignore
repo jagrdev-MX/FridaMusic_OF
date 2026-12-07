@@ -1,167 +1,103 @@
-# Android / Gradle
+# Built application & library files
 *.apk
 *.aar
 *.ap_
 *.aab
 *.dex
+*.dm
 *.class
-.gradle/
-**/build/
 bin/
 gen/
 out/
-obj/
-proguard/
-.externalNativeBuild/
-.cxx/
-cmake-build-*/
-.kotlin/
-*.hprof
-gradle-app.setting
-!gradle-wrapper.jar
-!gradle-wrapper.properties
+app/release
+app/universal*/
+app/arm64*/
+app/armeabi*/
+app/x86*/
 
-# Android Studio / IntelliJ
+# Gradle files & caches
+.gradle/
+.gradle-home/
+.gradle-codex/
+build/
+local.properties
+
+# IDE & Editor files
 .idea/
 *.iml
 .navigation/
 captures/
 .vscode/
-vcs.xml
-
-# Local machine configuration
-local.properties
-!local.properties.template
-key.properties
-keystore.properties
-app-signing.properties
-!keystore.properties.template
-
-# Signing / certificates
-*.jks
-*.keystore
-*.p12
-*.pfx
-*.pem
-*.key
-*.crt
-keystore/
-
-# Secrets / environment
-.env
-.env.*
-!.env.example
-secrets.properties
-api_keys.properties
-config.properties
-sentry.properties
-crashlytics-build.properties
-crashlytics.properties
-fabric.properties
-**/*token*
-**/*secret*
-**/*private*
-**/*credentials*
-**/service-account*.json
-**/service_account*.json
-**/credentials*.json
-**/secrets*.json
-**/firebase-admin*.json
-**/assets/po_token.html
-**/assets/*token*
-**/assets/*secret*
-**/assets/*key*
-
-# Firebase / service accounts
-google-services.json
-**/google-services.json
-!google-services.json.template
-!**/google-services.json.template
-GoogleService-Info.plist
-
-# Node / Web
-node_modules/
-.npm/
-.pnpm-store/
-.node_repl_history
-*.tgz
-.yarn-integrity
-.serverless/
-.fusebox/
-.dynamodb/
-.tern-port
-
-# Vercel
-.vercel/
-.vercel-static/
-
-# Build outputs and reports
-app/*/release/
-app/*/debug/
-test-results/
-androidTest-results/
-coverage/
-lint/intermediates/
-lint/generated/
-lint/outputs/
-lint/tmp/
-lint/reports/
-fastlane/report.xml
-fastlane/Preview.html
-fastlane/screenshots/
-fastlane/test_output/
-fastlane/readme.md
-freeline.py
-freeline/
-freeline_project_description.json
-
-# Native / CMake and local vendor artifacts
-app/libs/discord_partner_sdk.aar
-app/libs/**/*.so
-app/libs/**/*.zip
-
-# OS / editor files
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-*~
 
-# Logs / temporary files
+# Tool & AI Caches - yes im using ai please contribute so were not like alone at doing these things :3
+# got any problem with this? wel wel well sorry son i cant help you :3
+.claude/
+CLAUDE.md
+.agents/
+AGENTS.md
+# the root rule files are public on purpose, so every fork's AI reads them
+!/CLAUDE.md
+!/AGENTS.md
+.kotlin/
+assetscon/
+apk-generated/
+.build_number
+
+# Notes & plans
+plan.md
+implementation_plan.md
+transcript_*.txt
+docs/*
+!docs/index.html
+!docs/download.html
+!docs/download-desktop.html
+!docs/changelog.html
+!docs/.nojekyll
+!docs/CNAME
+!docs/robots.txt
+!docs/sitemap.xml
+!docs/assets/
+!docs/wiki/
+!docs/modules/
+
+# Logs, crash dumps & API response dumps
 *.log
-*.tmp
-*.temp
-*.swp
-*.swo
-*.bak
-*.backup
-*.old
-pids
-*.pid
-*.seed
-*.pid.lock
+logcat*.txt
+*_log.txt
+*_logs.txt
+crash*.txt
+app/*.json
 
-# Development-only notes and scripts
-*_SUMMARY.md
-*_DEBUG.md
-*_GUIDE.md
-run_on_emulator.sh
-build_and_sign_apk.sh
-*IMPLEMENTATION_SUMMARY.md
-*IMPLEMENTATION_GUIDE.md
-*.personal
-*.dev
-*_personal.*
-*_dev.*
-*_private.*
-*_secret.*
+# Keystores
+app/persistent-debug.keystore
 
-# Other generated/local tooling files
-graphify-out/
-graph.html
-/app/universalGms/github/baselineProfiles/
-/app/universalGms/github/output-metadata.json
+# Native & C++ build outputs
+.externalNativeBuild
+.cxx/
+*.so
+*.bin
+# the ear measurements 3d sims places sounds with, built by tools/stage/make_hrtf.py
+!app/src/main/assets/stage_hrtf.bin
+
+# Scratch files in the repo root (not part of the build)
+/test_*
+/Test*.kt
+/fix_*
+/get_*.py
+/*.svg
+/app_src_*
+/NEW-UI/
+/old-player/
+/jadx/
+/jadx.zip
+
+# Misc
+*.py
+!scripts/*.py
+!tools/stage/*.py
+!tools/fx/*.py
+.env
+output-metadata.json
+vcs.xml
+lint/
