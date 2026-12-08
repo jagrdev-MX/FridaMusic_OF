@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,6 +68,7 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.transformations
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
 import com.mochyy.mochymusic.constants.ModuleStoreTermsKey
 import com.mochyy.mochymusic.constants.UsernameKey
 import com.mochyy.mochymusic.core.updater.DiscordUrl
@@ -101,153 +103,34 @@ private val FeaturedMaxWidth = 420.dp
 private val GlowHeight = 420.dp
 
 @Composable
-fun ModuleBrowserScreen(
-    navController: NavController,
-    viewModel: ModuleBrowserViewModel = hiltViewModel(),
-    modules: ModulesViewModel = hiltViewModel(),
-) {
-    val context = LocalContext.current
-    val overlay = LocalZoomOutOverlayState.current
-    val page by viewModel.page.collectAsState()
-    val fetching by viewModel.fetching.collectAsState()
-    val entries by modules.entries.collectAsState()
-    var query by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf<String?>(null) }
-    var searching by rememberSaveable { mutableStateOf(false) }
-    var termsAccepted by rememberPreference(ModuleStoreTermsKey, 0)
-    val (username) = rememberPreference(UsernameKey, "")
-    val added = remember(entries) { addedModules(entries) }
-    val act = rememberStoreAdd(viewModel, modules, navController)
-    val open = remember(navController) { { module: FeedModule -> navController.navigate(moduleStoreRoute(module.id)) } }
-    val list = rememberLazyListState()
-    // the top picks' row keeps its place here, so the glow knows which pick is in front
-    val picks = rememberLazyListState()
-    val glass = remember { GlassState() }
-    val statusTop = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding()
-    val pageWidth = min(LocalConfiguration.current.screenWidthDp.dp, StoreMaxWidth)
-    val columns = when {
-        pageWidth >= 900.dp -> 3
-        pageWidth >= 600.dp -> 2
-        else -> 1
-    }
-    val store = page as? FeedResult.Modules
-    val rows = remember(store, query, category, columns) { store?.modules?.matching(query, category).orEmpty().chunked(columns) }
-    val pending = remember(store, entries, added) { pendingUpdates(store?.modules.orEmpty(), entries, added) }
-    val featuredWidth = min(pageWidth - StorePadding - FeaturedPeek, FeaturedMaxWidth)
-    val halfPick = with(LocalDensity.current) { ((featuredWidth + FeaturedGap) / 2).toPx() }
-    val focused by remember(picks, halfPick) {
-        derivedStateOf { picks.firstVisibleItemIndex + if (picks.firstVisibleItemScrollOffset > halfPick) 1 else 0 }
-    }
-    val glow = store?.chart?.getOrNull(focused)?.let { it.banner ?: it.icon }
-    // the chips' slot follows the top picks' title and row, the updates row, and the categories title
-    val chipsIndex = (if (store?.chart.isNullOrEmpty()) 0 else 2) + (if (pending.isEmpty()) 0 else 1) + 1
-    val stick = rememberStick(list, chipsIndex, statusTop)
-    val veil = rememberVeil(list)
-    val searchShown = animateFloatAsState(if (searching) 1f else 0f, tween(300, easing = FastOutSlowInEasing), label = "search")
-    val closeSearch = {
-        query = ""
-        searching = false
-    }
-    BackHandler(enabled = searching) { closeSearch() }
-
-    fun signIn() {
-        val uri = viewModel.signInUri() ?: return
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: ActivityNotFoundException) {
-            Toast.makeText(context, context.getString(R.string.module_browser_no_browser), Toast.LENGTH_LONG).show()
-        }
-    }
-
-    // the terms come before signing in, once per version of them; next agrees and goes on to discord
-    fun welcome() {
-        overlay.showStoreWelcome(
-            name = username,
-            onNext = {
-                termsAccepted = StoreTermsVersion
-                signIn()
-            },
-            onNotNow = { navController.navigateUp() },
+fun ModuleBrowserScreen(navController: NavController) {
+    SubSettingsScaffold(
+        title = stringResource(R.string.frida_store_title),
+        onBack = { navController.navigateUp() },
+    ) {
+        Text(
+            text = stringResource(R.string.frida_brand_name),
+            color = Color.White,
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 28.sp,
         )
-    }
-    // only someone not signed in yet sees it; anyone already connected went through discord's own sign-in
-    val needsTerms = termsAccepted < StoreTermsVersion && page == FeedResult.SignedOut
-    LaunchedEffect(needsTerms) { if (needsTerms) welcome() }
-
-    val person = when (val current = page) {
-        is FeedResult.Modules -> current.person
-        is FeedResult.NotMember -> current.person
-        else -> null
-    }
-
-    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.TopCenter) {
-        if (store != null) TopPicksGlow(glow, list)
-        Box(Modifier.fillMaxSize().widthIn(max = StoreMaxWidth)) {
-            LazyColumn(
-                state = list,
-                modifier = Modifier.fillMaxSize().glassRoot(glass, isActive = { veil.value > 0f }),
-                contentPadding = PaddingValues(top = storeContentTop(statusTop), bottom = 140.dp),
-            ) {
-                when (val current = page) {
-                    null -> items(3, key = { "bone$it" }, contentType = { "bone" }) {
-                        BrowserBoneCard(Modifier.padding(horizontal = StorePadding, vertical = 7.dp))
-                    }
-                    is FeedResult.Modules -> storeItems(
-                        store = current,
-                        rows = rows,
-                        columns = columns,
-                        picks = picks,
-                        featuredWidth = featuredWidth,
-                        pending = pending,
-                        onUpdates = { overlay.showModuleUpdates(viewModel, modules) },
-                        added = added,
-                        fetching = fetching,
-                        onOpen = open,
-                        onAction = act,
-                        titleAlpha = { 1f - searchShown.value * (1f - stick.value) },
-                    )
-                    else -> item(key = "note", contentType = "note") {
-                        StoreMessage(current, onSignIn = { if (termsAccepted < StoreTermsVersion) welcome() else signIn() }, onRetry = viewModel::reload, onJoin = { link -> context.openDevUrl(link ?: DiscordUrl) })
-                    }
-                }
-                if (person != null) {
-                    item(key = "sign-out", contentType = "footer") {
-                        Text(
-                            stringResource(R.string.module_browser_sign_out),
-                            color = Color.White.copy(alpha = 0.45f),
-                            fontFamily = InterFontFamily,
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 30.dp)
-                                .clickable(onClick = viewModel::signOut)
-                                .padding(vertical = 10.dp),
-                        )
-                    }
-                }
-            }
-            StoreChrome(
-                statusTop = statusTop,
-                person = person,
-                glass = glass,
-                list = list,
-                chipsIndex = chipsIndex,
-                veil = veil,
-                stick = stick,
-                searchShown = searchShown,
-                showStore = store != null,
-                categories = store?.categories.orEmpty(),
-                category = category,
-                onCategory = { category = it },
-                searching = searching,
-                query = query,
-                onQuery = { query = it },
-                onSearch = { searching = true },
-                onCloseSearch = closeSearch,
-                onBack = { navController.navigateUp() },
-            )
-        }
+        Spacer(Modifier.height(18.dp))
+        Text(
+            text = stringResource(R.string.frida_soon_title),
+            color = Color.White,
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 22.sp,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.frida_store_soon_body),
+            color = BrowserSoft,
+            fontFamily = InterFontFamily,
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
+        )
     }
 }
 

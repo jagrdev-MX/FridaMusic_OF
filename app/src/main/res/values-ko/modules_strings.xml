@@ -59,7 +59,7 @@
     <string name="module_pages">페이지</string>
     <string name="module_pages_off">모듈을 켜면 해당 페이지를 열 수 있습니다.</string>
     <string name="module_page_missing">더 이상 사용할 수 없는 페이지입니다. 모듈을 다시 켜거나 추가하세요.</string>
-    <string name="module_servers_body">작동하지 않으면 Mochy 개발팀이 아닌 서버 운영자에게 보고하세요. 반드시 서버 운영자에게 문의해 주세요.</string>
+    <string name="module_servers_body">작동하지 않으면 FridaMusic 개발팀이 아닌 서버 운영자에게 보고하세요. 반드시 서버 운영자에게 문의해 주세요.</string>
     <string name="module_server_built_in">기본 제공</string>
     <string name="module_server_remove">%1$s 제거</string>
     <string name="module_server_add">서버 추가</string>
@@ -134,8 +134,8 @@
     <string name="module_items_nothing">%1$s에서 사용할 수 있는 항목이 없습니다.</string>
     <string name="module_items_broken">내용이 손상되어 실행할 수 없습니다. 제작자에게 수정된 파일을 요청하세요.</string>
     <string name="module_items_too_big">%1$s에서 처리하기에는 너무 큽니다.</string>
-    <string name="modules_file_not_signed">이 모듈은 자체 코드를 실행하므로 Mochy와 같은 키로 서명해야 하지만 이 파일의 서명은 일치하지 않습니다. 현재 Mochy 빌드용 모듈을 받으세요.</string>
-    <string name="modules_code_broken">모듈 코드를 시작하지 못했습니다. 다른 Mochy 버전용으로 제작되었을 수 있습니다.</string>
+    <string name="modules_file_not_signed">이 모듈은 자체 코드를 실행하므로 Mochy와 같은 키로 서명해야 하지만 이 파일의 서명은 일치하지 않습니다. 현재 FridaMusic 빌드용 모듈을 받으세요.</string>
+    <string name="modules_code_broken">모듈 코드를 시작하지 못했습니다. 다른 FridaMusic 버전용으로 제작되었을 수 있습니다.</string>
     <string name="modules_github_no_release">해당 GitHub 프로젝트에 아직 릴리즈가 없습니다. 제작자에게 모듈의 .zip을 첨부한 릴리즈 게시를 요청하세요.</string>
     <string name="modules_github_no_module">최신 릴리즈에 모듈이 없습니다. Mochy는 glass.mochyymodule.zip처럼 이름에 \"mochyymodule\"이 포함된 .zip을 찾습니다.</string>
     <string name="skin_customise_row">%1$s 맞춤 설정</string>

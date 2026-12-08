@@ -29,14 +29,14 @@
     <string name="module_remove_short">Remove</string>
     <string name="module_remove_title">Remove %1$s?</string>
     <string name="module_remove_body">Its settings and anything you added to it go with it. You can add it again any time.</string>
-    <string name="modules_find_more_body">A module is a service someone else runs. Mochy only asks it for songs, lyrics or a look, and it can\'t touch anything else in the app.</string>
+    <string name="modules_find_more_body">A module is a service someone else runs. FridaMusic only asks it for songs, lyrics or a look, and it can\'t touch anything else in the app.</string>
     <string name="modules_add_from_link">Add from a link</string>
     <string name="modules_link_hint">https://… or a GitHub project</string>
     <string name="modules_link_check">Check the link</string>
     <string name="modules_link_checking">Checking…</string>
     <string name="modules_link_not_a_link">That doesn\'t look like a link. It should start with https://</string>
     <string name="modules_link_unreachable">Couldn\'t reach that link. Check it and your connection, then try again.</string>
-    <string name="modules_link_not_a_module">That link answered, but it isn\'t a module Mochy can use.</string>
+    <string name="modules_link_not_a_module">That link answered, but it isn\'t a module FridaMusic can use.</string>
     <string name="modules_link_website">That\'s a website, not a module. If it\'s a Monochrome site, add it on Monochrome\'s page under Servers instead.</string>
     <string name="modules_add_from_file">Add from a file</string>
     <string name="modules_add_from_file_body">A module someone sent you as a .zip. A look works straight from the file, and so does one that brings its own code. Others that play songs or lyrics need their service online.</string>
@@ -66,7 +66,7 @@
     <string name="module_server_built_in">Built in</string>
     <string name="module_server_remove">Remove %1$s</string>
     <string name="module_server_add">Add a server</string>
-    <string name="module_server_add_body">Paste a Monochrome site, or its server\'s own link. Mochy checks that it can search there before adding it.</string>
+    <string name="module_server_add_body">Paste a Monochrome site, or its server\'s own link. FridaMusic checks that it can search there before adding it.</string>
     <string name="module_server_add_button">Find and add</string>
     <string name="module_server_finding">Looking for its server…</string>
     <string name="module_server_not_found">Couldn\'t find a Monochrome server there. Try the site\'s main page, or the server\'s own link.</string>
@@ -86,18 +86,18 @@
     <string name="module_info_version">Version</string>
     <string name="module_info_author">Author</string>
     <string name="module_info_status">Status</string>
-    <string name="module_info_built_in">Built into Mochy</string>
+    <string name="module_info_built_in">Built into FridaMusic</string>
     <string name="module_shader_problem">One of its shaders didn\'t load, so its player or bar shows the fallback there: %1$s</string>
     <string name="module_shader_needs_13">Its player shaders need Android 13, so this phone shows their fallbacks.</string>
     <string name="module_lyrics_shader_needs_13">Its custom lyrics shaders need Android 13, so this phone shows plain custom lyrics.</string>
-    <string name="module_glass_problem">Its glass didn\'t load, so the bars keep Mochy\'s frost: %1$s</string>
+    <string name="module_glass_problem">Its glass didn\'t load, so the bars keep FridaMusic\'s frost: %1$s</string>
     <string name="module_glass_needs_10">Its glass needs Android 10 or newer, so this phone uses the fallback.</string>
-    <string name="module_glass_needs_13">Its glass needs Android 13 or newer, so this phone keeps Mochy\'s frost.</string>
+    <string name="module_glass_needs_13">Its glass needs Android 13 or newer, so this phone keeps FridaMusic\'s frost.</string>
     <string name="module_look_covered">%1$s is on above this look, so where both change the same thing, %1$s wins.</string>
     <string name="module_look_raise">Put this look on top</string>
     <string name="module_data_saver_on">Data saver is on</string>
     <string name="module_local_network">Local network &amp; Tailscale</string>
-    <string name="module_local_network_desc">Lets this module reach servers on your home network or Tailscale, like a server you host yourself. It still can\'t reach this phone or Mochy itself. Only turn this on for modules you trust.</string>
+    <string name="module_local_network_desc">Lets this module reach servers on your home network or Tailscale, like a server you host yourself. It still can\'t reach this phone or FridaMusic itself. Only turn this on for modules you trust.</string>
     <string name="module_local_network_added">This module lives on your local network or Tailscale, so it\'s allowed to reach local servers. It still can\'t reach this phone, and you can turn this off on its page.</string>
     <string name="module_this_phone_added">This module lives on a server on this phone, like one running in Termux. It can reach that one port and nothing else on the phone.</string>
     <string name="modules_link_needs_http">That server is on this phone or uses plain http on your network. Turn on Allow HTTP in Settings → Security &amp; privacy, then try again.</string>
@@ -148,10 +148,10 @@
     <string name="module_items_nothing">There\'s nothing in there %1$s can use.</string>
     <string name="module_items_broken">What\'s in there is broken, so it can\'t run. Ask whoever made it for a fixed copy.</string>
     <string name="module_items_too_big">That\'s too big for %1$s to take.</string>
-    <string name="modules_file_not_signed">This module runs its own code, so it has to be signed with the same key as your Mochy, and this copy isn\'t. Get the one made for your build of Mochy.</string>
-    <string name="modules_code_broken">This module\'s code didn\'t start. It may be made for a different version of Mochy.</string>
+    <string name="modules_file_not_signed">This module runs its own code, so it has to be signed with the same key as your FridaMusic, and this copy isn\'t. Get the one made for your build of FridaMusic.</string>
+    <string name="modules_code_broken">This module\'s code didn\'t start. It may be made for a different version of FridaMusic.</string>
     <string name="modules_github_no_release">That GitHub project hasn\'t published a release yet. Ask whoever made it to publish one with the module\'s .zip attached.</string>
-    <string name="modules_github_no_module">The newest release has no module in it. Mochy looks for a .zip with \"mochyymodule\" in its name, like glass.mochyymodule.zip.</string>
+    <string name="modules_github_no_module">The newest release has no module in it. FridaMusic looks for a .zip with \"mochyymodule\" in its name, like glass.mochyymodule.zip.</string>
     <string name="skin_customise_row">Customise %1$s</string>
     <string name="skin_customise_title">Customise</string>
     <string name="skin_audio_lossy">Lossy</string>
@@ -168,7 +168,7 @@
     <string name="module_update_to">Update to %1$s</string>
     <string name="module_update_now">Update now</string>
     <string name="module_update_none">You\'re on the newest one. Checked %1$s.</string>
-    <string name="module_update_never">Mochy looks for a newer one a few times a day.</string>
+    <string name="module_update_never">FridaMusic looks for a newer one a few times a day.</string>
     <string name="module_update_from">From %1$s</string>
     <string name="module_update_check">Check for updates</string>
     <string name="module_updated">%1$s is up to date now.</string>
@@ -266,7 +266,7 @@
     <!-- buttons and notes on a module's own pages, and on pages a module shows in place of Mochy's -->
     <string name="module_page_play">Play</string>
     <string name="module_page_shuffle">Shuffle</string>
-    <string name="module_page_original">Open Mochy\'s page</string>
+    <string name="module_page_original">Open FridaMusic\'s page</string>
     <string name="module_page_use_player">Use this player</string>
     <string name="module_page_more_songs">Show more</string>
     <string name="module_page_no_player">Turn this module on to see its player here.</string>
@@ -302,7 +302,7 @@
     <string name="module_script_warn_code_title">Heads up: code module</string>
     <string name="module_script_warn_body">Scripts run third-party code made by other people, not Mochy. Make sure you trust where this came from before adding it.</string>
     <string name="module_script_warn_code_body">This module carries its own executable code (like a JS script runner). Only install it if you trust where it came from.</string>
-    <string name="module_script_sandbox_title">What Mochy locks down</string>
+    <string name="module_script_sandbox_title">What FridaMusic locks down</string>
     <string name="module_script_sandbox_body">Your YouTube login, WebDAV and cloud backup passwords, Discord session, API keys, local network, and private app files are sealed off. Anything trying to extract them gets blocked.</string>
     <string name="module_script_risks_title">Keep in mind</string>
     <string name="module_script_risks_body">A script can see the songs you search and play through it, and can talk to external servers on the internet. Remove it any time from its page.</string>
@@ -310,10 +310,10 @@
     <string name="module_script_flags_title">Things to double-check</string>
     <string name="module_script_warn_continue">I understand, continue</string>
     <string name="module_script_blocked_title">Blocked — nice try</string>
-    <string name="module_script_blocked_body">Mochy stopped this before it could run because it tried to reach protected data, local network addresses, or app internals.</string>
+    <string name="module_script_blocked_body">FridaMusic stopped this before it could run because it tried to reach protected data, local network addresses, or app internals.</string>
     <string name="module_script_blocked_reasons">What got caught</string>
     <string name="modules_confirm_code_note">Heads up: this module runs its own code. You\'ll see a security check before it gets added.</string>
-    <string name="module_items_blocked">Blocked for security: this tried to access private Mochy data or local network addresses.</string>
+    <string name="module_items_blocked">Blocked for security: this tried to access private FridaMusic data or local network addresses.</string>
 
     <!-- interactive live surface player block -->
     <string name="skin_surface_preview_title">PLAY</string>
@@ -321,7 +321,7 @@
     <string name="skin_surface_loading">Starting…</string>
     <string name="skin_surface_missing_asset">Data file not found in this module</string>
     <string name="skin_surface_engine_missing">This surface block needs its signed code APK (module.apk)</string>
-    <string name="skin_surface_other_loaded">Another surface engine is already running. Restart Mochy to switch.</string>
+    <string name="skin_surface_other_loaded">Another surface engine is already running. Restart FridaMusic to switch.</string>
     <string name="skin_surface_error">Couldn\'t start surface: %1$s</string>
     <string name="skin_surface_btn_menu">ESC</string>
     <string name="skin_surface_btn_map">MAP</string>

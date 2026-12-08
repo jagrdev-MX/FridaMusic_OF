@@ -12,7 +12,7 @@
     <string name="onb_selected">Selecionado</string>
 
     <!-- welcome -->
-    <string name="onb_welcome_title">Boas-vindas ao\nmochy!</string>
+    <string name="onb_welcome_title">Boas-vindas ao\nFridaMusic!</string>
     <string name="onb_welcome_subtitle">Uma nova maneira de ouvir e ter sua\nmúsica, de um jeito diferente.</string>
 
     <!-- photo cropper -->
@@ -33,11 +33,11 @@
     <!-- restoring previous data -->
     <string name="onb_all_set">Tudo pronto!</string>
     <string name="onb_bringing_over">Trazendo suas músicas</string>
-    <string name="onb_restart_once">O Mochy será reiniciado uma vez para concluir. Até já!</string>
+    <string name="onb_restart_once">O FridaMusic será reiniciado uma vez para concluir. Até já!</string>
     <string name="onb_restore_counts">%1$s, %2$s e %3$s do seu app antigo.</string>
     <string name="onb_reading_export">Lendo sua exportação…</string>
     <string name="onb_restarting">Reiniciando…</string>
-    <string name="onb_restore_progress">%1$d%% · mantenha o Mochy aberto; ele será reiniciado automaticamente quando terminar</string>
+    <string name="onb_restore_progress">%1$d%% · mantenha o FridaMusic aberto; ele será reiniciado automaticamente quando terminar</string>
     <plurals name="onb_songs">
         <item quantity="one">%1$,d música</item>
         <item quantity="other">%1$,d músicas</item>
@@ -95,17 +95,17 @@
 
     <!-- sync options -->
     <string name="onb_sync_title">Quer manter tudo sincronizado também?</string>
-    <string name="onb_sync_subtitle">O YouTube Music pode ficar sincronizado com o Mochy: playlists, curtidas e histórico nos dois sentidos.</string>
+    <string name="onb_sync_subtitle">O YouTube Music pode ficar sincronizado com o FridaMusic: playlists, curtidas e histórico nos dois sentidos.</string>
     <string name="onb_import_and_sync">Importar e sincronizar</string>
     <string name="onb_just_import">Apenas importar</string>
     <string name="onb_sync_launch_title">Sincronizar biblioteca ao abrir</string>
-    <string name="onb_sync_launch_desc">Curtidas, biblioteca e playlists selecionadas sempre que o Mochy for aberto</string>
+    <string name="onb_sync_launch_desc">Curtidas, biblioteca e playlists selecionadas sempre que o FridaMusic for aberto</string>
     <string name="onb_sync_new_playlists_title">Novas playlists também vão para o YouTube</string>
     <string name="onb_sync_new_playlists_desc">As playlists criadas aqui também serão criadas no YouTube</string>
     <string name="onb_sync_push_plays_title">Enviar reproduções para o histórico do YouTube</string>
     <string name="onb_sync_push_plays_desc">O que você ouvir aqui também aparecerá no seu histórico do YouTube</string>
     <string name="onb_sync_bring_history_title">Trazer o histórico do YouTube para cá</string>
-    <string name="onb_sync_bring_history_desc">As reproduções dos seus outros dispositivos entrarão no histórico do Mochy</string>
+    <string name="onb_sync_bring_history_desc">As reproduções dos seus outros dispositivos entrarão no histórico do FridaMusic</string>
 
     <!-- profile -->
     <string name="onb_profile_title">Vamos criar seu perfil!</string>
@@ -121,7 +121,7 @@
 
     <!-- hello / done -->
     <string name="onb_hello">Olá!</string>
-    <string name="onb_welcome_to_mochy">boas-vindas ao mochy!</string>
+    <string name="onb_welcome_to_mochy">boas-vindas ao FridaMusic!</string>
     <string name="onb_all_good">Tudo pronto para começar</string>
 
     <!-- blur warning -->

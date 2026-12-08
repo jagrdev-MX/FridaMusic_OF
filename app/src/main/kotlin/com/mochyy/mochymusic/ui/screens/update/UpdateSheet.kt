@@ -91,6 +91,7 @@ import com.mochyy.mochymusic.core.updater.installApk
 import com.mochyy.mochymusic.core.updater.isDownloaded
 import com.mochyy.mochymusic.core.updater.isNewerThanInstalled
 import com.mochyy.mochymusic.core.updater.parseFullVersion
+import com.mochyy.mochymusic.core.updater.playUpdateAvailable
 import com.mochyy.mochymusic.ui.component.BetaBadge
 import com.mochyy.mochymusic.ui.component.PopupSheetState
 import com.mochyy.mochymusic.ui.component.pressBounce
@@ -107,8 +108,26 @@ import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 fun rememberUpdateState(): androidx.compose.runtime.State<UpdateState> {
     val context = LocalContext.current
     val state = remember { mutableStateOf<UpdateState>(UpdateState.Checking) }
-    LaunchedEffect(Unit) { state.value = checkUpdate(updateChannel(context), force = false) }
+    LaunchedEffect(Unit) {
+        state.value = if (isPlayReleaseBuild()) {
+            when (playUpdateAvailable(context)) {
+                true -> UpdateState.PlayAvailable
+                false -> UpdateState.UpToDate
+                null -> UpdateState.Failed("Google Play unavailable")
+            }
+        } else checkUpdate(updateChannel(context), force = false)
+    }
     return state
+}
+
+internal fun isPlayReleaseBuild() = BuildConfig.BUILD_TYPE == "release" && BuildConfig.FLAVOR.contains("gms", ignoreCase = true)
+
+private fun openPlayListing(context: android.content.Context) {
+    val appId = context.packageName
+    val market = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$appId"))
+    runCatching { context.startActivity(market) }.onFailure {
+        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=$appId")))
+    }
 }
 
 /** asks github (or the shared copy, unless force is set) whether a newer release is out on the channel */
@@ -176,6 +195,7 @@ private fun ColumnScope.UpdateSheetContent(
     onOpenDevSpace: (Int) -> Unit,
 ) {
     val context = LocalContext.current
+    val playRelease = isPlayReleaseBuild()
     val scope = rememberCoroutineScope()
     var channel by remember { mutableStateOf(updateChannel(context)) }
     var state by remember { mutableStateOf(initialState) }
@@ -184,6 +204,14 @@ private fun ColumnScope.UpdateSheetContent(
     var previous by remember { mutableStateOf<GithubRelease?>(null) }
 
     suspend fun refresh(force: Boolean) {
+        if (playRelease) {
+            state = when (playUpdateAvailable(context)) {
+                true -> UpdateState.PlayAvailable
+                false -> UpdateState.UpToDate
+                null -> UpdateState.Failed("Google Play unavailable")
+            }
+            return
+        }
         state = checkUpdate(channel, force)
         // a failed check keeps what it knew, so the rows don't vanish when offline
         getLatestRelease(UpdateChannel.Release).onSuccess { latestRelease = it }
@@ -209,7 +237,7 @@ private fun ColumnScope.UpdateSheetContent(
     Box(Modifier.fillMaxWidth()) {
         // centred just inside the sheet's top-right corner so its edge cuts the ring off, no size of its own so it never pushes content around
         VersionRing(
-            text = "MOCHY $installed",
+            text = stringResource(R.string.about_mochy_music_version, installed),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .layout { measurable, constraints ->
@@ -238,7 +266,7 @@ private fun ColumnScope.UpdateSheetContent(
             }
 
             Spacer(Modifier.height(14.dp))
-            Text("Mochy", fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+            Text(stringResource(R.string.frida_brand_name), fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     installed,
@@ -248,7 +276,7 @@ private fun ColumnScope.UpdateSheetContent(
                     letterSpacing = (-2).sp,
                 )
                 Spacer(Modifier.width(14.dp))
-                ChannelBadge(latestRelease)
+                if (!playRelease) ChannelBadge(latestRelease)
             }
 
             Spacer(Modifier.height(16.dp))
@@ -256,13 +284,14 @@ private fun ColumnScope.UpdateSheetContent(
                 state = state,
                 onUpdate = { popup.showUpdateDetailSheet(it) },
                 onRetry = checkAgain,
+                onPlayUpdate = { openPlayListing(context) },
             )
 
             Spacer(Modifier.height(22.dp))
             Text(stringResource(R.string.update_actions), fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
             Spacer(Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionRow(
+                if (!playRelease) ActionRow(
                     icon = R.drawable.refresh,
                     label = if (state is UpdateState.Checking) stringResource(
                                 R.string.update_checking,
@@ -270,7 +299,7 @@ private fun ColumnScope.UpdateSheetContent(
                     spinning = state is UpdateState.Checking,
                     onClick = checkAgain,
                 )
-                AnimatedVisibility(
+                if (!playRelease) AnimatedVisibility(
                     visible = previous != null,
                     enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 420f)) + fadeIn(),
                     exit = shrinkVertically() + fadeOut(),
@@ -283,13 +312,13 @@ private fun ColumnScope.UpdateSheetContent(
                         )
                     }
                 }
-                if (channel == UpdateChannel.Release) {
+                if (!playRelease && channel == UpdateChannel.Release) {
                     ActionRow(
                         icon = R.drawable.bedtime,
                         label = stringResource(R.string.channel_switch_to_nightly),
                         onClick = { popup.showPathChangeSheet(toNightly = true) { switchTo(UpdateChannel.Nightly) } },
                     )
-                } else {
+                } else if (!playRelease) {
                     val canLeave = canLeaveNightly(latestRelease)
                     ActionRow(
                         icon = R.drawable.update,
@@ -313,7 +342,7 @@ private fun ColumnScope.UpdateSheetContent(
                 )
                 ActionRow(
                     icon = R.drawable.favorite,
-                    label = stringResource(R.string.update_help_us),
+                    label = stringResource(R.string.frida_purchases_title),
                     onClick = { popup.showSupportSheet() },
                 )
             }
@@ -351,6 +380,7 @@ private fun UpdateStatusCard(
     state: UpdateState,
     onUpdate: (GithubRelease) -> Unit,
     onRetry: () -> Unit,
+    onPlayUpdate: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -370,6 +400,12 @@ private fun UpdateStatusCard(
             label = "updateStatus",
         ) { shown ->
             when (shown) {
+                UpdateState.PlayAvailable -> StatusRow(
+                    title = stringResource(R.string.update_status_new_update),
+                    big = stringResource(R.string.frida_play_update_available),
+                    action = stringResource(R.string.update_action_update_now),
+                    onAction = onPlayUpdate,
+                )
                 is UpdateState.Available -> StatusRow(
                     title = stringResource(R.string.update_status_new_update),
                     big = shortVersion(shown.release.version),

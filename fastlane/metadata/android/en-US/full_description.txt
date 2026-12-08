@@ -1,3 +1,5 @@
+FridaMusic™ V3 builds on Mochy Music by realidkroo: https://github.com/realidkroo/mochy-music. This local fork changes visual branding and retains the original GPL-3.0 license and upstream credits.
+
 A Material 3 YouTube Music client for Android
 
 <br><b>Features:</b>

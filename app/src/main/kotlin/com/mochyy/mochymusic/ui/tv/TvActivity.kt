@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import com.mochyy.mochymusic.MainActivity
+import com.mochyy.mochymusic.link.isTelevision
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.link.LinkPlayer
 import com.mochyy.mochymusic.link.tv.TvControl
@@ -57,6 +59,7 @@ class TvActivity : ComponentActivity() {
 
     // set once someone is picked, so the phone is only looked for while a profile is actually open
     private var profileOpen = false
+    private var televisionUi = false
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
@@ -76,6 +79,18 @@ class TvActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Explicit IDE/installer launches can bypass launcher categories.
+        // Route before touching TV profiles, launch state or composing TV content.
+        televisionUi = isTelevision()
+        if (!televisionUi) {
+            startActivity(Intent(intent).apply {
+                setClass(this@TvActivity, MainActivity::class.java)
+                removeCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            })
+            finish()
+            return
+        }
         // the phone's launch intro never plays here; work that waits for it (the youtube token) starts now
         LaunchGate.skip()
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -120,12 +135,17 @@ class TvActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (!televisionUi) return
         playerConnection?.isUiVisible?.value = true
         bindService(Intent(this, MusicService::class.java), serviceConnection, BIND_AUTO_CREATE)
         if (profileOpen) phoneSync.resume()
     }
 
     override fun onStop() {
+        if (!televisionUi) {
+            super.onStop()
+            return
+        }
         playerConnection?.isUiVisible?.value = false
         unbindService(serviceConnection)
         phoneSync.pause()
@@ -134,6 +154,7 @@ class TvActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (!televisionUi) return
         LinkPlayer.release(playerConnection)
         TvControl.onSyncRequest = null
         TvControl.stop()

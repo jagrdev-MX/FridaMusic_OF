@@ -2,7 +2,7 @@
 <resources>
     <string name="supplemental_support_enjoying">¿Disfrutas Mochy Music?</string>
     <string name="supplemental_support_title">¡Apoya el desarrollo de Mochy!</string>
-    <string name="supplemental_support_body">¡Gracias por probar la app! Mochy Music siempre será gratuita. Sería de gran ayuda si apoyas al desarrollador. Con darle una estrella al repositorio de Mochy es más que suficiente. ¡Gracias de nuevo!</string>
+    <string name="supplemental_support_body">¡Gracias por probarla! Por cierto, ¡Mochy Music siempre será gratuita, tuya para siempre! &lt;3\n\n¡Nos ayudaría mucho que apoyaras al desarrollador, por pequeño que sea el aporte! &lt;3\nDarle una estrella al repositorio de Mochy ya es suficiente. ¡Gracias de nuevo!</string>
     <string name="supplemental_support_donate">¡Dónanos!</string>
     <string name="supplemental_support_star">¡Dar estrella al repo!</string>
     <string name="supplemental_support_dismiss">¡Ahora no!</string>
@@ -12,10 +12,10 @@
     <string name="supplemental_search_all_songs">Buscar todas las canciones</string>
     <string name="supplemental_playlist_recommended">Recomendado para esta lista</string>
     <string name="supplemental_in_library">En biblioteca</string>
-    <string name="supplemental_online_search_failed">No se pudo buscar en línea. Revisa tu conexión.</string>
+    <string name="supplemental_online_search_failed">No se pudo buscar en línea. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="supplemental_search_nothing">Sin resultados para “%1$s”.</string>
     <string name="supplemental_playlist_suggestions_empty">Añade algunas canciones primero y te sugeriremos más del mismo estilo.</string>
-    <string name="supplemental_playlist_suggestions_failed">Sin sugerencias por el momento.</string>
+    <string name="supplemental_playlist_suggestions_failed">No hay sugerencias por el momento. Revisa tu conexión o busca una canción arriba.</string>
     <string name="supplemental_library_search_empty">Tu biblioteca está vacía. Busca arriba para encontrar canciones.</string>
     <string name="supplemental_add_songs_failed">No se pudieron añadir las canciones. Inténtalo de nuevo.</string>
     <string name="supplemental_update_personal">¡Actualización disponible, %1$s!</string>
@@ -26,7 +26,7 @@
     <string name="supplemental_install_here">Instalar aquí</string>
     <string name="supplemental_update_open_web">Abrir la web</string>
     <string name="supplemental_update_snooze">recordarme en 24 horas</string>
-    <string name="supplemental_install_permission">Permite \"Instalar aplicaciones desconocidas\" para Mochy.</string>
+    <string name="supplemental_install_permission">Permite \"Instalar aplicaciones desconocidas\" para FridaMusic y vuelve a tocar Instalar aquí.</string>
     <string name="supplemental_featured_playlist">Lista destacada</string>
     <string name="supplemental_featured_songs">Canciones destacadas</string>
     <string name="supplemental_artist_new_releases">Lo nuevo de sus artistas</string>

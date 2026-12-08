@@ -29,7 +29,7 @@
     <string name="cipher_status_not_loaded">Not loaded</string>
     <string name="cipher_status_stale">Stale — refreshes on next playback</string>
     <string name="cipher_status_ready">Ready</string>
-    <string name="cipher_card_description">YouTube signs its stream URLs with a player script that changes periodically. mochy caches that script and re-downloads it automatically.</string>
+    <string name="cipher_card_description">YouTube signs its stream URLs with a player script that changes periodically. FridaMusic caches that script and re-downloads it automatically.</string>
     <string name="cipher_player_id">Player ID</string>
     <string name="cipher_last_updated">Last updated</string>
     <string name="cipher_script_size">Script size</string>
@@ -101,10 +101,10 @@
     <string name="discord_no_browser_toast">There\'s no browser to open Discord\'s login page in.</string>
     <string name="discord_settings_title">Discord</string>
     <string name="discord_subtitle_rich_presence">Rich presence on your profile</string>
-    <string name="discord_status_not_configured">Not set up in this build of Mochy</string>
+    <string name="discord_status_not_configured">Not set up in this build of FridaMusic</string>
     <string name="discord_status_signing_in">Signing in…</string>
     <string name="discord_status_login_below">Log in below to turn it on</string>
-    <string name="discord_status_off">Off, so your profile shows nothing from Mochy</string>
+    <string name="discord_status_off">Off, so your profile shows nothing from FridaMusic</string>
     <string name="discord_status_live">On your profile now</string>
     <string name="discord_status_connecting">Connecting to Discord…</string>
     <string name="discord_status_retrying">Can\'t reach Discord. Trying again…</string>
@@ -153,7 +153,7 @@
     <string name="discord_image_artwork">Music artwork</string>
     <string name="discord_image_artist">Artist artwork</string>
     <string name="discord_image_playback_status">Playback status</string>
-    <string name="discord_image_app_logo">Mochy logo</string>
+    <string name="discord_image_app_logo">FridaMusic logo</string>
     <string name="discord_image_spinning_artist">Rotating artist artwork</string>
     <string name="discord_image_spinning_artwork">Rotating music artwork</string>
     <string name="discord_image_custom">Your own picture</string>
@@ -184,7 +184,7 @@
     <string name="discord_ph_name">Song name</string>
     <string name="discord_ph_artist">Artist name</string>
     <string name="discord_ph_album">Album</string>
-    <string name="discord_ph_app">Mochy</string>
+    <string name="discord_ph_app">FridaMusic</string>
     <string name="discord_ph_quality">Format and bitrate, like OPUS · 160 kbps</string>
     <string name="discord_ph_apple">The Apple logo (only Apple devices can show it)</string>
     <string name="discord_enable_rich_presence">Enable rich presence</string>

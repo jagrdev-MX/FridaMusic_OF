@@ -26,7 +26,7 @@
     <string name="supplemental_install_here">Install here</string>
     <string name="supplemental_update_open_web">Open the web</string>
     <string name="supplemental_update_snooze">no thanks remind me in 24 hour</string>
-    <string name="supplemental_install_permission">Allow \"Install unknown apps\" for mochy, then tap Install here again.</string>
+    <string name="supplemental_install_permission">Allow \"Install unknown apps\" for FridaMusic, then tap Install here again.</string>
     <string name="supplemental_featured_playlist">Featured Playlist</string>
     <string name="supplemental_featured_songs">Featured songs</string>
     <string name="supplemental_artist_new_releases">New from them</string>

@@ -16,7 +16,7 @@
     <string name="experimental_force_yt_blur_desc">기본값 120 px 대신 적용합니다. GPU 부하가 늘어날 수 있습니다</string>
     <string name="experimental_force_recap_title">월간 리캡 강제 표시</string>
     <string name="experimental_force_recap_desc">리캡을 미리 엽니다</string>
-    <string name="experimental_force_recap_detail">매월 3일 또는 10곡 재생 조건을 기다리지 않고 Mochy 카드 뒤의 리캡을 지금 엽니다</string>
+    <string name="experimental_force_recap_detail">매월 3일 또는 10곡 재생 조건을 기다리지 않고 FridaMusic 카드 뒤의 리캡을 지금 엽니다</string>
     <string name="experimental_big_disc_title">대형 디스크 커버 스타일</string>
     <string name="experimental_big_disc_desc">미완성 기능 · 화면 밖으로 이어지는 대형 디스크</string>
     <string name="experimental_music_haptics_title">음악 햅틱</string>
@@ -107,10 +107,10 @@
     <string name="discord_no_browser_toast">Discord 로그인 페이지를 열 브라우저가 없습니다.</string>
     <string name="discord_settings_title">Discord</string>
     <string name="discord_subtitle_rich_presence">프로필에 활동 상태 표시</string>
-    <string name="discord_status_not_configured">이 Mochy 빌드에서는 설정되지 않았습니다</string>
+    <string name="discord_status_not_configured">이 FridaMusic 빌드에서는 설정되지 않았습니다</string>
     <string name="discord_status_signing_in">로그인 중…</string>
     <string name="discord_status_login_below">아래에서 로그인하여 켜세요</string>
-    <string name="discord_status_off">꺼짐 · 프로필에 Mochy 활동이 표시되지 않습니다</string>
+    <string name="discord_status_off">꺼짐 · 프로필에 FridaMusic 활동이 표시되지 않습니다</string>
     <string name="discord_status_live">현재 프로필에 표시 중</string>
     <string name="discord_status_connecting">Discord에 연결 중…</string>
     <string name="discord_status_retrying">Discord에 연결할 수 없습니다. 다시 시도 중…</string>
@@ -159,7 +159,7 @@
     <string name="discord_image_artwork">음악 아트워크</string>
     <string name="discord_image_artist">아티스트 아트워크</string>
     <string name="discord_image_playback_status">재생 상태</string>
-    <string name="discord_image_app_logo">Mochy 로고</string>
+    <string name="discord_image_app_logo">FridaMusic 로고</string>
     <string name="discord_image_spinning_artist">회전하는 아티스트 아트워크</string>
     <string name="discord_image_spinning_artwork">회전하는 음악 아트워크</string>
     <string name="discord_image_custom">내 이미지</string>
@@ -171,7 +171,7 @@
     <string name="discord_ph_name">곡 이름</string>
     <string name="discord_ph_artist">아티스트 이름</string>
     <string name="discord_ph_album">앨범</string>
-    <string name="discord_ph_app">Mochy</string>
+    <string name="discord_ph_app">FridaMusic</string>
     <string name="discord_ph_quality">형식과 비트레이트, 예: OPUS · 160 kbps</string>
     <string name="discord_ph_apple">Apple 로고 · Apple 기기에서만 표시됩니다</string>
     <string name="discord_enable_rich_presence">활동 상태 표시 사용</string>

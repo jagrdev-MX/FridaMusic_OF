@@ -107,6 +107,10 @@ fun UpdateNotificationOpener(requests: Int, onOpenDevSpace: (Int) -> Unit = {}) 
     val context = LocalContext.current
     LaunchedEffect(requests) {
         if (requests == 0) return@LaunchedEffect
+        if (isPlayReleaseBuild()) {
+            popup.showUpdateSheet(UpdateState.Checking, onOpenDevSpace = onOpenDevSpace)
+            return@LaunchedEffect
+        }
         val release = getLatestRelease(updateChannel(context)).getOrNull()
         val state = if (release != null && isNewerThanInstalled(release.version)) {
             UpdateState.Available(release)

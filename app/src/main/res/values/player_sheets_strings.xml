@@ -20,8 +20,8 @@
     <string name="ps_device_up_to_khz">up to %1$d kHz</string>
     <string name="ps_device_passthrough_on">passthrough on</string>
     <string name="ps_device_playing">playing</string>
-    <string name="ps_device_link_play_there">Mochy · tap to play there</string>
-    <string name="ps_device_link_playing_there">Mochy · playing there now</string>
+    <string name="ps_device_link_play_there">FridaMusic · tap to play there</string>
+    <string name="ps_device_link_playing_there">FridaMusic · playing there now</string>
     <string name="ps_offset_title">Lyrics offset</string>
     <string name="ps_offset_listening">listening… %1$d%%</string>
     <string name="ps_offset_matching">matching…</string>
@@ -202,7 +202,7 @@
     <string name="ps_action_download">Download</string>
     <string name="ps_action_add_to_playlist">Add to playlist</string>
     <string name="ps_extras_screen_can_sleep">The screen can sleep again</string>
-    <string name="ps_extras_screen_stays_on">The screen stays on while Mochy is open</string>
+    <string name="ps_extras_screen_stays_on">The screen stays on while FridaMusic is open</string>
     <string name="ps_extras_download_removed">Removed the download</string>
     <string name="ps_extras_download_stopped">Download stopped</string>
     <string name="ps_extras_downloading">Downloading \"%1$s\"</string>

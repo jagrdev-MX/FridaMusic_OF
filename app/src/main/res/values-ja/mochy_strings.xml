@@ -334,7 +334,7 @@
     <string name="wrapped_total_artists_subtitle">ユニークなアーティスト数</string>
     <string name="wrapped_total_songs_title">再生した</string>
     <string name="wrapped_total_songs_subtitle">ユニークな曲数</string>
-    <string name="wrapped_intro_title">mochy</string>
+    <string name="wrapped_intro_title">FridaMusic</string>
     <string name="wrapped_intro_subtitle">これまでに聴いてきた音楽を振り返りましょう</string>
     <string name="wrapped_intro_button">さあ、始めよう！</string>
     <string name="wrapped_end_thanks">mochyで聴いてくれてありがとう！</string>

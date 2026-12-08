@@ -273,7 +273,7 @@
     <string name="dismiss">Hylkää</string>
     <string name="options">Asetukset</string>
     <string name="preview">Esikatselu</string>
-    <string name="enable_discord_rpc">Tämä on Discord-integraatio-ominaisuus, se tarkoittaa mochy-toiminnan näyttämistä Discord-tililläsi</string>
+    <string name="enable_discord_rpc">Tämä on Discord-integraatio-ominaisuus, se tarkoittaa FridaMusic-toiminnan näyttämistä Discord-tililläsi</string>
     <string name="about">Tietoa</string>
     <string name="app_version">Sovelluksen versio</string>
     <string name="new_version_available">Uusi versio saatavilla</string>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="module_adds_catalog">Catálogo y búsqueda</string>
+    <string name="module_adds_cover">Portadas</string>
+    <string name="module_adds_canvas">Canvas</string>
+    <string name="byos_offline_badge">Modo local sin conexión</string>
+    <string name="byos_no_pack_title">No hay paquetes de fuentes instalados</string>
+    <string name="byos_no_pack_body">FridaMusic funciona como reproductor local sin conexión hasta que agregues un paquete de fuentes .fridapck para streaming, búsquedas, portadas o letras.</string>
+    <string name="byos_import_pack">Importar .fridapck</string>
+    <string name="byos_open_modules">Administrar módulos y paquetes</string>
+    <string name="modules_packs_section">Paquetes de módulos (.fridapck)</string>
+    <string name="modules_packs_empty">Toca para importar un paquete de fuentes .fridapck desde tu dispositivo</string>
+    <string name="modules_pack_verified">Paquete oficial verificado</string>
+    <string name="modules_pack_community">Paquete de la comunidad</string>
+    <string name="modules_pack_preinstalled">Preinstalado</string>
+    <string name="modules_pack_trust_title">¿Instalar paquete de la comunidad?</string>
+    <string name="modules_pack_trust_body">Este archivo .fridapck no está firmado con la clave de Mochy. Su código se ejecuta en un entorno aislado, sin acceso a tus archivos, sesiones ni claves, pero sí ve lo que la aplicación le solicita, como las canciones que buscas. Agrega únicamente paquetes de personas en las que confíes.</string>
+    <string name="modules_pack_fingerprint">SHA-256: %1$s</string>
+    <string name="modules_pack_providers_count">%1$d proveedores incluidos</string>
+    <string name="modules_pack_invalid">No se pudo verificar ese archivo .fridapck: %1$s</string>
+    <string name="modules_choose_pack_or_zip">Elige un archivo .fridapck o .zip</string>
+    <plurals name="modules_pack_brings">
+        <item quantity="one">También agrega %d módulo</item>
+        <item quantity="other">También agrega %d módulos</item>
+    </plurals>
+    <string name="modules_pack_module_in_pack">Incluido en el paquete</string>
+    <string name="modules_pack_module_from_store">De la tienda de módulos</string>
+    <plurals name="modules_pack_remove_modules">
+        <item quantity="one">Eliminar también el módulo que agregó</item>
+        <item quantity="other">Eliminar también los %d módulos que agregó</item>
+    </plurals>
+    <string name="modules_pack_skipped">No se agregó %1$s: %2$s</string>
+    <string name="pack_module_broken">Ocurrió un error al agregarlo</string>
+    <string name="pack_module_store_failed">No se pudo obtener de la tienda de módulos</string>
+    <string name="pack_module_store_signed_out">Inicia sesión en la tienda de módulos para agregarlo</string>
+    <string name="pack_module_not_a_module">No es un elemento que pueda agregar un paquete</string>
+    <string name="pack_module_have_it">Ya lo tienes</string>
+    <string name="cipher_byos_status_pack">Administrado por el paquete de fuentes</string>
+    <string name="cipher_byos_status_none">No hay paquetes de streaming instalados</string>
+    <string name="cipher_byos_desc">El descifrado de las transmisiones y los scripts del reproductor están en el paquete .fridapck instalado, no en el núcleo de la aplicación.</string>
+    <string name="cipher_byos_refresh_done">Se solicitó reinicializar el motor de streaming del paquete activo.</string>
+    <string name="cipher_byos_cleared">Se borraron las cachés del motor de streaming del paquete activo.</string>
+</resources>

@@ -1,0 +1,11 @@
+FridaMusic™ V3 — local visual adaptation, 2026-12-07.
+
+This application started as a fork of Mochy Music by realidkroo:
+https://github.com/realidkroo/mochy-music
+
+The changes in this adaptation replace visual brand assets and the launch
+animation with the user-provided FridaMusic artwork. They do not claim original
+authorship of the upstream application.
+
+Mochy itself builds on ViviMusic and Metrolist. All existing author credits,
+third-party notices and the GPL-3.0 LICENSE remain in place without alteration.

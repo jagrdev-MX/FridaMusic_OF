@@ -6,6 +6,7 @@ import android.animation.ObjectAnimator
 import android.view.View
 import android.view.animation.PathInterpolator
 import androidx.core.splashscreen.SplashScreen
+import androidx.compose.ui.geometry.Rect
 import com.mochyy.mochymusic.ui.launch.LaunchGate
 import timber.log.Timber
 
@@ -21,6 +22,7 @@ fun SplashScreen.handOffToLaunchIntro(introPlays: () -> Boolean) {
         val root = provider.view
         val icon = provider.iconView
         val at = IntArray(2).also(icon::getLocationInWindow)
+        LaunchGate.onSplashIconBounds(Rect(at[0].toFloat(), at[1].toFloat(), (at[0] + icon.width).toFloat(), (at[1] + icon.height).toFloat()))
         Timber.tag("LaunchIntro").d(
             "splash icon %dx%d at %d,%d in a %dx%d window",
             icon.width, icon.height, at[0], at[1], root.width, root.height,
@@ -30,10 +32,15 @@ fun SplashScreen.handOffToLaunchIntro(introPlays: () -> Boolean) {
             duration = if (introPlays()) HandOffFadeMillis else PlainFadeMillis
             interpolator = FadeEasing
             addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
+                private var removed = false
+                private fun releaseSplash() {
+                    if (removed) return
+                    removed = true
                     provider.remove()
                     LaunchGate.onSplashGone()
                 }
+                override fun onAnimationEnd(animation: Animator) = releaseSplash()
+                override fun onAnimationCancel(animation: Animator) = releaseSplash()
             })
             start()
         }

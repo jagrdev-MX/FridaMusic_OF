@@ -3,7 +3,7 @@
     <!-- integraciones: copias de seguridad -->
     <string name="integration_backup_name">Copia de seguridad</string>
     <string name="integration_backup_desc">Mantén tu biblioteca y estadísticas a salvo en tu nube</string>
-    <string name="backup_page_subtitle">Tus listas, me gusta, estadísticas de escucha, recap, perfil y ajustes en tu nube personal.</string>
+    <string name="backup_page_subtitle">Tus listas, me gusta, estadísticas de escucha, Recap, perfil y ajustes, guardados en tu propia nube. Las canciones no se incluyen para que las copias sean pequeñas.</string>
 
     <!-- destino de las copias -->
     <string name="backup_group_where">Guardar copia en</string>
@@ -16,7 +16,7 @@
     <string name="backup_waiting_browser">Completa el inicio de sesión en tu navegador</string>
     <string name="backup_finishing_sign_in">Iniciando sesión…</string>
     <string name="backup_no_browser">No hay navegador instalado en este teléfono.</string>
-    <string name="backup_dropbox_notice">Copia en Dropbox en fase de pruebas. Si Dropbox no te permite entrar, WebDAV no tiene límite.</string>
+    <string name="backup_dropbox_notice">Las copias de seguridad en Dropbox siguen en pruebas. Solo pueden conectarse las primeras 500 personas, y Dropbox podría bloquear nuevos inicios de sesión antes de llegar a ese límite hasta que apruebe Mochy. Si Dropbox no te permite entrar, WebDAV no tiene ese límite.</string>
     <string name="backup_disconnect">Desconectar</string>
     <string name="backup_disconnect_desc">Dejar de guardar copias en %1$s.</string>
     <string name="backup_connected_toast">Conectado. Tus copias se guardarán en %1$s ahora.</string>
@@ -31,7 +31,7 @@
     <string name="backup_uploading">Subiendo… %1$d%%</string>
     <string name="backup_downloading">Descargando… %1$d%%</string>
     <string name="backup_unpacking">Desempaquetando… %1$d%%</string>
-    <string name="backup_restored">Restaurado con éxito. Mochy se está reiniciando…</string>
+    <string name="backup_restored">Restaurado con éxito. FridaMusic se está reiniciando…</string>
     <string name="backup_done_toast">Copia de seguridad guardada en %1$s</string>
     <string name="backup_last_failed">La última copia automática no pudo completarse. %1$s</string>
     <string name="backup_restore_title">Restaurar una copia de seguridad</string>
@@ -39,10 +39,10 @@
 
     <!-- programación -->
     <string name="backup_auto_title">Respaldar automáticamente</string>
-    <string name="backup_auto_desc">Se ejecuta en segundo plano cuando hay conexión</string>
+    <string name="backup_auto_desc">Se ejecuta en segundo plano cuando hay conexión y omite la copia si no hubo cambios.</string>
     <string name="backup_every">Frecuencia</string>
     <string name="backup_keep">Conservar en la nube</string>
-    <string name="backup_keep_note">Tras cada copia, las más antiguas de este teléfono se eliminan para conservar esta cantidad.</string>
+    <string name="backup_keep_note">Después de cada copia, se eliminan las más antiguas de este teléfono para conservar solo esta cantidad. Las copias de otros teléfonos permanecen intactas.</string>
     <plurals name="backup_every_minutes">
         <item quantity="one">Cada minuto</item>
         <item quantity="many">Cada %d minutos</item>
@@ -70,7 +70,7 @@
     </plurals>
 
     <!-- hoja de restauración -->
-    <string name="backup_restore_body">Elige una copia. Tu biblioteca, estadísticas y ajustes se reemplazarán por los de la copia.</string>
+    <string name="backup_restore_body">Elige una copia. Tu biblioteca, estadísticas y ajustes se reemplazarán por los de esa copia; después, FridaMusic se reiniciará. Las canciones descargadas permanecerán intactas.</string>
     <string name="backup_restore_loading">Buscando en tu nube…</string>
     <string name="backup_restore_empty">Aún no hay copias de seguridad allí.</string>
     <string name="backup_restore_item">%1$s · %2$s</string>
@@ -79,7 +79,7 @@
 
     <!-- hoja webdav -->
     <string name="webdav_title">Conectar un servidor WebDAV</string>
-    <string name="webdav_body">Las copias irán a una carpeta Mochy Backups en esta dirección.</string>
+    <string name="webdav_body">Las copias de seguridad se guardan en una carpeta llamada Mochy Backups en esta dirección. Tu contraseña permanece en este teléfono y nunca se incluye en una copia de seguridad.</string>
     <string name="webdav_address">Dirección del servidor</string>
     <string name="webdav_address_hint">https://cloud.ejemplo.com/remote.php/dav/files/usuario/</string>
     <string name="webdav_username_hint">Tu usuario</string>
@@ -88,12 +88,12 @@
     <string name="webdav_connecting">Comprobando…</string>
 
     <!-- errores -->
-    <string name="cloud_problem_offline">No se pudo acceder a la nube. Revisa tu conexión.</string>
-    <string name="cloud_problem_signed_out">Mochy ya no tiene la sesión iniciada allí.</string>
+    <string name="cloud_problem_offline">No se pudo acceder a la nube. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="cloud_problem_signed_out">FridaMusic ya no tiene una sesión iniciada allí. Inicia sesión de nuevo para continuar con las copias de seguridad.</string>
     <string name="cloud_problem_wrong_login">El servidor rechazó ese usuario o contraseña.</string>
     <string name="cloud_problem_bad_address">Esa dirección no parece válida.</string>
     <string name="cloud_problem_not_found">No se pudo encontrar la carpeta en el servidor.</string>
-    <string name="cloud_problem_not_webdav">La dirección no responde como un servidor WebDAV.</string>
+    <string name="cloud_problem_not_webdav">Esa dirección no responde como un servidor WebDAV. Revísala e inténtalo de nuevo.</string>
     <string name="cloud_problem_full">Tu almacenamiento en la nube está lleno.</string>
     <string name="cloud_problem_no_room">No se pudo empaquetar la copia. Asegúrate de tener espacio suficiente.</string>
     <string name="cloud_problem_busy">La nube está ocupada en este momento.</string>

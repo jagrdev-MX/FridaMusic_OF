@@ -1623,7 +1623,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             com.mochyy.mochymusic.ui.component.TopToaster.show(
-                if (done == 0) "Couldn't import that" else "Imported $done song${if (done != 1) "s" else ""} to Mochy",
+                if (done == 0) getString(R.string.frida_import_failed) else resources.getQuantityString(R.plurals.frida_imported_songs, done, done),
             )
         }
         return true

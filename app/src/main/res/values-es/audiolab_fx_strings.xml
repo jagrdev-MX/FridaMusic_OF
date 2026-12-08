@@ -10,14 +10,14 @@
     <string name="fx_loudness_max">Máximo</string>
     <string name="fx_boost">Realce</string>
     <string name="fx_compression">Compresión</string>
-    <string name="fx_compression_note">La compresión eleva los pasajes suaves hacia los más fuertes.</string>
+    <string name="fx_compression_note">La compresión eleva las partes suaves para acercarlas a las fuertes. El modo nocturno mantiene un volumen similar entre susurros y explosiones.</string>
     <string name="fx_even_out">Nivelar canciones</string>
     <string name="fx_even_out_sub">Reproduce cada canción al mismo volumen</string>
     <string name="fx_replaygain">REPLAYGAIN</string>
     <string name="fx_rg_track">Pista</string>
     <string name="fx_rg_album">Álbum</string>
     <string name="fx_preamp">Preamplificador</string>
-    <string name="fx_replaygain_note">Ajusta el nivel de sonoridad según los metadatos de ReplayGain.</string>
+    <string name="fx_replaygain_note">Las canciones con ReplayGain (los FLAC de Monochrome y muchos archivos propios) ajustan su volumen según esos datos: Pista nivela cada canción; Álbum conserva las diferencias de volumen originales entre las canciones del álbum. Las canciones de YouTube usan la sonoridad de YouTube.</string>
 
     <string name="fx_spatial_title">Audio espacial</string>
     <string name="fx_spatial_sub">Proyecta el sonido estéreo frente a ti en lugar de dentro de tus oídos</string>
@@ -29,7 +29,7 @@
     <string name="fx_head_shadow">Sombra de cabeza</string>
     <string name="fx_amount">Intensidad</string>
     <string name="fx_speaker_angle">Ángulo de altavoces</string>
-    <string name="fx_speakers_note">Modela dos altavoces virtuales frente a la cabeza.</string>
+    <string name="fx_speakers_note">Dos bocinas virtuales frente a una cabeza modelada: el oído más lejano escucha cada una un poco más tarde y con menos agudos, como en una habitación. Una separación de 30° representa un par de estudio.</string>
 
     <string name="fx_mono_title">Audio mono</string>
     <string name="fx_mono_sub">Ambos oídos escuchan la mezcla completa</string>
@@ -67,7 +67,7 @@
     <string name="fx_curve_steep">Pronunciada</string>
     <string name="fx_curve">Curva</string>
     <string name="fx_volume_limit">Límite de volumen</string>
-    <string name="fx_volume_note">Ajusta la curva de volumen del reproductor.</string>
+    <string name="fx_volume_note">Ajusta el volumen propio de FridaMusic (el control del reproductor, los fundidos y la atenuación). El límite establece el volumen máximo de la app.</string>
 
     <string name="fx_reverb_title">Reverberación</string>
     <string name="fx_reverb_sub">Añade efecto de reverberación a la música</string>

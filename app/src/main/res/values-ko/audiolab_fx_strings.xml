@@ -61,7 +61,7 @@
     <string name="fx_curve_steep">가파르게</string>
     <string name="fx_curve">곡선</string>
     <string name="fx_volume_limit">음량 제한</string>
-    <string name="fx_volume_note">Mochy 자체 음량(플레이어 슬라이더, 페이드, 다른 소리 재생 시 음량 감소)에 적용됩니다. 제한값은 앱의 최대 재생 음량을 정합니다.</string>
+    <string name="fx_volume_note">FridaMusic 자체 음량(플레이어 슬라이더, 페이드, 다른 소리 재생 시 음량 감소)에 적용됩니다. 제한값은 앱의 최대 재생 음량을 정합니다.</string>
     <string name="fx_reverb_title">리버브</string>
     <string name="fx_reverb_sub">음악에 잔향을 더합니다</string>
     <string name="fx_reverb_room">방</string>

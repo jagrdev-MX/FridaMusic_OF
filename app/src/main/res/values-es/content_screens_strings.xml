@@ -2,8 +2,8 @@
 <resources>
     <!-- Hoja de información / Acerca de -->
     <string name="about_app">Acerca de la app</string>
-    <string name="about_mochy_music_version">Mochy Music | %1$s</string>
-    <string name="about_app_description">Mochy Music es una app de música,\npero genial.</string>
+    <string name="about_mochy_music_version">FridaMusic | %1$s</string>
+    <string name="about_app_description">FridaMusic es una app de música,\npero genial.</string>
     <string name="about_actions">Acciones</string>
     <string name="about_support_me">¡Apóyame por favor! :3 \u2192</string>
     <string name="about_github">GitHub de Mochy Music \u2192</string>
@@ -31,7 +31,7 @@
     <string name="update_status_failed">No se pudieron buscar actualizaciones</string>
     <string name="update_status_offline">¿Sin conexión?</string>
     <string name="update_action_try_again">REINTENTAR</string>
-    <string name="update_install_permission_error">Permite \"Instalar aplicaciones desconocidas\" para Mochy y luego toca Instalar aquí de nuevo.</string>
+    <string name="update_install_permission_error">Permite \"Instalar aplicaciones desconocidas\" para FridaMusic y luego toca Instalar aquí de nuevo.</string>
     <string name="update_back_desc">Atrás</string>
     <string name="update_changelog">Registro de cambios</string>
     <string name="update_to_be_installed">Por instalar -</string>
@@ -42,7 +42,7 @@
     <string name="update_open_web">Abrir en la web</string>
 
     <!-- Pantalla de Artista -->
-    <string name="artist_menu_shuffle">Modo aleatorio</string>
+    <string name="artist_menu_shuffle">Reproducción aleatoria</string>
     <string name="artist_menu_start_radio">Iniciar radio</string>
     <string name="artist_menu_copy_link">Copiar enlace</string>
     <string name="artist_link_label">Enlace del artista</string>
@@ -115,4 +115,31 @@
     <string name="album_releases_for_you">Lanzamientos para ti</string>
     <string name="album_explicit_tag">Explícito</string>
     <string name="album_load_failed">No se pudo cargar este álbum. Toca para reintentar</string>
+
+    <string name="about_license_offline_title">Licencia Pública General de GNU v3.0</string>
+    <string name="about_license_offline_subtitle">Leer la licencia GPL-3.0 completa sin conexión</string>
+    <string name="about_license_loading">Cargando el texto de la licencia…</string>
+    <string name="about_license_open_online">Ver en GitHub \u2192</string>
+    <string name="about_license_failed">No se pudo leer el archivo de licencia incluido.</string>
+    <string name="playlist_menu_duplicates">Eliminar duplicados</string>
+    <string name="playlist_menu_duplicates_desc">Revisar las canciones que aparecen más de una vez</string>
+    <string name="duplicates_title">Duplicados</string>
+    <string name="duplicates_looking">Buscando canciones repetidas…</string>
+    <string name="duplicates_none">Cada canción aparece una sola vez en esta lista.</string>
+    <string name="duplicates_hint">Se eliminarán las copias marcadas. Las repeticiones de la misma canción se marcan automáticamente; otras versiones, como el video musical, se conservan a menos que las marques.</string>
+    <string name="duplicates_group">%1$s · %2$s</string>
+    <string name="duplicates_row_first">Primera aparición en la lista · #%1$d</string>
+    <string name="duplicates_row_same">La misma canción otra vez · #%1$d</string>
+    <string name="duplicates_row_video">Video musical · #%1$d</string>
+    <string name="duplicates_row_version">Otra versión · #%1$d</string>
+    <string name="duplicates_nothing_ticked">Marca una copia para eliminarla</string>
+    <string name="duplicates_removing">Eliminando…</string>
+    <plurals name="duplicates_remove">
+        <item quantity="one">Eliminar %d canción</item>
+        <item quantity="other">Eliminar %d canciones</item>
+    </plurals>
+    <plurals name="duplicates_removed">
+        <item quantity="one">Se eliminó %1$d duplicado de %2$s</item>
+        <item quantity="other">Se eliminaron %1$d duplicados de %2$s</item>
+    </plurals>
 </resources>

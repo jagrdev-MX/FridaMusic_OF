@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.ui.component.FridaMascot
 import com.mochyy.mochymusic.backup.CloudKind
 import com.mochyy.mochymusic.ui.component.revealOnAppear
 import com.mochyy.mochymusic.ui.component.rememberRevealSeenState
@@ -48,7 +49,7 @@ private const val CardStaggerMillis = 70
 internal fun BeforeThatPage(onNew: () -> Unit, onReturning: () -> Unit) {
     val seen = rememberRevealSeenState()
     OnboardingPage(
-        badge = { PageBadge(painterResource(R.drawable.person)) },
+        badge = { FridaMascot(R.drawable.frida_curious, Modifier.size(58.dp, 80.dp)) },
         title = stringResource(R.string.onb_before_title),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {

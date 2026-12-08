@@ -60,7 +60,7 @@
     <string name="fx_curve_steep">Steep</string>
     <string name="fx_curve">Curve</string>
     <string name="fx_volume_limit">Volume limit</string>
-    <string name="fx_volume_note">Shapes Mochy\'s own volume (the player\'s slider, fades and ducking). The limit caps how loud the app ever plays.</string>
+    <string name="fx_volume_note">Shapes FridaMusic\'s own volume (the player\'s slider, fades and ducking). The limit caps how loud the app ever plays.</string>
 
     <string name="fx_reverb_title">Reverb</string>
     <string name="fx_reverb_room">Room</string>

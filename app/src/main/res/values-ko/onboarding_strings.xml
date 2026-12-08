@@ -72,7 +72,7 @@
     <string name="onb_sync_push_plays_title">재생 기록을 YouTube에 전송</string>
     <string name="onb_sync_push_plays_desc">여기에서 재생한 곡이 YouTube 기록에 표시됩니다</string>
     <string name="onb_sync_bring_history_title">YouTube 기록 가져오기</string>
-    <string name="onb_sync_bring_history_desc">다른 기기의 재생 내역을 Mochy 기록에 추가합니다</string>
+    <string name="onb_sync_bring_history_desc">다른 기기의 재생 내역을 FridaMusic 기록에 추가합니다</string>
     <string name="onb_profile_title">프로필을 만들어 보세요!</string>
     <string name="onb_never_store">Mochy는 사용자 데이터를 온라인에 저장하지 않습니다!</string>
     <string name="onb_username_prompt">사용자 이름은 무엇인가요?</string>

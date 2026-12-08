@@ -105,10 +105,7 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
             sortingLooks = false
             sortingSources = false
         }
-        ThirdPartyCard { context.openDevUrl(ModuleDocsUrl) }
-        Spacer(Modifier.height(22.dp))
-        Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp).height(1.dp).background(Color.White.copy(alpha = 0.28f)))
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(12.dp))
 
         ModuleSectionTitle(stringResource(R.string.modules_packs_section))
         if (installedPacks.isEmpty()) {
@@ -185,7 +182,7 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
         val added = remember(pack.packId) { viewModel.packModuleCount(pack.packId) }
         var withModules by remember(pack.packId) { mutableStateOf(false) }
         ActionPromptDialog(
-            title = stringResource(R.string.module_remove_title, pack.name),
+            title = stringResource(R.string.module_remove_title, if (pack.preinstalled) stringResource(R.string.frida_essentials_name) else pack.name),
             onDismiss = { removingPack = null },
             onCancel = { removingPack = null },
             onConfirm = {
@@ -214,6 +211,7 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
 
 @Composable
 private fun InstalledPackCard(pack: InstalledPackInfo, on: Boolean, onToggle: (Boolean) -> Unit, onRemove: () -> Unit) {
+    val displayName = if (pack.preinstalled) stringResource(R.string.frida_essentials_name) else pack.name
     val badgeBg = if (pack.official) Color(0xFF1F3B2C) else Color(0xFF3E2D15)
     val badgeFg = if (pack.official) Color(0xFF69F0AE) else Color(0xFFFFB340)
     val badge = when {
@@ -229,12 +227,12 @@ private fun InstalledPackCard(pack: InstalledPackInfo, on: Boolean, onToggle: (B
             .background(ModuleRowColor)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        ModuleLogo(pack.packId, pack.name, size = 50, art = pack.iconPath, corner = 0.24f)
+        ModuleLogo(pack.packId, displayName, size = 50, art = pack.iconPath, corner = 0.24f)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    pack.name,
+                    displayName,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,

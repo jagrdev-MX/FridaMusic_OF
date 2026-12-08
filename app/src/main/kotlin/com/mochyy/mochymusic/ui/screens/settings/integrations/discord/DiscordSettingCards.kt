@@ -695,7 +695,7 @@ internal fun DiscordPlaceholderCard() {
         }
         Spacer(Modifier.height(12.dp))
         Text(stringResource(R.string.discord_placeholder_example_title), style = body)
-        Text("{name} by {artist} on {album}", style = body.copy(color = DiscordColors.Primary, fontWeight = FontWeight.Medium))
+        Text(stringResource(R.string.frida_discord_template), style = body.copy(color = DiscordColors.Primary, fontWeight = FontWeight.Medium))
         Spacer(Modifier.height(12.dp))
         Text(stringResource(R.string.discord_placeholder_shows_up_as), style = body)
         Text(

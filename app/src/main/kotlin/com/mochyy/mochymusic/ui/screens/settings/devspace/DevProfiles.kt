@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.settings.devspace
 
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -66,32 +67,35 @@ internal data class DevPerson(
     /** the main dev takes donations, the donate section only shows for them */
     val takesDonations: Boolean = false,
     val socials: List<DevSocial> = emptyList(),
+    val githubUser: String? = null,
 )
 
 internal val DevPeople = listOf(
     DevPerson(
-        name = "idkroo",
-        bio = "ui ux guy here uhh idk what to write here, pls star the repo",
-        avatar = R.drawable.frame_51_3,
+        name = "jagrdev-MX",
+        bio = "Frida Labs · FridaMusic",
+        avatar = R.drawable.ic_mochy_mark,
+        githubUser = "jagrdev-MX",
         takesDonations = true,
         socials = listOf(
-            DevSocial("Instagram", InstagramUrl),
+            DevSocial("GitHub", "https://github.com/jagrdev-MX"),
             DevSocial("Discord", DiscordUrl),
-            DevSocial("Threads", ThreadsUrl),
-        ).filter { it.url.isNotBlank() },
+        ),
     ),
     DevPerson(
-        name = "Keycii",
-        bio = "Hi hello hi",
-        avatar = R.drawable.dev_keycii,
+        name = "juliocps25",
+        bio = "Desarrollador principal de FridaMusic",
+        avatar = R.drawable.ic_mochy_mark,
+        githubUser = "juliocps25",
+        socials = listOf(DevSocial("GitHub", "https://github.com/juliocps25")),
     ),
 )
 
 /** someone's picture, round, on the mock's light grey */
 @Composable
 internal fun DevAvatar(person: DevPerson, modifier: Modifier = Modifier) {
-    Image(
-        painter = rememberResourcePainter(person.avatar),
+    AsyncImage(
+        model = person.githubUser?.let { "https://github.com/$it.png?size=160" } ?: person.avatar,
         contentDescription = person.name,
         contentScale = ContentScale.Crop,
         modifier = modifier.clip(CircleShape).background(Color(0xFFD9D9D9)),
@@ -144,8 +148,8 @@ internal fun DevProfilePage(
                 Column(Modifier.rise(2).padding(top = 22.dp)) {
                     if (person.takesDonations) {
                         val popup = LocalZoomOutOverlayState.current
-                        SectionTitle("Donate")
-                        DevLinkRow("Donate me!") { popup.showDonateSheet() }
+                        SectionTitle(stringResource(R.string.frida_purchases_title))
+                        DevLinkRow(stringResource(R.string.frida_soon_title)) { popup.showDonateSheet() }
                         Spacer(Modifier.height(14.dp))
                     }
                     if (person.socials.isNotEmpty()) {
@@ -175,9 +179,9 @@ internal fun DevProfilePage(
 private fun ProfileHeader(person: DevPerson, scrollState: ScrollState, bannerHeight: Dp) {
     val context = LocalContext.current
     // blurred once, small and off the main thread, so it costs the same on every phone
-    val banner = remember(person.avatar) {
+    val banner = remember(person.avatar, person.githubUser) {
         ImageRequest.Builder(context)
-            .data(person.avatar)
+            .data(person.githubUser?.let { "https://github.com/$it.png?size=320" } ?: person.avatar)
             .size(192)
             .transformations(SoftBlurTransformation())
             .build()

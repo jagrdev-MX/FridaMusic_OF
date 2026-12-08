@@ -278,14 +278,14 @@
     <string name="wrapped_total_artists_subtitle">unikalių kūrėjų</string>
     <string name="wrapped_total_songs_title">Jūs klausėtės</string>
     <string name="wrapped_total_songs_subtitle">unikalių dainų</string>
-    <string name="wrapped_intro_title">mochy</string>
+    <string name="wrapped_intro_title">FridaMusic</string>
     <string name="wrapped_intro_subtitle">laikas pamatyti, ką jūs klausėtės</string>
     <string name="wrapped_intro_button">pirmyn!</string>
-    <string name="wrapped_end_thanks">Ačiū, kad klausotės muzikos su „mochy”!</string>
+    <string name="wrapped_end_thanks">Ačiū, kad klausotės muzikos su „FridaMusic”!</string>
     <string name="wrapped_end_create_playlist">Sukurti savo Wrapped grojaraštį</string>
     <string name="wrapped_end_creating_playlist">Kuriama...</string>
     <string name="wrapped_end_playlist_saved">Grojaraštis išsaugotas</string>
-    <string name="wrapped_logo_content_description">„mochy” logotipas</string>
+    <string name="wrapped_logo_content_description">„FridaMusic” logotipas</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">JŪSŲ WRAPPED YRA PARUOŠTAS!</string>
     <string name="wrapped_ready_subtitle">Metas pamatyti, kas jums patiko šiais metais.</string>
@@ -320,7 +320,7 @@
     <string name="error_title">Klaida</string>
     <string name="error_eq_apply_failed">Klaida, įkeliant ekvalaizerio profilį %1$s</string>
     <string name="progress_percent">Progresas %s%%</string>
-    <string name="listening_to_mochy">Klausomasi „mochy”</string>
+    <string name="listening_to_mochy">Klausomasi „FridaMusic”</string>
     <string name="listen_on_youtube_music">Klausyti per „YouTube Muzika”</string>
     <string name="visit_mochy">Aplankyti „mochy”</string>
     <string name="open">Atidaryti</string>
@@ -335,7 +335,7 @@
     <string name="error_copy_hint">Nukopijuoti klaidos informacija, kad padėtumėte programėlės kūrėjams ištaisyti problemą</string>
     <string name="album_art">Albumo viršelis</string>
     <string name="no_song_playing">Nėra grojančios dainos</string>
-    <string name="tap_to_open">Spauskite, kad atidarytumėte „mochy”</string>
+    <string name="tap_to_open">Spauskite, kad atidarytumėte „FridaMusic”</string>
     <string name="previous">Ankstesnis</string>
     <string name="play_pause">Leisti / pristabdyti</string>
     <string name="next">Kitas</string>

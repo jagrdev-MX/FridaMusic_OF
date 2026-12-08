@@ -27,7 +27,7 @@
     <string name="backup_uploading">Uploading… %1$d%%</string>
     <string name="backup_downloading">Downloading… %1$d%%</string>
     <string name="backup_unpacking">Unpacking… %1$d%%</string>
-    <string name="backup_restored">Restored. Mochy is restarting…</string>
+    <string name="backup_restored">Restored. FridaMusic is restarting…</string>
     <string name="backup_done_toast">Backed up to %1$s</string>
     <string name="backup_last_failed">The last automatic backup didn\'t go through. %1$s</string>
     <string name="backup_restore_title">Restore a backup</string>
@@ -60,7 +60,7 @@
     </plurals>
 
     <!-- the restore sheet -->
-    <string name="backup_restore_body">Pick one. Your library, stats and settings are swapped for the ones in it, then Mochy restarts. Downloaded songs stay as they are.</string>
+    <string name="backup_restore_body">Pick one. Your library, stats and settings are swapped for the ones in it, then FridaMusic restarts. Downloaded songs stay as they are.</string>
     <string name="backup_restore_loading">Looking in your cloud…</string>
     <string name="backup_restore_empty">No backups there yet.</string>
     <string name="backup_restore_item">%1$s · %2$s</string>
@@ -79,7 +79,7 @@
 
     <!-- what went wrong -->
     <string name="cloud_problem_offline">Couldn\'t reach the cloud. Check your connection and try again.</string>
-    <string name="cloud_problem_signed_out">Mochy isn\'t signed in there anymore. Sign in again to keep backing up.</string>
+    <string name="cloud_problem_signed_out">FridaMusic isn\'t signed in there anymore. Sign in again to keep backing up.</string>
     <string name="cloud_problem_wrong_login">The server turned down that username or password.</string>
     <string name="cloud_problem_bad_address">That doesn\'t look like a server address.</string>
     <string name="cloud_problem_not_found">Couldn\'t find that folder on the server. Check the address.</string>

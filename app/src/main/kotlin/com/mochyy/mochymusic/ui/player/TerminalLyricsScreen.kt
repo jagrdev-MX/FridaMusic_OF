@@ -2,6 +2,8 @@
 
 package com.mochyy.mochymusic.ui.player
 
+import com.mochyy.mochymusic.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -166,7 +168,7 @@ internal fun TerminalLyricsScreen(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "> ${mediaMetadata?.title.orEmpty().ifBlank { "UNKNOWN_TRACK" }}",
+                text = "> ${mediaMetadata?.title.orEmpty().ifBlank { stringResource(R.string.frida_terminal_unknown) }}",
                 color = ink,
                 fontFamily = mono,
                 fontWeight = FontWeight.Bold,
@@ -201,7 +203,7 @@ internal fun TerminalLyricsScreen(
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         OwnScope {
                             Text(
-                                text = "> FETCHING LYRICS STREAM${if (cursorOnState.value) " █" else ""}",
+                                text = "> ${stringResource(R.string.frida_terminal_fetching)}${if (cursorOnState.value) " █" else ""}",
                                 color = ink,
                                 fontFamily = mono,
                                 fontSize = 15.sp,
@@ -209,7 +211,7 @@ internal fun TerminalLyricsScreen(
                             )
                         }
                         Text(
-                            text = "  WAITING FOR PROVIDER...",
+                            text = stringResource(R.string.frida_terminal_waiting),
                             color = muted,
                             fontFamily = mono,
                             fontSize = 13.sp,
@@ -220,7 +222,7 @@ internal fun TerminalLyricsScreen(
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OwnScope {
                             Text(
-                                text = "> ERR 404: NO LYRICS FOUND${if (cursorOnState.value) " █" else ""}",
+                                text = "> ${stringResource(R.string.frida_terminal_no_lyrics)}${if (cursorOnState.value) " █" else ""}",
                                 color = accent,
                                 fontFamily = mono,
                                 fontWeight = FontWeight.Bold,

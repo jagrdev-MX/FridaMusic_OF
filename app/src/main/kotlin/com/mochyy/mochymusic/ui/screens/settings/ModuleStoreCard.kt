@@ -2,7 +2,6 @@
 
 package com.mochyy.mochymusic.ui.screens.settings
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -18,13 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.ui.component.rememberResourcePainter
+import com.mochyy.mochymusic.ui.component.FridaMascot
 import com.mochyy.mochymusic.ui.screens.audiolab.LabColors
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
@@ -44,11 +42,10 @@ internal fun ModuleStoreCard(onClick: () -> Unit, modifier: Modifier = Modifier)
             .padding(start = 24.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // the drawing ends at her jacket, so sitting on the card's bottom edge cuts her off there like the design
-        Image(
-            rememberResourcePainter(R.drawable.mochy_box), null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.align(Alignment.Bottom).padding(top = 10.dp).fillMaxHeight(),
+        // A bounded area keeps the complete pose clear of the title.
+        FridaMascot(
+            R.drawable.frida_box,
+            modifier = Modifier.width(88.dp).padding(vertical = 10.dp).fillMaxHeight(),
         )
         Spacer(Modifier.width(22.dp))
         Text(

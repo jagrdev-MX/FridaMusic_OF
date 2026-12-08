@@ -117,7 +117,7 @@
 
     <!-- Recap story -->
     <string name="rc_story_hey">oi, %1$s!</string>
-    <string name="rc_story_journey_started">%1$s você começou sua jornada no Mochy em</string>
+    <string name="rc_story_journey_started">%1$s você começou sua jornada no FridaMusic em</string>
     <string name="rc_story_journey_listening">e já passou um total de</string>
     <string name="rc_story_journey_bye">até mais, parceiro!</string>
     <string name="rc_story_tap">TOQUE!</string>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="frida_upstream_credit_localized">FridaMusic™ V3 está basado en Mochy Music, creado por realidkroo.\nhttps://github.com/realidkroo/mochy-music</string>
+    <string name="frida_recap_total">TOTAL</string>
+    <string name="frida_card_owner">TARJETA DE %1$s</string>
+    <string name="frida_scratch_coating">RASPA · FridaMusic ·\u0020</string>
+    <string name="frida_import_failed">No se pudo importar</string>
+    <string name="frida_terminal_unknown">CANCIÓN_DESCONOCIDA</string>
+    <string name="frida_terminal_fetching">CARGANDO LETRAS</string>
+    <string name="frida_terminal_waiting">\u0020\u0020ESPERANDO AL PROVEEDOR...</string>
+    <string name="frida_terminal_no_lyrics">ERROR 404: NO SE ENCONTRARON LETRAS</string>
+    <string name="frida_tree_root">RAÍZ: /%1$s</string>
+    <string name="frida_tree_empty">\u0020\u0020\u0020└─ (VACÍO)</string>
+    <string name="frida_layout_grid">Cuadrícula</string>
+    <string name="frida_layout_list">Lista</string>
+    <string name="frida_discord_template">{name} de {artist} en {album}</string>
+    <string name="frida_developer_label">Desarrollada por Frida Labs</string>
+    <plurals name="frida_imported_songs">
+        <item quantity="one">Se importó %1$d canción a FridaMusic</item>
+        <item quantity="other">Se importaron %1$d canciones a FridaMusic</item>
+    </plurals>
+    <plurals name="frida_albums_in_library">
+        <item quantity="one">%1$d en tu biblioteca</item>
+        <item quantity="other">%1$d en tu biblioteca</item>
+    </plurals>
+    <plurals name="frida_duration_beats">
+        <item quantity="one">%1$d tiempo</item>
+        <item quantity="other">%1$d tiempos</item>
+    </plurals>
+    <string name="frida_transfer_error_01">Ya hay una importación en curso.</string>
+    <string name="frida_transfer_error_02">No hay suficiente espacio. FridaMusic necesita aproximadamente %1$d MB libres para importar este archivo.</string>
+    <string name="frida_transfer_error_03">No hay suficiente espacio en este teléfono para la base de datos de tu biblioteca.</string>
+    <string name="frida_transfer_error_04">Esa exportación no contiene una biblioteca. Vuelve a exportarla desde tu app anterior.</string>
+    <string name="frida_transfer_error_05">No se pudo abrir ese archivo. Intenta seleccionarlo de nuevo.</string>
+    <string name="frida_transfer_error_06">Esta exportación proviene de una versión más reciente de la app. Actualiza FridaMusic primero y luego impórtala de nuevo.</string>
+    <string name="frida_transfer_error_07">Esta exportación es demasiado antigua para FridaMusic. Actualiza tu app anterior, vuelve a exportar e importa ese archivo.</string>
+    <string name="frida_transfer_error_08">Esta exportación contiene una entrada de metadatos demasiado grande.</string>
+    <string name="frida_transfer_error_09">Esta exportación contiene un archivo de ajustes demasiado grande.</string>
+    <string name="frida_transfer_error_10">El contenido descomprimido de esta exportación superó el tamaño declarado.</string>
+    <string name="frida_transfer_error_11">La biblioteca de esa exportación está dañada. Vuelve a exportarla desde tu app anterior.</string>
+    <string name="frida_transfer_error_12">Ese archivo no es una exportación de Mochy. Elige el .zip que exportaste desde tu app anterior.</string>
+    <string name="frida_transfer_error_13">No se pudo importar ese archivo. Asegúrate de que haya espacio libre e inténtalo de nuevo.</string>
+</resources>

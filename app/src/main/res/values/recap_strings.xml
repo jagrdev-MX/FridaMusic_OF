@@ -117,7 +117,7 @@
 
     <!-- Recap story -->
     <string name="rc_story_hey">hey, %1$s!</string>
-    <string name="rc_story_journey_started">%1$s you started your journey in Mochy on</string>
+    <string name="rc_story_journey_started">%1$s you started your journey in FridaMusic on</string>
     <string name="rc_story_journey_listening">and you have been listening to music in total time of</string>
     <string name="rc_story_journey_bye">so long, partners!</string>
     <string name="rc_story_month_is">%1$s is</string>
@@ -197,7 +197,7 @@
     <string name="rc_new_export_saved">Saved to gallery</string>
     <string name="rc_new_export_failed">Couldn\'t make that one. Try again in a moment.</string>
     <string name="rc_new_export_cancel">Cancel</string>
-    <string name="rc_new_share_chooser">Share your Mochy Recap</string>
+    <string name="rc_new_share_chooser">Share your FridaMusic Recap</string>
 
     <!-- Yearly Rewrap story -->
     <string name="rw_brand_name">Rewrap</string>

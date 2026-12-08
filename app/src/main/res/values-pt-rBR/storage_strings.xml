@@ -2,13 +2,13 @@
 <resources>
     <!-- usage at the top of the page -->
     <string name="storage_overall">Geral</string>
-    <string name="storage_legend_mochy">Mochy</string>
+    <string name="storage_legend_mochy">FridaMusic</string>
     <string name="storage_legend_yours">Seu armazenamento</string>
     <string name="storage_free">%1$s livres</string>
-    <string name="storage_measuring">Calculando quanto espaço o Mochy ocupa…</string>
-    <string name="storage_uses">O Mochy usa %1$s do seu armazenamento (%2$s), dividido em</string>
-    <string name="storage_uses_drives">O Mochy usa %1$s em %2$d unidades, dividido em</string>
-    <string name="storage_breakdown_title">Uso de dados do app Mochy</string>
+    <string name="storage_measuring">Calculando quanto espaço o FridaMusic ocupa…</string>
+    <string name="storage_uses">O FridaMusic usa %1$s do seu armazenamento (%2$s), dividido em</string>
+    <string name="storage_uses_drives">O FridaMusic usa %1$s em %2$d unidades, dividido em</string>
+    <string name="storage_breakdown_title">Uso de dados do app FridaMusic</string>
     <string name="storage_legend_cache">Cache</string>
     <string name="storage_legend_downloads">Músicas baixadas e arquivos locais</string>
     <string name="storage_legend_database">Banco de dados</string>
@@ -25,7 +25,7 @@
     <string name="storage_cache_off">Desativado</string>
     <string name="storage_cache_mb">%1$d MB</string>
     <string name="storage_cache_gb">%1$d GB</string>
-    <string name="storage_cache_applies_later">O novo limite será aplicado na próxima vez que você abrir o Mochy.</string>
+    <string name="storage_cache_applies_later">O novo limite será aplicado na próxima vez que você abrir o FridaMusic.</string>
     <string name="storage_remove_downloads">Remover todos os downloads</string>
     <string name="storage_remove_downloads_title">Remover todos os downloads?</string>
     <string name="storage_remove_downloads_message">Todas as músicas baixadas serão excluídas deste celular. Elas continuarão na sua biblioteca e serão transmitidas novamente quando você as reproduzir, portanto será necessária uma conexão.</string>
@@ -46,14 +46,14 @@
     <string name="storage_place_card">Cartão de memória</string>
     <string name="storage_place_sheet_downloads">Onde os downloads são salvos</string>
     <string name="storage_place_sheet_cache">Onde o cache é salvo</string>
-    <string name="storage_place_note_downloads">Todas as músicas baixadas serão movidas, e suas letras permanecerão com elas. O Mochy será reiniciado uma vez para concluir.</string>
-    <string name="storage_place_note_cache">O cache começará do zero no novo local. O Mochy será reiniciado uma vez para concluir.</string>
-    <string name="storage_place_card_note">Em um cartão de memória, o Mochy salva em sua própria pasta, que o Android apaga se o Mochy for desinstalado.</string>
+    <string name="storage_place_note_downloads">Todas as músicas baixadas serão movidas, e suas letras permanecerão com elas. O FridaMusic será reiniciado uma vez para concluir.</string>
+    <string name="storage_place_note_cache">O cache começará do zero no novo local. O FridaMusic será reiniciado uma vez para concluir.</string>
+    <string name="storage_place_card_note">Em um cartão de memória, o FridaMusic salva em sua própria pasta, que o Android apaga se o FridaMusic for desinstalado.</string>
     <string name="storage_place_choose_folder">Escolher uma pasta</string>
-    <string name="storage_place_folder_note">O Mochy salvará os arquivos em uma pasta Mochy dentro da pasta escolhida, sem alterar os outros arquivos.</string>
-    <string name="storage_place_access_needed">Para salvar em %1$s, o Mochy precisa de acesso a todos os arquivos. O Android solicitará isso nas Configurações.</string>
+    <string name="storage_place_folder_note">O FridaMusic salvará os arquivos em uma pasta Mochy dentro da pasta escolhida, sem alterar os outros arquivos.</string>
+    <string name="storage_place_access_needed">Para salvar em %1$s, o FridaMusic precisa de acesso a todos os arquivos. O Android solicitará isso nas Configurações.</string>
     <string name="storage_place_allow_access">Permitir acesso</string>
-    <string name="storage_place_no_access">O Mochy não recebeu acesso e não pode salvar nesse local. Permita o acesso ou escolha outra pasta.</string>
+    <string name="storage_place_no_access">O FridaMusic não recebeu acesso e não pode salvar nesse local. Permita o acesso ou escolha outra pasta.</string>
     <string name="storage_place_folder_unsupported">Essa pasta não pode ser usada. Escolha uma pasta neste celular ou em um cartão de memória.</string>
     <string name="storage_place_free">%1$s livres de %2$s</string>
     <string name="storage_place_here_now">Salvo aqui atualmente</string>
@@ -61,8 +61,8 @@
     <string name="storage_place_move">Mover para cá</string>
     <string name="storage_place_move_downloads_title">Mover os downloads para %1$s?</string>
     <string name="storage_place_move_cache_title">Mover o cache para %1$s?</string>
-    <string name="storage_place_move_downloads_message">Os downloads serão pausados enquanto %1$s é copiado. O Mochy será reiniciado quando terminar, e a cópia antiga será removida.</string>
-    <string name="storage_place_move_cache_message">O cache atual será limpo e o Mochy será reiniciado. Depois, as músicas reproduzidas serão armazenadas no novo local.</string>
+    <string name="storage_place_move_downloads_message">Os downloads serão pausados enquanto %1$s é copiado. O FridaMusic será reiniciado quando terminar, e a cópia antiga será removida.</string>
+    <string name="storage_place_move_cache_message">O cache atual será limpo e o FridaMusic será reiniciado. Depois, as músicas reproduzidas serão armazenadas no novo local.</string>
     <string name="storage_place_move_action">Mover e reiniciar</string>
 
     <string name="storage_export_sheet_title">Exportar músicas baixadas</string>
@@ -96,11 +96,11 @@
     <string name="storage_import_user_data">Importar dados do usuário</string>
     <string name="storage_transfer_exporting">Exportando…</string>
     <string name="storage_transfer_exporting_percent">Exportando… %1$d%%</string>
-    <string name="storage_transfer_exported">Exportação concluída! Importe o arquivo .zip no Mochy do outro celular</string>
+    <string name="storage_transfer_exported">Exportação concluída! Importe o arquivo .zip no FridaMusic do outro celular</string>
     <string name="storage_transfer_importing">Importando…</string>
-    <string name="storage_transfer_importing_percent">Importando… %1$d%%, o Mochy será reiniciado quando terminar</string>
+    <string name="storage_transfer_importing_percent">Importando… %1$d%%, o FridaMusic será reiniciado quando terminar</string>
     <string name="storage_transfer_restarting">Concluído, reiniciando…</string>
     <string name="storage_import_title">Substituir sua biblioteca?</string>
-    <string name="storage_import_message">Tudo o que está no Mochy agora será substituído pelo conteúdo da exportação, incluindo biblioteca, histórico, downloads e configurações. Seus logins serão mantidos. O Mochy será reiniciado uma vez para concluir.</string>
+    <string name="storage_import_message">Tudo o que está no FridaMusic agora será substituído pelo conteúdo da exportação, incluindo biblioteca, histórico, downloads e configurações. Seus logins serão mantidos. O FridaMusic será reiniciado uma vez para concluir.</string>
     <string name="storage_import_action">Escolher o arquivo .zip</string>
 </resources>

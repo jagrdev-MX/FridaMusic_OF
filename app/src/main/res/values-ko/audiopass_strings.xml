@@ -57,7 +57,7 @@
     <string name="audiopass_prefer_usb">연결 시 DAC 사용</string>
     <string name="audiopass_hires">고해상도 출력(32비트)</string>
     <string name="audiopass_exclusive">독점 출력 설정</string>
-    <string name="audiopass_resampler">Mochy 자체 고음질 리샘플러</string>
+    <string name="audiopass_resampler">FridaMusic 자체 고음질 리샘플러</string>
     <string name="audiopass_resampler_desc">스피커와 헤드폰 단자에만 적용됩니다. Android보다 정밀한 필터로 곡을 기기의 샘플 레이트에 맞춥니다.</string>
     <string name="audiopass_passthrough">비트 퍼펙트 패스스루</string>
     <string name="audiopass_passthrough_desc">Android의 믹싱이나 리샘플링 없이 곡을 그대로 DAC에 전달합니다.</string>

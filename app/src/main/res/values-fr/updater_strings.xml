@@ -35,7 +35,7 @@
     <string name="mobile_network_warning">Le téléchargement de mises à jour via un réseau mobile ou en itinérance peut entraîner des frais supplémentaires.</string>
     <string name="update_size">Taille de la mise à jour : %1$s Mo</string>
     <string name="check_internet_connection">Vérifiez votre connexion Internet et réessayez.</string>
-    <string name="mochy_music_version">mochy Music version %1$s</string>
+    <string name="mochy_music_version">FridaMusic version %1$s</string>
     <string name="last_checked">Dernière vérification : %1$s</string>
     <string name="install">Installer</string>
     <string name="check_for_update">Vérifier les mises à jour</string>
@@ -51,7 +51,7 @@
     <string name="update_notifications_subtitle">Afficher une notification lorsqu\'une nouvelle mise à jour est disponible</string>
     <string name="settings_check_updates_title">Vérifier les mises à jour</string>
     <string name="later">Plus tard</string>
-    <string name="mochy_music_title">mochy MUSIC</string>
+    <string name="mochy_music_title">FridaMusic</string>
     <string name="developer_section">DÉVELOPPEUR</string>
     <string name="collaborator_section">COLLABORATEUR</string>
     <string name="app_info_section">INFORMATIONS SUR L\'APPLICATION</string>

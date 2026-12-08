@@ -261,7 +261,7 @@
     <string name="enable_scrobbling">Ενεργοποίηση scrobbling</string>
     <string name="lastfm_now_playing">Αποστολή Τρέχοντος τραγουδιού</string>
     <string name="last_fm_send_likes">Αποστολή Likes/Unlikes</string>
-    <string name="last_fm_send_likes_description">Να γίνονται τα τραγούδια Love/Unlove όταν γίνεται Like/Unlike στο mochy</string>
+    <string name="last_fm_send_likes_description">Να γίνονται τα τραγούδια Love/Unlove όταν γίνεται Like/Unlike στο FridaMusic</string>
     <string name="logging_in">Σύνδεση…</string>
     <string name="scrobbling_configuration">Ρύθμιση Scrobbling</string>
     <string name="scrobble_min_track_duration">Σκρόμπλαρε τραγούδια μεγαλύτερα από</string>
@@ -320,14 +320,14 @@
     <string name="wrapped_total_artists_subtitle">μοναδικούς καλλιτέχνες</string>
     <string name="wrapped_total_songs_title">Έχετε ακούσει</string>
     <string name="wrapped_total_songs_subtitle">μοναδικά τραγούδια</string>
-    <string name="wrapped_intro_title">mochy</string>
+    <string name="wrapped_intro_title">FridaMusic</string>
     <string name="wrapped_intro_subtitle">ήρθε η ώρα να δείτε τι έχετε ακούσει</string>
     <string name="wrapped_intro_button">Πάμε!</string>
-    <string name="wrapped_end_thanks">Ευχαριστούμε που ακούτε με το mochy!</string>
+    <string name="wrapped_end_thanks">Ευχαριστούμε που ακούτε με το FridaMusic!</string>
     <string name="wrapped_end_create_playlist">Δημιουργήστε τη δική σας λίστα αναπαραγωγής Wrapped</string>
     <string name="wrapped_end_creating_playlist">Δημιουργία...</string>
     <string name="wrapped_end_playlist_saved">Η Λίστα Αναπαραγωγής Αποθηκεύτηκε</string>
-    <string name="wrapped_logo_content_description">Λογότυπο mochy</string>
+    <string name="wrapped_logo_content_description">Λογότυπο FridaMusic</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">Η WRAPPED ΣΑΣ ΕΙΝΑΙ ΕΤΟΙΜΗ!</string>
     <string name="wrapped_ready_subtitle">Ήρθε η ώρα να δείτε τι λατρέψατε φέτος.</string>
@@ -359,7 +359,7 @@
     <string name="error_eq_apply_failed">Αποτυχία εφαρμογής προφίλ ισοσταθμιστή: %1$s</string>
     <string name="casting_to">Γίνεται casting στο %s</string>
     <string name="progress_percent">Πρόοδος %s%%</string>
-    <string name="listening_to_mochy">Ακούτε το mochy</string>
+    <string name="listening_to_mochy">Ακούτε το FridaMusic</string>
     <string name="listen_on_youtube_music">Ακρόαση στο YouTube Music</string>
     <string name="visit_mochy">Eπισκεφτείτε το mochy</string>
     <string name="open">Άνοιγμα</string>
@@ -374,7 +374,7 @@
     <string name="error_copy_hint">Αντιγράψτε τις πληροφορίες σφάλματος για να βοηθήσετε τους προγραμματιστές να επιλύσουν το πρόβλημα</string>
     <string name="album_art">Εξώφυλλο άλμπουμ</string>
     <string name="no_song_playing">Δεν παίζει κανένα τραγούδι</string>
-    <string name="tap_to_open">Πατήστε για να ανοίξετε το mochy</string>
+    <string name="tap_to_open">Πατήστε για να ανοίξετε το FridaMusic</string>
     <string name="previous">Προηγούμενο</string>
     <string name="play_pause">Αναπαραγωγή/Παύση</string>
     <string name="next">Επόμενο</string>

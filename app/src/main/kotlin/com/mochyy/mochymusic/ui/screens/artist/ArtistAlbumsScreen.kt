@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.artist
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -29,6 +30,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import com.mochyy.mochymusic.LocalPlayerConnection
+import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.db.entities.Album
 import com.mochyy.mochymusic.ui.component.LocalMenuState
 import com.mochyy.mochymusic.ui.component.containerTransformSource
@@ -109,7 +111,7 @@ fun ArtistAlbumsScreen(
         item(key = "header", contentType = "header") {
             ArtistSubpageHeader(
                 title = if (name.isNotBlank()) "$name albums" else "Albums",
-                subtitle = "${albums.size} in your library",
+                subtitle = pluralStringResource(R.plurals.frida_albums_in_library, albums.size, albums.size),
                 isGrid = isGrid,
                 onGridChange = { isGrid = it },
             )

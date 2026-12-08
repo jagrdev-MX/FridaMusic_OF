@@ -128,6 +128,7 @@ import com.mochyy.mochymusic.BuildConfig
 import com.mochyy.mochymusic.LocalAppContentObscured
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.ui.component.FridaMascot
 import com.mochyy.mochymusic.constants.InnerTubeCookieKey
 import com.mochyy.mochymusic.constants.ProfileCardNumberKey
 import com.mochyy.mochymusic.constants.ProfileJoinedEpochDayKey
@@ -319,8 +320,9 @@ fun ProfileScreen(navController: NavController) {
     // the player covering the page is a hold, not a stop, so opening it doesn't recompose the whole page
     val time = rememberRecapTime(running = !storyCovering, held = { profile.holdsPage || obscured.value })
     val measurer = rememberTextMeasurer()
-    val giant = remember {
-        GiantTextState("MOCHY", filledRows = 0..0).apply { color = { lerp(HeaderText, StoryTextDark, expand) } }
+    val brandName = stringResource(R.string.frida_brand_name)
+    val giant = remember(brandName) {
+        GiantTextState(brandName, filledRows = 0..0).apply { color = { lerp(HeaderText, StoryTextDark, expand) } }
     }
 
     // whether there's a recap waiting, so the pull hint can say so now and then
@@ -831,7 +833,8 @@ fun ProfileScreen(navController: NavController) {
                             zoomOutState.dismissAll()
                             navController.navigate("developer_space?person=$personIndex")
                         }
-                        val hasUpdate = updateState is com.mochyy.mochymusic.core.updater.UpdateState.Available
+                        val hasUpdate = updateState is com.mochyy.mochymusic.core.updater.UpdateState.Available ||
+                            updateState == com.mochyy.mochymusic.core.updater.UpdateState.PlayAvailable
                         VersionCard(
                             updateHeadline = if (hasUpdate) UpdateHeadline else null,
                             onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
@@ -898,7 +901,7 @@ fun ProfileScreen(navController: NavController) {
             // ---- logo, and the greeting sliding into the bar beside it ----
             Icon(
                 painter = painterResource(R.drawable.ic_mochy_mark),
-                contentDescription = "Mochy",
+                contentDescription = stringResource(R.string.frida_brand_name),
                 tint = Color.White,
                 modifier = Modifier
                     .padding(start = HomeContentInset, top = statusBarTop + TopBarLogoTop)
@@ -1265,14 +1268,10 @@ private fun DiscordCard(onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Image(
-            painter = rememberResourcePainter(R.drawable.mochy_discord),
+        FridaMascot(
+            pose = R.drawable.frida_discord,
             contentDescription = stringResource(R.string.profile_discord_cd),
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(face)
-                .clip(CircleShape)
-                .background(Color.White),
+            modifier = Modifier.size(48.dp),
         )
         Spacer(Modifier.width(12.dp))
         Text(

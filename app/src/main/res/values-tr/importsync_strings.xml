@@ -40,14 +40,14 @@
     <string name="yt_sync_report_plays_title">Çalmaları YouTube geçmişine gönder</string>
     <string name="yt_sync_report_plays_desc">Burada çaldığın şarkılar YouTube geçmişinde görünür</string>
     <string name="yt_sync_pull_history_title">YouTube geçmişini buraya kopyala</string>
-    <string name="yt_sync_pull_history_desc">Diğer cihazlarındaki çalmalar her senkronda Mochy\'nin geçmişine katılır</string>
+    <string name="yt_sync_pull_history_desc">Diğer cihazlarındaki çalmalar her senkronda FridaMusic\'nin geçmişine katılır</string>
     <string name="yt_sync_other_apps_header">Diğer uygulamalar</string>
     <string name="yt_sync_now_header">Şimdi</string>
     <string name="yt_sync_now_title">Şimdi senkronize et</string>
     <string name="yt_sync_now_desc_history">Kütüphane, çalma listeleri ve geçmiş</string>
     <string name="yt_sync_now_desc_no_history">Kütüphane ve çalma listeleri</string>
     <string name="yt_sync_pull_history_now_title">YouTube geçmişini şimdi kopyala</string>
-    <string name="yt_sync_pull_history_now_desc">Sadece Mochy\'de olmayan çalmaları ekler</string>
+    <string name="yt_sync_pull_history_now_desc">Sadece FridaMusic\'de olmayan çalmaları ekler</string>
     <string name="yt_sync_upload_playlists_title">Yerel çalma listelerini YouTube\'a koy</string>
     <string name="yt_sync_upload_playlists_desc">Yerel çalma listelerini YouTube\'a kopyala</string>
     <string name="yt_sync_upload_playlists_detail">Yalnızca burada var olan her çalma listenin YouTube\'da bir kopyasını oluşturur</string>
@@ -56,7 +56,7 @@
     <string name="yt_sync_dialog_sign_out_body">Kütüphanende zaten olan her şey kalır. Tekrar giriş yapana kadar senkron durur.</string>
     <string name="yt_sync_dialog_upload_title">Yerel çalma listeleri YouTube\'a konulsun mu?</string>
     <string name="yt_sync_dialog_upload_create">Oluştur</string>
-    <string name="yt_sync_dialog_upload_body">Yalnızca Mochy\'de var olan her çalma listesi YouTube hesabında özel bir kopya alır. Sonrasında değişiklikler ikisine de gider.</string>
+    <string name="yt_sync_dialog_upload_body">Yalnızca FridaMusic\'de var olan her çalma listesi YouTube hesabında özel bir kopya alır. Sonrasında değişiklikler ikisine de gider.</string>
     <string name="yt_sync_cancel">İptal</string>
     <string name="yt_login_title">YouTube\'a giriş yap</string>
     <string name="yt_login_subtitle">Google\'ın kendi giriş sayfası. Mochy şifreni asla görmez.</string>
@@ -95,8 +95,8 @@
     <string name="account_resync_looking">%1$s üzerinde yeni şarkılar aranıyor…</string>
     <string name="account_resync_missing">Orada %1$s bulunamadı.</string>
     <string name="account_import_signin_title">%1$s hesabına giriş yap</string>
-    <string name="account_import_resync_subtitle">%1$s\'nin kendi sayfasında. Mochy yalnızca yeniden senkronize ettiğin çalma listesini okur</string>
-    <string name="account_import_signin_subtitle">%1$s\'nin kendi sayfasında. Mochy yalnızca çalma listelerini okur</string>
+    <string name="account_import_resync_subtitle">%1$s\'nin kendi sayfasında. FridaMusic yalnızca yeniden senkronize ettiğin çalma listesini okur</string>
+    <string name="account_import_signin_subtitle">%1$s\'nin kendi sayfasında. FridaMusic yalnızca çalma listelerini okur</string>
     <string name="account_import_ytm_needs_signin">YouTube Music içe aktarma uygulamanın YouTube hesabını kullanır. Giriş yap, sonra çalma listelerini seç.</string>
     <string name="account_import_reading_count">(%2$d içinden %1$d)</string>
     <string name="account_import_stop">Durdur</string>

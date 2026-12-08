@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.player.share
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -95,7 +96,7 @@ internal fun MochyMark(color: Color, size: Float = 14f) {
             modifier = Modifier.size((size + 2f).dp),
         )
         Spacer(Modifier.width(6.dp))
-        Text("Mochy", style = shareText(size, color = color, tracking = -0.4f))
+        Text(stringResource(R.string.frida_brand_name), style = shareText(size, color = color, tracking = -0.4f))
     }
 }
 

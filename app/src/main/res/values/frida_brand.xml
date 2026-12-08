@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="frida_brand_name" translatable="false">FridaMusic</string>
+    <string name="frida_upstream_credit" translatable="false">FridaMusic™ V3 está basado en Mochy Music, creado por realidkroo.\nhttps://github.com/realidkroo/mochy-music</string>
+</resources>

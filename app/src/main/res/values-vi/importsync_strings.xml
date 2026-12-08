@@ -39,14 +39,14 @@
     <string name="yt_sync_report_plays_title">Gửi lượt nghe vào lịch sử YouTube</string>
     <string name="yt_sync_report_plays_desc">Bài hát bạn nghe tại đây sẽ xuất hiện trong lịch sử YouTube của bạn</string>
     <string name="yt_sync_pull_history_title">Sao chép lịch sử YouTube vào đây</string>
-    <string name="yt_sync_pull_history_desc">Lượt nghe từ các thiết bị khác sẽ được thêm vào lịch sử Mochy mỗi lần đồng bộ</string>
+    <string name="yt_sync_pull_history_desc">Lượt nghe từ các thiết bị khác sẽ được thêm vào lịch sử FridaMusic mỗi lần đồng bộ</string>
     <string name="yt_sync_other_apps_header">Ứng dụng khác</string>
     <string name="yt_sync_now_header">Thao tác ngay</string>
     <string name="yt_sync_now_title">Đồng bộ ngay</string>
     <string name="yt_sync_now_desc_history">Thư viện, danh sách phát và lịch sử</string>
     <string name="yt_sync_now_desc_no_history">Thư viện và danh sách phát</string>
     <string name="yt_sync_pull_history_now_title">Sao chép lịch sử YouTube ngay</string>
-    <string name="yt_sync_pull_history_now_desc">Chỉ thêm những lượt nghe mà Mochy chưa có</string>
+    <string name="yt_sync_pull_history_now_desc">Chỉ thêm những lượt nghe mà FridaMusic chưa có</string>
     <string name="yt_sync_upload_playlists_title">Đưa danh sách phát cục bộ lên YouTube</string>
     <string name="yt_sync_upload_playlists_desc">Sao chép danh sách phát cục bộ lên YouTube</string>
     <string name="yt_sync_upload_playlists_detail">Tạo bản sao YouTube cho mỗi danh sách phát chỉ tồn tại trên thiết bị này</string>
@@ -55,7 +55,7 @@
     <string name="yt_sync_dialog_sign_out_body">Mọi bài hát trong thư viện sẽ được giữ nguyên. Quá trình đồng bộ tạm dừng cho đến khi bạn đăng nhập lại.</string>
     <string name="yt_sync_dialog_upload_title">Đưa danh sách phát cục bộ lên YouTube?</string>
     <string name="yt_sync_dialog_upload_create">Tạo</string>
-    <string name="yt_sync_dialog_upload_body">Mỗi danh sách phát chỉ có trong Mochy sẽ có một bản sao riêng tư trên tài khoản YouTube của bạn. Sau đó, mọi thay đổi sẽ áp dụng cho cả hai.</string>
+    <string name="yt_sync_dialog_upload_body">Mỗi danh sách phát chỉ có trong FridaMusic sẽ có một bản sao riêng tư trên tài khoản YouTube của bạn. Sau đó, mọi thay đổi sẽ áp dụng cho cả hai.</string>
     <string name="yt_sync_cancel">Hủy</string>
     <string name="yt_login_title">Đăng nhập YouTube</string>
     <string name="yt_login_subtitle">Trang đăng nhập chính thức của Google. Mochy không bao giờ nhìn thấy mật khẩu của bạn.</string>
@@ -93,8 +93,8 @@
     <string name="account_resync_looking">Đang tìm bài hát mới trên %1$s…</string>
     <string name="account_resync_missing"> Không tìm thấy %1$s ở đó.</string>
     <string name="account_import_signin_title">Đăng nhập vào %1$s</string>
-    <string name="account_import_resync_subtitle">Trên trang chính thức của %1$s. Mochy chỉ đọc danh sách phát bạn đang đồng bộ lại</string>
-    <string name="account_import_signin_subtitle">Trên trang chính thức của %1$s. Mochy chỉ đọc danh sách phát của bạn</string>
+    <string name="account_import_resync_subtitle">Trên trang chính thức của %1$s. FridaMusic chỉ đọc danh sách phát bạn đang đồng bộ lại</string>
+    <string name="account_import_signin_subtitle">Trên trang chính thức của %1$s. FridaMusic chỉ đọc danh sách phát của bạn</string>
     <string name="account_import_ytm_needs_signin">Nhập từ YouTube Music sử dụng tài khoản YouTube của ứng dụng. Hãy đăng nhập, sau đó chọn danh sách phát.</string>
     <string name="account_import_reading_count">(%1$d / %2$d)</string>
     <string name="account_import_stop">Dừng</string>

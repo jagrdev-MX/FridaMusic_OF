@@ -2,6 +2,8 @@
 
 package com.mochyy.mochymusic.ui.player
 
+import com.mochyy.mochymusic.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -139,7 +141,7 @@ internal fun TreeQueueScreen(
             if (!queue.title.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "ROOT: /${queue.title}",
+                    text = stringResource(R.string.frida_tree_root, queue.title),
                     color = muted,
                     fontFamily = mono,
                     fontSize = 12.sp,
@@ -168,7 +170,7 @@ internal fun TreeQueueScreen(
                     item(key = "branch_history") {
                         TreeBranchHeader(
                             connector = "├─ ",
-                            label = "HISTORY [${history.size}]",
+                            label = "${stringResource(R.string.history)} [${history.size}]",
                             expanded = historyOpen,
                             color = muted,
                             fontFamily = mono,
@@ -207,7 +209,7 @@ internal fun TreeQueueScreen(
                     val hasUpNext = upNext.isNotEmpty()
                     TreeBranchHeader(
                         connector = if (hasUpNext) "├─ " else "└─ ",
-                        label = "NOW_PLAYING",
+                        label = stringResource(R.string.now_playing),
                         expanded = true,
                         color = accent,
                         fontFamily = mono,
@@ -248,7 +250,7 @@ internal fun TreeQueueScreen(
                 item(key = "branch_upnext") {
                     TreeBranchHeader(
                         connector = "└─ ",
-                        label = "UP_NEXT [${upNext.size}]",
+                        label = "${stringResource(R.string.remote_up_next)} [${upNext.size}]",
                         expanded = upNextOpen,
                         color = ink,
                         fontFamily = mono,
@@ -259,7 +261,7 @@ internal fun TreeQueueScreen(
                     if (upNext.isEmpty()) {
                         item(key = "empty_upnext") {
                             Text(
-                                text = "   └─ (EMPTY)",
+                                text = stringResource(R.string.frida_tree_empty),
                                 color = muted,
                                 fontFamily = mono,
                                 fontSize = 13.sp,

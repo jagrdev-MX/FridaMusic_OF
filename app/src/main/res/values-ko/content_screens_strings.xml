@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about_app">앱 정보</string>
-    <string name="about_mochy_music_version">Mochy Music | %1$s</string>
-    <string name="about_app_description">Mochy Music은 조금 멋진\n음악 앱입니다.</string>
+    <string name="about_mochy_music_version">FridaMusic | %1$s</string>
+    <string name="about_app_description">FridaMusic Music은 조금 멋진\n음악 앱입니다.</string>
     <string name="about_actions">작업</string>
     <string name="about_support_me">후원해 주세요 :3 \u2192</string>
     <string name="about_github">Mochy Music GitHub \u2192</string>

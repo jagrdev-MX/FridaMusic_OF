@@ -63,7 +63,15 @@ internal class SkinQueue(initial: QueueState = QueueState()) {
 @Composable
 internal fun rememberSkinQueue(needed: Boolean, preview: Boolean): SkinQueue? {
     if (!needed) return null
-    if (preview) return remember { SkinQueue(PreviewQueue) }
+    if (preview) {
+        val nowPlaying = stringResource(R.string.now_playing)
+        val brandName = stringResource(R.string.frida_brand_name)
+        return remember(nowPlaying, brandName) {
+            SkinQueue(PreviewQueue.copy(items = PreviewQueue.items.mapIndexed { index, item ->
+                if (index == 0) item.copy(title = nowPlaying, artist = brandName) else item
+            }))
+        }
+    }
     val connection = LocalPlayerConnection.current
     val queue = remember(connection) { SkinQueue(connection?.queueSnapshot?.value ?: QueueState()) }
     LaunchedEffect(connection) {
@@ -266,7 +274,7 @@ private fun SkinQueueTree(
             if (history.isNotEmpty()) {
                 item(key = "branch_history", contentType = "branch") {
                     Text(
-                        text = "├─ [${if (historyOpen) "-" else "+"}] HISTORY [${history.size}]/",
+                        text = "├─ [${if (historyOpen) "-" else "+"}] ${stringResource(R.string.history)} [${history.size}]/",
                         color = artistColor,
                         fontSize = textSize * 0.9f,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -303,7 +311,7 @@ private fun SkinQueueTree(
             if (current != null) {
                 item(key = "branch_now", contentType = "branch") {
                     Text(
-                        text = "${if (upNext.isNotEmpty()) "├─" else "└─"} [*] NOW_PLAYING/",
+                        text = "${if (upNext.isNotEmpty()) "├─" else "└─"} [*] ${stringResource(R.string.now_playing)}/",
                         color = accentColor,
                         fontSize = textSize * 0.9f,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -332,7 +340,7 @@ private fun SkinQueueTree(
             }
             item(key = "branch_upnext", contentType = "branch") {
                 Text(
-                    text = "└─ [${if (upNextOpen) "-" else "+"}] UP_NEXT [${upNext.size}]/",
+                    text = "└─ [${if (upNextOpen) "-" else "+"}] ${stringResource(R.string.remote_up_next)} [${upNext.size}]/",
                     color = titleColor,
                     fontSize = textSize * 0.9f,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -398,7 +406,7 @@ private fun SkinQueueTree(
     ) {
         if (history.isNotEmpty()) {
             Text(
-                text = "├─ [${if (historyOpen) "-" else "+"}] HISTORY [${history.size}]/",
+                text = "├─ [${if (historyOpen) "-" else "+"}] ${stringResource(R.string.history)} [${history.size}]/",
                 color = artistColor,
                 fontSize = textSize * 0.9f,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -433,7 +441,7 @@ private fun SkinQueueTree(
         }
         if (current != null) {
             Text(
-                text = "${if (upNext.isNotEmpty()) "├─" else "└─"} [*] NOW_PLAYING/",
+                text = "${if (upNext.isNotEmpty()) "├─" else "└─"} [*] ${stringResource(R.string.now_playing)}/",
                 color = accentColor,
                 fontSize = textSize * 0.9f,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -458,7 +466,7 @@ private fun SkinQueueTree(
             )
         }
         Text(
-            text = "└─ [${if (upNextOpen) "-" else "+"}] UP_NEXT [${upNext.size}]/",
+            text = "└─ [${if (upNextOpen) "-" else "+"}] ${stringResource(R.string.remote_up_next)} [${upNext.size}]/",
             color = titleColor,
             fontSize = textSize * 0.9f,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -589,7 +597,7 @@ private fun SkinTreeChip(
 // a small made-up queue for the style picker's still preview, so up-next cards aren't blank there
 private val PreviewQueue = QueueState(
     items = listOf(
-        QueueItemData(uid = 0, mediaId = "preview-0", title = "Now Playing", artist = "Mochy", artworkUri = null, duration = 214_000L),
+        QueueItemData(uid = 0, mediaId = "preview-0", title = "", artist = "", artworkUri = null, duration = 214_000L),
         QueueItemData(uid = 1, mediaId = "preview-1", title = "Midnight Walk", artist = "Luna Tape", artworkUri = null, duration = 198_000L),
         QueueItemData(uid = 2, mediaId = "preview-2", title = "Rain on Glass", artist = "Soft Static", artworkUri = null, duration = 242_000L),
         QueueItemData(uid = 3, mediaId = "preview-3", title = "Late Train", artist = "Koto", artworkUri = null, duration = 185_000L),

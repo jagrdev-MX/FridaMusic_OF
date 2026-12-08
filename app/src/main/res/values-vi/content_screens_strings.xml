@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about_app">Giới thiệu ứng dụng</string>
-    <string name="about_app_description">Mochy Music là một ứng dụng nghe nhạc,\nnhưng khá là thú vị đấy.</string>
+    <string name="about_app_description">FridaMusic là một ứng dụng nghe nhạc,\nnhưng khá là thú vị đấy.</string>
     <string name="about_actions">Hành động</string>
     <string name="about_support_me">Ủng hộ mình với nhé :3 \u2192</string>
     <string name="about_github">GitHub của Mochy Music \u2192</string>
@@ -27,7 +27,7 @@
     <string name="update_status_failed">Không thể kiểm tra cập nhật</string>
     <string name="update_status_offline">Ngoại tuyến?</string>
     <string name="update_action_try_again">THỬ LẠI</string>
-    <string name="update_install_permission_error">Vui lòng cấp quyền \"Cài đặt ứng dụng không rõ nguồn gốc\" cho Mochy, sau đó nhấn Cài đặt lại.</string>
+    <string name="update_install_permission_error">Vui lòng cấp quyền \"Cài đặt ứng dụng không rõ nguồn gốc\" cho FridaMusic, sau đó nhấn Cài đặt lại.</string>
     <string name="update_back_desc">Quay lại</string>
     <string name="update_changelog">Nhật ký thay đổi</string>
     <string name="update_to_be_installed">Chuẩn bị cài đặt -</string>

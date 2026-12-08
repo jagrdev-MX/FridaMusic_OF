@@ -26,14 +26,14 @@
     <string name="module_remove_short">Remover</string>
     <string name="module_remove_title">Remover %1$s?</string>
     <string name="module_remove_body">As configurações e tudo o que você adicionou por meio dele também serão removidos. Você pode adicioná-lo novamente quando quiser.</string>
-    <string name="modules_find_more_body">Um módulo é um serviço operado por outra pessoa. O Mochy solicita apenas músicas, letras ou uma aparência, e o módulo não pode acessar nenhuma outra parte do aplicativo.</string>
+    <string name="modules_find_more_body">Um módulo é um serviço operado por outra pessoa. O FridaMusic solicita apenas músicas, letras ou uma aparência, e o módulo não pode acessar nenhuma outra parte do aplicativo.</string>
     <string name="modules_add_from_link">Adicionar por link</string>
     <string name="modules_link_hint">https://… ou projeto do GitHub</string>
     <string name="modules_link_check">Verificar link</string>
     <string name="modules_link_checking">Verificando…</string>
     <string name="modules_link_not_a_link">Isso não parece ser um link. Ele deve começar com https://</string>
     <string name="modules_link_unreachable">Não foi possível acessar esse link. Verifique o endereço e sua conexão e tente novamente.</string>
-    <string name="modules_link_not_a_module">O link respondeu, mas não aponta para um módulo compatível com o Mochy.</string>
+    <string name="modules_link_not_a_module">O link respondeu, mas não aponta para um módulo compatível com o FridaMusic.</string>
     <string name="modules_link_website">Esse endereço é de um site, não de um módulo. Se for um site Monochrome, adicione-o na página Monochrome, na seção Servidores.</string>
     <string name="modules_add_from_file">Adicionar por arquivo</string>
     <string name="modules_add_from_file_body">Um módulo enviado por alguém como arquivo .zip. Um módulo de aparência funciona diretamente pelo arquivo, assim como um módulo que inclui seu próprio código. Outros módulos, que reproduzem músicas ou letras, precisam que o serviço esteja on-line.</string>
@@ -63,7 +63,7 @@
     <string name="module_server_built_in">Integrado</string>
     <string name="module_server_remove">Remover %1$s</string>
     <string name="module_server_add">Adicionar servidor</string>
-    <string name="module_server_add_body">Cole o endereço de um site Monochrome ou o link do próprio servidor. O Mochy verificará se é possível pesquisar nele antes de adicioná-lo.</string>
+    <string name="module_server_add_body">Cole o endereço de um site Monochrome ou o link do próprio servidor. O FridaMusic verificará se é possível pesquisar nele antes de adicioná-lo.</string>
     <string name="module_server_add_button">Encontrar e adicionar</string>
     <string name="module_server_finding">Procurando o servidor…</string>
     <string name="module_server_not_found">Não foi possível encontrar um servidor Monochrome nesse endereço. Tente a página inicial do site ou o link do próprio servidor.</string>
@@ -81,11 +81,11 @@
     <string name="module_info_version">Versão</string>
     <string name="module_info_author">Autor</string>
     <string name="module_info_status">Status</string>
-    <string name="module_info_built_in">Integrado ao Mochy</string>
+    <string name="module_info_built_in">Integrado ao FridaMusic</string>
     <string name="module_shader_problem">Um dos shaders não carregou, então o reprodutor ou a barra exibirá a alternativa padrão: %1$s</string>
     <string name="module_shader_needs_13">Os shaders do reprodutor exigem o Android 13. Este celular exibirá as versões alternativas.</string>
-    <string name="module_glass_problem">O efeito de vidro não carregou, então as barras continuarão usando o efeito fosco do Mochy: %1$s</string>
-    <string name="module_glass_needs_13">O efeito de vidro exige o Android 13 ou superior, então este celular continuará usando o efeito fosco do Mochy.</string>
+    <string name="module_glass_problem">O efeito de vidro não carregou, então as barras continuarão usando o efeito fosco do FridaMusic: %1$s</string>
+    <string name="module_glass_needs_13">O efeito de vidro exige o Android 13 ou superior, então este celular continuará usando o efeito fosco do FridaMusic.</string>
     <string name="module_look_covered">%1$s está acima desta aparência. Quando ambos alterarem o mesmo elemento, %1$s terá prioridade.</string>
     <string name="module_look_raise">Colocar esta aparência em primeiro plano</string>
     <string name="module_data_saver_on">Economia de dados ativada</string>
@@ -134,10 +134,10 @@
     <string name="module_items_nothing">Não há nada que o %1$s possa usar nesse arquivo.</string>
     <string name="module_items_broken">O conteúdo do arquivo está danificado e não pode ser executado. Peça uma cópia corrigida à pessoa que o criou.</string>
     <string name="module_items_too_big">O arquivo é grande demais para o %1$s processar.</string>
-    <string name="modules_file_not_signed">Este módulo executa código próprio, por isso precisa ser assinado com a mesma chave do seu Mochy. Esta cópia não foi assinada dessa forma. Obtenha a versão criada para sua compilação do Mochy.</string>
-    <string name="modules_code_broken">O código deste módulo não foi iniciado. Talvez tenha sido criado para outra versão do Mochy.</string>
+    <string name="modules_file_not_signed">Este módulo executa código próprio, por isso precisa ser assinado com a mesma chave do seu FridaMusic. Esta cópia não foi assinada dessa forma. Obtenha a versão criada para sua compilação do FridaMusic.</string>
+    <string name="modules_code_broken">O código deste módulo não foi iniciado. Talvez tenha sido criado para outra versão do FridaMusic.</string>
     <string name="modules_github_no_release">Esse projeto do GitHub ainda não publicou uma versão. Peça à pessoa que o criou para publicar uma versão com o arquivo .zip do módulo anexado.</string>
-    <string name="modules_github_no_module">A versão mais recente não contém um módulo. O Mochy procura um arquivo .zip com \"mochyymodule\" no nome, como glass.mochyymodule.zip.</string>
+    <string name="modules_github_no_module">A versão mais recente não contém um módulo. O FridaMusic procura um arquivo .zip com \"mochyymodule\" no nome, como glass.mochyymodule.zip.</string>
     <string name="skin_customise_row">Personalizar %1$s</string>
     <string name="skin_customise_title">Personalizar</string>
     <string name="skin_audio_lossy">Com perdas</string>
@@ -154,7 +154,7 @@
     <string name="module_update_to">Atualizar para %1$s</string>
     <string name="module_update_now">Atualizar agora</string>
     <string name="module_update_none">Você já está usando a versão mais recente. Verificado em %1$s.</string>
-    <string name="module_update_never">O Mochy procura versões mais recentes algumas vezes por dia.</string>
+    <string name="module_update_never">O FridaMusic procura versões mais recentes algumas vezes por dia.</string>
     <string name="module_update_from">De %1$s</string>
     <string name="module_update_check">Verificar atualizações</string>
     <string name="module_updated">%1$s está atualizado.</string>
@@ -196,7 +196,7 @@
     <!-- buttons and notes on a module's own pages, and on pages a module shows in place of Mochy's -->
     <string name="module_page_play">Reproduzir</string>
     <string name="module_page_shuffle">Aleatório</string>
-    <string name="module_page_original">Abrir página do Mochy</string>
+    <string name="module_page_original">Abrir página do FridaMusic</string>
     <string name="module_page_use_player">Usar este reprodutor</string>
     <string name="module_page_more_songs">Mostrar mais</string>
     <string name="module_page_no_player">Ative este módulo para ver o reprodutor dele aqui.</string>

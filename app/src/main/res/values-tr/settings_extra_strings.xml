@@ -16,7 +16,7 @@
     <string name="experimental_force_yt_blur_desc">120 piksel varsayılanını geçersiz kılar; GPU yükünü artırabilir</string>
     <string name="experimental_force_recap_title">Aylık özeti zorla göster</string>
     <string name="experimental_force_recap_desc">Özetin kilidini erken aç</string>
-    <string name="experimental_force_recap_detail">3. veya 10. şarkıyı beklemeden Mochy kartının arkasındaki özetin kilidini şimdi aç</string>
+    <string name="experimental_force_recap_detail">3. veya 10. şarkıyı beklemeden FridaMusic kartının arkasındaki özetin kilidini şimdi aç</string>
     <string name="experimental_big_disc_title">Büyük disk kapak stilleri</string>
     <string name="experimental_big_disc_desc">Bitmemiş — ekranın dışına taşan dev diskler</string>
     <string name="experimental_music_haptics_title">Müzik titreşimi</string>
@@ -40,7 +40,7 @@
     <string name="cipher_status_not_loaded">Yüklenmedi</string>
     <string name="cipher_status_stale">Eski — sonraki oynatmada yenilenir</string>
     <string name="cipher_status_ready">Hazır</string>
-    <string name="cipher_card_description">YouTube akış URL\'lerini düzenli olarak değişen bir oynatıcı betiğiyle imzalar. mochy bu betiği önbelleğe alır ve kendiliğinden yeniden indirir.</string>
+    <string name="cipher_card_description">YouTube akış URL\'lerini düzenli olarak değişen bir oynatıcı betiğiyle imzalar. FridaMusic bu betiği önbelleğe alır ve kendiliğinden yeniden indirir.</string>
     <string name="cipher_player_id">Oynatıcı kimliği</string>
     <string name="cipher_last_updated">Son güncellenme</string>
     <string name="cipher_script_size">Betik boyutu</string>
@@ -107,10 +107,10 @@
     <string name="discord_no_browser_toast">Discord\'un giriş sayfasını açacak bir tarayıcı yok.</string>
     <string name="discord_settings_title">Discord</string>
     <string name="discord_subtitle_rich_presence">Profilinde zengin durum</string>
-    <string name="discord_status_not_configured">Mochy\'nin bu derlemesinde kurulu değil</string>
+    <string name="discord_status_not_configured">FridaMusic\'nin bu derlemesinde kurulu değil</string>
     <string name="discord_status_signing_in">Giriş yapılıyor…</string>
     <string name="discord_status_login_below">Açmak için aşağıdan giriş yap</string>
-    <string name="discord_status_off">Kapalı, profilinde Mochy\'den hiçbir şey görünmüyor</string>
+    <string name="discord_status_off">Kapalı, profilinde FridaMusic\'den hiçbir şey görünmüyor</string>
     <string name="discord_status_live">Şu an profilinde</string>
     <string name="discord_status_connecting">Discord\'a bağlanılıyor…</string>
     <string name="discord_status_retrying">Discord\'a ulaşılamıyor. Tekrar deneniyor…</string>
@@ -159,7 +159,7 @@
     <string name="discord_image_artwork">Müzik kapağı</string>
     <string name="discord_image_artist">Sanatçı resmi</string>
     <string name="discord_image_playback_status">Oynatma durumu</string>
-    <string name="discord_image_app_logo">Mochy logosu</string>
+    <string name="discord_image_app_logo">FridaMusic logosu</string>
     <string name="discord_image_spinning_artist">Dönen sanatçı resmi</string>
     <string name="discord_image_spinning_artwork">Dönen müzik kapağı</string>
     <string name="discord_image_custom">Kendi resmin</string>
@@ -171,7 +171,7 @@
     <string name="discord_ph_name">Şarkı adı</string>
     <string name="discord_ph_artist">Sanatçı adı</string>
     <string name="discord_ph_album">Albüm</string>
-    <string name="discord_ph_app">Mochy</string>
+    <string name="discord_ph_app">FridaMusic</string>
     <string name="discord_ph_quality">Format ve bit hızı, örneğin OPUS · 160 kbps</string>
     <string name="discord_ph_apple">Apple logosu (yalnızca Apple cihazları gösterebilir)</string>
     <string name="discord_enable_rich_presence">Zengin durumu etkinleştir</string>

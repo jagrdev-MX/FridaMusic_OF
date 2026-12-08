@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="xmix_title">Fundido cruzado (Crossfade)</string>
+    <string name="xmix_title">Fundido cruzado</string>
     <string name="xmix_back">Laboratorio de audio</string>
     <string name="xmix_off">Desactivado</string>
     <string name="xmix_off_desc">Sin mezclas entre canciones</string>
@@ -10,8 +10,8 @@
     <string name="xmix_manual_desc">Configurar tiempo de fundido personalizable</string>
     <string name="xmix_length">Duración</string>
     <string name="xmix_crossmix">CrossMix</string>
-    <string name="xmix_crossmix_desc">Estilo DJ: analiza tempo, ritmos, tono y energía de cada canción para aplicar la transición óptima</string>
-    <string name="xmix_crossmix_desc_unavailable">Aún en optimización. Mezclas estilo DJ que analizan tempo, ritmo y voces de las canciones</string>
+    <string name="xmix_crossmix_desc">Estilo DJ: analiza el tempo, los pulsos, la tonalidad, la energía y la ubicación de las voces de cada canción. Luego elige la más adecuada de 27 transiciones para evitar que dos voces canten al mismo tiempo.</string>
+    <string name="xmix_crossmix_desc_unavailable">Todavía está en desarrollo y no se puede activar. Mezclas estilo DJ que analizan el tempo, los pulsos, la tonalidad y las voces de cada canción.</string>
     <string name="xmix_gapless">Mantener álbumes sin pausas intactos</string>
     <string name="xmix_gapless_desc">Pistas continuas de álbumes se reproducirán sin mezcla intercalada</string>
     <string name="xmix_in_progress">En curso</string>

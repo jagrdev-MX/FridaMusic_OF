@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="profiles_whos_listening">¿Quién está escuchando?</string>
+    <string name="profiles_or">o</string>
+    <string name="profiles_create_new">Crear un perfil nuevo</string>
+    <string name="profiles_unnamed">Sin nombre</string>
+    <string name="profiles_locked_cd">Tiene un código de acceso</string>
+    <string name="profiles_enter_passcode">Ingresa el código de acceso</string>
+    <plurals name="profiles_wrong_passcode">
+        <item quantity="one">Código incorrecto. Te queda %1$d intento antes de una breve espera.</item>
+        <item quantity="other">Código incorrecto. Te quedan %1$d intentos antes de una breve espera.</item>
+    </plurals>
+    <string name="profiles_wait">Demasiados intentos. Inténtalo de nuevo en %1$s.</string>
+    <plurals name="profiles_seconds">
+        <item quantity="one">%1$d segundo</item>
+        <item quantity="other">%1$d segundos</item>
+    </plurals>
+    <string name="profiles_forgot">¿Olvidaste el código de acceso?</string>
+    <string name="profiles_answer_hint">Tu respuesta</string>
+    <string name="profiles_answer_wrong">La respuesta no coincide.</string>
+    <string name="profiles_answer_wait">Demasiados intentos. Espera un momento e inténtalo de nuevo.</string>
+    <string name="profiles_continue">Continuar</string>
+    <string name="profiles_passcode_removed">Código de acceso eliminado. Puedes establecer uno nuevo en Editar perfil.</string>
+    <string name="profiles_create_title">Crear un perfil nuevo</string>
+    <string name="profiles_username">Nombre de usuario</string>
+    <string name="profiles_username_hint">¿Cómo te llamamos?</string>
+    <string name="profiles_passcode">Código de acceso</string>
+    <string name="profiles_passcode_optional">Opcional, de 6 dígitos. Déjalo vacío si no quieres usar uno.</string>
+    <string name="profiles_create_button">Crear perfil</string>
+    <string name="profiles_sheet_title">Perfil</string>
+    <string name="profiles_edit_cd">Editar perfil</string>
+    <string name="profiles_delete_cd">Eliminar perfil</string>
+    <string name="profiles_export_cd">Exportar perfil</string>
+    <string name="profiles_exported">Perfil exportado</string>
+    <string name="profiles_cancel">Cancelar</string>
+    <string name="profiles_delete_title">¿Eliminar a %1$s?</string>
+    <string name="profiles_delete_body">Se eliminarán de este teléfono su biblioteca, historial, ajustes, sesiones y descargas. Esta acción no se puede deshacer.</string>
+    <string name="profiles_delete_last_body">Este es el último perfil. Se eliminará todo y FridaMusic volverá a la configuración inicial. Esta acción no se puede deshacer.</string>
+    <string name="profiles_delete_passcode">Ingresa el código de acceso del perfil para eliminarlo</string>
+    <string name="profiles_delete_confirm">Eliminar</string>
+    <string name="profiles_set_passcode">Establecer código de acceso</string>
+    <string name="profiles_change_passcode">Cambiar código de acceso</string>
+    <string name="profiles_remove_passcode">Eliminar código de acceso</string>
+    <string name="profiles_add_backup_question">Agregar pregunta de recuperación</string>
+    <string name="profiles_change_backup_question">Cambiar pregunta de recuperación</string>
+    <string name="profiles_passcode_current">Ingresa tu código de acceso actual</string>
+    <string name="profiles_passcode_new">Elige un código de acceso de 6 dígitos</string>
+    <string name="profiles_passcode_repeat">Escríbelo de nuevo</string>
+    <string name="profiles_passcode_mismatch">Los códigos no coinciden. Inténtalo de nuevo.</string>
+    <string name="profiles_passcode_saved">Código de acceso guardado</string>
+    <string name="profiles_passcode_removed_plain">Código de acceso eliminado</string>
+    <string name="profiles_backup_title">Pregunta de recuperación</string>
+    <string name="profiles_backup_body">Si olvidas tu código de acceso, la respuesta correcta te permitirá volver a entrar.</string>
+    <string name="profiles_backup_question_hint">Una pregunta que solo tú puedas responder</string>
+    <string name="profiles_backup_saved">Pregunta de recuperación guardada</string>
+    <string name="profiles_save">Guardar</string>
+</resources>

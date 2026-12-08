@@ -30,7 +30,7 @@
     <string name="spotify_canvas_row_off">Off</string>
     <string name="spotify_canvas_subtitle">Artist videos behind your songs</string>
     <string name="spotify_canvas_what_title">What is this?</string>
-    <string name="spotify_canvas_what">Spotify Canvas is the short looping video artists put on their songs. Sign in to Spotify and Mochy can look there too, in the spot you gave Spotify under Canvas order. Songs without one keep their cover.</string>
+    <string name="spotify_canvas_what">Spotify Canvas is the short looping video artists put on their songs. Sign in to Spotify and FridaMusic can look there too, in the spot you gave Spotify under Canvas order. Songs without one keep their cover.</string>
     <string name="spotify_canvas_use">Use Spotify Canvas</string>
     <string name="spotify_canvas_use_desc">Look for canvases on Spotify too</string>
     <string name="spotify_canvas_account">Account</string>
@@ -59,7 +59,7 @@
     <string name="settings_albums_from_likes">Albums from liked songs</string>
     <string name="proxy_status_off">Off</string>
     <string name="proxy_status_on">On, through %1$s</string>
-    <string name="proxy_intro">Send Mochy\'s YouTube traffic through another server. It helps when YouTube blocks your network, or when YouTube Music isn\'t available where you live.</string>
+    <string name="proxy_intro">Send FridaMusic\'s YouTube traffic through another server. It helps when YouTube blocks your network, or when YouTube Music isn\'t available where you live.</string>
     <string name="proxy_use">Use a proxy</string>
     <string name="proxy_use_needs_address">Add the proxy\'s address first</string>
     <string name="proxy_address">Address</string>
@@ -124,10 +124,10 @@
     <string name="customise_reset">Reset to default</string>
     <string name="customise_cover_rounding">Cover\nrounding</string>
     <string name="customise_icons">Icons</string>
-    <string name="customise_icons_caption">Your home screen can take a few seconds to show the new icon. Opening Mochy from it starts from that icon too.</string>
-    <string name="app_icon_family_mark">Mochy</string>
-    <string name="app_icon_family_outline">Mochy outline</string>
-    <string name="app_icon_family_anime">Anime Mochy</string>
+    <string name="customise_icons_caption">Your home screen can take a few seconds to show the new icon. Opening FridaMusic from it starts from that icon too.</string>
+    <string name="app_icon_family_mark">FridaMusic</string>
+    <string name="app_icon_family_outline">FridaMusic outline</string>
+    <string name="app_icon_family_anime">Anime FridaMusic</string>
     <string name="app_icon_default">Default</string>
     <string name="app_icon_white">White</string>
     <string name="app_icon_black">Black</string>
@@ -138,10 +138,10 @@
     <string name="app_icon_outline_black">Black</string>
     <string name="app_icon_outline_material">Material u</string>
     <string name="app_icon_outline_transparent">Transparent</string>
-    <string name="app_icon_anime_white">Mochy white</string>
-    <string name="app_icon_anime_dark">Mochy dark</string>
-    <string name="app_icon_anime_material">Mochy material u</string>
-    <string name="app_icon_anime_transparent">Mochy transparent</string>
+    <string name="app_icon_anime_white">FridaMusic white</string>
+    <string name="app_icon_anime_dark">FridaMusic dark</string>
+    <string name="app_icon_anime_material">FridaMusic material u</string>
+    <string name="app_icon_anime_transparent">FridaMusic transparent</string>
     <string name="customise_icons_show_all">Show all icons</string>
     <string name="customise_icons_show_less">Show fewer icons</string>
     <string name="app_icon_customize">Customize</string>
@@ -202,7 +202,7 @@
     <string name="settings_floating_lyrics">Floating lyrics</string>
     <string name="settings_notification_lyrics">Lyrics in the notification</string>
     <string name="settings_island_lyrics">Lyrics on the island</string>
-    <string name="settings_island_lyrics_permission">Turn on live updates for Mochy so the lyrics can show on the island</string>
+    <string name="settings_island_lyrics_permission">Turn on live updates for FridaMusic so the lyrics can show on the island</string>
     <string name="island_lyrics_channel">Lyrics on the island</string>
     <string name="island_lyrics_song">%1$s · %2$s</string>
     <string name="settings_section_recommendations">Recommendations</string>

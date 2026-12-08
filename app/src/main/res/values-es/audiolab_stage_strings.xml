@@ -7,7 +7,7 @@
     <string name="stage_card_sub">Separa la canción y posiciona cada elemento en un espacio moldeable.</string>
     <string name="stage_open">Abrir la sala</string>
     <string name="stage_toggle_sub">Voces, bajos y resto de mezcla posicionado donde decidas. Recomendado en audífonos.</string>
-    <string name="stage_room_hint">Arrastra un punto para moverlo, usa dos dedos para elevarlo</string>
+    <string name="stage_room_hint">Arrastra un punto para moverlo, usa dos dedos para elevarlo y arrastra la habitación para girarla.</string>
     <string name="stage_reset_view">Restablecer vista</string>
 
     <string name="stage_source_vocal">Voz</string>
@@ -67,16 +67,16 @@
     <string name="stage_output_hdmi">TV o HDMI</string>
     <string name="stage_kind_headphones">Audífonos</string>
     <string name="stage_kind_speaker">Altavoz</string>
-    <string name="stage_output_guessed">Mochy estimó esto por el dispositivo.</string>
+    <string name="stage_output_guessed">FridaMusic lo estimó a partir del dispositivo. Si es incorrecto, elige la opción adecuada.</string>
     <string name="stage_output_set">Elegiste esto para este dispositivo.</string>
-    <string name="stage_output_reset">Dejar que Mochy elija</string>
+    <string name="stage_output_reset">Dejar que FridaMusic elija</string>
     <string name="stage_on_speakers">En altavoces</string>
     <string name="stage_speakers_off">Desactivado</string>
     <string name="stage_speakers_stereo">Estéreo simple</string>
     <string name="stage_speakers_3d">Mantener 3D</string>
-    <string name="stage_speakers_note">El sonido 3D está pensado para dos oídos.</string>
+    <string name="stage_speakers_note">El sonido 3D está diseñado para dos oídos. Con bocinas, el estéreo normal conserva la distribución izquierda y derecha y mantiene el efecto de la habitación.</string>
 
-    <string name="stage_surround_note">Las canciones envolventes y Atmos usan sus propios canales.</string>
+    <string name="stage_surround_note">A partir de la siguiente canción, las canciones envolventes y Atmos usan sus propios canales como fuentes de sonido.</string>
     <string name="stage_credit">Mediciones binaurales por MIT Media Lab KEMAR (Bill Gardner y Keith Martin).</string>
-    <string name="stage_spatial_note">Simulación 3D activa.</string>
+    <string name="stage_spatial_note">3D Sims está activo, así que se encarga de ubicar el sonido.</string>
 </resources>

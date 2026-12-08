@@ -10,7 +10,7 @@
     <string name="rc_stats_empty_title">Nada reproducido en %1$s todavía.</string>
     <string name="rc_stats_empty_hint">Reproduce unas cuantas canciones y esto se completará solo.</string>
     <string name="rc_stats_often">Veamos con qué frecuencia te gusta escuchar música</string>
-    <string name="rc_stats_privacy">Todo se recopila por tu uso local en esta app y NUNCA SERÁ ENVIADO a un servidor externo.</string>
+    <string name="rc_stats_privacy">Todo lo que aparece aquí se recopila a partir de tu uso de esta app y ¡NUNCA SE ENVIARÁ a un servidor cualquiera! (Los géneros se consultan únicamente por el nombre del artista).</string>
     <string name="rc_stats_cd_profile">Perfil</string>
     <string name="rc_stats_cd_collapse">Contraer</string>
     <string name="rc_stats_cd_expand">Expandir</string>
@@ -42,7 +42,7 @@
 
     <string name="rc_stats_dominant_genre">Género dominante</string>
     <string name="rc_stats_genre_loading">Clasificando tus géneros…</string>
-    <string name="rc_stats_genre_unavailable">No se pudieron obtener tus géneros en este momento.</string>
+    <string name="rc_stats_genre_unavailable">No se pudieron identificar tus géneros en este momento. La primera consulta requiere conexión.</string>
 
     <string name="rc_stats_artist_love">De verdad te encanta escuchar a este artista</string>
     <plurals name="rc_stats_artist_row">
@@ -126,7 +126,7 @@
 
     <!-- Historia del recap -->
     <string name="rc_story_hey">¡hola, %1$s!</string>
-    <string name="rc_story_journey_started">%1$s comenzaste tu camino en Mochy el</string>
+    <string name="rc_story_journey_started">%1$s comenzaste tu camino en FridaMusic el</string>
     <string name="rc_story_journey_listening">y has estado escuchando música por un tiempo total de</string>
     <string name="rc_story_journey_bye">¡hasta pronto!</string>
     <string name="rc_story_tap">¡TOCA!</string>
@@ -184,4 +184,101 @@
     <string name="recap_not_yet_missing">cuando hayas reproducido %1$d %2$s más este mes</string>
     <string name="recap_song_singular">canción</string>
     <string name="recap_song_plural">canciones</string>
+
+    <string name="rc_new_this">Este</string>
+    <string name="rc_new_minutes_unit">minutos</string>
+    <string name="rc_new_you_listened_for">escuchaste durante</string>
+    <string name="rc_new_minutes_value">%1$s minutos</string>
+    <string name="rc_new_again_line1">Una vez</string>
+    <string name="rc_new_again_line2">Y otra vez.</string>
+    <string name="rc_new_your">Tu</string>
+    <string name="rc_new_artist_label">artista</string>
+    <string name="rc_new_first_play">Primera reproducción</string>
+    <string name="rc_new_your_fav_from">Tu favorita de %1$s</string>
+    <plurals name="rc_new_plays_word">
+        <item quantity="one">Reproducción</item>
+        <item quantity="other">Reproducciones</item>
+    </plurals>
+    <string name="rc_new_top">Lo más escuchado</string>
+    <string name="rc_new_which_one">Cuál será…</string>
+    <string name="rc_new_your_top_song">tu canción más escuchada</string>
+    <string name="rc_new_your_top_genre_line1">Tu género</string>
+    <string name="rc_new_your_top_genre_line2">más escuchado</string>
+    <string name="rc_new_genre_label">Género</string>
+    <string name="rc_new_receipt_title">Tu recibo</string>
+    <string name="rc_new_receipt_subtitle">desliza para revisar · mantén presionado para compartir</string>
+    <string name="rc_new_receipt_top_genres">Géneros más escuchados</string>
+    <string name="rc_new_hint_double_tap">Toca dos veces para pausar</string>
+    <string name="rc_new_hint_tap_next">Toca para avanzar</string>
+    <string name="rc_new_hint_hold_share">mantén presionado para compartir</string>
+    <string name="rc_new_paused">En pausa</string>
+    <string name="rc_new_share_title">Compartir</string>
+    <string name="rc_new_share_photo">Foto</string>
+    <string name="rc_new_share_photo_sub">Imagen fija de alta nitidez</string>
+    <string name="rc_new_share_video">Video</string>
+    <string name="rc_new_share_video_sub">Clip animado 9:16</string>
+    <string name="rc_new_share_receipt">Guardar recibo</string>
+    <string name="rc_new_share_receipt_sub">Imagen del recibo completo con fondo</string>
+    <string name="rc_new_exporting_photo">Guardando foto…</string>
+    <string name="rc_new_exporting_video">Generando video… %1$d%%</string>
+    <string name="rc_new_exporting_receipt">Guardando recibo…</string>
+    <string name="rc_new_export_saved">Guardado en la galería</string>
+    <string name="rc_new_export_failed">No se pudo crear. Inténtalo de nuevo en un momento.</string>
+    <string name="rc_new_export_cancel">Cancelar</string>
+    <string name="rc_new_share_chooser">Comparte tu resumen de FridaMusic</string>
+    <string name="rw_brand_name">Rewrap</string>
+    <string name="rw_empty_history">Escucha algunas canciones para desbloquear tu Rewrap.</string>
+    <string name="rw_year_stories">Un año puede tener\nmuchas historias</string>
+    <string name="rw_small_part_eyebrow">y esta es</string>
+    <string name="rw_small_part_title">una pequeña parte\nde ellas</string>
+    <string name="rw_minutes_giant">MINUTOS</string>
+    <string name="rw_my_minutes">Mis minutos</string>
+    <string name="rw_biggest_day">mi día con\nmás música</string>
+    <string name="rw_again_and_again">Una y otra vez\n\nEscuchaste a\neste artista</string>
+    <plurals name="rw_plays_this_year">
+        <item quantity="one">%1$s reproducción este año</item>
+        <item quantity="other">%1$s reproducciones este año</item>
+    </plurals>
+    <plurals name="rw_minutes_count">
+        <item quantity="one">%1$s minuto</item>
+        <item quantity="other">%1$s minutos</item>
+    </plurals>
+    <string name="rw_top_artists">mis artistas más escuchados</string>
+    <string name="rw_streak_in_a_row">%1$d seguidos</string>
+    <string name="rw_streak_fav_in">tu favorita de %1$s</string>
+    <string name="rw_songs_total_lead">En total escuchaste</string>
+    <plurals name="rw_songs_this_year">
+        <item quantity="one">canción este año</item>
+        <item quantity="other">canciones este año</item>
+    </plurals>
+    <string name="rw_became_fav">se convirtió en tu favorita</string>
+    <string name="rw_top_song">Canción más escuchada</string>
+    <plurals name="rw_song_plays">
+        <item quantity="one">%1$s reproducción</item>
+        <item quantity="other">%1$s reproducciones</item>
+    </plurals>
+    <string name="rw_by_artist">por %1$s</string>
+    <string name="rw_album_made_year">Este álbum\nmarcó tu año</string>
+    <string name="rw_top_album">Álbum más escuchado</string>
+    <plurals name="rw_album_plays">
+        <item quantity="one">%1$s reproducción</item>
+        <item quantity="other">%1$s reproducciones</item>
+    </plurals>
+    <string name="rw_first_play">primera reproducción: %1$s</string>
+    <string name="rw_fav_genre">tu género favorito</string>
+    <string name="rw_card_title">Tu tarjeta del año</string>
+    <string name="rw_card_sub">Tus canciones, artistas y álbumes más escuchados en una imagen</string>
+    <string name="rw_card_user_yearly">%1$s | Anual</string>
+    <string name="rw_card_yearly">Anual</string>
+    <string name="rw_card_minutes_listened">minutos escuchados</string>
+    <string name="rw_card_top_songs">CANCIONES MÁS ESCUCHADAS</string>
+    <string name="rw_card_top_artists">ARTISTAS MÁS ESCUCHADOS</string>
+    <string name="rw_card_top_albums">ÁLBUMES MÁS ESCUCHADOS</string>
+    <string name="rw_card_brand">rewrap</string>
+    <string name="rw_card_share">Compartir</string>
+    <string name="rw_card_sharing">Compartiendo…</string>
+    <string name="rw_hero_title">Tu Rewrap\nanual ya está aquí</string>
+    <string name="rw_hero_share">Compartir</string>
+    <string name="rw_outro_title">Nos vemos\nel próximo año</string>
+    <string name="rw_outro_hint">mantén presionado para compartir\ny descubrir sorpresas</string>
 </resources>

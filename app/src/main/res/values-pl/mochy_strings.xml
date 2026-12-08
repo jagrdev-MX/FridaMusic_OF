@@ -267,7 +267,7 @@
     <string name="enable_scrobbling">Włącz przewijanie</string>
     <string name="lastfm_now_playing">Wyślij Teraz Odtwarzane</string>
     <string name="last_fm_send_likes">Wyślij polubienia/niepolubienia</string>
-    <string name="last_fm_send_likes_description">Polub/niepolub piosenki w Last.fm, gdy są polubione/niepolubione w mochy</string>
+    <string name="last_fm_send_likes_description">Polub/niepolub piosenki w Last.fm, gdy są polubione/niepolubione w FridaMusic</string>
     <string name="logging_in">Logowanie…</string>
     <string name="scrobbling_configuration">Konfiguracja scrobblowania</string>
     <string name="scrobble_min_track_duration">Scrobbluj utwory dłuższe niż</string>
@@ -326,14 +326,14 @@
     <string name="wrapped_total_artists_subtitle">Unikalni artyści</string>
     <string name="wrapped_total_songs_title">Słuchałeś/aś</string>
     <string name="wrapped_total_songs_subtitle">Unikalnie piosenki</string>
-    <string name="wrapped_intro_title">mochy</string>
+    <string name="wrapped_intro_title">FridaMusic</string>
     <string name="wrapped_intro_subtitle">Czas sprawdzić, czego słuchałeś/aś</string>
     <string name="wrapped_intro_button">Zaczynamy!</string>
-    <string name="wrapped_end_thanks">Dzięki, że słuchasz z mochy!</string>
+    <string name="wrapped_end_thanks">Dzięki, że słuchasz z FridaMusic!</string>
     <string name="wrapped_end_create_playlist">Stwórz swoją playlistę Wrapped</string>
     <string name="wrapped_end_creating_playlist">Tworzenie...</string>
     <string name="wrapped_end_playlist_saved">Zapisano Playlistę</string>
-    <string name="wrapped_logo_content_description">Logo mochy</string>
+    <string name="wrapped_logo_content_description">Logo FridaMusic</string>
     <string name="wrapped_year">2026</string>
     <string name="wrapped_ready_title">­TWOJE WRAPPED JEST GOTOWE!</string>
     <string name="wrapped_ready_subtitle">Czas sprawdzić, co pokochałeś/aś w tym roku.</string>
@@ -369,7 +369,7 @@
     <string name="error_eq_apply_failed">Nie udało się zastosować profilu korektora: %1$s</string>
     <string name="casting_to">Wysyłanie do %s</string>
     <string name="progress_percent">Postęp %s%%</string>
-    <string name="listening_to_mochy">Słuchasz mochy</string>
+    <string name="listening_to_mochy">Słuchasz FridaMusic</string>
     <string name="listen_on_youtube_music">Odtwórz w YouTube Music</string>
     <string name="visit_mochy">Odwiedź mochy</string>
     <string name="open">Otwórz</string>
@@ -384,7 +384,7 @@
     <string name="error_copy_hint">Skopiuj informacje o błędzie, aby pomóc nam rozwiązać problem</string>
     <string name="album_art">Okładka albumu</string>
     <string name="no_song_playing">Nic nie jest odtwarzane</string>
-    <string name="tap_to_open">Dotknij, aby otworzyć mochy</string>
+    <string name="tap_to_open">Dotknij, aby otworzyć FridaMusic</string>
     <string name="previous">Poprzedni</string>
     <string name="play_pause">Odtwórz/Wstrzymaj</string>
     <string name="next">Następny</string>

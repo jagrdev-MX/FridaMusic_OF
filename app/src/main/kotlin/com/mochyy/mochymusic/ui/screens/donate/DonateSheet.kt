@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -44,7 +43,6 @@ import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.component.pressBounce
 import com.mochyy.mochymusic.ui.player.menu.MenuRowSurface
 import com.mochyy.mochymusic.ui.screens.update.VersionRing
-import com.mochyy.mochymusic.ui.screens.update.openUrl
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
@@ -53,14 +51,13 @@ const val SocialBuzzUrl = "https://sociabuzz.com/realidkroo/tribe"
 const val BuyMeACoffeeUrl = "https://buymeacoffee.com/realkeichii"
 
 // the title tucks up over her faded bottom by this much, like the mock
-private val TitleOverlap = 18.dp
 
 /** shows the donate sheet, on top of the support sheet when that's what opened it */
 fun PopupSheetState.showDonateSheet() {
     val popup = this
     show(
         fullBleed = true,
-        buttonBar = { DonatePillButton(text = stringResource(R.string.donate_dismiss_button), onClick = popup::dismiss, quiet = true) },
+        buttonBar = { DonatePillButton(text = stringResource(R.string.frida_soon_close), onClick = popup::dismiss, quiet = true) },
     ) {
         DonateSheetContent()
     }
@@ -68,7 +65,6 @@ fun PopupSheetState.showDonateSheet() {
 
 @Composable
 private fun DonateSheetContent() {
-    val context = LocalContext.current
     val scroll = rememberScrollState()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val characterWidth = characterWidth(maxWidth, maxHeight)
@@ -76,7 +72,7 @@ private fun DonateSheetContent() {
         val room = sheetHandleRoom()
 
         VersionRing(
-            text = "MOCHY MUSIC",
+            text = stringResource(R.string.frida_brand_name),
             modifier =
                 Modifier
                     .align(Alignment.TopEnd)
@@ -105,11 +101,10 @@ private fun DonateSheetContent() {
             Spacer(Modifier.height(CharacterTop))
             DonateCharacter(
                 width = characterWidth,
-                overlapBelow = TitleOverlap,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
             Text(
-                text = stringResource(R.string.donate_thank_you_title),
+                text = stringResource(R.string.frida_soon_title),
                 fontSize = 36.sp,
                 lineHeight = 40.sp,
                 fontWeight = FontWeight.Bold,
@@ -118,7 +113,7 @@ private fun DonateSheetContent() {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.donate_subtitle),
+                text = stringResource(R.string.frida_purchases_soon_body),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.3).sp,
@@ -126,32 +121,9 @@ private fun DonateSheetContent() {
             )
 
             Spacer(Modifier.height(24.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                DonateLinkRow(
-                    title = stringResource(R.string.donate_kofi),
-                    icon = R.drawable.ic_kofi,
-                    iconSize = 22.dp,
-                    onClick = { context.openUrl(KofiUrl) },
-                )
-                DonateLinkRow(
-                    title = stringResource(R.string.donate_sociabuzz),
-                    subtitle = stringResource(R.string.donate_sociabuzz_desc),
-                    icon = R.drawable.link,
-                    iconSize = 16.dp,
-                    iconTint = Color.Black,
-                    onClick = { context.openUrl(SocialBuzzUrl) },
-                )
-                DonateLinkRow(
-                    title = stringResource(R.string.donate_buymeacoffee),
-                    icon = R.drawable.ic_bmc_logo,
-                    iconSize = 20.dp,
-                    onClick = { context.openUrl(BuyMeACoffeeUrl) },
-                )
-            }
-
             Spacer(Modifier.height(22.dp))
             Text(
-                text = stringResource(R.string.donate_note),
+                text = stringResource(R.string.frida_brand_name),
                 fontSize = 14.sp,
                 lineHeight = 19.sp,
                 fontWeight = FontWeight.Bold,

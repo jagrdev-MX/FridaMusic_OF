@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.mixit
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -537,7 +538,7 @@ internal fun PopupSheetState.showMixItPresetsPicker(
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            text = "${preset.durationBeats} beats",
+                            text = pluralStringResource(R.plurals.frida_duration_beats, preset.durationBeats, preset.durationBeats),
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp,
                             color = MixItColors.Gold.copy(alpha = 0.9f),

@@ -13,7 +13,7 @@
     <string name="devices_status_controlling">Controlling it from here</string>
     <string name="devices_status_connected_detail">You can control each other</string>
     <string name="devices_stay_reachable">Stay reachable in the background</string>
-    <string name="devices_stay_reachable_detail">Your devices can sync, stream and control even when Mochy is closed. Shows a quiet notification.</string>
+    <string name="devices_stay_reachable_detail">Your devices can sync, stream and control even when FridaMusic is closed. Shows a quiet notification.</string>
     <string name="devices_in_player_menu">Show my devices in the player menu</string>
     <string name="devices_in_player_menu_detail">Play on them, line songs up there, or control them from the player\'s menu</string>
     <string name="devices_notification_title">Your devices can reach this phone</string>
@@ -31,7 +31,7 @@
     <string name="devices_remote_control_phone_detail">Play, skip and change settings on each other from either phone</string>
     <string name="devices_remote_control_computer_detail">Play, skip and change settings on each other from this phone or the computer</string>
     <string name="devices_auto_control">Take control when it connects</string>
-    <string name="devices_auto_control_detail">As soon as Mochy opens on it, this phone becomes its remote</string>
+    <string name="devices_auto_control_detail">As soon as FridaMusic opens on it, this phone becomes its remote</string>
     <string name="devices_stream_local">Stream local from this device</string>
     <string name="devices_stream_local_detail">Your downloads and song files play on it straight from this phone</string>
     <string name="devices_override_library">Override device library</string>
@@ -45,7 +45,7 @@
     <string name="devices_pairing_code">Pairing mode code</string>
     <string name="devices_detected">Detected</string>
     <string name="devices_looking">Looking for devices…</string>
-    <string name="devices_looking_detail">Open Add device on your other phone or in Mochy\'s Device integration on your computer, or the phone page in Mochy on your TV</string>
+    <string name="devices_looking_detail">Open Add device on your other phone or in FridaMusic\'s Device integration on your computer, or the phone page in FridaMusic on your TV</string>
     <string name="devices_connect">Connect</string>
     <string name="devices_or">Or</string>
     <string name="devices_enter_code">Enter code</string>
@@ -55,7 +55,7 @@
     <string name="devices_wrong_code">That code didn\'t match. Check the other screen and try again.</string>
     <string name="devices_pair_full">One of you already has 10 devices. Unlink one first.</string>
     <string name="devices_pair_failed">Couldn\'t reach it. Make sure both are on the same Wi-Fi.</string>
-    <string name="devices_pair_outdated">That device runs an older Mochy. Update it, then try the code again</string>
+    <string name="devices_pair_outdated">That device runs an older FridaMusic. Update it, then try the code again</string>
 
     <!-- remote control mode -->
     <string name="remote_controlling">Controlling %1$s</string>
@@ -63,7 +63,7 @@
     <string name="remote_playing">Playing</string>
     <string name="remote_paused">Paused</string>
     <string name="remote_connecting">Asking what\'s on…</string>
-    <string name="remote_unreachable">Can\'t reach it right now. Is Mochy open on it?</string>
+    <string name="remote_unreachable">Can\'t reach it right now. Is FridaMusic open on it?</string>
     <string name="remote_up_next">Up next</string>
     <string name="remote_hand_over">Play this phone\'s queue on %1$s</string>
     <string name="remote_queued_on">Added to the queue on %1$s</string>
@@ -77,7 +77,7 @@
     <string name="remote_remove_from_queue">Remove from the queue</string>
     <string name="remote_settings_on">Settings on %1$s</string>
     <string name="remote_settings_loading">Getting its settings…</string>
-    <string name="remote_settings_failed">Couldn\'t get its settings. Make sure Mochy is open there and lets this phone control it.</string>
+    <string name="remote_settings_failed">Couldn\'t get its settings. Make sure FridaMusic is open there and lets this phone control it.</string>
     <string name="remote_settings_retry">Try again</string>
     <string name="remote_setting_failed">Couldn\'t change that on %1$s</string>
     <string name="remote_seconds">%1$d s</string>

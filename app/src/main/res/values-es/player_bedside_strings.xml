@@ -5,7 +5,7 @@
     <string name="bedside_unlock_to_close">Desbloquear para cerrar el reproductor</string>
     <string name="bedside_more">Más</string>
     <string name="bedside_like">Me gusta</string>
-    <string name="bedside_now_playing">En reproducción</string>
+    <string name="bedside_now_playing">Reproduciendo</string>
 
     <string name="bedside_lock_ask_title">¿Mantener el reloj en tu pantalla de bloqueo?</string>
     <string name="bedside_lock_ask_body">Tu teléfono restringe apps en la pantalla de bloqueo hasta que lo permitas. En la siguiente pantalla, activa "Mostrar en pantalla de bloqueo".</string>
@@ -25,8 +25,8 @@
     <string name="bedside_keep_awake">Mantener pantalla encendida</string>
     <string name="bedside_keep_awake_caption">El teléfono no se suspenderá mientras esté abierto</string>
     <string name="bedside_lock_screen">Mostrar en pantalla de bloqueo</string>
-    <string name="bedside_lock_screen_caption">Bloquea el teléfono con esta vista activa</string>
+    <string name="bedside_lock_screen_caption">Bloquea el teléfono con esta vista abierta y seguirá aquí cuando vuelvas a encender la pantalla.</string>
     <string name="bedside_lock_blocked">Tu teléfono está bloqueando esta función</string>
-    <string name="bedside_lock_blocked_caption">Toca para activar \"Mostrar en pantalla de bloqueo\" para Mochy</string>
+    <string name="bedside_lock_blocked_caption">Toca para activar \"Mostrar en pantalla de bloqueo\" para FridaMusic</string>
     <string name="bedside_lock_blocked_tag">SOLUCIONAR</string>
 </resources>

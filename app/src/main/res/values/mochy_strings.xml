@@ -370,7 +370,7 @@
     <string name="scrobble_page_subtitle">Scrobbling</string>
     <string name="scrobble_account">Account</string>
     <string name="scrobble_sign_in_title">Sign in to %1$s</string>
-    <string name="scrobble_not_set_up">Not set up in this build of Mochy</string>
+    <string name="scrobble_not_set_up">Not set up in this build of FridaMusic</string>
     <string name="scrobble_to">Scrobble to %1$s</string>
     <string name="scrobble_signed_in_as">Signed in as %1$s</string>
     <string name="scrobble_paused_signed_in_as">Paused. Signed in as %1$s</string>
@@ -384,9 +384,9 @@
         <item quantity="other">%d plays waiting to send</item>
     </plurals>
     <string name="scrobble_all_sent">All sent</string>
-    <string name="scrobble_send_later">Couldn\'t send them yet. Mochy keeps trying whenever you\'re online.</string>
+    <string name="scrobble_send_later">Couldn\'t send them yet. FridaMusic keeps trying whenever you\'re online.</string>
     <string name="scrobble_signed_in">Signed in to %1$s as %2$s. Songs you play are scrobbled from now on.</string>
-    <string name="scrobble_signed_out">%1$s signed Mochy out. Sign in again in Settings → Integrations to keep scrobbling.</string>
+    <string name="scrobble_signed_out">%1$s signed FridaMusic out. Sign in again in Settings → Integrations to keep scrobbling.</string>
     <string name="scrobble_sign_in_body">Use your %1$s username and password. Mochy only keeps the sign-in key %1$s sends back, never your password.</string>
     <string name="scrobble_token_sign_in_body">Paste your %1$s user token. You can copy it from your %1$s settings page.</string>
     <string name="scrobble_username_hint">Your %1$s username</string>
@@ -407,7 +407,7 @@
     <string name="enable_scrobbling">Enable scrobbling</string>
     <string name="lastfm_now_playing">Send Now Playing</string>
     <string name="last_fm_send_likes">Send Likes/Unlikes</string>
-    <string name="last_fm_send_likes_description">Love/Unlove songs in Last.fm when they are Liked/Unliked in mochy</string>
+    <string name="last_fm_send_likes_description">Love/Unlove songs in Last.fm when they are Liked/Unliked in FridaMusic</string>
     <string name="logging_in">Logging in…</string>
 
     <string name="scrobbling_configuration">Scrobbling Configuration</string>
@@ -448,7 +448,7 @@
     <string name="karaoke">Karaoke</string>
     <string name="apple_music_style">Apple Music</string>
     <string name="apple_music_style_letter">Apple Music V2 (Letter by Letter)</string>
-    <string name="mochy_1">mochy (Fluid)</string>
+    <string name="mochy_1">FridaMusic (Fluid)</string>
     <string name="apple_music_lyrics_blur">Apple Music Lyrics Blur</string>
     <string name="apple_music_lyrics_blur_desc">Apply blur to inactive lyrics lines for a premium focus effect</string>
     <string name="lyrics_v2_fluid">Lyrics V2 (Fluid)</string>
@@ -478,14 +478,14 @@
     <string name="wrapped_total_artists_subtitle">unique artists</string>
     <string name="wrapped_total_songs_title">You listened to</string>
     <string name="wrapped_total_songs_subtitle">unique songs</string>
-    <string name="wrapped_intro_title">mochy</string>
+    <string name="wrapped_intro_title">FridaMusic</string>
     <string name="wrapped_intro_subtitle">it\'s time to see what you\'ve been listening to</string>
     <string name="wrapped_intro_button">let\'s go!</string>
-    <string name="wrapped_end_thanks">Thanks for listening with mochy!</string>
+    <string name="wrapped_end_thanks">Thanks for listening with FridaMusic!</string>
     <string name="wrapped_end_create_playlist">Create Your Wrapped Playlist</string>
     <string name="wrapped_end_creating_playlist">Creating...</string>
     <string name="wrapped_end_playlist_saved">Playlist Saved</string>
-    <string name="wrapped_logo_content_description">mochy Logo</string>
+    <string name="wrapped_logo_content_description">FridaMusic Logo</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">YOUR WRAPPED IS READY!</string>
     <string name="wrapped_ready_subtitle">Time to see what you loved this year.</string>
@@ -521,7 +521,7 @@
     <string name="error_eq_apply_failed">Failed to apply EQ profile: %1$s</string>
 
     <!-- mochyEqualizer Strings -->
-    <string name="mochy_equalizer">mochyEqualizer</string>
+    <string name="mochy_equalizer">FridaMusic Equalizer</string>
     <string name="mochy_equalizer_desc">Pro-grade acoustic tuning &amp; effects</string>
     <string name="eq_simple">Simple</string>
     <string name="eq_advanced">Advanced</string>
@@ -529,7 +529,7 @@
     <string name="eq_label_mid">Mids</string>
     <string name="eq_label_treble">Treble</string>
     <string name="eq_preset_flat">Flat</string>
-    <string name="eq_preset_mochy_signature">mochy Signature</string>
+    <string name="eq_preset_mochy_signature">FridaMusic Signature</string>
     <string name="eq_preset_acoustic">Acoustic</string>
     <string name="eq_preset_spatial">3D Stage</string>
     <string name="eq_preset_bass_boost">Bass Boost</string>
@@ -546,9 +546,9 @@
     <string name="eq_preset_dirac_music">Dirac Music</string>
     <string name="eq_preset_dirac_movie">Dirac Movie</string>
     <string name="eq_preset_dirac_game">Dirac Game</string>
-    <string name="eq_enable_title">mochyEqualizer</string>
+    <string name="eq_enable_title">FridaMusic Equalizer</string>
     <string name="eq_enable_summary">Toggle professional audio processing</string>
-    <string name="eq_label_mochy">mochy Signature</string>
+    <string name="eq_label_mochy">FridaMusic Signature</string>
     <string name="eq_label_dolby">Dolby Atmos</string>
     <string name="eq_label_dirac">Dirac Audio</string>
     <string name="eq_reset">Reset</string>
@@ -566,7 +566,7 @@
     <string name="plays">plays</string>
     <string name="casting_to">Casting to %s</string>
     <string name="progress_percent">Progress %s%%</string>
-    <string name="listening_to_mochy">Listening to mochy</string>
+    <string name="listening_to_mochy">Listening to FridaMusic</string>
     <string name="listen_on_youtube_music">Listen on YouTube Music</string>
     <string name="visit_mochy">Visit mochy</string>
     <string name="open">Open</string>
@@ -585,13 +585,13 @@
     <!-- Widget strings -->
     <string name="album_art">Album art</string>
     <string name="no_song_playing">No song playing</string>
-    <string name="tap_to_open">Tap to open mochy</string>
+    <string name="tap_to_open">Tap to open FridaMusic</string>
     <string name="previous">Previous</string>
     <string name="play_pause">Play/Pause</string>
     <string name="next">Next</string>
     <string name="like">Like</string>
     <string name="not_playing">No song playing</string>
-    <string name="tap_to_play">Tap to open mochy</string>
+    <string name="tap_to_play">Tap to open FridaMusic</string>
     <string name="widget_description">Music player widget with playback controls</string>
     <string name="queue_widget_description">Music player with queue preview</string>
     <string name="turntable_widget_description">Circular music widget with play and like controls</string>
@@ -750,7 +750,7 @@
     <string name="crash_share_logs">Share Logs</string>
     <string name="copy_logs">Copy Logs</string>
     <string name="crash_share_title">Share crash report</string>
-    <string name="crash_report_subject">mochy Crash Report</string>
+    <string name="crash_report_subject">FridaMusic Crash Report</string>
     <string name="crash_close">Close</string>
     <string name="crash_no_log">No crash log available</string>
 
@@ -802,7 +802,7 @@
     <string name="delete_from_history">Delete from history</string>
     <string name="re_listen">Re-listen</string>
     <string name="hold_to_recognize">Hold search icon to recognize music</string>
-    <string name="play_on_app">Play on mochy</string>
+    <string name="play_on_app">Play on FridaMusic</string>
     <string name="recognized_track">Recognized Track</string>
 
     <!-- CSV Import Strings -->
@@ -846,9 +846,9 @@
     <string name="discord_rpc_preview">Rich Presence Preview</string>
     <string name="discord_presence">Presence</string>
     <string name="discord_connect_description">Sign in with Discord to share what you\'re listening to</string>
-    <string name="discord_playing_mochy">Playing mochy</string>
-    <string name="discord_watching_mochy">Watching mochy</string>
-    <string name="discord_competing_mochy">Competing in mochy</string>
+    <string name="discord_playing_mochy">Playing FridaMusic</string>
+    <string name="discord_watching_mochy">Watching FridaMusic</string>
+    <string name="discord_competing_mochy">Competing in FridaMusic</string>
     <string name="discord_activity_name">Activity name</string>
     <string name="discord_activity_name_description">Custom name for the activity (leave empty for default)</string>
     <string name="discord_advanced_mode">Advanced mode</string>
@@ -938,7 +938,7 @@
 
     <string name="perm_required">Required</string>
     <string name="perm_permissions">Permissions</string>
-    <string name="perm_intro_text">These permissions are required for mochy to function correctly. Please grant them to proceed.</string>
+    <string name="perm_intro_text">These permissions are required for FridaMusic to function correctly. Please grant them to proceed.</string>
 
     <string name="perm_notif_title">Notifications</string>
     <string name="perm_notif_desc">Know immediately when your music is playing and control it from the notification bar.</string>
@@ -948,7 +948,7 @@
 
     <string name="feat_discover">Discover</string>
     <string name="feat_features">Features</string>
-    <string name="feat_intro">Explore everything mochy has to offer for your music journey.</string>
+    <string name="feat_intro">Explore everything FridaMusic has to offer for your music journey.</string>
 
     <string name="feat_lyrics_title">Smart Lyrics</string>
     <string name="feat_lyrics_desc">Enjoy synchronized, word-by-word lyrics for millions of songs.</string>
@@ -972,7 +972,7 @@
     <string name="welcome_update_status">Updated</string>
     <string name="welcome_update_intro">Ensuring you have the latest features and security improvements.</string>
     <string name="welcome_checking_updates">Checking for updates…</string>
-    <string name="welcome_up_to_date">mochy is up to date!</string>
+    <string name="welcome_up_to_date">FridaMusic is up to date!</string>
     <string name="welcome_update_available">New version is available: %s</string>
     <string name="welcome_everything_ready">Everything is now up to date</string>
     <string name="commits_title">Commits</string>
@@ -1016,7 +1016,7 @@
     <string name="home_new_from_your_artists">New from your artists</string>
     <string name="computer_songs_title">Songs on %1$s</string>
     <string name="computer_songs_count">%1$d songs. Tap one to play it from the computer.</string>
-    <string name="computer_songs_empty">%1$s isn\'t sharing any songs yet. Turn on sharing songs in Mochy there, and keep it open.</string>
+    <string name="computer_songs_empty">%1$s isn\'t sharing any songs yet. Turn on sharing songs in FridaMusic there, and keep it open.</string>
     <string name="computer_save">Copy to this phone</string>
     <string name="computer_copying">Copying %1$s to this phone…</string>
     <string name="computer_copied">%1$s is on this phone now, in Music/Mochy</string>
@@ -1233,8 +1233,8 @@
 
     <!-- crossmix: the dj-style transition and how the listener can shape it -->
     <string name="crossmix_style_title">Transition</string>
-    <string name="crossmix_style_desc">Let Mochy pick the one that fits each pair, or hear the same one every time</string>
-    <string name="crossmix_style_auto">Let Mochy choose</string>
+    <string name="crossmix_style_desc">Let FridaMusic pick the one that fits each pair, or hear the same one every time</string>
+    <string name="crossmix_style_auto">Let FridaMusic choose</string>
     <string name="crossmix_style_choose">Choose a transition</string>
     <string name="crossmix_length_title">Length</string>
     <string name="crossmix_length_desc">How long the two songs play together. Long blends need two songs that lock on the beat.</string>
@@ -1284,11 +1284,11 @@
     <string name="recent_search_playlist">Playlist · %1$s</string>
     <string name="recent_search_artist">Artist</string>
     <string name="recent_search_remove">Remove from recent searches</string>
-    <string name="floating_lyrics_open">Open Mochy</string>
+    <string name="floating_lyrics_open">Open FridaMusic</string>
     <string name="floating_lyrics_close">Close</string>
     <string name="floating_lyrics_never">Don\'t show again</string>
     <string name="floating_lyrics_turned_off">Floating lyrics are off. You can turn them back on in Settings.</string>
-    <string name="floating_lyrics_permission">Let Mochy show over other apps so the lyrics can float</string>
+    <string name="floating_lyrics_permission">Let FridaMusic show over other apps so the lyrics can float</string>
     <string name="swipe_action_library">Add or remove from library</string>
     <string name="swipe_action_details">View details</string>
     <string name="menu_ai_translation">AI translation</string>

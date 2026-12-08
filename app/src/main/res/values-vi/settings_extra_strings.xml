@@ -16,7 +16,7 @@
     <string name="experimental_force_yt_blur_desc">Ghi đè giá trị mặc định 120 px; có thể làm tăng tải GPU</string>
     <string name="experimental_force_recap_title">Bắt buộc hiện tổng kết tháng</string>
     <string name="experimental_force_recap_desc">Mở khóa sớm phần tổng kết</string>
-    <string name="experimental_force_recap_detail">Mở khóa phần tổng kết phía sau thẻ Mochy ngay bây giờ, không cần chờ đến bài hát thứ 3 hoặc thứ 10</string>
+    <string name="experimental_force_recap_detail">Mở khóa phần tổng kết phía sau thẻ FridaMusic ngay bây giờ, không cần chờ đến bài hát thứ 3 hoặc thứ 10</string>
     <string name="experimental_big_disc_title">Kiểu bìa đĩa lớn</string>
     <string name="experimental_big_disc_desc">Chưa hoàn thiện — đĩa kích thước lớn tràn viền màn hình</string>
     <string name="experimental_music_haptics_title">Rung theo nhạc</string>
@@ -38,7 +38,7 @@
     <string name="cipher_status_not_loaded">Chưa tải</string>
     <string name="cipher_status_stale">Đã cũ — sẽ làm mới trong lần phát tiếp theo</string>
     <string name="cipher_status_ready">Sẵn sàng</string>
-    <string name="cipher_card_description">YouTube ký các URL luồng phát của mình bằng một script trình phát thay đổi định kỳ. Mochy lưu đệm script đó và tự động tải lại khi cần.</string>
+    <string name="cipher_card_description">YouTube ký các URL luồng phát của mình bằng một script trình phát thay đổi định kỳ. FridaMusic lưu đệm script đó và tự động tải lại khi cần.</string>
     <string name="cipher_player_id">ID trình phát</string>
     <string name="cipher_last_updated">Cập nhật lần cuối</string>
     <string name="cipher_script_size">Kích thước script</string>
@@ -97,10 +97,10 @@
     <string name="dev_time_years_ago">%1$d năm trước</string>
     <string name="discord_no_browser_toast">Không tìm thấy trình duyệt để mở trang đăng nhập Discord.</string>
     <string name="discord_subtitle_rich_presence">Hiển thị trạng thái hoạt động trên trang cá nhân</string>
-    <string name="discord_status_not_configured">Chưa được thiết lập trong bản dựng Mochy này</string>
+    <string name="discord_status_not_configured">Chưa được thiết lập trong bản dựng FridaMusic này</string>
     <string name="discord_status_signing_in">Đang đăng nhập…</string>
     <string name="discord_status_login_below">Đăng nhập bên dưới để bật tính năng</string>
-    <string name="discord_status_off">Đang tắt, hồ sơ của bạn sẽ không hiển thị thông tin từ Mochy</string>
+    <string name="discord_status_off">Đang tắt, hồ sơ của bạn sẽ không hiển thị thông tin từ FridaMusic</string>
     <string name="discord_status_live">Đang hiển thị trên hồ sơ của bạn</string>
     <string name="discord_status_connecting">Đang kết nối tới Discord…</string>
     <string name="discord_status_retrying">Không thể kết nối Discord. Đang thử lại…</string>
@@ -148,7 +148,7 @@
     <string name="discord_image_artwork">Bìa bài hát</string>
     <string name="discord_image_artist">Ảnh nghệ sĩ</string>
     <string name="discord_image_playback_status">Trạng thái phát</string>
-    <string name="discord_image_app_logo">Logo Mochy</string>
+    <string name="discord_image_app_logo">Logo FridaMusic</string>
     <string name="discord_image_spinning_artist">Ảnh nghệ sĩ xoay tròn</string>
     <string name="discord_image_spinning_artwork">Bìa bài hát xoay tròn</string>
     <string name="discord_image_custom">Ảnh của bạn</string>

@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.update
 
+import androidx.annotation.StringRes
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -84,7 +85,7 @@ private data class LeadDevEntry(
 @Immutable
 private data class CreditEntry(
     val name: String,
-    val subtitle: String,
+    @StringRes val subtitle: Int,
     val githubUser: String,
     val url: String,
 )
@@ -92,8 +93,8 @@ private data class CreditEntry(
 @Immutable
 private data class LicenseEntry(
     val tag: String,
-    val title: String,
-    val subtitle: String,
+    @StringRes val title: Int,
+    @StringRes val subtitle: Int,
     val url: String,
     val assetPath: String? = null,
 )
@@ -115,16 +116,16 @@ private data class ContributorEntry(
 private val LeadDevs =
     listOf(
         LeadDevEntry(
-            name = "Roo",
-            githubUser = "realidkroo",
+            name = "jagrdev-MX",
+            githubUser = "jagrdev-MX",
             devSpaceIndex = 0,
-            fallbackAvatar = R.drawable.frame_51_3,
+            fallbackAvatar = R.drawable.ic_mochy_mark,
         ),
         LeadDevEntry(
-            name = "key",
-            githubUser = "realkeichi",
+            name = "juliocps25",
+            githubUser = "juliocps25",
             devSpaceIndex = 1,
-            fallbackAvatar = R.drawable.dev_keycii,
+            fallbackAvatar = R.drawable.ic_mochy_mark,
         ),
     )
 
@@ -132,13 +133,13 @@ private val BaseCredits =
     listOf(
         CreditEntry(
             name = "vivizzz007",
-            subtitle = "Vivimusic dev, The base of this app",
+            subtitle = R.string.frida_credit_01,
             githubUser = "vivizzz007",
             url = "https://github.com/vivizzz007/vivi-music",
         ),
         CreditEntry(
             name = "Mostafa Alagamy",
-            subtitle = "Metrolist dev, The base of vivmusic too",
+            subtitle = R.string.frida_credit_02,
             githubUser = "mostafaalagamy",
             url = "https://github.com/mostafaalagamy/Metrolist",
         ),
@@ -148,67 +149,67 @@ private val MoreCredits =
     listOf(
         CreditEntry(
             name = "maxrave-dev",
-            subtitle = "SimpMusic · lyrics API provider",
+            subtitle = R.string.frida_credit_03,
             githubUser = "maxrave-dev",
             url = "https://github.com/maxrave-dev/SimpMusic",
         ),
         CreditEntry(
             name = "Rukamori",
-            subtitle = "ArchiveTune · design & architecture inspiration",
+            subtitle = R.string.frida_credit_04,
             githubUser = "rukamori",
             url = "https://github.com/rukamori/ArchiveTune",
         ),
         CreditEntry(
             name = "fast4x",
-            subtitle = "RiMusic · YouTube Music InnerTube service wrapper",
+            subtitle = R.string.frida_credit_05,
             githubUser = "fast4x",
             url = "https://github.com/fast4x/RiMusic",
         ),
         CreditEntry(
             name = "tranxuanthang",
-            subtitle = "LRCLIB · synchronized LRC lyrics provider",
+            subtitle = R.string.frida_credit_06,
             githubUser = "tranxuanthang",
             url = "https://github.com/tranxuanthang/lrclib",
         ),
         CreditEntry(
             name = "monochrome-music",
-            subtitle = "Monochrome Music · lossless FLAC streams",
+            subtitle = R.string.frida_credit_07,
             githubUser = "monochrome-music",
             url = "https://github.com/monochrome-music/monochrome",
         ),
         CreditEntry(
             name = "Jaakko Pasanen",
-            subtitle = "AutoEq · headphone equalizer database",
+            subtitle = R.string.frida_credit_08,
             githubUser = "jaakkopasanen",
             url = "https://github.com/jaakkopasanen/AutoEq",
         ),
         CreditEntry(
             name = "Ibra Al Tabian",
-            subtitle = "LyricsPlus · open source lyrics server",
+            subtitle = R.string.frida_credit_09,
             githubUser = "ibratabian17",
             url = "https://github.com/ibratabian17/LyricsPlus",
         ),
         CreditEntry(
             name = "Boidushya",
-            subtitle = "Better Lyrics API · synced syllable lyrics",
+            subtitle = R.string.frida_credit_10,
             githubUser = "boidushya",
             url = "https://github.com/better-lyrics/api",
         ),
         CreditEntry(
             name = "James Fung",
-            subtitle = "JamesDSP · Liveprog's EEL2 engine and the Progenitor reverb",
+            subtitle = R.string.frida_credit_11,
             githubUser = "james34602",
             url = "https://github.com/james34602/JamesDSPManager",
         ),
         CreditEntry(
             name = "Tim Schneeberger",
-            subtitle = "JDSP4Linux & RootlessJamesDSP · Liveprog scripts and knobs",
+            subtitle = R.string.frida_credit_12,
             githubUser = "ThePBone",
             url = "https://github.com/Audio4Linux/JDSP4Linux",
         ),
         CreditEntry(
             name = "tryptz",
-            subtitle = "Tryptify · mixer, FX chain, decay graph & USB DAC inspiration",
+            subtitle = R.string.frida_credit_13,
             githubUser = "tryptz",
             url = "https://github.com/tryptz/Tryptify",
         ),
@@ -218,154 +219,154 @@ private val Licenses =
     listOf(
         LicenseEntry(
             tag = "GPL-3.0 · Offline",
-            title = "Mochy Music · GNU General Public License v3.0",
-            subtitle = "Free and open source software, full license bundled offline",
-            url = "$GithubRepoUrl/blob/main/LICENSE",
+            title = R.string.frida_credit_14,
+            subtitle = R.string.frida_credit_15,
+            url = "$GithubRepoUrl/blob/master/LICENSE",
             assetPath = Gpl3Asset,
         ),
         LicenseEntry(
             tag = "Offline",
-            title = "Third-party notices & source links",
-            subtitle = "Bundled copyrights, MIT/ISC/BSD notices and upstream repos",
+            title = R.string.frida_credit_16,
+            subtitle = R.string.frida_credit_17,
             url = "$GithubRepoUrl/blob/main/app/src/main/assets/licenses/third_party_notices.txt",
             assetPath = ThirdPartyNoticesAsset,
         ),
         LicenseEntry(
             tag = "GPL-3.0",
-            title = "ViviMusic · GNU General Public License v3.0",
-            subtitle = "by vivizzz007 · base project this app was forked from",
+            title = R.string.frida_credit_18,
+            subtitle = R.string.frida_credit_19,
             url = "https://github.com/vivizzz007/vivi-music/blob/main/LICENSE",
             assetPath = Gpl3Asset,
         ),
         LicenseEntry(
             tag = "GPL-3.0",
-            title = "Metrolist · GNU General Public License v3.0",
-            subtitle = "by Mostafa Alagamy · base framework",
+            title = R.string.frida_credit_20,
+            subtitle = R.string.frida_credit_21,
             url = "https://github.com/mostafaalagamy/Metrolist/blob/main/LICENSE",
             assetPath = Gpl3Asset,
         ),
         LicenseEntry(
             tag = "GPL-3.0",
-            title = "SimpMusic · GNU General Public License v3.0",
-            subtitle = "by maxrave-dev · lyrics provider integration",
+            title = R.string.frida_credit_22,
+            subtitle = R.string.frida_credit_23,
             url = "https://github.com/maxrave-dev/SimpMusic/blob/dev/LICENSE",
             assetPath = Gpl3Asset,
         ),
         LicenseEntry(
             tag = "GPL-3.0",
-            title = "ArchiveTune · GNU General Public License v3.0",
-            subtitle = "by Rukamori · design and architectural inspiration",
+            title = R.string.frida_credit_24,
+            subtitle = R.string.frida_credit_25,
             url = "https://github.com/rukamori/ArchiveTune/blob/main/LICENSE",
             assetPath = Gpl3Asset,
         ),
         LicenseEntry(
             tag = "GPL-3.0",
-            title = "RiMusic · GNU General Public License v3.0",
-            subtitle = "by fast4x · InnerTube API wrapper",
+            title = R.string.frida_credit_26,
+            subtitle = R.string.frida_credit_27,
             url = "https://github.com/fast4x/RiMusic/blob/master/LICENSE",
             assetPath = Gpl3Asset,
         ),
         LicenseEntry(
             tag = "GPL-3.0+",
-            title = "NewPipeExtractor · GNU General Public License v3.0",
-            subtitle = "by TeamNewPipe · stream extraction library",
+            title = R.string.frida_credit_28,
+            subtitle = R.string.frida_credit_29,
             url = "https://github.com/TeamNewPipe/NewPipeExtractor/blob/dev/LICENSE",
             assetPath = Gpl3Asset,
         ),
         LicenseEntry(
             tag = "GPL-3.0",
-            title = "InnertubeX · GNU General Public License v3.0",
-            subtitle = "by MetrolistGroup · YouTube stream extraction library",
+            title = R.string.frida_credit_30,
+            subtitle = R.string.frida_credit_31,
             url = "https://github.com/MetrolistGroup/innertubex",
             assetPath = Gpl3Asset,
         ),
         LicenseEntry(
             tag = "GPL-3.0",
-            title = "Jellyfin Media3 FFmpeg · GNU General Public License v3.0",
-            subtitle = "by Jellyfin · prebuilt FFmpeg audio decoder and source scripts",
+            title = R.string.frida_credit_32,
+            subtitle = R.string.frida_credit_33,
             url = "https://github.com/jellyfin/jellyfin-androidx-media",
             assetPath = Gpl3Asset,
         ),
         LicenseEntry(
             tag = "GPL-3.0",
-            title = "JDSP4Linux · GNU General Public License v3.0",
-            subtitle = "by Tim Schneeberger · the libjamesdsp Liveprog runs from",
+            title = R.string.frida_credit_34,
+            subtitle = R.string.frida_credit_35,
             url = "https://github.com/Audio4Linux/JDSP4Linux/blob/master/LICENSE",
             assetPath = Gpl3Asset,
         ),
         LicenseEntry(
             tag = "GPL-2.0",
-            title = "libjamesdsp · GNU General Public License v2.0",
-            subtitle = "by James Fung · EEL2 extensions from JDSP4Linux subtree",
+            title = R.string.frida_credit_36,
+            subtitle = R.string.frida_credit_37,
             url = "https://github.com/james34602/JamesDSPManager",
             assetPath = Gpl2Asset,
         ),
         LicenseEntry(
             tag = "zlib",
-            title = "EEL2 · zlib-style license",
-            subtitle = "by Cockos & Nullsoft · the script language Liveprog runs",
+            title = R.string.frida_credit_38,
+            subtitle = R.string.frida_credit_39,
             url = "https://github.com/justinfrankel/WDL",
             assetPath = ThirdPartyNoticesAsset,
         ),
         LicenseEntry(
             tag = "MIT",
-            title = "sndfilter · MIT License",
-            subtitle = "by Sean Connelly · Progenitor 2 reverb",
+            title = R.string.frida_credit_40,
+            subtitle = R.string.frida_credit_41,
             url = "https://github.com/voidqk/sndfilter/blob/master/LICENSE",
             assetPath = ThirdPartyNoticesAsset,
         ),
         LicenseEntry(
             tag = "MIT",
-            title = "LRCLIB · MIT License",
-            subtitle = "by tranxuanthang · synchronized lyrics database",
+            title = R.string.frida_credit_42,
+            subtitle = R.string.frida_credit_43,
             url = "https://github.com/tranxuanthang/lrclib/blob/main/LICENSE",
         ),
         LicenseEntry(
             tag = "GPL-3.0",
-            title = "Tryptify · GNU General Public License v3.0",
-            subtitle = "by tryptz · mixer, FX chain, decay graph & USB DAC inspiration",
+            title = R.string.frida_credit_44,
+            subtitle = R.string.frida_credit_45,
             url = "https://github.com/tryptz/Tryptify/blob/main/LICENSE",
             assetPath = Gpl3Asset,
         ),
         LicenseEntry(
             tag = "LGPL-2.1+",
-            title = "libusb · GNU Lesser General Public License v2.1",
-            subtitle = "by libusb · optional USB DAC transport (conveyed under GPL-3.0)",
+            title = R.string.frida_credit_46,
+            subtitle = R.string.frida_credit_47,
             url = "https://github.com/libusb/libusb/blob/master/COPYING",
             assetPath = Lgpl21Asset,
         ),
         LicenseEntry(
             tag = "BSD-3-Clause",
-            title = "libFLAC · BSD 3-Clause License",
-            subtitle = "by Josh Coalson & the Xiph.Org Foundation · Audio Pass native FLAC decoder",
+            title = R.string.frida_credit_48,
+            subtitle = R.string.frida_credit_49,
             url = "https://github.com/xiph/flac/blob/master/COPYING.Xiph",
             assetPath = ThirdPartyNoticesAsset,
         ),
         LicenseEntry(
             tag = "Unlicense / MIT / ISC",
-            title = "yt-dlp/ejs, astring & meriyah",
-            subtitle = "bundled YouTube JS challenge solver libraries",
+            title = R.string.frida_credit_50,
+            subtitle = R.string.frida_credit_51,
             url = "https://github.com/yt-dlp/ejs",
             assetPath = ThirdPartyNoticesAsset,
         ),
         LicenseEntry(
             tag = "OFL-1.1",
-            title = "Inter & BBH Bartle · SIL Open Font License 1.1",
-            subtitle = "bundled app fonts by The Inter Project & Studio DRAMA",
+            title = R.string.frida_credit_52,
+            subtitle = R.string.frida_credit_53,
             url = "https://openfontlicense.org",
             assetPath = Ofl11Asset,
         ),
         LicenseEntry(
             tag = "Attribution",
-            title = "MIT KEMAR HRTF · MIT Media Laboratory",
-            subtitle = "by Bill Gardner & Keith Martin · 3D Sims ear measurements",
+            title = R.string.frida_credit_54,
+            subtitle = R.string.frida_credit_55,
             url = "https://sound.media.mit.edu/resources/KEMAR.html",
             assetPath = ThirdPartyNoticesAsset,
         ),
         LicenseEntry(
             tag = "MIT",
-            title = "AutoEq · MIT License",
-            subtitle = "by Jaakko Pasanen · headphone correction profiles",
+            title = R.string.frida_credit_56,
+            subtitle = R.string.frida_credit_57,
             url = "https://github.com/jaakkopasanen/AutoEq/blob/master/LICENSE",
         ),
     )
@@ -374,25 +375,16 @@ private val Licenses =
 private val ExtraContributors =
     listOf(
         ContributorEntry(
-            login = "swtstvn",
-            avatarUrl = githubAvatarUrl("swtstvn"),
-            profileUrl = "https://github.com/swtstvn",
+            login = "JuanCarlosJimenezRoman",
+            avatarUrl = githubAvatarUrl("JuanCarlosJimenezRoman"),
+            profileUrl = "https://github.com/JuanCarlosJimenezRoman",
         ),
     )
 
 private val FallbackContributors =
-    listOf(
-        ContributorEntry(
-            login = "realidkroo",
-            avatarUrl = githubAvatarUrl("realidkroo"),
-            profileUrl = "https://github.com/realidkroo",
-        ),
-        ContributorEntry(
-            login = "realkeichi",
-            avatarUrl = githubAvatarUrl("realkeichi"),
-            profileUrl = "https://github.com/realkeichi",
-        ),
-    ) + ExtraContributors
+    listOf("jagrdev-MX", "juliocps25").map { login ->
+        ContributorEntry(login, githubAvatarUrl(login), "https://github.com/$login")
+    } + ExtraContributors
 
 // kept in memory for the session so reopening the about sheet never hits github twice
 @Volatile
@@ -411,7 +403,7 @@ private suspend fun fetchContributors(): List<ContributorEntry> {
                     connectTimeout = 8_000
                     readTimeout = 8_000
                     setRequestProperty("Accept", "application/vnd.github+json")
-                    setRequestProperty("User-Agent", "mochy-android")
+                    setRequestProperty("User-Agent", "FridaMusic-android")
                 }
             try {
                 val arr = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
@@ -427,7 +419,7 @@ private suspend fun fetchContributors(): List<ContributorEntry> {
                         add(ContributorEntry(login = login, avatarUrl = avatar, profileUrl = html))
                     }
                 }.ifEmpty { FallbackContributors }
-                    .plus(ExtraContributors)
+                    .plus(FallbackContributors)
                     .distinctBy { it.login.lowercase() }
                     .also { cachedContributors = it }
             } finally {
@@ -490,7 +482,7 @@ private fun ColumnScope.AboutSheetContent(
     Box(Modifier.fillMaxWidth()) {
         // zero-size layout places the spinning ring behind the top icon without pushing the column down
         VersionRing(
-            text = "MOCHY $installed",
+            text = stringResource(R.string.about_mochy_music_version, installed),
             scrollProgress = { scrollState.value / ringScrollRangePx },
             modifier =
                 Modifier
@@ -554,6 +546,18 @@ private fun ColumnScope.AboutSheetContent(
                     letterSpacing = (-0.4).sp,
                     color = Color.White.copy(alpha = 0.9f),
                 )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.frida_developer_label),
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.9f),
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.frida_about_upstream_credit),
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.9f),
+                )
             }
 
             Spacer(Modifier.height(18.dp))
@@ -579,11 +583,11 @@ private fun ColumnScope.AboutSheetContent(
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AboutPillRow(
-                    text = stringResource(R.string.about_support_me),
+                    text = stringResource(R.string.frida_purchases_title),
                     onClick = { popup.showSupportSheet() },
                 )
                 AboutPillRow(
-                    text = stringResource(R.string.about_github),
+                    text = stringResource(R.string.frida_about_github),
                     onClick = { context.openUrl(GithubRepoUrl) },
                 )
             }
@@ -625,7 +629,7 @@ private fun ColumnScope.AboutSheetContent(
                 BaseCredits.forEach { credit ->
                     PersonRow(
                         name = credit.name,
-                        subtitle = credit.subtitle,
+                        subtitle = stringResource(credit.subtitle),
                         avatarUrl = githubAvatarUrl(credit.githubUser),
                         showArrow = false,
                         onClick = { context.openUrl(credit.url) },
@@ -646,9 +650,9 @@ private fun ColumnScope.AboutSheetContent(
             val offlineGplEntry =
                 LicenseEntry(
                     tag = "GPL-3.0",
-                    title = offlineGplTitle,
-                    subtitle = stringResource(R.string.about_license_offline_subtitle),
-                    url = "$GithubRepoUrl/blob/main/LICENSE",
+                    title = R.string.about_license_offline_title,
+                    subtitle = R.string.about_license_offline_subtitle,
+                    url = "$GithubRepoUrl/blob/master/LICENSE",
                     assetPath = Gpl3Asset,
                 )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -725,7 +729,7 @@ private fun ColumnScope.CreditsSheetContent() {
             (BaseCredits + MoreCredits).forEach { credit ->
                 PersonRow(
                     name = credit.name,
-                    subtitle = credit.subtitle,
+                    subtitle = stringResource(credit.subtitle),
                     avatarUrl = githubAvatarUrl(credit.githubUser),
                     showArrow = true,
                     onClick = { context.openUrl(credit.url) },
@@ -764,7 +768,7 @@ private fun ColumnScope.LicenseSheetContent(popup: PopupSheetState) {
                         if (asset != null) {
                             popup.showLicenseTextSheet(
                                 tag = entry.tag,
-                                title = entry.title,
+                                title = context.getString(entry.title),
                                 assetPath = asset,
                                 url = entry.url,
                             )
@@ -1072,14 +1076,14 @@ private fun LicenseCard(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = entry.title,
+                text = stringResource(entry.title),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.4).sp,
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = entry.subtitle,
+                text = stringResource(entry.subtitle),
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
                 letterSpacing = (-0.2).sp,

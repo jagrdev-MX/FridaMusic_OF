@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="import_notice_channel">Importación de música</string>
+    <string name="import_notice_finished">Importación finalizada</string>
+    <string name="import_notice_matched">Se encontraron coincidencias para %1$d de %2$d canciones</string>
+    <string name="import_notice_resync_failed">No se pudo volver a sincronizar “%1$s”. %2$s</string>
+    <plurals name="import_notice_added_missing">
+        <item quantity="one">Se agregó %1$d canción nueva a “%2$s”. No se encontraron otras %3$d en YouTube Music</item>
+        <item quantity="other">Se agregaron %1$d canciones nuevas a “%2$s”. No se encontraron otras %3$d en YouTube Music</item>
+    </plurals>
+    <plurals name="import_notice_added">
+        <item quantity="one">Se agregó %1$d canción nueva a “%2$s”</item>
+        <item quantity="other">Se agregaron %1$d canciones nuevas a “%2$s”</item>
+    </plurals>
+    <plurals name="import_notice_missing">
+        <item quantity="one">No se encontró %1$d canción nueva en YouTube Music</item>
+        <item quantity="other">No se encontraron %1$d canciones nuevas en YouTube Music</item>
+    </plurals>
+    <string name="import_notice_up_to_date">“%1$s” está actualizada</string>
+    <string name="import_notice_many_added">Canciones nuevas agregadas: %1$d; listas actualizadas: %2$d</string>
+    <plurals name="import_notice_many_current">
+        <item quantity="one">Tu %1$d lista importada está actualizada</item>
+        <item quantity="other">Tus %1$d listas importadas están actualizadas</item>
+    </plurals>
+    <string name="import_notice_many_failed">No se pudo volver a sincronizar %1$s</string>
+    <string name="import_notice_preview_failed">No se pudo mostrar la vista previa del archivo CSV</string>
+    <string name="media_info_copied">Se copió %1$s</string>
+    <string name="update_notice_available">FridaMusic %1$s ya está disponible</string>
+    <string name="update_notice_details">Toca para ver las novedades.</string>
+</resources>

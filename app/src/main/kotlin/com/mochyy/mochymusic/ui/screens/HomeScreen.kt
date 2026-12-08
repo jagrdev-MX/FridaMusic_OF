@@ -497,7 +497,7 @@ fun AllTimeHitsCard(
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-private val HomeMarkWidth = 31.dp
+private val HomeMarkWidth = 34.dp
 private val HomeMarkHeight = 34.dp
 private val HomeTopBarRise = 16.dp
 
@@ -542,9 +542,9 @@ private fun HomeShell() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_mochy_mark),
-                contentDescription = "Mochy",
-                tint = Color.White,
+                painter = painterResource(R.drawable.frida_mark),
+                contentDescription = stringResource(R.string.frida_brand_name),
+                tint = Color.Unspecified,
                 modifier = Modifier
                     .launchMarkTarget()
                     .size(HomeMarkWidth, HomeMarkHeight)
@@ -1855,11 +1855,11 @@ fun HomeScreen(
                     // the brand mark over the hero, swapped for a bold home once the hero scrolls away, and it's where the launch intro lands the splash mark
                     Box(contentAlignment = Alignment.CenterStart) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_mochy_mark),
-                            contentDescription = "Mochy",
-                            tint = com.mochyy.mochymusic.ui.theme.LookTheme.ink ?: Color.White,
+                            painter = painterResource(R.drawable.frida_mark),
+                            contentDescription = stringResource(R.string.frida_brand_name),
+                            tint = Color.Unspecified,
                             modifier = Modifier
-                                .launchMarkTarget()
+                                .launchMarkTarget(visible = topBarProgress == 0f)
                                 .size(HomeMarkWidth, HomeMarkHeight)
                                 .graphicsLayer {
                                     val a = 1f - topBarProgress
@@ -1868,9 +1868,6 @@ fun HomeScreen(
                                     scaleX = scale
                                     scaleY = scale
                                     transformOrigin = TransformOrigin(0f, 0.5f)
-                                    // drop the blur once hidden and step by 3 px so the 600 ms fade reuses ~5 tiny targets instead of 30
-                                    val blurPx = ((topBarProgress * 15f) / 3f).toInt() * 3f
-                                    renderEffect = if (a > 0.001f && blurPx > 0.5f) BlurEffectCache.element(blurPx) else null
                                 }
                         )
 

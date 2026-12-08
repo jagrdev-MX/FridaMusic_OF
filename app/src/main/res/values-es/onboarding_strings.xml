@@ -12,7 +12,7 @@
     <string name="onb_selected">Seleccionado</string>
 
     <!-- bienvenida -->
-    <string name="onb_welcome_title">¡Te damos la bienvenida a\nmochy!</string>
+    <string name="onb_welcome_title">¡Te damos la bienvenida a\nFridaMusic!</string>
     <string name="onb_welcome_subtitle">Una forma de escuchar y ser dueño de tu\nmúsica, totalmente diferente.</string>
 
     <!-- recortador de foto -->
@@ -33,11 +33,11 @@
     <!-- restauración -->
     <string name="onb_all_set">¡Todo listo!</string>
     <string name="onb_bringing_over">Trayendo tu música</string>
-    <string name="onb_restart_once">Mochy se reiniciará para finalizar. ¡Nos vemos en un segundo!</string>
+    <string name="onb_restart_once">FridaMusic se reiniciará para finalizar. ¡Nos vemos en un segundo!</string>
     <string name="onb_restore_counts">%1$s, %2$s y %3$s de tu app anterior.</string>
     <string name="onb_reading_export">Leyendo tu exportación…</string>
     <string name="onb_restarting">Reiniciando…</string>
-    <string name="onb_restore_progress">%1$d%% · mantén Mochy abierto, se reiniciará automáticamente</string>
+    <string name="onb_restore_progress">%1$d%% · mantén FridaMusic abierto, se reiniciará automáticamente</string>
     <plurals name="onb_songs">
         <item quantity="one">%1$,d canción</item>
         <item quantity="many">%1$,d canciones</item>
@@ -80,11 +80,11 @@
         <item quantity="other">Importar %d canciones</item>
     </plurals>
     <string name="onb_provider_setup_title">Configuración de %1$s</string>
-    <string name="onb_provider_setup_subtitle">Iniciarás sesión en tu cuenta. Nunca vemos tu contraseña.</string>
+    <string name="onb_provider_setup_subtitle">Iniciarás sesión en tu cuenta. Nunca vemos tu contraseña. Se abrirá una página web.</string>
     <string name="onb_sign_in_again">Iniciar sesión de nuevo</string>
     <string name="onb_try_again">Reintentar</string>
     <string name="onb_open_sign_in">Abrir inicio de sesión</string>
-    <string name="onb_provider_setup_body">Inicia sesión en la página oficial de %1$s.</string>
+    <string name="onb_provider_setup_body">Inicia sesión en la página de %1$s. Cuando termines, la página se cerrará y tus listas aparecerán aquí.</string>
     <string name="onb_sign_in_to">Iniciar sesión en %1$s</string>
 
     <!-- qué importar -->
@@ -99,17 +99,17 @@
 
     <!-- opciones de sincronización -->
     <string name="onb_sync_title">¿Mantener sincronizado?</string>
-    <string name="onb_sync_subtitle">YouTube Music puede mantenerse al día con Mochy: tus listas, me gusta e historial.</string>
+    <string name="onb_sync_subtitle">YouTube Music puede mantenerse al día con FridaMusic: tus listas, me gusta e historial.</string>
     <string name="onb_import_and_sync">Importar y sincronizar</string>
     <string name="onb_just_import">Solo importar</string>
     <string name="onb_sync_launch_title">Sincronizar biblioteca al iniciar</string>
-    <string name="onb_sync_launch_desc">Me gusta, biblioteca y listas elegidas al abrir Mochy</string>
+    <string name="onb_sync_launch_desc">Me gusta, biblioteca y las listas que elegiste, cada vez que se abre FridaMusic.</string>
     <string name="onb_sync_new_playlists_title">Las nuevas listas van a YouTube</string>
     <string name="onb_sync_new_playlists_desc">Las listas creadas aquí también se crean en YouTube</string>
     <string name="onb_sync_push_plays_title">Enviar reproducciones al historial de YouTube</string>
     <string name="onb_sync_push_plays_desc">Lo que escuches aquí aparecerá en tu historial de YouTube</string>
     <string name="onb_sync_bring_history_title">Traer historial de YouTube aquí</string>
-    <string name="onb_sync_bring_history_desc">Las reproducciones de otros dispositivos se unen al historial de Mochy</string>
+    <string name="onb_sync_bring_history_desc">Las reproducciones de otros dispositivos se unen al historial de FridaMusic</string>
 
     <!-- perfil -->
     <string name="onb_profile_title">¡Creemos tu perfil!</string>
@@ -125,7 +125,7 @@
 
     <!-- inicio / listo -->
     <string name="onb_hello">¡Hola!</string>
-    <string name="onb_welcome_to_mochy">¡te damos la bienvenida a mochy!</string>
+    <string name="onb_welcome_to_mochy">¡te damos la bienvenida a FridaMusic!</string>
     <string name="onb_all_good">Todo listo para comenzar</string>
 
     <!-- aviso de desenfoque -->
@@ -143,7 +143,76 @@
     <string name="onb_last_one">Último paso</string>
     <string name="onb_last_one_subtitle">Desactiva cualquier opción que no prefieras</string>
     <string name="onb_auto_crossfade_title">Fundido cruzado automático</string>
-    <string name="onb_auto_crossfade_desc">Aplica mezcla analizando tono, tempo y momento ideal</string>
+    <string name="onb_auto_crossfade_desc">Aplica fundido cruzado automáticamente y analiza el tono, el tempo y otros elementos para elegir el momento ideal.</string>
     <string name="onb_ai_filter_title">Filtro de artistas IA</string>
     <string name="onb_ai_filter_desc">Desactivar esto podría mostrarte sugerencias generadas por IA de baja calidad</string>
+
+    <string name="onb_terms_updated">Actualizado el %1$s</string>
+    <string name="onb_terms_read_first">Lee hasta el final primero</string>
+    <string name="onb_terms_agree">Leí todo y acepto</string>
+    <string name="onb_continue_button">Continuar</string>
+    <string name="onb_before_title">Antes de eso…</string>
+    <string name="onb_new_title">Soy nuevo en FridaMusic</string>
+    <string name="onb_new_desc">Te guiaremos durante la configuración y te mostraremos las funciones principales.</string>
+    <string name="onb_old_title">Ya he usado FridaMusic</string>
+    <string name="onb_old_desc">Inicia sesión en la nube de tu copia de seguridad o recupera tus datos desde un archivo de este teléfono.</string>
+    <string name="onb_welcome_back_title">Te damos la bienvenida de nuevo</string>
+    <string name="onb_welcome_back_subtitle">Recupera tus datos con</string>
+    <string name="onb_log_in_to">Iniciar sesión en</string>
+    <string name="onb_import_local_title">Importar desde el dispositivo</string>
+    <string name="onb_import_local_desc">Una exportación o copia de seguridad de Mochy (.zip), o una lista .csv</string>
+    <string name="onb_cloud_in_browser">Termina de iniciar sesión en %1$s desde el navegador y vuelve aquí.</string>
+    <string name="onb_cloud_unavailable">Esta compilación no permite iniciar sesión en %1$s.</string>
+    <string name="onb_not_a_backup">Ese archivo no es una copia de seguridad de Mochy ni una lista .csv.</string>
+    <string name="onb_import_music_subtitle">desde otras plataformas</string>
+    <string name="onb_import_csv_title">Importar desde .csv</string>
+    <string name="onb_import_csv_desc">Un archivo de lista de TuneMyMusic, Exportify o Mochy</string>
+    <string name="onb_pack_title">Elige un paquete de módulos esencial</string>
+    <string name="onb_pack_body">Si quieres reproducir música por internet, un paquete de módulos puede aportar su propio motor de streaming, búsquedas y otras funciones. A continuación solo mostraremos los paquetes esenciales para escuchar música en línea. Puedes omitir este paso e instalar uno después desde la tienda de módulos. Mientras no instales un paquete esencial, FridaMusic seguirá funcionando plenamente como reproductor local sin conexión.</string>
+    <string name="onb_pack_note">Los paquetes de módulos provienen de terceros, por lo que las solicitudes de eliminación deben dirigirse a sus propietarios. Mochy solo proporciona un entorno donde ejecutarlos.</string>
+    <string name="onb_pack_skip">Omitir; seguiré sin conexión</string>
+    <string name="essentials_title">Esenciales</string>
+    <string name="essentials_subtitle">Por ahora solo puedes elegir uno</string>
+    <string name="essentials_by">por %1$s</string>
+    <string name="essentials_by_version">por %1$s · %2$s</string>
+    <string name="essentials_loading">Buscando paquetes esenciales…</string>
+    <string name="essentials_unavailable">No se pudo cargar la lista. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="essentials_empty">Aún no hay paquetes esenciales. Omite este paso y agrega uno después desde la tienda de módulos.</string>
+    <string name="essentials_installing">Instalando…</string>
+    <string name="essentials_installed">Instalado</string>
+    <string name="essentials_preinstalled">Preinstalado</string>
+    <string name="essentials_preinstalled_note">Incluido en FridaMusic. Puedes desactivarlo cuando quieras en Ajustes → Módulos.</string>
+    <string name="essentials_install_changed">El archivo del paquete cambió después de su aprobación, por lo que no se instaló.</string>
+    <string name="essentials_install_broken">No se pudo instalar el paquete. Inténtalo de nuevo en un momento.</string>
+    <string name="essentials_install_offline">No se pudo descargar el paquete. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="essentials_install_not_signed">Este paquete no está firmado para esta versión de FridaMusic.</string>
+    <string name="essentials_install_no_release">Este paquete aún no tiene una versión disponible para instalar.</string>
+    <string name="tutorial_title">Tutorial</string>
+    <string name="tutorial_subtitle">Lo básico para usar FridaMusic</string>
+    <string name="tutorial_step">%1$d/%2$d · %3$s</string>
+    <string name="tutorial_editor_label">editor del reproductor</string>
+    <string name="tutorial_gesture_label">gestos del reproductor</string>
+    <string name="tutorial_menu_label">menú del reproductor</string>
+    <string name="tutorial_sheet_label">paneles</string>
+    <string name="tutorial_hold_cover">Mantén presionada la portada del reproductor</string>
+    <string name="tutorial_hold_done">Así abres el editor. Elige un estilo, acomoda los elementos y personalízalo.</string>
+    <string name="tutorial_swipe_cover">Desliza la portada hacia la izquierda o la derecha</string>
+    <string name="tutorial_swipe_card">Ahora desliza la tarjeta inferior</string>
+    <string name="tutorial_gestures_done">La portada cambia de canción; la tarjeta alterna entre la letra y las siguientes canciones.</string>
+    <string name="tutorial_open_pill">Toca el minirreproductor de la parte inferior</string>
+    <string name="tutorial_swipe_down">Este es un panel. Deslízalo hacia abajo para cerrarlo</string>
+    <string name="tutorial_sheet_done">Todo lo que aparece deslizándose desde abajo en FridaMusic es un panel y se cierra de la misma forma.</string>
+    <string name="tutorial_finish">Finalizar</string>
+    <string name="tutorial_skip">Omitir tutorial</string>
+    <string name="tutorial_song_one">Tarde azul</string>
+    <string name="tutorial_song_two">Por un café</string>
+    <string name="tutorial_artist">FridaMusic</string>
+    <string name="tutorial_lyric">y toda la ciudad tararea al compás</string>
+    <string name="tutorial_slide_card">Desliza la tarjeta inferior hacia arriba o abajo para cambiarla</string>
+    <string name="tutorial_swipe_up_lyrics">Desliza hacia arriba sobre los controles para abrir la letra</string>
+    <string name="tutorial_tap_cover_close">Toca la portada o desliza hacia abajo en el área del reproductor para cerrar la letra</string>
+    <string name="tutorial_lyrics_done">Así se abre y se cierra la letra. Puedes tocar la portada o deslizar hacia abajo en el área del reproductor cuando quieras.</string>
+    <string name="tutorial_tap_chevron">Toca el botón de flecha para abrir las acciones rápidas</string>
+    <string name="tutorial_tap_other_menu">Toca Otro menú para abrir el panel de ajustes</string>
+    <string name="tutorial_menu_done">Este panel contiene más opciones de la canción y ajustes del reproductor. Desliza hacia abajo para cerrar cualquier panel.</string>
 </resources>

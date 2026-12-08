@@ -274,7 +274,7 @@
     <string name="dismiss">Loobu</string>
     <string name="options">Valikud</string>
     <string name="preview">Eelvaade</string>
-    <string name="enable_discord_rpc">Näita oma tegevust mochy rakenduses Discordi olekuteatena</string>
+    <string name="enable_discord_rpc">Näita oma tegevust FridaMusic rakenduses Discordi olekuteatena</string>
     <string name="about">Rakenduse teave</string>
     <string name="app_version">Rakenduse versioon</string>
     <string name="new_version_available">Uus versioon on saadaval</string>

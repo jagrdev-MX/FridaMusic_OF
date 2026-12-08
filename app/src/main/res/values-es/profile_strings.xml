@@ -2,7 +2,7 @@
 <resources>
     <!-- Saludos -->
     <string name="profile_greeting_hello_again">Hola de nuevo</string>
-    <string name="profile_greeting_hey">Hey</string>
+    <string name="profile_greeting_hey">Hola</string>
     <string name="profile_greeting_welcome_back">Te damos la bienvenida de nuevo</string>
     <string name="profile_greeting_good_to_see_you">Gusto en verte</string>
     <string name="profile_greeting_fallback">por aquí</string>

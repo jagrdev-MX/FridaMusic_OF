@@ -8,7 +8,7 @@
 
     <string name="audiopass_status_label">status</string>
     <string name="audiopass_status_connected">Connected</string>
-    <string name="audiopass_status_driven">Driven by Mochy</string>
+    <string name="audiopass_status_driven">Driven by FridaMusic</string>
     <string name="audiopass_status_bluetooth">Bluetooth</string>
     <string name="audiopass_status_wired">Headphones</string>
     <string name="audiopass_status_none">Not connected</string>
@@ -56,28 +56,28 @@
     <string name="audiopass_bt_open_developer">Open Developer options</string>
     <string name="audiopass_bt_developer_off">Turn on Developer options first: tap Build number 7 times in About phone.</string>
     <string name="audiopass_bt_permission">Show the codec</string>
-    <string name="audiopass_bt_permission_hint">Mochy needs the Nearby devices permission to see which codec your headphones use.</string>
+    <string name="audiopass_bt_permission_hint">FridaMusic needs the Nearby devices permission to see which codec your headphones use.</string>
     <string name="audiopass_bt_unknown_hint">This phone doesn\'t tell apps the codec straight away. It shows up here as soon as it changes.</string>
 
     <string name="audiopass_options">Optstions</string>
     <string name="audiopass_prefer_usb">Use the DAC when connected</string>
     <string name="audiopass_hires">Hi-res output (32-bit)</string>
     <string name="audiopass_exclusive">Exclusibve stugf</string>
-    <string name="audiopass_resampler">Mochy own Hi-fi resampler</string>
+    <string name="audiopass_resampler">FridaMusic own Hi-fi resampler</string>
     <string name="audiopass_passthrough">Bit-perfect passthrough</string>
     <string name="audiopass_modes">Modes</string>
     <string name="audiopass_mode_native">Native</string>
-    <string name="audiopass_mode_native_desc">Mochy decodes FLAC itself with libFLAC and sends every song to the DAC at its own rate, the best way your phone has. Only when the DAC can\'t take a rate does Mochy\'s own filter convert it.</string>
+    <string name="audiopass_mode_native_desc">FridaMusic decodes FLAC itself with libFLAC and sends every song to the DAC at its own rate, the best way your phone has. Only when the DAC can\'t take a rate does FridaMusic\'s own filter convert it.</string>
     <string name="audiopass_mode_song_rate">Song\'s rate</string>
     <string name="audiopass_mode_song_rate_desc">Android runs the DAC at each song\'s own rate. Effects keep working.</string>
     <string name="audiopass_mode_bit_perfect">Bit-perfect</string>
     <string name="audiopass_mode_bit_perfect_desc">Android hands every lossless song to the DAC untouched.</string>
     <string name="audiopass_mode_direct_usb">Direct USB</string>
-    <string name="audiopass_mode_direct_usb_desc">Mochy drives the DAC itself on any Android and sets the volume on the DAC. Asks for USB access.</string>
+    <string name="audiopass_mode_direct_usb_desc">FridaMusic drives the DAC itself on any Android and sets the volume on the DAC. Asks for USB access.</string>
     <string name="audiopass_mode_exclusive_usb">Exclusive USB</string>
-    <string name="audiopass_mode_exclusive_usb_desc">The DAC opens just for Mochy at the song\'s rate. Not every phone allows it.</string>
+    <string name="audiopass_mode_exclusive_usb_desc">The DAC opens just for FridaMusic at the song\'s rate. Not every phone allows it.</string>
     <string name="audiopass_mode_exclusive_dac">Built-in DAC</string>
-    <string name="audiopass_mode_exclusive_dac_desc">For music players with their own DAC: the headphone jack opens just for Mochy.</string>
+    <string name="audiopass_mode_exclusive_dac_desc">For music players with their own DAC: the headphone jack opens just for FridaMusic.</string>
     <string name="audiopass_mode_needs">Needs Android %1$s</string>
 
     <string name="audiopass_blockers_title">Bit-perfect waits until these are off</string>
@@ -93,20 +93,20 @@
     <string name="audiopass_blocker_lossy">Lossy songs (YouTube, Apple Music) always play the normal way.</string>
     <string name="audiopass_now_bitperfect">Bit-perfect to %1$s · %2$s kHz · %3$s-bit</string>
     <string name="audiopass_now_untouched">Untouched to %1$s · %2$s kHz · %3$s-bit. The song itself was compressed before it got here.</string>
-    <string name="audiopass_now_inexact">Reaching %1$s unchanged, but this song\'s samples were already rounded before Mochy got them.</string>
-    <string name="audiopass_now_converted">Exclusive to %1$s · %2$s → %3$s kHz · %4$s-bit. The DAC can\'t take the song\'s own rate, so Mochy\'s own filter converts it.</string>
+    <string name="audiopass_now_inexact">Reaching %1$s unchanged, but this song\'s samples were already rounded before FridaMusic got them.</string>
+    <string name="audiopass_now_converted">Exclusive to %1$s · %2$s → %3$s kHz · %4$s-bit. The DAC can\'t take the song\'s own rate, so FridaMusic\'s own filter converts it.</string>
     <string name="audiopass_now_scaled">Exclusive to %1$s · %2$s kHz · %3$s-bit, but with the phone\'s volume below full, Android may scale the samples. For bit-perfect, turn your amp down, then the phone all the way up.</string>
     <string name="audiopass_now_waiting">Its Ready rn. The next song it can take -> straight intto the dac.</string>
     <string name="audiopass_now_fell">A %1$s kHz %2$s-bit song couldn\'t open the DAC this way, so it plays the normal way.</string>
     <string name="audiopass_usb_title">Direct USB</string>
     <string name="audiopass_usb_permission">Allow USB access</string>
     <string name="audiopass_usb_permission_hint">Android asks each time the DAC is plugged in. Until you allow it, songs play the normal way.</string>
-    <string name="audiopass_usb_no_dac">Plug in a USB DAC and Mochy takes it from here.</string>
+    <string name="audiopass_usb_no_dac">Plug in a USB DAC and FridaMusic takes it from here.</string>
     <string name="audiopass_fixed_volume">DACs without a volume of their own</string>
     <string name="audiopass_usb_driver">USB driver</string>
-    <string name="audiopass_usb_driver_mochy">Mochy\'s own</string>
+    <string name="audiopass_usb_driver_mochy">FridaMusic\'s own</string>
     <string name="audiopass_usb_driver_libusb">libusb</string>
-    <string name="audiopass_usb_driver_desc">Mochy\'s own talks to the DAC directly. libusb is the open source library many USB audio players use; try it if a DAC clicks, stays silent or won\'t start, then switch back if it\'s no better.</string>
+    <string name="audiopass_usb_driver_desc">FridaMusic\'s own talks to the DAC directly. libusb is the open source library many USB audio players use; try it if a DAC clicks, stays silent or won\'t start, then switch back if it\'s no better.</string>
     <string name="audiopass_dac_volume">DAC volume</string>
     <string name="audiopass_dac_volume_desc">Set on the DAC itself, so the music isn\'t scaled. The volume keys move it too.</string>
     <string name="audiopass_value_db">%1$s dB</string>
@@ -126,7 +126,7 @@
     <string name="audiopass_stat_skip_decoded_16">This song started before passthrough was on, so it was already cut to 16-bit. The next one goes straight to the DAC</string>
     <string name="audiopass_stat_skip_fell">This rate and bit depth couldn\'t open the DAC earlier, so it plays the normal way</string>
     <string name="audiopass_stat_skip_no_dac">No DAC found for this mode. Plug it in or pick another mode</string>
-    <string name="audiopass_stat_skip_no_access">Mochy can\'t use the DAC yet. Tap Allow USB access on the Audio Pass page</string>
+    <string name="audiopass_stat_skip_no_access">FridaMusic can\'t use the DAC yet. Tap Allow USB access on the Audio Pass page</string>
     <string name="audiopass_stat_skip_dac_cant">Your DAC has no setting for this song\'s rate and bit depth</string>
     <string name="audiopass_stat_unknown">On, but this song played the normal way</string>
 

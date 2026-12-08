@@ -308,14 +308,14 @@
     <string name="scrobble_account">Tài khoản</string>
     <string name="scrobble_sign_in_title">Đăng nhập vào %1$s</string>
     <string name="scrobble_sign_in_desc">Lưu lịch sử nghe, thống kê và gợi ý của bạn tại đó</string>
-    <string name="scrobble_not_set_up">Chưa được thiết lập trong bản Mochy này</string>
+    <string name="scrobble_not_set_up">Chưa được thiết lập trong bản FridaMusic này</string>
     <string name="scrobble_to">Scrobble tới %1$s</string>
     <string name="scrobble_signed_in_as">Đã đăng nhập với tên %1$s</string>
     <string name="scrobble_paused_signed_in_as">Đã tạm dừng. Đã đăng nhập với tên %1$s</string>
     <string name="scrobble_open_profile">Mở hồ sơ của bạn</string>
     <string name="scrobble_open_profile_desc">Lượt scrobble và thống kê của bạn trên %1$s</string>
     <string name="scrobble_sign_out">Đăng xuất</string>
-    <string name="scrobble_sign_out_desc">Mochy sẽ ngừng scrobble tới %1$s</string>
+    <string name="scrobble_sign_out_desc">FridaMusic sẽ ngừng scrobble tới %1$s</string>
     <string name="scrobble_while_listening">Khi bạn nghe nhạc</string>
     <string name="scrobble_now_playing">Đang phát</string>
     <string name="scrobble_now_playing_desc">Hiện bài hát bạn đang nghe lên hồ sơ</string>
@@ -326,9 +326,9 @@
     </plurals>
     <string name="scrobble_plays_waiting_desc">Chúng sẽ tự động được gửi khi bạn có mạng. Chạm để gửi ngay</string>
     <string name="scrobble_all_sent">Đã gửi hết</string>
-    <string name="scrobble_send_later">Chưa gửi được. Mochy sẽ thử lại mỗi khi bạn có mạng.</string>
+    <string name="scrobble_send_later">Chưa gửi được. FridaMusic sẽ thử lại mỗi khi bạn có mạng.</string>
     <string name="scrobble_signed_in">Đã đăng nhập vào %1$s với tên %2$s. Từ giờ các bài hát bạn nghe sẽ được scrobble.</string>
-    <string name="scrobble_signed_out">%1$s đã đăng xuất Mochy. Hãy đăng nhập lại trong Cài đặt → Tích hợp để tiếp tục scrobble.</string>
+    <string name="scrobble_signed_out">%1$s đã đăng xuất FridaMusic. Hãy đăng nhập lại trong Cài đặt → Tích hợp để tiếp tục scrobble.</string>
     <string name="scrobble_sign_in_body">Dùng tên người dùng và mật khẩu %1$s của bạn. Mochy chỉ giữ khóa đăng nhập mà %1$s gửi về, không bao giờ lưu mật khẩu của bạn.</string>
     <string name="scrobble_username_hint">Tên người dùng %1$s của bạn</string>
     <string name="scrobble_password_hint">Mật khẩu %1$s của bạn</string>
@@ -342,7 +342,7 @@
     <string name="enable_scrobbling">Bật scrobble</string>
     <string name="lastfm_now_playing">Gửi trạng thái đang phát</string>
     <string name="last_fm_send_likes">Gửi lượt thích/bỏ thích</string>
-    <string name="last_fm_send_likes_description">Đánh dấu yêu thích/bỏ yêu thích bài hát trên Last.fm khi chúng được thích/bỏ thích trong mochy</string>
+    <string name="last_fm_send_likes_description">Đánh dấu yêu thích/bỏ yêu thích bài hát trên Last.fm khi chúng được thích/bỏ thích trong FridaMusic</string>
     <string name="logging_in">Đang đăng nhập…</string>
     <string name="scrobbling_configuration">Cấu hình scrobble</string>
     <string name="scrobble_min_track_duration">Scrobble bài hát dài hơn</string>
@@ -377,7 +377,7 @@
     <string name="glow">Phát sáng</string>
     <string name="slide">Trượt</string>
     <string name="apple_music_style_letter">Apple Music V2 (Từng chữ cái)</string>
-    <string name="mochy_1">mochy (Mượt)</string>
+    <string name="mochy_1">FridaMusic (Mượt)</string>
     <string name="apple_music_lyrics_blur">Làm mờ lời bài hát kiểu Apple Music</string>
     <string name="apple_music_lyrics_blur_desc">Làm mờ các dòng lời chưa hát để tập trung hơn</string>
     <string name="lyrics_v2_fluid">Lời bài hát V2 (Mượt)</string>
@@ -408,7 +408,7 @@
     <string name="wrapped_total_songs_subtitle">bài hát khác nhau</string>
     <string name="wrapped_intro_subtitle">đến lúc xem bạn đã nghe gì rồi</string>
     <string name="wrapped_intro_button">bắt đầu nào!</string>
-    <string name="wrapped_end_thanks">Cảm ơn bạn đã nghe nhạc cùng mochy!</string>
+    <string name="wrapped_end_thanks">Cảm ơn bạn đã nghe nhạc cùng FridaMusic!</string>
     <string name="wrapped_end_create_playlist">Tạo danh sách phát Wrapped của bạn</string>
     <string name="wrapped_end_creating_playlist">Đang tạo...</string>
     <string name="wrapped_end_playlist_saved">Đã lưu danh sách phát</string>
@@ -467,7 +467,7 @@
     <string name="plays">lượt phát</string>
     <string name="casting_to">Đang truyền tới %s</string>
     <string name="progress_percent">Tiến độ %s%%</string>
-    <string name="listening_to_mochy">Đang nghe mochy</string>
+    <string name="listening_to_mochy">Đang nghe FridaMusic</string>
     <string name="listen_on_youtube_music">Nghe trên YouTube Music</string>
     <string name="visit_mochy">Truy cập mochy</string>
     <string name="open">Mở</string>
@@ -482,13 +482,13 @@
     <string name="error_copy_hint">Sao chép thông tin lỗi để giúp nhà phát triển gỡ lỗi</string>
     <string name="album_art">Cài đặt widget</string>
     <string name="no_song_playing">Không có bài hát đang phát</string>
-    <string name="tap_to_open">Chạm để mở mochy</string>
+    <string name="tap_to_open">Chạm để mở FridaMusic</string>
     <string name="previous">Bài trước</string>
     <string name="play_pause">Phát/Tạm dừng</string>
     <string name="next">Bài tiếp</string>
     <string name="like">Thích</string>
     <string name="not_playing">Không có bài hát nào đang phát</string>
-    <string name="tap_to_play">Chạm để mở mochy</string>
+    <string name="tap_to_play">Chạm để mở FridaMusic</string>
     <string name="widget_description">Widget trình phát nhạc với các nút điều khiển</string>
     <string name="queue_widget_description">Trình phát nhạc có xem trước hàng đợi</string>
     <string name="turntable_widget_description">Widget nhạc hình tròn có nút phát và thích</string>
@@ -633,7 +633,7 @@
     <string name="crash_share_logs">Chia sẻ nhật ký</string>
     <string name="copy_logs">Sao chép nhật ký</string>
     <string name="crash_share_title">Chia sẻ báo cáo sự cố</string>
-    <string name="crash_report_subject">Báo cáo sự cố mochy</string>
+    <string name="crash_report_subject">Báo cáo sự cố FridaMusic</string>
     <string name="crash_close">Đóng</string>
     <string name="crash_no_log">Không có nhật ký sự cố</string>
     <string name="palette_dynamic">Động</string>
@@ -679,7 +679,7 @@
     <string name="delete_from_history">Xóa khỏi lịch sử</string>
     <string name="re_listen">Nghe lại</string>
     <string name="hold_to_recognize">Giữ biểu tượng tìm kiếm để nhận diện nhạc</string>
-    <string name="play_on_app">Phát trên mochy</string>
+    <string name="play_on_app">Phát trên FridaMusic</string>
     <string name="recognized_track">Bài hát đã nhận diện</string>
     <string name="map_csv_columns">Ánh xạ cột CSV</string>
     <string name="first_row_is_header">Dòng đầu là tiêu đề</string>
@@ -717,9 +717,9 @@
     <string name="discord_rpc_preview">Xem trước Rich Presence</string>
     <string name="discord_presence">Trạng thái hiện diện</string>
     <string name="discord_connect_description">Đăng nhập Discord để chia sẻ bài bạn đang nghe</string>
-    <string name="discord_playing_mochy">Đang chơi mochy</string>
-    <string name="discord_watching_mochy">Đang xem mochy</string>
-    <string name="discord_competing_mochy">Đang thi đấu trong mochy</string>
+    <string name="discord_playing_mochy">Đang chơi FridaMusic</string>
+    <string name="discord_watching_mochy">Đang xem FridaMusic</string>
+    <string name="discord_competing_mochy">Đang thi đấu trong FridaMusic</string>
     <string name="discord_activity_name">Tên hoạt động</string>
     <string name="discord_activity_name_description">Tên tùy chỉnh cho hoạt động (để trống để dùng mặc định)</string>
     <string name="discord_advanced_mode">Chế độ nâng cao</string>
@@ -764,14 +764,14 @@
     <string name="get_started">Bắt đầu</string>
     <string name="perm_required">Bắt buộc</string>
     <string name="perm_permissions">Quyền truy cập</string>
-    <string name="perm_intro_text">mochy cần các quyền này để hoạt động đúng. Vui lòng cấp quyền để tiếp tục.</string>
+    <string name="perm_intro_text">FridaMusic cần các quyền này để hoạt động đúng. Vui lòng cấp quyền để tiếp tục.</string>
     <string name="perm_notif_title">Thông báo</string>
     <string name="perm_notif_desc">Biết ngay khi nhạc đang phát và điều khiển từ thanh thông báo.</string>
     <string name="perm_install_title">Cài đặt ứng dụng</string>
     <string name="perm_install_desc">Cần để tải xuống và cài đặt bản cập nhật ứng dụng một cách liền mạch.</string>
     <string name="feat_discover">Khám phá</string>
     <string name="feat_features">Tính năng</string>
-    <string name="feat_intro">Khám phá mọi thứ mochy mang lại cho hành trình âm nhạc của bạn.</string>
+    <string name="feat_intro">Khám phá mọi thứ FridaMusic mang lại cho hành trình âm nhạc của bạn.</string>
     <string name="feat_lyrics_title">Lời bài hát thông minh</string>
     <string name="feat_lyrics_desc">Thưởng thức lời bài hát đồng bộ từng từ cho hàng triệu bài hát.</string>
     <string name="feat_download_title">Phát ngoại tuyến</string>
@@ -787,7 +787,7 @@
     <string name="welcome_update_status">Cập nhật</string>
     <string name="welcome_update_intro">Đảm bảo bạn có các tính năng mới nhất và cải tiến bảo mật.</string>
     <string name="welcome_checking_updates">Đang kiểm tra cập nhật…</string>
-    <string name="welcome_up_to_date">mochy đã là bản mới nhất!</string>
+    <string name="welcome_up_to_date">FridaMusic đã là bản mới nhất!</string>
     <string name="welcome_update_available">Có phiên bản mới: %s</string>
     <string name="welcome_everything_ready">Mọi thứ đã được cập nhật</string>
     <string name="commits_title">Commit</string>

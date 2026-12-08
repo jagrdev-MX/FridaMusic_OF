@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="security_settings">Seguridad y privacidad</string>
+    <string name="security_section_lock">Bloqueo</string>
+    <string name="security_passcode_lock">Bloqueo con código de acceso</string>
+    <string name="security_passcode_lock_desc">Solicita el código de acceso de tu perfil cada vez que inicia FridaMusic. La música sigue reproduciéndose desde la notificación.</string>
+    <string name="security_section_privacy">Privacidad</string>
+    <string name="security_block_audio">Bloquear la grabación de audio</string>
+    <string name="security_block_audio_desc">Las aplicaciones de grabación de pantalla y otras apps capturan silencio en lugar de tu música. Los subtítulos instantáneos siguen funcionando.</string>
+    <string name="security_section_network">Red</string>
+    <string name="security_allow_http">Permitir HTTP</string>
+    <string name="security_allow_http_desc">Permite a los módulos usar HTTP sin cifrar para conectarse a un servidor de este teléfono, como uno en Termux, de tu red doméstica o de Tailscale. Las conexiones por internet siempre usan HTTPS. Un módulo de este teléfono solo puede acceder al puerto con el que se agregó.</string>
+</resources>

@@ -343,14 +343,14 @@
     <string name="wrapped_total_artists_subtitle">různých umělců</string>
     <string name="wrapped_total_songs_title">Poslouchali jste</string>
     <string name="wrapped_total_songs_subtitle">různých skladeb</string>
-    <string name="wrapped_intro_title">mochy</string>
+    <string name="wrapped_intro_title">FridaMusic</string>
     <string name="wrapped_intro_subtitle">je čas podívat se, co jste poslouchali</string>
     <string name="wrapped_intro_button">jdeme na to!</string>
-    <string name="wrapped_end_thanks">Děkujeme, že posloucháte s aplikací mochy!</string>
+    <string name="wrapped_end_thanks">Děkujeme, že posloucháte s aplikací FridaMusic!</string>
     <string name="wrapped_end_create_playlist">Vytvořit váš playlist Wrapped</string>
     <string name="wrapped_end_creating_playlist">Vytváření…</string>
     <string name="wrapped_end_playlist_saved">Playlist uložen</string>
-    <string name="wrapped_logo_content_description">Logo mochy</string>
+    <string name="wrapped_logo_content_description">Logo FridaMusic</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">TVŮJ WRAPPED JE READY!</string>
     <string name="wrapped_ready_subtitle">Je čas podívat se, co se ti tento rok líbilo.</string>
@@ -386,7 +386,7 @@
     <string name="error_eq_apply_failed">Nepodařilo se použít profil EQ: %1$s</string>
     <string name="casting_to">Přehrávání přes %s</string>
     <string name="progress_percent">Postup %s%%</string>
-    <string name="listening_to_mochy">Poslouchá mochy</string>
+    <string name="listening_to_mochy">Poslouchá FridaMusic</string>
     <string name="listen_on_youtube_music">Poslouchat na YouTube Music</string>
     <string name="visit_mochy">Navštívit mochy</string>
     <string name="open">Otevřít</string>
@@ -401,7 +401,7 @@
     <string name="error_copy_hint">Kopírovat informace o chybě a pomoci tak vývojářům opravit chybu</string>
     <string name="album_art">Obal alba</string>
     <string name="no_song_playing">Nehraje žádná skladba</string>
-    <string name="tap_to_open">Klepnutím otevřete mochy</string>
+    <string name="tap_to_open">Klepnutím otevřete FridaMusic</string>
     <string name="previous">Předchozí</string>
     <string name="play_pause">Přehrát/pozastavit</string>
     <string name="next">Další</string>
@@ -554,7 +554,7 @@
     <string name="crash_description">Došlo k neočekávané chybě. Pošlete nám hlášení o chybě, abyste nám pomohli problém opravit.</string>
     <string name="crash_share_logs">Sdílet logy</string>
     <string name="crash_share_title">Sdílet hlášení o chybě</string>
-    <string name="crash_report_subject">mochy hlášení o chybě</string>
+    <string name="crash_report_subject">FridaMusic hlášení o chybě</string>
     <string name="crash_close">Zavřít</string>
     <string name="crash_no_log">Není k dispozici žádný záznam o chybě</string>
     <string name="palette_dynamic">Dynamická</string>
@@ -635,9 +635,9 @@
     <string name="discord_rpc_preview">Náhled stavu na Discordu</string>
     <string name="discord_presence">Stav</string>
     <string name="discord_connect_description">Přihlaste se k Discordu pro sdílení hudby, kterou posloucháte</string>
-    <string name="discord_playing_mochy">Hraje mochy</string>
-    <string name="discord_watching_mochy">Sleduje mochy</string>
-    <string name="discord_competing_mochy">Soupeří v mochy</string>
+    <string name="discord_playing_mochy">Hraje FridaMusic</string>
+    <string name="discord_watching_mochy">Sleduje FridaMusic</string>
+    <string name="discord_competing_mochy">Soupeří v FridaMusic</string>
     <string name="discord_activity_name">Název aktivity</string>
     <string name="discord_activity_name_description">Vlastní název aktivity (ponechte prázdné pro výchozí)</string>
     <string name="discord_advanced_mode">Pokročilý režim</string>

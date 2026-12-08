@@ -199,7 +199,7 @@
     <string name="ps_action_download">İndir</string>
     <string name="ps_action_add_to_playlist">Çalma listesine ekle</string>
     <string name="ps_extras_screen_can_sleep">Ekran yine uyuyabilir</string>
-    <string name="ps_extras_screen_stays_on">Mochy açıkken ekran açık kalır</string>
+    <string name="ps_extras_screen_stays_on">FridaMusic açıkken ekran açık kalır</string>
     <string name="ps_extras_download_removed">İndirme kaldırıldı</string>
     <string name="ps_extras_download_stopped">İndirme durduruldu</string>
     <string name="ps_extras_downloading">\"%1$s\" indiriliyor</string>

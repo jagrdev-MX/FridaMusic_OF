@@ -36,7 +36,7 @@
     <string name="yt_integration_albums_desc">Mirror bookmarked and uploaded albums from YouTube Music</string>
     <string name="yt_integration_artists_title">Subscribed artists</string>
     <string name="yt_integration_artists_desc">Keep subscribed artists and channels in sync</string>
-    <string name="yt_integration_pull_history_desc">Copy your YouTube Music listening history into Mochy</string>
+    <string name="yt_integration_pull_history_desc">Copy your YouTube Music listening history into FridaMusic</string>
     <string name="yt_integration_report_plays_desc">Send your listens back to YouTube Music history &amp; recommendations</string>
     <string name="yt_integration_browse_login_title">Personalize Home &amp; Explore</string>
     <string name="yt_integration_browse_login_desc">Use your YouTube account for recommendations and mixes</string>
@@ -49,7 +49,7 @@
     <string name="yt_integration_clear_synced_title">Clear synced YouTube data</string>
     <string name="yt_integration_clear_synced_desc">Remove synced YouTube likes, albums, and playlists from this phone only</string>
     <string name="yt_integration_clear_dialog_title">Clear synced data on this phone?</string>
-    <string name="yt_integration_clear_dialog_body">This removes synced YouTube likes, library items, and playlists from Mochy. Nothing is deleted from your YouTube Music account.</string>
+    <string name="yt_integration_clear_dialog_body">This removes synced YouTube likes, library items, and playlists from FridaMusic. Nothing is deleted from your YouTube Music account.</string>
     <string name="yt_integration_clear_confirm">Clear local copy</string>
     <string name="yt_integration_chip_likes">Likes</string>
     <string name="yt_integration_chip_library">Library</string>
@@ -70,13 +70,13 @@
     <string name="svc_integration_open_integration">Open integration</string>
     <string name="svc_integration_open_integration_desc">Browse playlists, albums, listening history, and copy links</string>
     <string name="svc_integration_not_connected">Not connected</string>
-    <string name="svc_integration_signed_out_hint">Sign in once to browse your playlists, saved albums, listening history, copy shareable links, and import directly into Mochy.</string>
+    <string name="svc_integration_signed_out_hint">Sign in once to browse your playlists, saved albums, listening history, copy shareable links, and import directly into FridaMusic.</string>
     <string name="svc_integration_loading">Loading from %1$s…</string>
     <string name="svc_integration_empty_playlists">No playlists found in this account.</string>
     <string name="svc_integration_empty_albums">No saved albums found in this account.</string>
     <string name="svc_integration_empty_history">No recent listening history available.</string>
     <string name="svc_integration_import_all_history">Import recent history as playlist</string>
-    <string name="svc_integration_import_playlist">Import to Mochy</string>
+    <string name="svc_integration_import_playlist">Import to FridaMusic</string>
     <string name="svc_integration_copy_link">Copy link</string>
     <string name="svc_integration_paste_link_title">Copy or import from link</string>
     <string name="svc_integration_paste_link_hint">Paste a %1$s playlist, album, or track link</string>
@@ -86,7 +86,7 @@
     <string name="svc_integration_loading_tracks">Loading tracks…</string>
     <string name="svc_integration_no_tracks">No tracks found.</string>
     <string name="svc_integration_sign_out_title">Sign out of %1$s?</string>
-    <string name="svc_integration_sign_out_body">Clears your saved %1$s session from Mochy. Playlists you already imported stay in your library.</string>
+    <string name="svc_integration_sign_out_body">Clears your saved %1$s session from FridaMusic. Playlists you already imported stay in your library.</string>
     <string name="apple_integration_subtitle">Playlists, saved albums, listening history &amp; lossless-ready module</string>
     <string name="spotify_integration_subtitle">Streaming, search, custom algorithm, links, history &amp; Canvas</string>
     <string name="spotify_integration_canvas_section">Now Playing Canvas</string>
@@ -97,7 +97,7 @@
     <string name="song_share_service_link_copied">%1$s link copied</string>
     <string name="integration_pack_not_installed">Separate module pack · Tap to install</string>
     <string name="svc_pack_missing_title">%1$s pack not installed</string>
-    <string name="svc_pack_missing_body">%1$s runs as a separate installable .mochypck module pack to keep Mochy lightweight and modular.</string>
+    <string name="svc_pack_missing_body">%1$s runs as a separate installable .fridapck module pack to keep FridaMusic lightweight and modular.</string>
     <string name="svc_pack_install_button">Open Modules to install pack</string>
     <string name="spotify_pack_highlights">Unlocks Widevine AAC 256/128 streaming, Spotify Search, Made For You &amp; custom algorithm, Top Stats, Smart Radio, Spotify link copy, All-Time History, and Canvas.</string>
     <string name="apple_pack_highlights">Unlocks Widevine AAC 256/HE-AAC streaming, Listen Now recommendations, Apple Music Search, playlists, saved albums, Apple Music link copy, and All-Time History.</string>
@@ -120,14 +120,14 @@
     <string name="svc_integration_play_now">Play</string>
     <string name="svc_integration_like_track">Save to %1$s</string>
     <string name="svc_integration_empty_for_you">No personalized shelves yet. Play a few songs or pull to refresh.</string>
-    <string name="svc_integration_local_play_tag">Played on Mochy</string>
+    <string name="svc_integration_local_play_tag">Played on FridaMusic</string>
     <string name="spotify_client_mode_section">Spotify Client Mode</string>
     <string name="spotify_client_mode_title">Enable Spotify Client Mode</string>
     <string name="spotify_client_mode_desc">Adds Spotify Made For You &amp; algorithm shelves to Home, defaults Search to Spotify, and copies Spotify links</string>
     <string name="search_service_placeholder">Search %1$s…</string>
     <string name="svc_home_search_section">Home &amp; Search</string>
     <string name="svc_use_for_home_search_title">Use %1$s for Home &amp; Search</string>
-    <string name="svc_use_for_home_search_desc">Replaces Mochy\'s Home feed, algorithm, Search, and song links with %1$s</string>
+    <string name="svc_use_for_home_search_desc">Replaces FridaMusic\'s Home feed, algorithm, Search, and song links with %1$s</string>
     <string name="spotify_copy_links_title">Always copy Spotify song links</string>
     <string name="spotify_copy_links_desc">Resolve and copy open.spotify.com/track links anywhere you share or copy a song</string>
     <string name="apple_copy_links_title">Always copy Apple Music song links</string>
@@ -136,9 +136,9 @@
     <string name="svc_sync_auto_title">Background auto-sync</string>
     <string name="svc_sync_auto_desc">Quietly keeps all-time history, likes, and playlists in sync with low battery &amp; RAM use</string>
     <string name="svc_sync_history_title">All-time listening history</string>
-    <string name="svc_sync_history_desc">Continuously archives listens into Mochy stats &amp; recap so plays never expire</string>
+    <string name="svc_sync_history_desc">Continuously archives listens into FridaMusic stats &amp; recap so plays never expire</string>
     <string name="svc_sync_likes_title">Two-way liked songs</string>
-    <string name="svc_sync_likes_desc">Import liked songs and push likes from Mochy back to your account</string>
+    <string name="svc_sync_likes_desc">Import liked songs and push likes from FridaMusic back to your account</string>
     <string name="svc_sync_playlists_title">Two-way playlist sync</string>
     <string name="svc_sync_playlists_desc">Keep imported playlists updated and push renames &amp; added songs back</string>
 </resources>

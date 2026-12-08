@@ -88,7 +88,7 @@ internal fun TvMochyScreen(profile: TvProfile) {
         TvMochyTile("updates", stringResource(R.string.tv_mochy_updates), stringResource(R.string.tv_mochy_version, BuildConfig.VERSION_NAME), R.drawable.sync) {
             popup.showUpdateSheet(updateState)
         },
-        TvMochyTile("support", stringResource(R.string.tv_mochy_support), stringResource(R.string.tv_mochy_support_detail), R.drawable.favorite) {
+        TvMochyTile("support", stringResource(R.string.frida_purchases_title), stringResource(R.string.frida_soon_title), R.drawable.favorite) {
             popup.showDonateSheet()
         },
     )

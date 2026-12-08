@@ -231,7 +231,7 @@ internal fun RecapReceiptPaper(
     ) {
         ReceiptCenterLine(dashes)
         Text(
-            text = "MOCHY",
+            text = stringResource(R.string.frida_brand_name),
             style = editorialText(20f, FontWeight.ExtraBold, ReceiptInk, trackingEm = 0.12f),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -307,7 +307,7 @@ internal fun RecapReceiptPaper(
         Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                text = "TOTAL",
+                text = stringResource(R.string.frida_recap_total),
                 style = ReceiptMonoStyle.copy(textAlign = TextAlign.Start, fontWeight = FontWeight.Bold),
             )
             Text(

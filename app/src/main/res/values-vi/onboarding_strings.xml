@@ -9,7 +9,7 @@
     <string name="onb_skip">Bỏ qua</string>
     <string name="onb_stop">Dừng</string>
     <string name="onb_selected">Đã chọn</string>
-    <string name="onb_welcome_title">Chào mừng đến\nmochy!</string>
+    <string name="onb_welcome_title">Chào mừng đến\nFridaMusic!</string>
     <string name="onb_welcome_subtitle">Một cách khác để nghe và\nsở hữu âm nhạc của bạn.</string>
     <string name="onb_adjust_photo">Chỉnh ảnh hồ sơ của bạn</string>
     <string name="onb_select_new_image">Chọn ảnh mới</string>
@@ -24,11 +24,11 @@
     <string name="onb_import_backup_desc">nếu bạn tình cờ có bản sao lưu Mochy</string>
     <string name="onb_all_set">Xong rồi!</string>
     <string name="onb_bringing_over">Đang chuyển nhạc của bạn sang</string>
-    <string name="onb_restart_once">Mochy sẽ khởi động lại một lần để hoàn tất. Hẹn gặp lại ngay!</string>
+    <string name="onb_restart_once">FridaMusic sẽ khởi động lại một lần để hoàn tất. Hẹn gặp lại ngay!</string>
     <string name="onb_restore_counts">%1$s, %2$s và %3$s từ ứng dụng cũ của bạn.</string>
     <string name="onb_reading_export">Đang đọc tệp xuất của bạn…</string>
     <string name="onb_restarting">Đang khởi động lại…</string>
-    <string name="onb_restore_progress">%1$d%% · hãy để Mochy mở, ứng dụng sẽ tự khởi động lại khi xong</string>
+    <string name="onb_restore_progress">%1$d%% · hãy để FridaMusic mở, ứng dụng sẽ tự khởi động lại khi xong</string>
     <plurals name="onb_songs">
         <item quantity="other">%1$,d bài hát</item>
     </plurals>
@@ -59,17 +59,17 @@
     <string name="onb_select_all">Chọn tất cả</string>
     <string name="onb_nothing_in_account">Tài khoản này chưa có gì.</string>
     <string name="onb_sync_title">Đồng bộ luôn nhé?</string>
-    <string name="onb_sync_subtitle">YouTube Music có thể luôn khớp với Mochy: danh sách phát, lượt thích và lịch sử, hai chiều.</string>
+    <string name="onb_sync_subtitle">YouTube Music có thể luôn khớp với FridaMusic: danh sách phát, lượt thích và lịch sử, hai chiều.</string>
     <string name="onb_import_and_sync">Nhập &amp; đồng bộ</string>
     <string name="onb_just_import">Chỉ nhập</string>
     <string name="onb_sync_launch_title">Đồng bộ thư viện khi mở app</string>
-    <string name="onb_sync_launch_desc">Lượt thích, thư viện và các danh sách phát bạn đã chọn, mỗi lần Mochy mở</string>
+    <string name="onb_sync_launch_desc">Lượt thích, thư viện và các danh sách phát bạn đã chọn, mỗi lần FridaMusic mở</string>
     <string name="onb_sync_new_playlists_title">Danh sách phát mới lên YouTube</string>
     <string name="onb_sync_new_playlists_desc">Danh sách phát bạn tạo ở đây cũng được tạo trên YouTube</string>
     <string name="onb_sync_push_plays_title">Đẩy lượt phát lên lịch sử YouTube</string>
     <string name="onb_sync_push_plays_desc">Những gì bạn phát ở đây sẽ hiện trong lịch sử YouTube của bạn</string>
     <string name="onb_sync_bring_history_title">Đưa lịch sử YouTube về đây</string>
-    <string name="onb_sync_bring_history_desc">Lượt phát từ các thiết bị khác của bạn được thêm vào lịch sử của Mochy</string>
+    <string name="onb_sync_bring_history_desc">Lượt phát từ các thiết bị khác của bạn được thêm vào lịch sử của FridaMusic</string>
     <string name="onb_profile_title">Hãy tạo hồ sơ của bạn!</string>
     <string name="onb_never_store">Mochy sẽ không bao giờ lưu dữ liệu của bạn trực tuyến!</string>
     <string name="onb_username_prompt">tên người dùng của bạn là gì?</string>
@@ -81,7 +81,7 @@
     <string name="onb_card_id_of">THẺ CỦA</string>
     <string name="onb_card_of_name">THẺ CỦA %1$s</string>
     <string name="onb_hello">Xin chào!</string>
-    <string name="onb_welcome_to_mochy">chào mừng đến với mochy!</string>
+    <string name="onb_welcome_to_mochy">chào mừng đến với FridaMusic!</string>
     <string name="onb_all_good">Bạn đã sẵn sàng</string>
     <string name="onb_warning">Cảnh báo</string>
     <string name="onb_blur_warning_body">Điện thoại của bạn có thể quá yếu để chạy hiệu ứng làm mờ. Bạn có muốn tắt làm mờ không? Bạn luôn có thể đổi lại trong Cài đặt.</string>

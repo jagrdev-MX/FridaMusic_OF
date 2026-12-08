@@ -463,6 +463,7 @@ dependencies {
     "gmsImplementation"(libs.media3.cast)
     "gmsImplementation"(libs.mediarouter)
     "gmsImplementation"(libs.cast.framework)
+    "gmsImplementation"("com.google.android.play:app-update:2.1.0")
 
     implementation(libs.room.runtime)
     implementation(libs.kuromoji.ipadic)

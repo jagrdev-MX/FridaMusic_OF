@@ -389,7 +389,7 @@
     <string name="use_login_for_browse">Use login for browsing content</string>
     <string name="use_login_for_browse_desc">This can influence what content you see and for example shows premium-only albums if you are logged in with a Premium account</string>
     <string name="disable_screenshot">Hide from screenshots</string>
-    <string name="disable_screenshot_desc">Screenshots and screen recordings of Mochy come out black, and its preview in recent apps is hidden.</string>
+    <string name="disable_screenshot_desc">Screenshots and screen recordings of FridaMusic come out black, and its preview in recent apps is hidden.</string>
     <string name="enable_lrclib">Enable LrcLib lyrics provider</string>
     <string name="enable_kugou">Enable KuGou lyrics provider</string>
     <string name="hide_explicit">Hide explicit content</string>

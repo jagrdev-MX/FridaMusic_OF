@@ -35,7 +35,7 @@
     <string name="mobile_network_warning">Mobil ağ üzerinden veya dolaşımdayken güncelleme indirmek ek ücretlere neden olabilir.</string>
     <string name="update_size">Güncelleme boyutu: %1$s MB</string>
     <string name="check_internet_connection">İnternet bağlantını kontrol edip tekrar dene</string>
-    <string name="mochy_music_version">mochy MUSIC versiyon %1$s</string>
+    <string name="mochy_music_version">FridaMusic versiyon %1$s</string>
     <string name="last_checked">Son kontrol: %1$s</string>
     <string name="install">Yükle</string>
     <string name="check_for_update">Güncelleme kontrol et</string>
@@ -51,7 +51,7 @@
     <string name="update_notifications_subtitle">Yeni bir güncelleme bulunduğunda bir bildirim göster</string>
     <string name="settings_check_updates_title">Güncellemeleri denetle</string>
     <string name="later">Sonra</string>
-    <string name="mochy_music_title">mochy MUSIC</string>
+    <string name="mochy_music_title">FridaMusic</string>
     <string name="developer_section">GELİŞTİRİCİ</string>
     <string name="collaborator_section">İŞBİRLİKÇİ</string>
     <string name="app_info_section">UYGULAMA BİLGİSİ</string>
@@ -90,5 +90,5 @@
     <string name="channel_release_warning">Bir sonraki sürümü güncelleme olarak alırsın ve gece sürümleri görünmez olur.</string>
     <string name="channel_yes">Evet</string>
     <string name="channel_no">Hayır</string>
-    <string name="update_allow_unknown_apps">Ayarlar\'da Mochy\'nin bilinmeyen uygulamaları yüklemesine izin ver, sonra geri gel ve buradaki Yükle\'ye tekrar bas.</string>
+    <string name="update_allow_unknown_apps">Ayarlar\'da FridaMusic\'nin bilinmeyen uygulamaları yüklemesine izin ver, sonra geri gel ve buradaki Yükle\'ye tekrar bas.</string>
 </resources>

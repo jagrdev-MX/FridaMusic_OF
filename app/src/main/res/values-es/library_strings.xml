@@ -50,7 +50,7 @@
     <string name="lib_manage_imports_pill">Gestionar importaciones</string>
     <string name="lib_manage_local_pill">Gestionar archivos locales</string>
     <string name="lib_local_or">O</string>
-    <string name="lib_local_let_read">Permitir a Mochy leer tu almacenamiento para encontrar todas tus canciones</string>
+    <string name="lib_local_let_read">Permitir a FridaMusic leer tu almacenamiento para encontrar todas tus canciones</string>
     <string name="lib_local_import_here">Importa tu música local aquí</string>
     <string name="lib_local_imported_from_local">Importado desde almacenamiento local</string>
 
@@ -64,7 +64,7 @@
     <string name="lib_import_still_running">Una importación está en curso. Vuelve a intentarlo cuando termine.</string>
 
     <!-- Importación local -->
-    <string name="lib_local_no_access">Mochy no puede ver tu música sin permisos de acceso</string>
+    <string name="lib_local_no_access">FridaMusic no puede ver tu música sin permisos de acceso</string>
     <string name="lib_local_no_new_songs">No hay canciones nuevas en tus carpetas de música</string>
     <plurals name="lib_local_repaired">
         <item quantity="one">Se corrigió el nombre, letra o portada de %1$d canción</item>
@@ -114,7 +114,7 @@
     <string name="lib_manage_delete_all_imports_msg">Cada canción, me gusta y lista de reproducción que importaste se quitará de tu biblioteca. Las canciones previas se mantendrán.</string>
     <string name="lib_manage_undo_session">Deshacer sesión de importación</string>
     <string name="lib_manage_undo_last_title">¿Deshacer tu última importación?</string>
-    <string name="lib_manage_undo_last_msg">Las canciones, me gusta y listas que trajo tu última importación saldrán de tu biblioteca.</string>
+    <string name="lib_manage_undo_last_msg">Las canciones, los me gusta y las listas añadidos por tu última importación se eliminarán de tu biblioteca. Todo lo que ya estaba antes permanecerá intacto.</string>
     <string name="lib_manage_undo_import">Deshacer importación</string>
     <string name="lib_manage_resync_all">Volver a sincronizar todo</string>
     <string name="lib_manage_delete_source">Eliminar importaciones de %1$s</string>
@@ -129,7 +129,7 @@
     <string name="lib_manage_undo_local_msg">Las canciones añadidas saldrán de tu biblioteca. Los archivos seguirán en tu teléfono.</string>
     <string name="lib_manage_clear_cache">Limpiar caché</string>
     <string name="lib_manage_clear_cache_title">¿Limpiar tu caché?</string>
-    <string name="lib_manage_clear_cache_msg">Se eliminarán todas las canciones en caché de este teléfono. Tu biblioteca y descargas se mantendrán intactas.</string>
+    <string name="lib_manage_clear_cache_msg">Se eliminarán todas las canciones en caché de este teléfono y volverán a transmitirse la próxima vez que las reproduzcas. Tu biblioteca y descargas permanecerán intactas.</string>
     <string name="lib_manage_remove_songs">Quitar canciones</string>
     <string name="library_tab_genres">Géneros</string>
     <string name="lib_all_songs_title">Todas las canciones</string>
@@ -147,4 +147,9 @@
     <string name="lib_added_when">Añadido %1$s</string>
     <string name="lib_added_earlier">Anteriormente</string>
     <string name="lib_nothing_matches">Nada por aquí coincide con \"%1$s\"</string>
+
+    <string name="lib_transfer_failed_offline">Sin conexión a internet</string>
+    <string name="lib_transfer_failed_no_source">No hay una fuente de descarga disponible</string>
+    <string name="lib_transfer_failed_unavailable">La transmisión venció o no está disponible</string>
+    <string name="lib_transfer_failed_storage">No hay suficiente espacio de almacenamiento</string>
 </resources>

@@ -43,14 +43,14 @@
     <string name="yt_sync_report_plays_title">Enviar reproducciones al historial de YouTube</string>
     <string name="yt_sync_report_plays_desc">Las canciones escuchadas aquí aparecerán en tu historial de YouTube</string>
     <string name="yt_sync_pull_history_title">Copiar historial de YouTube aquí</string>
-    <string name="yt_sync_pull_history_desc">Las reproducciones de otros dispositivos se unen al historial de Mochy</string>
+    <string name="yt_sync_pull_history_desc">Las reproducciones de otros dispositivos se unen al historial de FridaMusic</string>
     <string name="yt_sync_other_apps_header">Otras aplicaciones</string>
     <string name="yt_sync_now_header">Ahora</string>
     <string name="yt_sync_now_title">Sincronizar ahora</string>
     <string name="yt_sync_now_desc_history">Biblioteca, listas de reproducción e historial</string>
     <string name="yt_sync_now_desc_no_history">Biblioteca y listas de reproducción</string>
     <string name="yt_sync_pull_history_now_title">Copiar historial de YouTube ahora</string>
-    <string name="yt_sync_pull_history_now_desc">Solo añade reproducciones que Mochy no tenga aún</string>
+    <string name="yt_sync_pull_history_now_desc">Solo añade reproducciones que FridaMusic no tenga aún</string>
     <string name="yt_sync_upload_playlists_title">Subir listas locales a YouTube</string>
     <string name="yt_sync_upload_playlists_desc">Copiar listas de reproducción locales a YouTube</string>
     <string name="yt_sync_upload_playlists_detail">Crea una copia privada en YouTube de cada lista que solo exista localmente</string>
@@ -59,7 +59,7 @@
     <string name="yt_sync_dialog_sign_out_body">Todo lo que ya esté en tu biblioteca se conservará. La sincronización se detendrá hasta que inicies sesión de nuevo.</string>
     <string name="yt_sync_dialog_upload_title">¿Subir listas locales a YouTube?</string>
     <string name="yt_sync_dialog_upload_create">Crear</string>
-    <string name="yt_sync_dialog_upload_body">Cada lista existente únicamente en Mochy obtendrá una copia privada en tu cuenta de YouTube.</string>
+    <string name="yt_sync_dialog_upload_body">Cada lista que solo exista en FridaMusic tendrá una copia privada en tu cuenta de YouTube. Después, los cambios se aplicarán en ambos lados.</string>
     <string name="yt_sync_cancel">Cancelar</string>
 
     <!-- Iniciar sesión en YouTube -->
@@ -107,14 +107,14 @@
     <string name="account_resync_looking">Buscando nuevas canciones en %1$s…</string>
     <string name="account_resync_missing"> No se pudo encontrar %1$s allí.</string>
     <string name="account_import_signin_title">Iniciar sesión en %1$s</string>
-    <string name="account_import_resync_subtitle">Página oficial de %1$s. Mochy solo lee la lista que estás resincronizando</string>
-    <string name="account_import_signin_subtitle">Página oficial de %1$s. Mochy solo lee tus listas de reproducción</string>
+    <string name="account_import_resync_subtitle">Página oficial de %1$s. FridaMusic solo lee la lista que estás resincronizando</string>
+    <string name="account_import_signin_subtitle">Página oficial de %1$s. FridaMusic solo lee tus listas de reproducción</string>
     <string name="account_import_ytm_needs_signin">La importación de YouTube Music usa la cuenta conectada. Inicia sesión y luego elige tus listas.</string>
     <string name="account_import_reading_count">(%1$d de %2$d)</string>
     <string name="account_import_stop">Detener</string>
     <string name="account_import_try_again">Reintentar</string>
     <string name="account_import_signin_again">Iniciar sesión de nuevo</string>
-    <string name="account_import_pick_resync_prompt">No se encontró \"%1$s\" en tu biblioteca de %2$s. ¿Cuál es?</string>
+    <string name="account_import_pick_resync_prompt">No se encontró \"%1$s\" por su nombre en tu biblioteca de %2$s. ¿Cuál es?</string>
     <string name="account_import_not_in_account">No está en esta cuenta</string>
     <string name="account_import_paste_link_instead">Pega el enlace de la lista de reproducción en su lugar</string>
     <string name="account_import_in_library_count">%1$d en tu biblioteca</string>
@@ -170,8 +170,8 @@
     <string name="import_component_playlists_summary_single">1 lista de reproducción · %1$d canciones</string>
     <string name="import_component_playlists_summary_multiple">%1$d listas de reproducción · %2$d canciones</string>
     <string name="import_component_and_more"> y %1$d más</string>
-    <string name="import_component_search_notice">Cada canción se busca en YouTube Music. Bibliotecas grandes pueden tomar unos minutos.</string>
+    <string name="import_component_search_notice">Cada canción se busca en YouTube Music. Las bibliotecas grandes tardan unos minutos; puedes salir de esta página mientras se procesa.</string>
     <string name="import_component_mirror_yt_title">Crear también en YouTube</string>
     <string name="import_component_mirror_yt_desc">Las listas y me gusta también se añadirán a tu cuenta de YouTube.</string>
-    <string name="import_component_mirror_yt_sync_likes">La sincronización de YouTube mantiene los me gusta iguales en ambos lados.</string>
+    <string name="import_component_mirror_yt_sync_likes">La sincronización con YouTube mantiene los me gusta iguales en ambos lados, por lo que estos me gusta también se añadirán a YouTube en la siguiente sincronización.</string>
 </resources>

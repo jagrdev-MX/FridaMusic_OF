@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.importer.transfer
 
+import com.mochyy.mochymusic.R
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
@@ -36,7 +37,7 @@ class TransferImporter @Inject constructor(
 
     /** unpacks and converts source, onProgress goes from 0 to 1; once it succeeds the app restarts to finish */
     suspend fun stage(source: Uri, onProgress: (Float) -> Unit): Result<TransferManifest> = withContext(Dispatchers.IO) {
-        if (!running.tryLock()) return@withContext Result.failure(TransferException("An import is already running."))
+        if (!running.tryLock()) return@withContext Result.failure(TransferException(context.getString(R.string.frida_transfer_error_01)))
         try {
             runCatching { unpackAndConvert(source, onProgress) }
                 .onFailure { TransferRestore.stagingDir(context).deleteRecursively() }
@@ -53,10 +54,10 @@ class TransferImporter @Inject constructor(
         val externalDownloadsRoot = chooseDownloadsRoot(needed)
         val downloadsStage = externalDownloadsRoot?.let { File(it, TransferRestore.DownloadsStagingName) }
         if (externalDownloadsRoot == null && context.dataDir.usableSpace < needed) {
-            throw TransferException("Not enough free space. Mochy needs about ${needed / 1_000_000} MB free to import this.")
+            throw TransferException(context.getString(R.string.frida_transfer_error_02, needed / 1_000_000))
         }
         if (externalDownloadsRoot != null && context.dataDir.usableSpace < SpareBytes) {
-            throw TransferException("Not enough free space on this phone for your library database.")
+            throw TransferException(context.getString(R.string.frida_transfer_error_03))
         }
 
         val staging = TransferRestore.stagingDir(context).apply { deleteRecursively(); mkdirs() }
@@ -71,7 +72,7 @@ class TransferImporter @Inject constructor(
         val library = File(staging, TransferArchive.LibraryEntry)
         if (!library.exists()) {
             downloadsStage?.deleteRecursively()
-            throw TransferException("That export has no library inside. Export again from your old app.")
+            throw TransferException(context.getString(R.string.frida_transfer_error_04))
         }
 
         val moveToHere = pathMover(manifest)
@@ -110,7 +111,7 @@ class TransferImporter @Inject constructor(
 
     private fun readManifest(source: Uri): TransferManifest {
         val stream = context.contentResolver.openInputStream(source)
-            ?: throw TransferException("Couldn't open that file. Try picking it again.")
+            ?: throw TransferException(context.getString(R.string.frida_transfer_error_05))
         val json = ZipInputStream(stream.buffered()).use { zip ->
             val first = zip.nextEntry
             if (first?.name != TransferArchive.ManifestEntry) throw NotAnExport()
@@ -118,11 +119,11 @@ class TransferImporter @Inject constructor(
         }
         val manifest = TransferManifest.fromJson(json) ?: throw NotAnExport()
         if (manifest.formatVersion > TransferArchive.FormatVersion || manifest.databaseVersion > MusicDatabaseVersion) {
-            throw TransferException("This export comes from a newer Mochy. Update Mochy first, then import it again.")
+            throw TransferException(context.getString(R.string.frida_transfer_error_06))
         }
         // without a path room would fall back to an empty library, so refuse before touching anything
         if (!hasMigrationPath(manifest.databaseVersion, MusicDatabaseVersion)) {
-            throw TransferException("This export is too old for Mochy to read. Update your old app, export again and import that.")
+            throw TransferException(context.getString(R.string.frida_transfer_error_07))
         }
         return manifest
     }
@@ -135,7 +136,7 @@ class TransferImporter @Inject constructor(
             val n = input.read(buf)
             if (n < 0) break
             total += n
-            if (total > maxBytes) throw TransferException("This export contains an oversized metadata entry.")
+            if (total > maxBytes) throw TransferException(context.getString(R.string.frida_transfer_error_08))
             out.write(buf, 0, n)
         }
         return out.toByteArray()
@@ -144,7 +145,7 @@ class TransferImporter @Inject constructor(
     // copies the known entries into staging (routing files/download/* straight to an SD card when chosen), everything else in the zip is ignored
     private fun unpack(source: Uri, staging: File, downloadsStage: File?, total: Long, onProgress: (Float) -> Unit) {
         val stream = context.contentResolver.openInputStream(source)
-            ?: throw TransferException("Couldn't open that file. Try picking it again.")
+            ?: throw TransferException(context.getString(R.string.frida_transfer_error_05))
         val root = staging.canonicalPath + File.separator
         val dlRoot = downloadsStage?.let { it.canonicalPath + File.separator }
         val dlPrefix = TransferArchive.FilesPrefix + StoredKind.Downloads.folder + "/"
@@ -175,10 +176,10 @@ class TransferImporter @Inject constructor(
                         entryWritten += read
                         copied += read
                         if (isJsonMetadata && entryWritten > MaxJsonEntryBytes) {
-                            throw TransferException("This export contains an oversized settings file.")
+                            throw TransferException(context.getString(R.string.frida_transfer_error_09))
                         }
                         if (copied > maxTotalBytes) {
-                            throw TransferException("This export expanded past its declared size.")
+                            throw TransferException(context.getString(R.string.frida_transfer_error_10))
                         }
                         out.write(buffer, 0, read)
                         if (total > 0) {
@@ -231,7 +232,7 @@ class TransferImporter @Inject constructor(
             foldIntoOneFile(db)
             db.rawQuery("PRAGMA quick_check", null).use { cursor ->
                 if (!cursor.moveToFirst() || !cursor.getString(0).equals("ok", ignoreCase = true)) {
-                    throw TransferException("The library in that export is damaged. Export again from your old app.")
+                    throw TransferException(context.getString(R.string.frida_transfer_error_11))
                 }
             }
         }
@@ -326,8 +327,8 @@ class TransferImporter @Inject constructor(
     private fun Result<TransferManifest>.friendly(): Result<TransferManifest> = recoverCatching { error ->
         throw when (error) {
             is TransferException -> error
-            is NotAnExport -> TransferException("That isn't a Mochy export. Pick the .zip you exported from your old app.")
-            else -> TransferException("Couldn't import that file. Make sure there's free space and try again.", error)
+            is NotAnExport -> TransferException(context.getString(R.string.frida_transfer_error_12))
+            else -> TransferException(context.getString(R.string.frida_transfer_error_13), error)
         }
     }
 

@@ -1,4 +1,4 @@
-// the curtain between the welcome and the terms: a light panel with mochy's name in outline riding its right edge, sweeping in from the left and on off the right in one unbroken move
+// The welcome curtain keeps its original sweep, with FridaMusic along its edge.
 
 package com.mochyy.mochymusic.ui.screens.setup.onboarding
 
@@ -23,7 +23,7 @@ import com.mochyy.mochymusic.ui.theme.InterFontFamily
 
 private val CurtainFill = Color(0xFFD9D9D9)
 private val CurtainOutline = Color(0xFFB4B4B4)
-private const val CurtainWord = "MOCHYMOCHYMOCHY"
+private const val CurtainWord = "FRIDAMUSIC  FRIDAMUSIC  FRIDAMUSIC"
 
 /** the curtain's width in screens: wider than the page, so it covers everything for a moment without ever stopping */
 internal const val CurtainSpan = 1.45f
@@ -43,8 +43,8 @@ internal fun WipeCurtain(progress: () -> Float, modifier: Modifier = Modifier) {
                 val style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = (size.width * 0.44f).toSp(),
-                    letterSpacing = (-0.03).em,
+                    fontSize = (size.width * 0.28f).toSp(),
+                    letterSpacing = (-0.02).em,
                 )
                 val word = measurer.measure(CurtainWord, style, softWrap = false)
                 val outline = Stroke(width = 1.6.dp.toPx())

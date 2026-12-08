@@ -5,7 +5,6 @@ package com.mochyy.mochymusic.ui.screens.donate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,17 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.core.updater.GithubRepoUrl
 import com.mochyy.mochymusic.ui.component.PopupSheetHandleHeight
 import com.mochyy.mochymusic.ui.component.PopupSheetState
-import com.mochyy.mochymusic.ui.screens.update.openUrl
 
 // the band ends around her chest, above where her fade starts (56%), or the letters show through her
 private const val BandEndsOnCharacter = 0.53f
@@ -72,14 +68,14 @@ private fun SupportSheetContent() {
             DonateCharacter(width = characterWidth)
             Spacer(Modifier.height(14.dp))
             Text(
-                text = stringResource(R.string.supplemental_support_enjoying),
+                text = stringResource(R.string.frida_brand_name),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = DonateSoftText,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = stringResource(R.string.supplemental_support_title),
+                text = stringResource(R.string.frida_purchases_title),
                 fontSize = 32.sp,
                 lineHeight = 36.sp,
                 fontWeight = FontWeight.Bold,
@@ -89,7 +85,7 @@ private fun SupportSheetContent() {
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                text = stringResource(R.string.supplemental_support_body),
+                text = stringResource(R.string.frida_purchases_soon_body),
                 fontSize = 13.5.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -103,22 +99,13 @@ private fun SupportSheetContent() {
 
 @Composable
 private fun SupportButtons(popup: PopupSheetState) {
-    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DonatePillButton(
-                text = stringResource(R.string.supplemental_support_donate),
-                onClick = { popup.showDonateSheet() },
-                modifier = Modifier.weight(1f),
-            )
-            DonatePillButton(
-                text = stringResource(R.string.supplemental_support_star),
-                onClick = { context.openUrl(GithubRepoUrl) },
-                modifier = Modifier.weight(1f),
-            )
-        }
         DonatePillButton(
-            text = stringResource(R.string.supplemental_support_dismiss),
+            text = stringResource(R.string.frida_soon_title),
+            onClick = { popup.showDonateSheet() },
+        )
+        DonatePillButton(
+            text = stringResource(R.string.frida_soon_close),
             onClick = popup::dismiss,
             quiet = true,
         )

@@ -38,7 +38,7 @@
     <string name="spotify_canvas_row_off">Desactivado</string>
     <string name="spotify_canvas_subtitle">Videos de artistas detrás de tus canciones</string>
     <string name="spotify_canvas_what_title">¿Qué es esto?</string>
-    <string name="spotify_canvas_what">Spotify Canvas es el video corto en bucle que los artistas ponen en sus canciones. Inicia sesión en Spotify y Mochy también lo buscará allí. Las canciones sin Canvas conservan su portada.</string>
+    <string name="spotify_canvas_what">Spotify Canvas es el video corto en bucle que los artistas ponen en sus canciones. Inicia sesión en Spotify y FridaMusic también lo buscará allí. Las canciones sin Canvas conservan su portada.</string>
     <string name="spotify_canvas_use">Usar Spotify Canvas</string>
     <string name="spotify_canvas_use_desc">Buscar también Canvas en Spotify</string>
     <string name="spotify_canvas_account">Cuenta</string>
@@ -47,7 +47,7 @@
     <string name="spotify_canvas_sign_in">Iniciar sesión en Spotify</string>
     <string name="spotify_canvas_sign_out">Cerrar sesión</string>
     <string name="spotify_canvas_sign_in_subtitle">En la página oficial de Spotify. Mochy solo la usa para obtener Canvas</string>
-    <string name="spotify_canvas_note">Tu inicio de sesión se guarda en este teléfono y la importación de Spotify usa el mismo. Usar bajo tu propia responsabilidad.</string>
+    <string name="spotify_canvas_note">Tu inicio de sesión permanece en Mochy en este teléfono, y la importación de Spotify usa el mismo. Spotify no permite oficialmente este uso; úsalo bajo tu propia responsabilidad.</string>
     <string name="appearance_global">Apariencia global</string>
     <string name="appearance_blur">Desenfoque</string>
     <string name="appearance_blur_desc">Efecto cristal desenfocado en el reproductor y la navegación</string>
@@ -66,7 +66,7 @@
     <string name="playback_keep_playing_detail">Continuar la reproducción en segundo plano cuando la app se elimina de recientes</string>
     <string name="playback_mix_other_apps">Reproducir junto a otras aplicaciones</string>
     <string name="playback_mix_other_apps_desc">No pausar la música cuando otra aplicación emita sonido</string>
-    <string name="playback_mix_other_apps_detail">Mochy no se pausará cuando un video, juego u otra app de música comience a sonar. Las llamadas telefónicas seguirán pausando la música y se reanudará al finalizar la llamada.</string>
+    <string name="playback_mix_other_apps_detail">FridaMusic no se pausará cuando un video, juego u otra app de música comience a sonar. Las llamadas telefónicas seguirán pausando la música y se reanudará al finalizar la llamada.</string>
     <string name="playback_resume_bluetooth">Reanudar al conectar Bluetooth</string>
     <string name="playback_resume_bluetooth_desc">Continuar la reproducción al conectar audífonos o el vehículo</string>
     <string name="pause_music_when_muted_desc">Pausar cuando el volumen llegue a cero y reanudar al subirlo</string>
@@ -79,7 +79,7 @@
     <string name="settings_pause_search_history_desc">Dejar de guardar lo que buscas</string>
     <string name="proxy_status_off">Desactivado</string>
     <string name="proxy_status_on">Activado, a través de %1$s</string>
-    <string name="proxy_intro">Envía el tráfico de YouTube a través de otro servidor. Útil cuando YouTube está bloqueado en tu red.</string>
+    <string name="proxy_intro">Envía el tráfico de YouTube de FridaMusic a través de otro servidor. Ayuda cuando YouTube bloquea tu red o cuando YouTube Music no está disponible donde vives.</string>
     <string name="proxy_use">Usar un proxy</string>
     <string name="proxy_use_desc">Canciones, videos, descargas y peticiones de YouTube pasarán por el proxy</string>
     <string name="proxy_use_needs_address">Añade primero la dirección del proxy</string>
@@ -99,7 +99,7 @@
     <string name="proxy_check_not_found">No se pudo encontrar el proxy. Revisa la dirección.</string>
     <string name="proxy_check_no_answer">El proxy no respondió. Revisa la dirección y el tipo.</string>
     <string name="proxy_check_login">El proxy rechazó la autenticación. Revisa usuario y contraseña.</string>
-    <string name="proxy_check_failed">No se pudo acceder a YouTube mediante este proxy.</string>
+    <string name="proxy_check_failed">No se pudo acceder a YouTube mediante este proxy. Revisa la dirección, el tipo y los datos de inicio de sesión.</string>
     <string name="playback_skip_silence">Omitir silencios</string>
     <string name="playback_skip_silence_desc">Saltar los espacios en silencio de las canciones</string>
     <string name="playback_usb_prefer">Preferir DAC USB</string>
@@ -107,7 +107,7 @@
     <string name="playback_hires">Salida en alta resolución (Hi-Res)</string>
     <string name="playback_hifi">Resampleador Hi-Fi</string>
     <string name="settings_app_behaviour">Comportamiento de la app</string>
-    <string name="settings_now_playing">En reproducción</string>
+    <string name="settings_now_playing">Reproduciendo</string>
     <string name="settings_on_the_player">En el reproductor</string>
     <string name="settings_related">Relacionado</string>
     <string name="settings_section_network">Red y datos</string>
@@ -156,10 +156,10 @@
     <string name="customise_reset">Restablecer valores predeterminados</string>
     <string name="customise_cover_rounding">Bordes de\nportada</string>
     <string name="customise_icons">Íconos</string>
-    <string name="customise_icons_caption">Tu pantalla de inicio puede tardar unos segundos en mostrar el nuevo ícono.</string>
-    <string name="app_icon_family_mark">Mochy</string>
-    <string name="app_icon_family_outline">Mochy contorno</string>
-    <string name="app_icon_family_anime">Anime Mochy</string>
+    <string name="customise_icons_caption">Tu pantalla de inicio puede tardar unos segundos en mostrar el nuevo icono. Al abrir FridaMusic desde él, el inicio de la app también utiliza ese icono.</string>
+    <string name="app_icon_family_mark">FridaMusic</string>
+    <string name="app_icon_family_outline">FridaMusic monocromático</string>
+    <string name="app_icon_family_anime">Frida</string>
     <string name="app_icon_default">Predeterminado</string>
     <string name="app_icon_white">Blanco</string>
     <string name="app_icon_black">Negro</string>
@@ -170,10 +170,10 @@
     <string name="app_icon_outline_black">Negro</string>
     <string name="app_icon_outline_material">Material You</string>
     <string name="app_icon_outline_transparent">Transparente</string>
-    <string name="app_icon_anime_white">Mochy blanco</string>
-    <string name="app_icon_anime_dark">Mochy oscuro</string>
-    <string name="app_icon_anime_material">Mochy Material You</string>
-    <string name="app_icon_anime_transparent">Mochy transparente</string>
+    <string name="app_icon_anime_white">Frida sobre blanco</string>
+    <string name="app_icon_anime_dark">Frida sobre oscuro</string>
+    <string name="app_icon_anime_material">Frida con Material You</string>
+    <string name="app_icon_anime_transparent">Frida transparente</string>
     <string name="customise_icons_show_all">Mostrar todos los íconos</string>
     <string name="customise_icons_show_less">Mostrar menos íconos</string>
     <string name="app_icon_customize">Personalizar</string>
@@ -213,7 +213,7 @@
     <string name="customise_top_bar">Barra superior en el reproductor</string>
     <string name="customise_top_bar_desc">Reloj e íconos sobre el reproductor abierto. Si está apagado, se extiende hasta arriba</string>
     <string name="customise_bottom_bar">Barra inferior en el reproductor</string>
-    <string name="customise_bottom_bar_desc">Botones de navegación debajo del reproductor abierto</string>
+    <string name="customise_bottom_bar_desc">Los botones de navegación del teléfono debajo del reproductor abierto. Si se desactiva, el reproductor ocupa la pantalla hasta el borde inferior.</string>
     <string name="customise_gesture">Gesto</string>
     <string name="customise_swipe_right">Deslizar a la derecha</string>
     <string name="customise_swipe_right_desc">Deslizar una canción en cualquier lista hacia la derecha</string>
@@ -228,7 +228,7 @@
     <string name="customise_landscape_player">Reproductor en horizontal</string>
     <string name="customise_landscape_player_desc">Aspecto del reproductor al girar el teléfono en horizontal</string>
     <string name="customise_landscape_full_cover">Portada completa</string>
-    <string name="customise_landscape_full_cover_desc">La portada llena el lado izquierdo y se difumina con los controles</string>
+    <string name="customise_landscape_full_cover_desc">La portada ocupa el lado izquierdo y se difumina hacia los controles. Al desactivarlo, se muestra como un cuadrado con esquinas redondeadas.</string>
     <string name="settings_romanize_as_main">Romanización como línea principal</string>
     <string name="settings_romanize_as_main_desc">Las palabras romanizadas son la línea principal que se canta, la original permanece debajo</string>
     <string name="customise_lyrics_romanisation">Romanización</string>
@@ -238,5 +238,24 @@
     <string name="customise_lyrics_preview_translation">si yo fuera una piedra</string>
     <string name="settings_floating_lyrics">Letras flotantes</string>
     <string name="settings_floating_lyrics_desc">Mantener la línea que se canta en una burbuja flotante sobre otras apps</string>
-    <string name="settings_floating_lyrics_detail">Toca la portada para reproducir y pausar, o mantenla presionada para abrir Mochy. Arrástrala a un borde o al icono de cerrar.</string>
+    <string name="settings_floating_lyrics_detail">Toca la portada para reproducir y pausar, o mantenla presionada para abrir FridaMusic. Arrástrala a un borde o al icono de cerrar.</string>
+
+    <string name="settings_notification_lyrics">Letras en la notificación</string>
+    <string name="settings_island_lyrics">Letras en la isla</string>
+    <string name="settings_island_lyrics_permission">Activa las actualizaciones en vivo de FridaMusic para mostrar las letras en la isla</string>
+    <string name="island_lyrics_channel">Letras en la isla</string>
+    <string name="island_lyrics_song">%1$s · %2$s</string>
+    <string name="settings_section_recommendations">Recomendaciones</string>
+    <string name="settings_hide_ai_music">Ocultar música generada con IA</string>
+    <string name="settings_hide_ai_music_desc">Excluye de Inicio, la radio y la reproducción automática las versiones y canciones generadas con IA</string>
+    <string name="settings_ai_artists">Artistas que marcaste como IA</string>
+    <string name="settings_ai_artists_none">Aún no hay ninguno</string>
+    <plurals name="settings_ai_artists_count">
+        <item quantity="one">%d artista</item>
+        <item quantity="other">%d artistas</item>
+    </plurals>
+    <string name="ai_artists_title">Artistas que marcaste como IA</string>
+    <string name="ai_artists_hint">No aparecen en Inicio, la radio ni la reproducción automática. Toca uno para volver a incluirlo.</string>
+    <string name="ai_artists_empty">Aún no hay nada aquí. Si aparece una canción generada con IA, abre el menú del reproductor y toca Esto es música generada con IA.</string>
+    <string name="ai_artists_show_again">Volver a mostrar</string>
 </resources>

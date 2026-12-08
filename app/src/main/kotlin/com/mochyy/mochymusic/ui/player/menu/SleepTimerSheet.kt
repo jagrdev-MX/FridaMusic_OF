@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.ui.component.FridaMascot
 import com.mochyy.mochymusic.playback.SleepTimer
 import com.mochyy.mochymusic.ui.component.AppSwitch
 import com.mochyy.mochymusic.ui.component.RemoteFocus
@@ -111,12 +112,16 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
                 .padding(top = 10.dp, bottom = 28.dp)
                 .animateContentSize(animationSpec = tween(420, easing = SheetEasing))
         ) {
-            Text(
-                text = stringResource(R.string.sleep_timer),
-                color = Color.White,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.sleep_timer),
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                FridaMascot(R.drawable.frida_sleeping, Modifier.size(72.dp, 43.dp))
+            }
             Spacer(modifier = Modifier.height(14.dp))
 
             CountdownCard(sleepTimer = sleepTimer, idleMillis = idleMinutes * 60_000L)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="frida_play_update_available">Available on Google Play</string>
+    <string name="frida_soon_title">Coming soon</string>
+    <string name="frida_soon_close">Close</string>
+    <string name="frida_purchases_title">FridaMusic purchases</string>
+    <string name="frida_purchases_soon_body">In-app purchases will be available in a future update. No purchases or payments are available here yet.</string>
+    <string name="frida_store_title">Module store</string>
+    <string name="frida_store_soon_body">The FridaMusic module store is not available yet. You can still manage and import your local packages from Modules.</string>
+    <string name="frida_essentials_name">FridaMusic Essentials</string>
+    <string name="frida_about_github">FridaMusic on GitHub →</string>
+    <string name="frida_about_upstream_credit">Based on Mochy Music by realidkroo.</string>
+</resources>

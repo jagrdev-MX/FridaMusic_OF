@@ -31,7 +31,7 @@
     <string name="backup_uploading">Enviando… %1$d%%</string>
     <string name="backup_downloading">Baixando… %1$d%%</string>
     <string name="backup_unpacking">Extraindo… %1$d%%</string>
-    <string name="backup_restored">Restaurado. O Mochy está reiniciando…</string>
+    <string name="backup_restored">Restaurado. O FridaMusic está reiniciando…</string>
     <string name="backup_done_toast">Backup enviado para %1$s</string>
     <string name="backup_last_failed">O último backup automático não foi concluído. %1$s</string>
     <string name="backup_restore_title">Restaurar um backup</string>
@@ -65,7 +65,7 @@
     </plurals>
 
     <!-- the restore sheet -->
-    <string name="backup_restore_body">Escolha um backup. Sua biblioteca, estatísticas e configurações serão substituídas pelas dele, e o Mochy será reiniciado. As músicas baixadas permanecerão como estão.</string>
+    <string name="backup_restore_body">Escolha um backup. Sua biblioteca, estatísticas e configurações serão substituídas pelas dele, e o FridaMusic será reiniciado. As músicas baixadas permanecerão como estão.</string>
     <string name="backup_restore_loading">Procurando na sua nuvem…</string>
     <string name="backup_restore_empty">Ainda não há backups.</string>
     <string name="backup_restore_item">%1$s · %2$s</string>
@@ -84,7 +84,7 @@
 
     <!-- what went wrong -->
     <string name="cloud_problem_offline">Não foi possível acessar a nuvem. Verifique sua conexão e tente novamente.</string>
-    <string name="cloud_problem_signed_out">O Mochy não está mais conectado a esse serviço. Entre novamente para continuar fazendo backups.</string>
+    <string name="cloud_problem_signed_out">O FridaMusic não está mais conectado a esse serviço. Entre novamente para continuar fazendo backups.</string>
     <string name="cloud_problem_wrong_login">O servidor rejeitou esse nome de usuário ou senha.</string>
     <string name="cloud_problem_bad_address">Esse endereço não parece ser de um servidor.</string>
     <string name="cloud_problem_not_found">Não foi possível encontrar essa pasta no servidor. Confira o endereço.</string>

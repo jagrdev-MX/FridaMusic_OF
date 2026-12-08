@@ -1,4 +1,4 @@
-// the first onboarding page: the mochy girl showing off her phone over drifting welcomes, a tap anywhere moves on
+// Static Frida art over the existing welcome backdrop; a tap anywhere moves on.
 
 package com.mochyy.mochymusic.ui.screens.setup
 
@@ -9,12 +9,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -31,7 +28,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -44,13 +40,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mochyy.mochymusic.LocalAppContentObscured
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.ui.component.FridaMascot
 import com.mochyy.mochymusic.ui.component.damageBoundary
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.OnbTitleTracking
-import com.mochyy.mochymusic.ui.screens.setup.welcome.GirlArt
-import com.mochyy.mochymusic.ui.screens.setup.welcome.GirlMotion
 import com.mochyy.mochymusic.ui.screens.setup.welcome.WelcomeColors
 import com.mochyy.mochymusic.ui.screens.setup.welcome.WelcomeDots
-import com.mochyy.mochymusic.ui.screens.setup.welcome.WelcomeGirl
 import com.mochyy.mochymusic.ui.screens.setup.welcome.WelcomeWords
 import com.mochyy.mochymusic.ui.utils.AppMotion
 import com.mochyy.mochymusic.ui.utils.HighRefreshWhile
@@ -82,7 +76,7 @@ fun WelcomeStep(isHiding: Boolean, onNext: () -> Unit) {
                 role = Role.Button,
                 onClick = onNext,
             )
-            // everything here moves every frame; bounded, it never makes the app behind the sheet repaint
+            // Keep the animated backdrop from repainting the app behind the sheet.
             .damageBoundary(),
     ) {
         val layout = remember(maxWidth, maxHeight) { welcomeLayout(maxWidth, maxHeight) }
@@ -91,29 +85,13 @@ fun WelcomeStep(isHiding: Boolean, onNext: () -> Unit) {
         WelcomeDots(layout.dots)
         WelcomeWords(clock.seconds, layout.wordsSize, layout.wordsTop)
 
-        WelcomeGirl(
-            motion = clock.girl,
-            seconds = clock.seconds,
+        FridaMascot(
+            pose = R.drawable.frida_welcome,
             modifier = Modifier
                 .offset(x = layout.girlLeft, y = layout.girlTop)
                 .size(layout.girlWidth, layout.girlHeight)
                 // she stays put while the curtain sweeps over her
                 .graphicsLayer { alpha = 1f - leave },
-        )
-
-        // the bottom of the art melts into the page under the closing line
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .height(layout.fadeHeight)
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.55f to WelcomeColors.Page.copy(alpha = 0.86f),
-                        1f to WelcomeColors.Page,
-                    ),
-                ),
         )
 
         Column(
@@ -168,10 +146,9 @@ fun WelcomeStep(isHiding: Boolean, onNext: () -> Unit) {
     }
 }
 
-// the page's one clock: each frame it moves the girl, then the rings and words read the same time
+// The clock belongs only to the independently animated welcome words.
 private class WelcomeClock {
     val seconds = mutableFloatStateOf(0f)
-    val girl = GirlMotion()
     var running by mutableStateOf(false)
         private set
 
@@ -185,7 +162,6 @@ private class WelcomeClock {
                     // a stall only counts as a short step, so nothing leaps forward after a hitch
                     if (last >= 0L) t += ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
                     last = now
-                    girl.update(t)
                     seconds.floatValue = t
                 }
             }
@@ -225,48 +201,45 @@ private class WelcomeLayout(
     val wordsSize: Dp,
     val wordsTop: Dp,
     val dots: Dp,
-    val fadeHeight: Dp,
 )
 
 // tall windows get the phone design; wide ones (tablets, foldables, landscape) put the girl on the right
 private fun welcomeLayout(width: Dp, height: Dp): WelcomeLayout {
     val w = width.value
     val h = height.value
-    val shape = GirlArt.FrameWidth / GirlArt.FrameHeight
+    val shape = 1185f / 1327f
     if (w / h < 0.9f) {
         val u = min(w / 393f, h / 820f).coerceIn(0.8f, 1.9f)
         val titleTop = max(64f, 76f * u)
-        // big like a wallpaper: she spans the width and is cropped at the hips, under the title
+        // Keep the complete PNG between the heading and bottom instructions.
         val girlTop = max(titleTop + 98f * u, h * 0.25f)
-        val girlHeight = min(w * 1.08f / shape, (h - girlTop) * 1.12f)
+        val girlHeight = min((w - 48f) / shape, (h - girlTop - 130f * u).coerceAtLeast(0f))
         val girlWidth = girlHeight * shape
         return WelcomeLayout(
             unit = u,
             titleStart = max(24f, 36f * u).dp,
             titleTop = titleTop.dp,
-            girlLeft = (w * 0.985f - girlWidth * GirlArt.FingertipsAcross).dp,
+            girlLeft = ((w - girlWidth) / 2f).dp,
             girlTop = girlTop.dp,
             girlWidth = girlWidth.dp,
             girlHeight = girlHeight.dp,
             wordsSize = (128f * u).dp,
             wordsTop = (h * 0.235f).dp,
             dots = (17.5f * u).dp,
-            fadeHeight = (h * 0.3f).dp,
         )
     }
     val u = min(w / 900f, h / 520f).coerceIn(0.7f, 1.8f)
-    val girlWidth = min(h * 1.16f * shape, w * 0.62f)
+    val girlWidth = min(h * 0.8f * shape, w * 0.45f)
     return WelcomeLayout(
         unit = u,
         titleStart = (48f * u).dp,
         titleTop = max(56f, h * 0.16f).dp,
-        girlLeft = (w * 0.975f - girlWidth * GirlArt.FingertipsAcross).coerceAtLeast(w * 0.4f).dp,
-        girlTop = max(8f, h * 0.02f).dp,
+        girlLeft = (w - girlWidth - 24f).dp,
+        girlTop = (h * 0.1f).dp,
         girlWidth = girlWidth.dp,
         girlHeight = (girlWidth / shape).dp,
         wordsSize = (128f * u).dp,
         wordsTop = (h * 0.06f).dp,
         dots = (17.5f * u).dp,
-        fadeHeight = (h * 0.26f).dp,
     )
 }

@@ -2,8 +2,8 @@
 <resources>
     <!-- About Sheet -->
     <string name="about_app">Sobre o app</string>
-    <string name="about_mochy_music_version">Mochy Music | %1$s</string>
-    <string name="about_app_description">O Mochy Music é um app de música, mas\ncom um toque especial.</string>
+    <string name="about_mochy_music_version">FridaMusic | %1$s</string>
+    <string name="about_app_description">O FridaMusic é um app de música, mas\ncom um toque especial.</string>
     <string name="about_actions">Ações</string>
     <string name="about_support_me">Apoie o desenvolvedor :3 →</string>
     <string name="about_github">GitHub do Mochy Music →</string>
@@ -31,7 +31,7 @@
     <string name="update_status_failed">Não foi possível verificar atualizações</string>
     <string name="update_status_offline">Sem conexão?</string>
     <string name="update_action_try_again">TENTAR NOVAMENTE</string>
-    <string name="update_install_permission_error">Permita \"Instalar apps desconhecidos\" para o Mochy e toque em Instalar aqui novamente.</string>
+    <string name="update_install_permission_error">Permita \"Instalar apps desconhecidos\" para o FridaMusic e toque em Instalar aqui novamente.</string>
     <string name="update_back_desc">Voltar</string>
     <string name="update_changelog">Registro de alterações</string>
     <string name="update_to_be_installed">A ser instalado -</string>
