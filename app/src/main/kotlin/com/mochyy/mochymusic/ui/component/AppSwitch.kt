@@ -37,6 +37,7 @@ fun AppSwitch(
     enabled: Boolean = true,
     thumbContent: (@Composable () -> Unit)? = null,
 ) {
+    val interactionTick = rememberInteractionHaptic()
     val alpha = if (enabled) 1f else 0.38f
     val animSpec = tween<Color>(150)
     // a theme that draws things as lines gets an outlined track, and a thumb that lights up in its colour when on
@@ -83,7 +84,7 @@ fun AppSwitch(
                 value = checked,
                 enabled = enabled && onCheckedChange != null,
                 role = Role.Switch,
-                onValueChange = { onCheckedChange?.invoke(it) },
+                onValueChange = { interactionTick(); onCheckedChange?.invoke(it) },
             )
             .clip(RoundedCornerShape(50))
             .background(trackColor)

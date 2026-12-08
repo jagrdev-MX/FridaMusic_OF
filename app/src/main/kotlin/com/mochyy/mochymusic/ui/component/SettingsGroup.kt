@@ -208,6 +208,7 @@ private fun SettingsItemRow(
     item: SettingsItem,
     style: SettingsGroupStyle,
 ) {
+    val interactionTick = rememberInteractionHaptic()
     // a row arrived at from search or a related link claims the request once, scrolls into view and flashes
     val key = item.highlightKey
     val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
@@ -248,7 +249,7 @@ private fun SettingsItemRow(
                     drawRect(color = highlightColor.copy(alpha = 0.22f * highlightAlpha))
                 }
             }
-            .clickable(enabled = item.enabled && item.onClick != null) { item.onClick?.invoke() }
+            .clickable(enabled = item.enabled && item.onClick != null) { interactionTick(); item.onClick?.invoke() }
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

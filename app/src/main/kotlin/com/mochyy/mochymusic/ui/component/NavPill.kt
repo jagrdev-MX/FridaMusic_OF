@@ -141,7 +141,7 @@ internal fun Modifier.navHighlight(pill: NavPillState, tabCount: Int, drawn: () 
 }
 
 // a finger on the bar lifts the pill under it; a sideways drag takes over from the tabs and picks the tab it ends on, a plain tap stays the tab's own
-private fun Modifier.navPillGesture(pill: NavPillState, tabCount: Int, selectedIndex: () -> Int, onPick: (Int) -> Unit): Modifier =
+private fun Modifier.navPillGesture(pill: NavPillState, tabCount: Int, selectedIndex: () -> Int, onPick: (Int) -> Unit, onTick: () -> Unit): Modifier =
     pointerInput(pill, tabCount) {
         if (tabCount == 0) return@pointerInput
         coroutineScope {
@@ -149,24 +149,35 @@ private fun Modifier.navPillGesture(pill: NavPillState, tabCount: Int, selectedI
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val slot = size.width.toFloat() / tabCount
                 fun tabAt(x: Float) = (x / slot - 0.5f).coerceIn(0f, tabCount - 1f)
+                val held = launch {
+                    delay(viewConfiguration.longPressTimeoutMillis.toLong())
+                    if (tabAt(down.position.x).roundToInt() == selectedIndex()) onTick()
+                }
                 launch { smoothFrames { pill.lift.animateTo(1f, PillRise) } }
                 launch { pill.moveTo(tabAt(down.position.x)) }
                 var dragging = false
                 var travel = 0f
                 var x = down.position.x
+                var crossed = tabAt(x).roundToInt()
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                     if (!change.pressed) break
                     travel += change.positionChange().x
                     x = change.position.x
-                    if (!dragging && abs(travel) > viewConfiguration.touchSlop) dragging = true
+                    if (!dragging && abs(travel) > viewConfiguration.touchSlop) {
+                        dragging = true
+                        held.cancel()
+                    }
                     if (dragging) {
+                        val now = tabAt(x).roundToInt()
+                        if (now != crossed) { crossed = now; if (now != selectedIndex()) onTick() }
                         // taking the moves here cancels the tab's own press, so a drag never also taps the tab it started on
                         change.consume()
                         launch { pill.moveTo(tabAt(x)) }
                     }
                 }
+                held.cancel()
                 launch { smoothFrames { pill.lift.animateTo(0f, PillSettle) } }
                 val target = tabAt(x).roundToInt()
                 launch { pill.moveTo(target.toFloat()) }
@@ -188,5 +199,6 @@ private fun Modifier.navPillGesture(pill: NavPillState, tabCount: Int, selectedI
 internal fun Modifier.navPillDrag(pill: NavPillState, tabCount: Int, selectedIndex: Int, onPick: (Int) -> Unit): Modifier {
     val lit by rememberUpdatedState(selectedIndex)
     val pick by rememberUpdatedState(onPick)
-    return navPillGesture(pill, tabCount, { lit }) { pick(it) }
+    val tick by rememberUpdatedState(rememberInteractionHaptic())
+    return navPillGesture(pill, tabCount, { lit }, { pick(it) }, { tick() })
 }

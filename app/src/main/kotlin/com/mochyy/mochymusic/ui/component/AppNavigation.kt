@@ -288,6 +288,7 @@ internal fun RowScope.NavTab(
     onItemClick: (Screens, Boolean) -> Unit,
     onDoubleTap: (() -> Unit)?,
 ) {
+    val interactionTick = rememberInteractionHaptic()
     val viewConfiguration = LocalViewConfiguration.current
     val interactionSource = remember { MutableInteractionSource() }
     val lastTap = remember { longArrayOf(0L) }
@@ -311,6 +312,7 @@ internal fun RowScope.NavTab(
                 interactionSource = interactionSource,
                 indication = RemoteFocus,
                 onClick = {
+                    if (!isSelected) interactionTick()
                     tabTapped(lastTap, viewConfiguration.doubleTapTimeoutMillis, onDoubleTap) {
                         onItemClick(screen, isSelected)
                     }

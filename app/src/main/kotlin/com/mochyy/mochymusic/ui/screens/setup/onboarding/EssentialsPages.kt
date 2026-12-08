@@ -45,6 +45,7 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.modules.EssentialList
 import com.mochyy.mochymusic.modules.EssentialPack
 import com.mochyy.mochymusic.modules.pack.InstalledPackInfo
+import com.mochyy.mochymusic.modules.pack.isBundledEssentialPack
 import com.mochyy.mochymusic.ui.component.rememberRevealSeenState
 import com.mochyy.mochymusic.ui.component.revealOnAppear
 import com.mochyy.mochymusic.ui.theme.CircleShape
@@ -219,10 +220,19 @@ private fun PreinstalledRow(pack: InstalledPackInfo) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
-            PackIcon(icon)
+            if (pack.isBundledEssentialPack) {
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Onb.Field), contentAlignment = Alignment.Center) {
+                    androidx.compose.foundation.Image(
+                        painterResource(R.drawable.frida_mark),
+                        contentDescription = null,
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White),
+                        modifier = Modifier.size(29.dp),
+                    )
+                }
+            } else PackIcon(icon)
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(pack.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (pack.isBundledEssentialPack) stringResource(R.string.frida_essentials_name) else pack.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(R.string.essentials_preinstalled), color = Onb.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(R.string.essentials_preinstalled_note), color = Onb.Subtitle, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

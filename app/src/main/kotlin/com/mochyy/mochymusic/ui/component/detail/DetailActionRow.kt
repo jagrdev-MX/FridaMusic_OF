@@ -117,8 +117,9 @@ fun DetailCircleButton(
     onClick: () -> Unit,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
+    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
     Surface(
-        onClick = onClick,
+        onClick = { interactionTick(); onClick() },
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier.size(48.dp),

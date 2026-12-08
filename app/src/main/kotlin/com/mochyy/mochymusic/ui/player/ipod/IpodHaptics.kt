@@ -16,6 +16,7 @@ import com.mochyy.mochymusic.ui.player.studio.vibrator
 // the click wheel's feel: a crisp tick per notch, a firm click for the buttons and a light clack when they let go
 @Stable
 class IpodHaptics(context: Context) {
+    private val resolver = context.applicationContext.contentResolver
     private val vibrator: Vibrator? = context.vibrator()?.takeIf { it.hasVibrator() }
     // effects are held as plain objects so android 7 never loads the vibration effect class, it only came in android 8
     private val tickEffect = effect(Primitive.TICK, 0.55f, predefined = VibrationEffect.EFFECT_TICK, oneShotMs = 8, amplitude = 90)
@@ -31,9 +32,24 @@ class IpodHaptics(context: Context) {
     // a whole button click in one go, for the ring's buttons that only know they were tapped once the finger lifts
     fun click() = play(pressEffect, 16L)
 
+    /** Same motor as the wheel, with adjustable strength for general UI actions. */
+    fun interactionTick(strength: Int) {
+        val level = strength.coerceIn(0, 100)
+        if (level == 0) return
+        val motor = vibrator ?: return
+        val duration = 3L + level * 19L / 100L
+        val effect = if (Build.VERSION.SDK_INT >= 26) {
+            val amplitude = if (motor.hasAmplitudeControl()) 8 + (level * level * 247 / 10_000)
+                else VibrationEffect.DEFAULT_AMPLITUDE
+            VibrationEffect.createOneShot(duration, amplitude)
+        } else null
+        play(effect, duration)
+    }
+
     // handed to a thread of its own: each buzz is a call into the system, and on miui a fast spin of them stuttered the list
     private fun play(effect: Any?, fallbackMs: Long) {
         val motor = vibrator ?: return
+        if (android.provider.Settings.System.getInt(resolver, android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return
         HapticsThread.handler.post {
             runCatching {
                 if (Build.VERSION.SDK_INT >= 26 && effect is VibrationEffect) {
@@ -81,6 +97,12 @@ private object HapticsThread {
 
 @Composable
 fun rememberIpodHaptics(): IpodHaptics {
-    val context = LocalContext.current
-    return remember(context) { IpodHaptics(context) }
+    val context = LocalContext.current.applicationContext
+    return remember(context) { sharedIpodHaptics(context) }
 }
+
+private var sharedMotor: IpodHaptics? = null
+
+@Synchronized
+private fun sharedIpodHaptics(context: Context): IpodHaptics =
+    sharedMotor ?: IpodHaptics(context).also { sharedMotor = it }

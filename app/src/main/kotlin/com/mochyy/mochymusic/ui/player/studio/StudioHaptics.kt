@@ -15,6 +15,7 @@ internal const val HoldRampMs = 110L
 
 // the hold that opens the studio felt, a quick buzz rising from barely there to full strength over the ramp so the selector arrives on the peak, and a motor without amplitude control gets one short tick instead
 internal fun Context.playHoldRamp() {
+    if (android.provider.Settings.System.getInt(contentResolver, android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return
     val vibrator = vibrator() ?: return
     if (!vibrator.hasVibrator()) return
     runCatching {

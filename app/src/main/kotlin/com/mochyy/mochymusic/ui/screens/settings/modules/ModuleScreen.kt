@@ -232,7 +232,7 @@ internal fun ModuleBanner(banner: String?, icon: String?) {
 private fun ModuleHeader(entry: ModuleEntry) {
     val info = entry.module.info
     Column(Modifier.pullUp(78.dp)) {
-        ModuleLogo(entry.id, info.name, size = 92, art = entry.icon, corner = 0.22f)
+        ModuleLogo(entry.id, info.name, size = 92, art = entry.icon, corner = 0.22f, fridaEssential = (entry.origin as? com.mochyy.mochymusic.modules.ModuleOrigin.Pack)?.preinstalled == true)
         Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

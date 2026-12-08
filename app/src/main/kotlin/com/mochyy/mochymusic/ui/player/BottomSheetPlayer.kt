@@ -244,6 +244,8 @@ private fun PlayerSheet(
     val deck = remember { PlayerDeckState() }
     val morph = remember { CardMorphState() }
     val showLyrics by remember { derivedStateOf { transition.page == PlayerPage.LYRICS } }
+    val (hidePlayerLyrics) = rememberPreference(com.mochyy.mochymusic.constants.HidePlayerLyricsKey, defaultValue = false)
+    LaunchedEffect(hidePlayerLyrics) { if (hidePlayerLyrics && transition.page == PlayerPage.LYRICS) transition.close() }
     val showQueue by remember { derivedStateOf { transition.page == PlayerPage.QUEUE } }
     // a wide window on its side: the flagships lay the cover beside the controls (FlagshipLandscape)
     val landscapeWindow = com.mochyy.mochymusic.ui.utils.isLandscapeWindow()
@@ -484,6 +486,27 @@ private fun PlayerSheet(
     }
     // the song's whole lyrics, opened over an alternate style from its ••• menu
     var styleLyricsOpen by remember { mutableStateOf(false) }
+    val awakeState = LocalPlayerAwakeState.current
+    val currentMetadata by playerConnection.mediaMetadata.collectAsState()
+    val isVideoSong = currentMetadata?.id == trackInfo.mediaId && currentMetadata?.isVideoSong == true
+    LaunchedEffect(awakeState, state, playerStyle, seeVideo, videoShowing, isVideoSong, showLyrics, styleLyricsOpen, hidePlayerLyrics) {
+        snapshotFlow {
+            val expanded = state.isExpanded
+            val video = expanded && (playerStyle == PlayerStyle.VIDEO || isVideoSong || (seeVideo && videoShowing))
+            Triple(expanded && !video, video, expanded && !hidePlayerLyrics && (showLyrics || styleLyricsOpen))
+        }.collect { (music, video, lyrics) ->
+            awakeState?.musicExpanded = music
+            awakeState?.videoExpanded = video
+            awakeState?.lyricsVisible = lyrics
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(awakeState) {
+        onDispose {
+            awakeState?.musicExpanded = false
+            awakeState?.videoExpanded = false
+            awakeState?.lyricsVisible = false
+        }
+    }
     // the queue, opened over the poster from its chevron menu
     var styleQueueOpen by remember { mutableStateOf(false) }
     // either page fully up: the style under it stops drawing, and its clocks stop with it
@@ -739,7 +762,7 @@ private fun PlayerSheet(
         val currentCoverStyle by androidx.compose.runtime.rememberUpdatedState(shownCoverStyle)
         val closeStripBottom = with(density) { (statusBarTopInset + PlayerCloseStrip).toPx() }
         val currentCloseStripBottom by androidx.compose.runtime.rememberUpdatedState(closeStripBottom)
-        val swipe = remember(transition, deck, morph, screenHeightPx, density) {
+        val swipe = remember(transition, deck, morph, screenHeightPx, density, hidePlayerLyrics) {
             val commitPx = with(density) { PageSwipeCommit.toPx() }
             val flingPx = with(density) { PageSwipeFling.toPx() }
             object : ExpandedSwipe {
@@ -782,7 +805,7 @@ private fun PlayerSheet(
                         transition.page == PlayerPage.NONE ->
                             if (
                                 up && aroundControls(start) &&
-                                transition.beginDrag(if (currentCardShown) deck.focusedPage else PlayerPage.LYRICS)
+                                transition.beginDrag(if (currentCardShown && !(hidePlayerLyrics && deck.focusedPage == PlayerPage.LYRICS)) deck.focusedPage else if (hidePlayerLyrics) PlayerPage.QUEUE else PlayerPage.LYRICS)
                             ) {
                                 PlayerSwipe.PULL
                             } else {
@@ -819,7 +842,7 @@ private fun PlayerSheet(
                         PlayerSwipe.OPEN_OTHER ->
                             if (velocityY != 0f && (travelled < -commitPx || velocityY < -flingPx)) {
                                 transition.open(
-                                    if (transition.page == PlayerPage.LYRICS) PlayerPage.QUEUE else PlayerPage.LYRICS
+                                    if (transition.page == PlayerPage.LYRICS || hidePlayerLyrics) PlayerPage.QUEUE else PlayerPage.LYRICS
                                 )
                             }
                         PlayerSwipe.BACK ->
@@ -877,7 +900,7 @@ private fun PlayerSheet(
         // what the round buttons do, the side button by the chevron and the chevron's menu, each set to one of these in the editor
         val menuExtras = com.mochyy.mochymusic.ui.player.studio.rememberPlayerMenuExtras(
             playerConnection = playerConnection,
-            openLyrics = { if (transition.page != PlayerPage.LYRICS) transition.open(PlayerPage.LYRICS) },
+            openLyrics = { if (!hidePlayerLyrics && transition.page != PlayerPage.LYRICS) transition.open(PlayerPage.LYRICS) },
         )
         fun menuActionActive(action: com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction): Boolean = when (action) {
             com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LIKE -> trackInfo.liked
@@ -905,7 +928,7 @@ private fun PlayerSheet(
                 }
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.REPEAT -> playerConnection.toggleRepeat()
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SHUFFLE -> playerConnection.toggleShuffle()
-                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LYRICS -> transition.open(PlayerPage.LYRICS)
+                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LYRICS -> if (!hidePlayerLyrics) transition.open(PlayerPage.LYRICS)
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.QUEUE -> transition.open(PlayerPage.QUEUE)
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SPEED -> showPlaybackSpeed = true
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.EQUALIZER -> openEqualizer()
@@ -1007,9 +1030,7 @@ private fun PlayerSheet(
                 )
             },
             onDismiss = {
-                playerConnection.service.clearAutomix()
-                playerConnection.player.stop()
-                playerConnection.player.clearMediaItems()
+                playerConnection.service.dismissPlayerQueue()
             },
             collapsedContent = {},
         ) {
@@ -1187,6 +1208,7 @@ private fun PlayerSheet(
                                     .studioPiece(studioPieces, com.mochyy.mochymusic.ui.player.studio.StudioPieces.VOLUME_BAR),
                             )
                             showDeck -> PlayerBottomCardStack(
+                                hideLyrics = hidePlayerLyrics,
                                 glassState = morphingGlassState,
                                 progressProvider = progressProvider,
                                 deck = deck,
@@ -1257,7 +1279,7 @@ private fun PlayerSheet(
 
             // unmounted while the player is collapsed because the lines keep per frame clocks that would tick behind home, and each page's flags are read in a scope of their own so a flip doesn't rebuild the player mid open
             com.mochyy.mochymusic.ui.utils.OwnScope {
-            if (lyricsPageMounted && sheetShowing) {
+            if (lyricsPageMounted && sheetShowing && !hidePlayerLyrics) {
                 LyricsScreen(
                     onClose = { transition.close() },
                     screenHeight = screenHeight,
@@ -1325,6 +1347,7 @@ private fun PlayerSheet(
             com.mochyy.mochymusic.ui.utils.OwnScope {
             if ((showDeck || (barLifted && showPlayerBottomCard)) && deckMounted) {
                 PlayerBottomCardStack(
+                    hideLyrics = hidePlayerLyrics,
                     glassState = morphingGlassState,
                     progressProvider = progressProvider,
                     deck = deck,

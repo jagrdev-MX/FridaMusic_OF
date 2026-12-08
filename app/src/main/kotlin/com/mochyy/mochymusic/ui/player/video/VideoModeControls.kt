@@ -231,6 +231,7 @@ internal fun BoxScope.VideoTransport(
     // the remote plays and skips on a tv
     if (!visible || com.mochyy.mochymusic.ui.utils.isTvLayout()) return
     val connection = LocalPlayerConnection.current ?: return
+    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
     val scope = rememberCoroutineScope()
     // the flagship's running triangles, each a step on with every press
     val previous = remember { SkipCycleState() }
@@ -256,6 +257,7 @@ internal fun BoxScope.VideoTransport(
         ) {
             state.touched()
             scope.launch { previous.step() }
+            interactionTick()
             connection.seekToPrevious()
         }
         TransportButton(
@@ -265,6 +267,7 @@ internal fun BoxScope.VideoTransport(
             glyph = { AnimatedPlayGlyph(playing = isPlaying, color = Color.White, height = GlyphSize) },
         ) {
             state.touched()
+            interactionTick()
             connection.togglePlayPause()
         }
         TransportButton(
@@ -275,6 +278,7 @@ internal fun BoxScope.VideoTransport(
         ) {
             state.touched()
             scope.launch { next.step() }
+            interactionTick()
             connection.seekToNext()
         }
     }
@@ -387,6 +391,7 @@ internal fun BoxScope.VideoSeekRow(
     positionProvider: () -> Long,
     onChevron: () -> Unit,
 ) {
+    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
     val visible by rememberControlsVisible(controls)
     if (!visible) return
     val connection = LocalPlayerConnection.current ?: return
@@ -448,7 +453,11 @@ internal fun BoxScope.VideoSeekRow(
                             dragFraction = fraction(it.x)
                         },
                         onDragEnd = {
-                            dragFraction?.let { connection.seekTo((it * durationMs).toLong()) }
+                            dragFraction?.let {
+                                val target = (it * durationMs).toLong()
+                                if (kotlin.math.abs(target - connection.effectivePositionMs) > 500L) interactionTick()
+                                connection.seekTo(target)
+                            }
                             dragFraction = null
                         },
                         onDragCancel = { dragFraction = null },
@@ -461,7 +470,9 @@ internal fun BoxScope.VideoSeekRow(
                 .pointerInput(durationMs) {
                     detectTapGestures { offset ->
                         state.touched()
-                        connection.seekTo(((offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * durationMs).toLong())
+                        val target = ((offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * durationMs).toLong()
+                        if (kotlin.math.abs(target - connection.effectivePositionMs) > 500L) interactionTick()
+                        connection.seekTo(target)
                     }
                 }
                 .drawBehind {

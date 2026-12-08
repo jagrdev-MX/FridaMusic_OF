@@ -57,6 +57,7 @@ fun AnimatedActionButton(
     enabled: Boolean = true,
     buttonHeight: androidx.compose.ui.unit.Dp = 56.dp
 ) {
+    val interactionTick = rememberInteractionHaptic()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
@@ -68,7 +69,7 @@ fun AnimatedActionButton(
 
     if (isOutlined) {
         androidx.compose.material3.OutlinedButton(
-            onClick = onClick,
+            onClick = { interactionTick(); onClick() },
             modifier = modifier.height(buttonHeight),
             shape = RoundedCornerShape(cornerPercent),
             enabled = enabled,
@@ -85,7 +86,7 @@ fun AnimatedActionButton(
         }
     } else {
         Button(
-            onClick = onClick,
+            onClick = { interactionTick(); onClick() },
             modifier = modifier.height(buttonHeight),
             shape = RoundedCornerShape(cornerPercent),
             enabled = enabled,
@@ -114,6 +115,7 @@ fun ExpressiveIconButton(
     containerColor: Color = Color.Transparent,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
+    val interactionTick = rememberInteractionHaptic()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val cornerPercent by animateIntAsState(
@@ -123,7 +125,7 @@ fun ExpressiveIconButton(
     )
 
     Surface(
-        onClick = onClick,
+        onClick = { interactionTick(); onClick() },
         enabled = enabled,
         modifier = modifier.size(44.dp),
         shape = RoundedCornerShape(cornerPercent),

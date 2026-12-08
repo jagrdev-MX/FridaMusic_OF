@@ -96,6 +96,7 @@ fun FlagshipTransportRow(
     compact: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
+    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
     val transportState by playerConnection.uiState.transportState.collectAsState()
     val shapes = rememberTransportShapes(small = layout != FlagshipTransportLayout.THREE)
 
@@ -104,6 +105,7 @@ fun FlagshipTransportRow(
     DisposableEffect(holdSpeed) { onDispose { holdSpeed.end() } }
 
     val onPlayPause: () -> Unit = {
+        interactionTick()
         if (transportState.playbackState == Player.STATE_ENDED) {
             playerConnection.player.seekTo(0, 0)
             playerConnection.player.playWhenReady = true
@@ -125,7 +127,7 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = unit, backwards = true,
                         enabled = transportState.canSkipPrevious,
-                        onClick = playerConnection::seekToPrevious,
+                        onClick = { interactionTick(); playerConnection.seekToPrevious() },
                         onHoldStart = { holdSpeed.start(HoldSlowFactor) },
                         onHoldEnd = holdSpeed::end,
                         holdLabel = "0.5×", holdPulseMs = 900L,
@@ -139,7 +141,7 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = unit, backwards = false,
                         enabled = transportState.canSkipNext,
-                        onClick = playerConnection::seekToNext,
+                        onClick = { interactionTick(); playerConnection.seekToNext() },
                         onHoldStart = { holdSpeed.start(HoldFastFactor) },
                         onHoldEnd = holdSpeed::end,
                         holdLabel = "2×", holdPulseMs = 420L,
@@ -175,7 +177,7 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = skipUnit, backwards = true,
                         enabled = transportState.canSkipPrevious,
-                        onClick = playerConnection::seekToPrevious,
+                        onClick = { interactionTick(); playerConnection.seekToPrevious() },
                         onHoldStart = { holdSpeed.start(HoldSlowFactor) },
                         onHoldEnd = holdSpeed::end,
                         holdLabel = "0.5×", holdPulseMs = 900L,
@@ -190,7 +192,7 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = skipUnit, backwards = false,
                         enabled = transportState.canSkipNext,
-                        onClick = playerConnection::seekToNext,
+                        onClick = { interactionTick(); playerConnection.seekToNext() },
                         onHoldStart = { holdSpeed.start(HoldFastFactor) },
                         onHoldEnd = holdSpeed::end,
                         holdLabel = "2×", holdPulseMs = 420L,

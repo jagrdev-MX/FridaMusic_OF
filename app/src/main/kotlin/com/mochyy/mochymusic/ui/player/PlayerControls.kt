@@ -115,6 +115,7 @@ fun PlayerTransportRow(
     flagshipGlyph: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
+    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
     val transportState by playerConnection.uiState.transportState.collectAsState()
 
     val holdSpeed = remember(playerConnection) { HoldSpeed(playerConnection.player) }
@@ -143,8 +144,9 @@ fun PlayerTransportRow(
             isPlaying = transportState.isPlaying,
             canSkipPrevious = transportState.canSkipPrevious,
             canSkipNext = transportState.canSkipNext,
-            onPrevious = playerConnection::seekToPrevious,
+            onPrevious = { interactionTick(); playerConnection.seekToPrevious() },
             onPlayPause = {
+                interactionTick()
                 if (transportState.playbackState == Player.STATE_ENDED) {
                     playerConnection.player.seekTo(0, 0)
                     playerConnection.player.playWhenReady = true
@@ -152,7 +154,7 @@ fun PlayerTransportRow(
                     playerConnection.player.playWhenReady = !playerConnection.player.playWhenReady
                 }
             },
-            onNext = playerConnection::seekToNext,
+            onNext = { interactionTick(); playerConnection.seekToNext() },
             hold = hold,
             colors = com.mochyy.mochymusic.ui.component.TransportColors(
                 accent = palette.accent,
@@ -182,7 +184,7 @@ fun PlayerTransportRow(
         ) {
             AnimatedPressScaleSkipButton(
                 icon = R.drawable.avd_skip_previous,
-                onClick = playerConnection::seekToPrevious,
+                onClick = { interactionTick(); playerConnection.seekToPrevious() },
                 enabled = transportState.canSkipPrevious,
                 tint = Color.White,
                 iconSize = iconSize,
@@ -198,6 +200,7 @@ fun PlayerTransportRow(
                 isPlaying = transportState.isPlaying,
                 playbackState = transportState.playbackState,
                 onClick = {
+                    interactionTick()
                     if (transportState.playbackState == Player.STATE_ENDED) {
                         playerConnection.player.seekTo(0, 0)
                         playerConnection.player.playWhenReady = true
@@ -213,7 +216,7 @@ fun PlayerTransportRow(
 
             AnimatedPressScaleSkipButton(
                 icon = R.drawable.avd_skip_next,
-                onClick = playerConnection::seekToNext,
+                onClick = { interactionTick(); playerConnection.seekToNext() },
                 enabled = transportState.canSkipNext,
                 tint = Color.White,
                 iconSize = iconSize,

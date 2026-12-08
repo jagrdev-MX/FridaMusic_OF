@@ -161,7 +161,7 @@ private fun RewarpIntroScene(bundle: RewarpBundle, m: Mock, seconds: () -> Float
             .height(with(density) { m.y(230f).toDp() })
             .background(Color.White),
     ) {
-        RwText(stringResource(R.string.rw_brand_name), m.type(234f, density, color = Color(0xFF8C8C8C))) {
+        RwText(stringResource(R.string.rw_brand_name), m.type(60f, density, color = Color(0xFF8C8C8C))) {
             val s = seconds()
             translationX = m.x(30f - 440f * seg(s, 5.6f, 9.6f))
             translationY = m.y(198f)
@@ -199,7 +199,7 @@ private fun HeroMark(m: Mock, density: Density, seconds: () -> Float, enterAt: F
             }
             .requiredSize(m.dp(76f, density), m.dp(83f, density)),
     )
-    RwText(stringResource(R.string.rw_brand_name), m.type(62f, density, alpha = RwSoft)) {
+    RwText(stringResource(R.string.rw_brand_name), m.type(32f, density, alpha = RwSoft)) {
         val s = seconds()
         val e = inAt(s, enterAt + 0.1f)
         val l = outAt(s, leaveAt + 0.1f, 0.8f)
@@ -349,7 +349,7 @@ private fun RewarpOutroScene(bundle: RewarpBundle, m: Mock, seconds: () -> Float
         translationY = m.y(290f + (1f - e) * 30f)
         blurAlong(0f, (1f - e) * 12f)
     }
-    RwText(stringResource(R.string.rw_brand_name), m.type(62f, density, alpha = RwSoft)) {
+    RwText(stringResource(R.string.rw_brand_name), m.type(32f, density, alpha = RwSoft)) {
         val s = seconds()
         val e = inAt(s, 0.9f)
         if (!showing(e)) return@RwText

@@ -32,6 +32,13 @@ import com.mochyy.mochymusic.constants.DataSaverKey
 import com.mochyy.mochymusic.constants.DataSaverMobileOnlyKey
 import com.mochyy.mochymusic.constants.DisableAiFilterKey
 import com.mochyy.mochymusic.constants.HideUpdateNoticeKey
+import com.mochyy.mochymusic.constants.FullHapticsKey
+import com.mochyy.mochymusic.constants.FullHapticsStrengthKey
+import com.mochyy.mochymusic.constants.KeepScreenOn
+import com.mochyy.mochymusic.constants.KeepScreenOnAlwaysKey
+import com.mochyy.mochymusic.constants.KeepScreenOnLyricsKey
+import com.mochyy.mochymusic.constants.KeepScreenOnMusicKey
+import com.mochyy.mochymusic.constants.KeepScreenOnVideoKey
 import com.mochyy.mochymusic.constants.LarpLevelKey
 import com.mochyy.mochymusic.constants.LarpModeKey
 import com.mochyy.mochymusic.constants.LocalSongAutoMetadataKey
@@ -50,7 +57,10 @@ import com.mochyy.mochymusic.i18n.AppLanguage
 import com.mochyy.mochymusic.i18n.activityOrNull
 import com.mochyy.mochymusic.lyrics.LyricsProviderRegistry
 import com.mochyy.mochymusic.ui.component.AppSwitch
+import com.mochyy.mochymusic.ui.component.DefaultPlayerSeekBarSlider
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
+import com.mochyy.mochymusic.ui.component.hapticStrengthLevel
+import com.mochyy.mochymusic.ui.component.hapticStrengthLevels
 import com.mochyy.mochymusic.ui.component.SettingsItem
 import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
 import com.mochyy.mochymusic.ui.component.SubSettingsSearchBar
@@ -61,6 +71,7 @@ import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 // settings > app behaviour: the app itself, its network and your library; playback and the player's looks have their own pages now
 @Composable
@@ -77,6 +88,7 @@ fun AppBehaviourSettingsScreen(navController: NavController) {
         SettingsSection(stringResource(R.string.general_app_settings), generalItems().matching(query))
         SettingsSection(stringResource(R.string.settings_section_network), networkItems(navController).matching(query))
         SettingsSection(stringResource(R.string.settings_section_library_privacy), libraryItems().matching(query))
+        SettingsSection(stringResource(R.string.settings_screen_awake_section), keepAwakeItems().matching(query))
         SettingsSection(stringResource(R.string.settings_section_recommendations), recommendationItems().matching(query))
         SettingsSection(stringResource(R.string.settings_section_lyrics), lyricsItems().matching(query))
         SettingsSection(stringResource(R.string.settings_related), relatedItems(navController).matching(query))
@@ -119,6 +131,9 @@ private fun larpItems(): List<SettingsItem> {
 @Composable
 private fun generalItems(): List<SettingsItem> {
     val context = LocalContext.current
+    val (fullHaptics, setFullHaptics) = rememberPreference(FullHapticsKey, defaultValue = true)
+    val (hapticStrength, setHapticStrength) = rememberPreference(FullHapticsStrengthKey, defaultValue = 50)
+    val strengthLevel = hapticStrengthLevel(hapticStrength)
     val (noticeHidden, onNoticeHidden) = rememberPreference(HideUpdateNoticeKey, defaultValue = false)
     // the launch check's notification reads its own switch, so it follows this one too
     val setNoticeHidden = { hidden: Boolean ->
@@ -128,11 +143,94 @@ private fun generalItems(): List<SettingsItem> {
     return listOf(
         languageItem(),
         switchItem(
+            key = "Full Haptics",
+            title = stringResource(R.string.full_haptics_title),
+            description = stringResource(R.string.full_haptics_description) + "\n" + stringResource(R.string.full_haptics_notice),
+            icon = painterResource(R.drawable.tune),
+            checked = fullHaptics,
+            onCheckedChange = setFullHaptics,
+        ),
+        SettingsItem(
+            title = { Text(stringResource(R.string.full_haptics_strength) + " · $strengthLevel%") },
+            highlightKey = "Haptic strength",
+            searchText = stringResource(R.string.full_haptics_strength),
+            description = {
+                DefaultPlayerSeekBarSlider(
+                    value = hapticStrengthLevels.indexOf(strengthLevel).toFloat(),
+                    onValueChange = { setHapticStrength(hapticStrengthLevels[it.roundToInt().coerceIn(0, hapticStrengthLevels.lastIndex)]) },
+                    valueRange = 0f..hapticStrengthLevels.lastIndex.toFloat(),
+                    steps = hapticStrengthLevels.size - 2,
+                    modifier = Modifier,
+                )
+            },
+            icon = painterResource(R.drawable.tune),
+            iconShape = CircleShape,
+            isVisible = fullHaptics,
+            isSubOption = true,
+        ),
+        switchItem(
             key = "Disable App Updates notice",
             title = stringResource(R.string.settings_updates_notice),
             icon = painterResource(R.drawable.update),
             checked = noticeHidden,
             onCheckedChange = setNoticeHidden,
+        ),
+    )
+}
+
+@Composable
+private fun keepAwakeItems(): List<SettingsItem> {
+    val (enabled, setEnabled) = rememberPreference(KeepScreenOn, defaultValue = false)
+    val (music, setMusic) = rememberPreference(KeepScreenOnMusicKey, defaultValue = true)
+    val (video, setVideo) = rememberPreference(KeepScreenOnVideoKey, defaultValue = true)
+    val (lyrics, setLyrics) = rememberPreference(KeepScreenOnLyricsKey, defaultValue = true)
+    val (always, setAlways) = rememberPreference(KeepScreenOnAlwaysKey, defaultValue = true)
+    return listOf(
+        switchItem(
+            key = "Keep screen on",
+            title = stringResource(R.string.menu_keep_screen_on),
+            icon = painterResource(R.drawable.lock_open),
+            checked = enabled,
+            onCheckedChange = setEnabled,
+        ),
+        switchItem(
+            key = "Keep awake with music",
+            title = stringResource(R.string.settings_awake_music),
+            icon = painterResource(R.drawable.music_note),
+            checked = music,
+            onCheckedChange = { setMusic(it); if (!it) setAlways(false) },
+            subOptionOf = enabled,
+        ),
+        switchItem(
+            key = "Keep awake with video",
+            title = stringResource(R.string.settings_awake_video),
+            icon = painterResource(R.drawable.slow_motion_video),
+            checked = video,
+            onCheckedChange = { setVideo(it); if (!it) setAlways(false) },
+            subOptionOf = enabled,
+        ),
+        switchItem(
+            key = "Keep awake with lyrics",
+            title = stringResource(R.string.settings_awake_lyrics),
+            icon = painterResource(R.drawable.lyrics),
+            checked = lyrics,
+            onCheckedChange = { setLyrics(it); if (!it) setAlways(false) },
+            subOptionOf = enabled,
+        ),
+        switchItem(
+            key = "Keep awake always",
+            title = stringResource(R.string.settings_awake_always),
+            icon = painterResource(R.drawable.fullscreen),
+            checked = always,
+            onCheckedChange = { on ->
+                if (on) {
+                    setMusic(true)
+                    setVideo(true)
+                    setLyrics(true)
+                }
+                setAlways(on)
+            },
+            subOptionOf = enabled,
         ),
     )
 }

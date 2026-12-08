@@ -132,6 +132,7 @@ internal fun PlayerBottomCardStack(
     transition: PlayerPageTransition,
     morph: CardMorphState,
     onOpen: (PlayerPage) -> Unit,
+    hideLyrics: Boolean = false,
     /** Long press opens the player editor, matching the cover's gesture. */
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
@@ -145,6 +146,28 @@ internal fun PlayerBottomCardStack(
 
     val visible by remember { derivedStateOf { progressProvider() > 0.98f } }
     if (!visible) return
+
+    if (hideLyrics) {
+        val queue by playerConnection.queueSnapshot.collectAsState()
+        val nextSong = queue.items.getOrNull(queue.currentIndex + 1)
+        Box(modifier.fillMaxWidth().height(PlayerCardHeight).pointerInput(onOpen) {
+            detectTapGestures(onLongPress = { onLongPress() }, onTap = { onOpen(PlayerPage.QUEUE) })
+        }) {
+            DeckCard(
+                page = PlayerPage.QUEUE,
+                look = look,
+                frontnessProvider = { 1f },
+                transition = transition,
+                morph = morph,
+                closedProvider = closedProvider,
+                ownGrowth = { 0f },
+                otherGrowth = { 0f },
+            ) {
+                QueueCardContent(nextSong?.title, nextSong?.artist, nextSong?.artworkUri?.toString())
+            }
+        }
+        return
+    }
 
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()

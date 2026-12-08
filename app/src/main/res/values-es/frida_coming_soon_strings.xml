@@ -7,7 +7,15 @@
     <string name="frida_purchases_soon_body">Las compras dentro de la app estarán disponibles en una futura actualización. Por ahora no hay compras ni pagos disponibles aquí.</string>
     <string name="frida_store_title">Tienda de módulos</string>
     <string name="frida_store_soon_body">La tienda de módulos de FridaMusic aún no está disponible. Puedes seguir administrando e importando tus paquetes locales desde Módulos.</string>
-    <string name="frida_essentials_name">FridaMusic Essentials</string>
+    <string name="frida_essentials_name">FridaMusic Pack Esencial</string>
+    <string name="frida_owner_bio">Creador · Frida Labs ~ FridaMusic</string>
+    <string name="full_haptics_title">Háptica Total</string>
+    <string name="full_haptics_strength">Potencia háptica</string>
+    <string name="persistent_queue_title">Cola persistente</string>
+    <string name="persistent_queue_description">Restaurar la última cola al iniciar la app.</string>
+    <string name="full_haptics_description">Retroalimentación táctil sutil en los controles, gestos y navegación.</string>
+    <string name="full_haptics_notice">Al desactivar esta opción, algunas interacciones esenciales conservarán una respuesta háptica mínima para mantener una experiencia natural. Se respetarán los ajustes de vibración del dispositivo.</string>
+    <string name="hide_player_lyrics">No mostrar letras</string>
     <string name="frida_about_github">GitHub de FridaMusic →</string>
     <string name="frida_about_upstream_credit">Basado en Mochy Music, creado por realidkroo.</string>
 </resources>

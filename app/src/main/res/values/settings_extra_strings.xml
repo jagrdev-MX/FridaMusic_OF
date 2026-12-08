@@ -8,7 +8,7 @@
     <string name="experimental_force_playback_title">Force playback</string>
     <string name="experimental_force_yt_blur_title">Force 1500 px YouTube blur</string>
     <string name="experimental_force_recap_title">Force show monthly recap</string>
-    <string name="experimental_rewarp_title">Rewrap</string>
+    <string name="experimental_rewarp_title">Frida Chirp</string>
     <string name="experimental_big_disc_title">Big disc cover styles</string>
     <string name="experimental_music_haptics_title">Music haptics</string>
     <string name="experimental_haptic_sensitivity_title">Haptics sensitivity</string>
@@ -194,4 +194,9 @@
     <string name="discord_playing_prefix">Playing </string>
     <string name="discord_time_elapsed">%1$s elapsed</string>
     <string name="discord_cd_avatar">Your Discord picture</string>
+    <string name="settings_screen_awake_section">Screen awake</string>
+    <string name="settings_awake_music">Keep awake with music</string>
+    <string name="settings_awake_video">Keep awake with video</string>
+    <string name="settings_awake_lyrics">Keep awake while lyrics are shown</string>
+    <string name="settings_awake_always">Always keep screen awake</string>
 </resources>

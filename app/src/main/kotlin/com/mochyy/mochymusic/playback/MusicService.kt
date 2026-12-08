@@ -2054,6 +2054,22 @@ class MusicService :
         runCatching { filesDir.resolve(PERSISTENT_PLAYER_STATE_FILE).delete() }
     }
 
+    private var queueDismissedByUser = false
+    private var queueDiscardJob: Job? = null
+
+    /** Dismissing the mini player is an explicit request to forget this queue. */
+    fun dismissPlayerQueue() {
+        clearAutomix()
+        queueDismissedByUser = true
+        player.stop()
+        player.clearMediaItems()
+        queueDiscardJob = scope.launch(Dispatchers.IO) {
+            queueSaveMutex.withLock {
+                if (queueDismissedByUser) clearPersistedQueueFiles()
+            }
+        }
+    }
+
     fun hasAudioFocusForPlayback(): Boolean {
         return hasAudioFocus
     }
@@ -3341,6 +3357,7 @@ class MusicService :
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        if (mediaItem != null && queueDismissedByUser) queueDismissedByUser = false
         clearStreamFailure()
         // a gapless change is already playing, only a song that has to load gets timed
         songLoadingSince = if (player.playbackState == Player.STATE_READY) 0L else android.os.SystemClock.elapsedRealtime()
@@ -4885,7 +4902,9 @@ class MusicService :
     }
 
     // hands back the write, for a profile switch that has to wait for it before the app restarts
-    private fun saveQueueToDisk(onlyChanges: Boolean = false): Job? {
+    private fun saveQueueToDisk(onlyChanges: Boolean = false, allowDuringClose: Boolean = false): Job? {
+        if (queueDismissedByUser) return null
+        if (closingFromTaskRemoval && !allowDuringClose) return null
         if (player.mediaItemCount == 0) {
             Timber.tag(TAG).d("Skipping queue save - no media items")
             return null
@@ -4954,6 +4973,7 @@ class MusicService :
             // one write at a time, so two saves never interleave in the same file
             return scope.launch(Dispatchers.IO) {
                 queueSaveMutex.withLock {
+                    if (queueDismissedByUser) return@withLock
                     if (persistQueue != null) runCatching {
                         writeAtomicObject(PERSISTENT_QUEUE_FILE, persistQueue)
                         Timber.tag(TAG).d("Queue saved successfully")
@@ -5024,8 +5044,13 @@ class MusicService :
         audioOutputs.release()
         audioPass.release()
         castConnectionHandler?.release()
-        if (dataStore.get(PersistentQueueKey, true)) {
-            saveQueueToDisk()
+        if (queueDismissedByUser) {
+            kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+                queueSaveMutex.withLock { clearPersistedQueueFiles() }
+            }
+        }
+        if (dataStore.get(PersistentQueueKey, true) && !queueSavedForTaskRemoval && !queueDismissedByUser) {
+            saveQueueToDisk(allowDuringClose = true)
         }
         discordPresence.update(null)
         // sends the last stretch of the song that was playing while the player can still say where it stopped
@@ -5052,7 +5077,7 @@ class MusicService :
         crossmixPairListener = null
         activeCardPlayer?.detach()
         activeCardPlayer = null
-        mediaSession.release()
+        if (!sessionReleasedForTaskRemoval) mediaSession.release()
         mediaLibrarySessionCallback.release()
         secondaryPlayer?.let { sec ->
             sec.removeListener(secondaryPlayerListener)
@@ -5088,12 +5113,42 @@ class MusicService :
 
     override fun onBind(intent: Intent?) = super.onBind(intent) ?: binder
 
+    private var closingFromTaskRemoval = false
+    private var queueSavedForTaskRemoval = false
+    private var sessionReleasedForTaskRemoval = false
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (dataStore.get(StopPlaybackOnTaskRemovedKey, false)) {
-            player.stop()
-            stopSelf()
+            closingFromTaskRemoval = true
+            scope.launch {
+                try {
+                    player.pause()
+                    queueDiscardJob?.join()
+                    if (dataStore.get(PersistentQueueKey, true)) {
+                        queueSavedForTaskRemoval = saveQueueToDisk(allowDuringClose = true)?.let { it.join(); true } ?: false
+                    }
+                } finally {
+                    player.stop()
+                    // This service owns a controller bound to itself. Release it before stopSelf,
+                    // otherwise its own binding keeps the service (and process) alive.
+                    selfControllerFuture?.let { runCatching { MediaController.releaseFuture(it) } }
+                    selfControllerFuture = null
+                    runCatching { mediaSession.release() }
+                        .onSuccess { sessionReleasedForTaskRemoval = true }
+                    runCatching {
+                        if (android.os.Build.VERSION.SDK_INT >= 24) {
+                            stopForeground(STOP_FOREGROUND_REMOVE)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            stopForeground(true)
+                        }
+                    }
+                    stopSelf()
+                }
+            }
+        } else {
+            super.onTaskRemoved(rootIntent)
         }
-        super.onTaskRemoved(rootIntent)
     }
 
     // every player the session is handed keeps the car's lyric wrapper, a crossfade's new player used to come without it and the lyrics left the car for good
@@ -5103,6 +5158,7 @@ class MusicService :
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = mediaSession
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (closingFromTaskRemoval) return START_NOT_STICKY
         when (intent?.action) {
             MusicWidgetReceiver.ACTION_PLAY_PAUSE -> {
                 if (player.isPlaying) player.pause() else player.play()

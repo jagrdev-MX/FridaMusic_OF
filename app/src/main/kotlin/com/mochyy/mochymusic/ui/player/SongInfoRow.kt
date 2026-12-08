@@ -484,6 +484,7 @@ fun PressScaleActionButton(
     hasShadow: Boolean = false,
     size: androidx.compose.ui.unit.Dp = 34.dp,
 ) {
+    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -499,7 +500,7 @@ fun PressScaleActionButton(
             .clickable(
                 indication = RemoteFocus,
                 interactionSource = interactionSource,
-                onClick = onClick
+                onClick = { interactionTick(); onClick() }
             )
     ) {
         Box(

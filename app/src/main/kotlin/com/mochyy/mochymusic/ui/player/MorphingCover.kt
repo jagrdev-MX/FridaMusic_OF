@@ -1184,7 +1184,8 @@ fun MorphingCover(
                         alpha = (1f - (p / 0.5f)).coerceIn(0f, 1f)
                     }
             ) {
-                MiniPlayerButton(onClick = { playerConnection?.togglePlayPause() }) {
+                val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
+                MiniPlayerButton(onClick = { if (playerConnection != null) { interactionTick(); playerConnection.togglePlayPause() } }) {
                     val tint = MaterialTheme.colorScheme.onSurface
                     // replay pops in for a finished song; play and pause swap with the flagship's squash
                     AnimatedContent(
@@ -1221,11 +1222,13 @@ fun MorphingCover(
                     }
             ) {
                 val skipScope = rememberCoroutineScope()
+                val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
                 val skipCycle = remember { SkipCycleState() }
                 MiniPlayerButton(
                     onClick = {
                         skipScope.launch { skipCycle.step() }
                         playerConnection?.let { connection ->
+                            interactionTick()
                             // through the same skip as every other button (its fade, the cast), with the row gliding first so the song change can't make it stutter
                             val row = currentCarousel
                             if (row == null) {
@@ -1247,6 +1250,7 @@ fun MorphingCover(
 @Composable
 private fun MiniPreviousButton(progressProvider: () -> Float, endpointsPx: MorphEndpointsPx, size: Dp) {
     val playerConnection = LocalPlayerConnection.current
+    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
     val scope = rememberCoroutineScope()
     val cycle = remember { SkipCycleState() }
     Box(
@@ -1269,7 +1273,7 @@ private fun MiniPreviousButton(progressProvider: () -> Float, endpointsPx: Morph
         MiniPlayerButton(
             onClick = {
                 scope.launch { cycle.step() }
-                playerConnection?.seekToPrevious()
+                playerConnection?.let { interactionTick(); it.seekToPrevious() }
             },
         ) {
             AnimatedSkipGlyph(cycle = cycle, backwards = true, color = MaterialTheme.colorScheme.onSurface, width = MiniSkipWidth)

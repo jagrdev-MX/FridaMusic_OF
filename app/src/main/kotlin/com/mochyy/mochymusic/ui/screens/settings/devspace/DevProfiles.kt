@@ -137,7 +137,7 @@ internal fun DevProfilePage(
             Column(Modifier.rise(1)) {
                 Rule(Modifier.padding(top = 16.dp))
                 Text(
-                    person.bio,
+                    if (person.githubUser == "jagrdev-MX") stringResource(R.string.frida_owner_bio) else person.bio,
                     style = devText(15f, FontWeight.SemiBold, DevLinkText, -0.4f),
                     modifier = Modifier.padding(vertical = 22.dp),
                 )

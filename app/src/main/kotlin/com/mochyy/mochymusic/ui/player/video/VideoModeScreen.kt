@@ -154,6 +154,19 @@ private fun VideoModeScreen(actions: StyleActions, modifier: Modifier) {
         PlaybackClock(connection) { connection.lyricsOffsetMs.value.toLong() }
     }
     val seekClock = remember(connection) { PlaybackClock(connection) }
+    val (hidePlayerLyrics) = rememberPreference(com.mochyy.mochymusic.constants.HidePlayerLyricsKey, defaultValue = false)
+    LaunchedEffect(hidePlayerLyrics) { if (hidePlayerLyrics && state.paneContent == VideoPane.LYRICS && state.paneOpen) state.closePane() }
+    val awakeState = com.mochyy.mochymusic.ui.player.LocalPlayerAwakeState.current
+    LaunchedEffect(awakeState, sheet, state, hidePlayerLyrics) {
+        androidx.compose.runtime.snapshotFlow {
+            (sheet == null || sheet.isExpanded) && !hidePlayerLyrics &&
+                (!state.paneOpen || state.paneContent == VideoPane.LYRICS)
+        }.collect { awakeState?.videoLyricsVisible = it }
+    }
+    androidx.compose.runtime.DisposableEffect(awakeState) {
+        onDispose { awakeState?.videoLyricsVisible = false }
+    }
+    // Keep the video mode's original composition and session lifecycle independent of visibility.
     val lyrics = rememberVideoLyrics()
     val look = rememberVideoLyricLook()
     val glass = remember { GlassState() }
@@ -229,6 +242,7 @@ private fun VideoModeScreen(actions: StyleActions, modifier: Modifier) {
                         glass = glass,
                         ambient = ambient,
                         lyrics = lyrics,
+                        hideLyrics = hidePlayerLyrics,
                         look = look,
                         lyricClock = lyricClock,
                         seekClock = seekClock,
@@ -242,7 +256,7 @@ private fun VideoModeScreen(actions: StyleActions, modifier: Modifier) {
                             session = session,
                             onDismiss = { state.menuOpen = false },
                             onExitVideoMode = actions.onExitVideoMode,
-                            onOpenPane = { state.openPane(it) },
+                            onOpenPane = { if (!hidePlayerLyrics || it != VideoPane.LYRICS) state.openPane(it) },
                             onAddToPlaylist = { showAddToPlaylist = true },
                             onSongInfo = { state.songInfoOpen = true },
                             onPickVideo = { songForVideo = track },
@@ -289,6 +303,7 @@ private fun VideoModeLayout(
     glass: GlassState,
     ambient: VideoAmbientState,
     lyrics: VideoLyrics,
+    hideLyrics: Boolean,
     look: VideoLyricLook,
     lyricClock: () -> Long,
     seekClock: () -> Long,
@@ -319,6 +334,7 @@ private fun VideoModeLayout(
                 .videoGestures(
                     state = state,
                     frame = frame,
+                    hideLyrics = hideLyrics,
                     onCollapse = { sheet?.collapseSoft() },
                     onSeek = { forward ->
                         val conn = connection ?: return@videoGestures
@@ -365,7 +381,7 @@ private fun VideoModeLayout(
                         isPlaying = running,
                         fit = fit,
                         fillMaxLoss = ModeFillMaxLoss,
-                        keepScreenOn = running,
+                        keepScreenOn = false,
                         onAmbient = ambient::follow,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -403,7 +419,7 @@ private fun VideoModeLayout(
                 )
             }
 
-            if (state.paneMounted) {
+            if (state.paneMounted && (!hideLyrics || state.paneContent == VideoPane.QUEUE)) {
                 VideoPaneBackdrop(glass = glass, frame = frame, state = state, tint = ambient.pane)
                 VideoPaneContent(frame = frame, state = state, lyrics = lyrics, look = look, positionProvider = lyricClock)
             }
@@ -427,7 +443,7 @@ private fun VideoModeLayout(
                     },
             )
 
-            if (regularMounted) {
+            if (regularMounted && !hideLyrics) {
                 VideoRegularLyrics(
                     lyrics = lyrics,
                     look = look,
@@ -457,7 +473,7 @@ private fun VideoModeLayout(
                 positionProvider = seekClock,
                 onChevron = { state.menuOpen = true },
             )
-            VideoPaneHandle(frame = frame, state = state)
+            if (!hideLyrics) VideoPaneHandle(frame = frame, state = state)
         }
     }
 }
@@ -466,10 +482,11 @@ private fun VideoModeLayout(
 private fun Modifier.videoGestures(
     state: VideoModeState,
     frame: VideoFrame,
+    hideLyrics: Boolean,
     onCollapse: () -> Unit,
     onSeek: (forward: Boolean) -> Unit,
 ): Modifier = this
-    .pointerInput(state, frame) {
+    .pointerInput(state, frame, hideLyrics) {
         detectTapGestures(
             onDoubleTap = { offset ->
                 // the video's own part of the screen; an open pane keeps its taps to itself
@@ -481,14 +498,14 @@ private fun Modifier.videoGestures(
             },
             onTap = { offset ->
                 if (paneHandleZone(frame, state.paneOpen, offset.x, offset.y, this)) {
-                    if (state.paneOpen) state.closePane() else state.openPane(VideoPane.LYRICS)
+                    if (state.paneOpen) state.closePane() else if (!hideLyrics) state.openPane(VideoPane.LYRICS)
                 } else {
                     state.toggleControls()
                 }
             },
         )
     }
-    .pointerInput(state, frame) {
+    .pointerInput(state, frame, hideLyrics) {
         val travel = size.height * PaneDragShare
         val closePx = CloseDrag.toPx()
         val tracker = VelocityTracker()
@@ -506,7 +523,7 @@ private fun Modifier.videoGestures(
                     // beside an open pane the video only takes taps; the pane's own list scrolls itself
                     state.paneOpen -> DragMode.NONE
                     // the pane comes up only from its own side, where its bar is; elsewhere a drag can only close the player
-                    paneSide(frame, offset.x, this) -> DragMode.UNDECIDED
+                    !hideLyrics && paneSide(frame, offset.x, this) -> DragMode.UNDECIDED
                     else -> DragMode.COLLAPSE
                 }
             },

@@ -41,6 +41,7 @@ fun ResizableIconButton(
     indication: Indication? = null,
     onClick: () -> Unit = {},
 ) {
+    val interactionTick = rememberInteractionHaptic()
     Image(
         painter = painterResource(icon),
         contentDescription = null,
@@ -50,7 +51,7 @@ fun ResizableIconButton(
                 indication = indication ?: ripple(bounded = false),
                 interactionSource = remember { MutableInteractionSource() },
                 enabled = enabled,
-                onClick = onClick,
+                onClick = { interactionTick(); onClick() },
             )
             .alpha(if (enabled) 1f else 0.5f),
     )
@@ -67,6 +68,7 @@ fun IconButton(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable () -> Unit,
 ) {
+    val interactionTick = rememberInteractionHaptic()
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
@@ -74,8 +76,8 @@ fun IconButton(
             .clip(CircleShape)
             .background(color = colors.containerColor)
             .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
+                onClick = { interactionTick(); onClick() },
+                onLongClick = { interactionTick(); onLongClick() },
                 enabled = enabled,
                 role = Role.Button,
                 interactionSource = interactionSource,

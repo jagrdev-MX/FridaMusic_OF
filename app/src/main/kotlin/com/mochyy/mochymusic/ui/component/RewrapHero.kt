@@ -70,8 +70,8 @@ class RewrapHeroCard internal constructor(internal val bundle: RewarpBundle) {
 /** the hero card that opens your yearly rewrap, there from the 1st of december to the 6th of january */
 @Immutable
 data class RewrapHeroItem(val card: RewrapHeroCard) : HeroCarouselItem {
-    override fun label(isPlaying: Boolean): HeroLabel = HeroLabel("Rewrap", textRes = R.string.rw_brand_name)
-    override val mainText: String = "Your yearly rewrap is here"
+    override fun label(isPlaying: Boolean): HeroLabel = HeroLabel("Frida Chirp", textRes = R.string.rw_brand_name)
+    override val mainText: String = "Your year in Frida Chirp"
     override val subText: String = ""
     override val thumbnailUrl: String? = null
     override val mediaId: String? = null

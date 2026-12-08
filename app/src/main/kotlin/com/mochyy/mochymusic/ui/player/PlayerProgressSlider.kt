@@ -95,6 +95,7 @@ fun PlayerProgressSlider(
     horizontalPadding: androidx.compose.ui.unit.Dp = PlayerHorizontalPadding,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
+    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
     val endTimestamp by com.mochyy.mochymusic.utils.rememberEnumPreference(
         com.mochyy.mochymusic.constants.PlayerEndTimestampKey,
         com.mochyy.mochymusic.constants.PlayerEndTimestamp.END_TIME,
@@ -141,6 +142,7 @@ fun PlayerProgressSlider(
     }
     sliderState.onValueChangeFinished = {
         sliderPosition?.let { target ->
+            if (abs(target - progress.value.position) > 500L) interactionTick()
             // through the connection, so a fade still holding the volume down lets go, like a seek from the lock screen or the car
             playerConnection.seekTo(target)
             pendingSeek = target

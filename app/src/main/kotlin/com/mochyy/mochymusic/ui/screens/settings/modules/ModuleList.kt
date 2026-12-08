@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.modules.ModuleEntry
+import com.mochyy.mochymusic.modules.ModuleOrigin
 import com.mochyy.mochymusic.ui.component.SwipeAction
 import com.mochyy.mochymusic.ui.component.SwipeActionsBox
 import com.mochyy.mochymusic.ui.component.SwipeRemoveColor
@@ -234,7 +235,7 @@ private fun ModuleCard(entry: ModuleEntry, lifted: Boolean, updating: Boolean, o
             .then(hold)
             .padding(start = 18.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
     ) {
-        ModuleLogo(entry.id, info.name, size = 56, art = entry.icon, corner = 0.24f)
+        ModuleLogo(entry.id, info.name, size = 56, art = entry.icon, corner = 0.24f, fridaEssential = (entry.origin as? ModuleOrigin.Pack)?.preinstalled == true)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.Top) {

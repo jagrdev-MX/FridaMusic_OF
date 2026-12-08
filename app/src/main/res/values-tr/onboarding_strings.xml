@@ -74,7 +74,7 @@
     <string name="onb_sync_bring_history_title">YouTube geçmişini buraya getir</string>
     <string name="onb_sync_bring_history_desc">Diğer cihazlarındaki çalmalar FridaMusic\'nin geçmişine katılır</string>
     <string name="onb_profile_title">Profilini oluşturalım!</string>
-    <string name="onb_never_store">Mochy verilerini asla çevrimiçi saklamaz!</string>
+    <string name="onb_never_store">Cihazınızda FridaMusic keyfini çıkarın.</string>
     <string name="onb_username_prompt">kullanıcı adın ne?</string>
     <string name="onb_username_hint">kullanıcı adı</string>
     <string name="onb_set_photo">Buraya bir profil fotoğrafı koy!</string>

@@ -109,7 +109,7 @@
 
     <!-- profile -->
     <string name="onb_profile_title">Vamos criar seu perfil!</string>
-    <string name="onb_never_store">O Mochy nunca armazenará seus dados on-line!</string>
+    <string name="onb_never_store">Aproveite o FridaMusic no seu dispositivo.</string>
     <string name="onb_username_prompt">qual é seu nome de usuário?</string>
     <string name="onb_username_hint">nome de usuário</string>
     <string name="onb_set_photo">Adicione uma foto de perfil aqui!</string>

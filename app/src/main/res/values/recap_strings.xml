@@ -200,8 +200,8 @@
     <string name="rc_new_share_chooser">Share your FridaMusic Recap</string>
 
     <!-- Yearly Rewrap story -->
-    <string name="rw_brand_name">Rewrap</string>
-    <string name="rw_empty_history">Play a few songs first to unlock your Rewrap.</string>
+    <string name="rw_brand_name">Frida Chirp</string>
+    <string name="rw_empty_history">Play a few songs first to unlock your Frida Chirp.</string>
     <string name="rw_year_stories">A year can have a\nlot of stories</string>
     <string name="rw_small_part_eyebrow">and this is</string>
     <string name="rw_small_part_title">a small part\nof them</string>
@@ -248,10 +248,10 @@
     <string name="rw_card_top_songs">TOP SONGS</string>
     <string name="rw_card_top_artists">TOP ARTISTS</string>
     <string name="rw_card_top_albums">TOP ALBUMS</string>
-    <string name="rw_card_brand">rewrap</string>
+    <string name="rw_card_brand">Frida Chirp</string>
     <string name="rw_card_share">Share</string>
     <string name="rw_card_sharing">Sharing…</string>
-    <string name="rw_hero_title">Your yearly\nrewrap is here</string>
+    <string name="rw_hero_title">Your year in\nFrida Chirp</string>
     <string name="rw_hero_share">Share</string>
     <string name="rw_outro_title">See you\nnext year</string>
     <string name="rw_outro_hint">hold to share for some\nsurprises!</string>

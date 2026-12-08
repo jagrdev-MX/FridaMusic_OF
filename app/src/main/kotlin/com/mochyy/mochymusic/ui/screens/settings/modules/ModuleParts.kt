@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -86,16 +87,21 @@ internal fun storeArtModel(art: String?): Any? = art?.trim()?.takeIf(ModuleFeed:
 
 /** the module's own icon, a built-in logo, or its first letter on a colour of its own when it has neither */
 @Composable
-internal fun ModuleLogo(id: String, name: String, size: Int = 46, art: String? = null, corner: Float = 0.26f, fromStore: Boolean = false) {
+internal fun ModuleLogo(id: String, name: String, size: Int = 46, art: String? = null, corner: Float = 0.26f, fromStore: Boolean = false, fridaEssential: Boolean = false) {
     val logo = logoFor(id)
     Box(
         modifier = Modifier
             .size(size.dp)
             .clip(RoundedCornerShape((size * corner).dp))
-            .background(if (logo != null || art != null) LabColors.Row else LabColors.node(id.hashCode())),
+            .background(if (fridaEssential || logo != null || art != null) LabColors.Row else LabColors.node(id.hashCode())),
         contentAlignment = Alignment.Center,
     ) {
         when {
+            fridaEssential -> Image(
+                painterResource(R.drawable.frida_mark), null,
+                colorFilter = ColorFilter.tint(Color.White),
+                modifier = Modifier.size((size * 0.7f).dp),
+            )
             art != null -> SubcomposeAsyncImage(
                 model = if (fromStore) storeArtModel(art) else artModel(art),
                 contentDescription = null,
@@ -191,7 +197,7 @@ internal fun statusColor(entry: ModuleEntry): Color = when {
 /** where it came from and its version */
 @Composable
 internal fun moduleOrigin(entry: ModuleEntry): String = when (val origin = entry.origin) {
-    is ModuleOrigin.Pack -> "${origin.packName} · v${entry.module.info.version}"
+    is ModuleOrigin.Pack -> "${if (origin.preinstalled) stringResource(R.string.frida_essentials_name) else origin.packName} · v${entry.module.info.version}"
     else -> stringResource(
         when (origin) {
             ModuleOrigin.BuiltIn -> R.string.module_origin_built_in

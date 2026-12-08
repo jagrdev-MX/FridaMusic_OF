@@ -163,7 +163,6 @@ import com.mochyy.mochymusic.constants.MiniPlayerHeight
 import com.mochyy.mochymusic.constants.NavigationBarHeight
 import com.mochyy.mochymusic.constants.SlimNavBarHeight
 import com.mochyy.mochymusic.constants.SlimNavBarKey
-import com.mochyy.mochymusic.constants.StopMusicOnTaskClearKey
 
 import com.mochyy.mochymusic.core.updater.getAutoUpdateCheckSetting
 import com.mochyy.mochymusic.core.updater.isNewerVersion
@@ -390,14 +389,6 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
         systemScaleObserver?.let { contentResolver.unregisterContentObserver(it) }
         systemScaleObserver = null
-        if (dataStore.get(StopMusicOnTaskClearKey, false) &&
-            playerConnection?.isPlaying?.value == true &&
-            isFinishing
-        ) {
-            stopService(Intent(this, MusicService::class.java))
-            // onStop already unbound serviceConnection, so guard against a double unbind aborting cleanup below
-            runCatching { unbindService(serviceConnection) }
-        }
         rootGlassState?.discard()
         rootGlassState = null
         // the service outlives us, so take our listener off its player or a recreate leaves the old one firing
@@ -535,11 +526,22 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // keep screen on from the player's menu or a chevron button, the window flag only holds whlie the app is in front which is the point
+        // The old switch remains the master; scoped modes follow the visible player.
         val keepScreenOn by rememberPreference(com.mochyy.mochymusic.constants.KeepScreenOn, defaultValue = false)
+        val keepMusic by rememberPreference(com.mochyy.mochymusic.constants.KeepScreenOnMusicKey, defaultValue = true)
+        val keepVideo by rememberPreference(com.mochyy.mochymusic.constants.KeepScreenOnVideoKey, defaultValue = true)
+        val keepLyrics by rememberPreference(com.mochyy.mochymusic.constants.KeepScreenOnLyricsKey, defaultValue = true)
+        val keepAlways by rememberPreference(com.mochyy.mochymusic.constants.KeepScreenOnAlwaysKey, defaultValue = true)
+        val playerAwakeState = remember { com.mochyy.mochymusic.ui.player.PlayerAwakeState() }
+        val shouldKeepScreenOn = keepScreenOn && (
+            keepAlways ||
+                (keepMusic && playerAwakeState.musicExpanded) ||
+                (keepVideo && playerAwakeState.videoExpanded) ||
+                (keepLyrics && (playerAwakeState.lyricsVisible || playerAwakeState.videoLyricsVisible))
+            )
         val rootView = androidx.compose.ui.platform.LocalView.current
-        DisposableEffect(keepScreenOn) {
-            rootView.keepScreenOn = keepScreenOn
+        DisposableEffect(rootView, shouldKeepScreenOn) {
+            rootView.keepScreenOn = shouldKeepScreenOn
             onDispose { rootView.keepScreenOn = false }
         }
 
@@ -856,15 +858,15 @@ class MainActivity : ComponentActivity() {
                             mediaItem: MediaItem?,
                             reason: Int,
                         ) {
-                            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED &&
-                                mediaItem != null &&
-                                playerBottomSheetState.isDismissed
-                            ) {
+                            if (mediaItem != null && playerBottomSheetState.isDismissed) {
                                 playerBottomSheetState.collapseSoft()
                             }
                         }
                     }
                     player.addListener(listener)
+                    if (player.currentMediaItem != null && playerBottomSheetState.isDismissed) {
+                        playerBottomSheetState.collapseSoft()
+                    }
                     onDispose {
                         player.removeListener(listener)
                     }
@@ -968,6 +970,7 @@ class MainActivity : ComponentActivity() {
                     LocalContentColor provides (com.mochyy.mochymusic.modules.skin.ActiveSkin.theme?.color { ink }
                         ?: if (pureBlack) Color.White else contentColorFor(MaterialTheme.colorScheme.surface)),
                     com.mochyy.mochymusic.ui.component.LocalPlayerBottomSheetState provides playerBottomSheetState,
+                    com.mochyy.mochymusic.ui.player.LocalPlayerAwakeState provides playerAwakeState,
 
                     LocalPlayerConnection provides playerConnection,
                     LocalGlassState provides glassState,

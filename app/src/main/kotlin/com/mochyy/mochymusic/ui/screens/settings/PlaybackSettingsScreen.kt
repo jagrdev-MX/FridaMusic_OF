@@ -91,8 +91,9 @@ private fun listeningItems(): List<SettingsItem> {
             onCheckedChange = onPauseOnMuteChange,
         ),
         switchItem(
-            key = "Save Player's last state",
-            title = stringResource(R.string.playback_save_state),
+            key = "Persistent queue",
+            title = stringResource(R.string.persistent_queue_title),
+            description = stringResource(R.string.persistent_queue_description),
             icon = painterResource(R.drawable.cached),
             checked = persistentQueue,
             onCheckedChange = onPersistentQueueChange,

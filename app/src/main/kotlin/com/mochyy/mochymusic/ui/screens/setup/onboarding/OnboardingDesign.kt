@@ -178,6 +178,7 @@ internal fun OnbButton(
     style: OnbButtonStyle = OnbButtonStyle.Primary,
     enabled: Boolean = true,
 ) {
+    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Box(
@@ -193,7 +194,7 @@ internal fun OnbButton(
             }
             .clip(CircleShape)
             .background(if (style == OnbButtonStyle.Primary) Onb.ButtonPrimary else Onb.ButtonSecondary)
-            .clickable(interactionSource = interaction, indication = RemoteFocus, enabled = enabled, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = RemoteFocus, enabled = enabled, onClick = { interactionTick(); onClick() })
             .padding(horizontal = 20.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {

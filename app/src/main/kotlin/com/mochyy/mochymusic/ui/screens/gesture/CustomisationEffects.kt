@@ -57,6 +57,7 @@ import com.mochyy.mochymusic.constants.EnableElementBlurAnimatorKey
 import com.mochyy.mochymusic.constants.EnableProgressiveBlurKey
 import com.mochyy.mochymusic.constants.LyricsMotionStyle
 import com.mochyy.mochymusic.constants.LyricsMotionStyleKey
+import com.mochyy.mochymusic.constants.HidePlayerLyricsKey
 import com.mochyy.mochymusic.constants.PlayerNavBarDefault
 import com.mochyy.mochymusic.constants.PlayerNavBarKey
 import com.mochyy.mochymusic.constants.PlayerStatusBarDefault
@@ -230,8 +231,17 @@ internal fun AnimationSection(modifier: Modifier = Modifier) {
 @Composable
 internal fun LyricsStyleSection(modifier: Modifier = Modifier) {
     val (style, onStyle) = rememberEnumPreference(LyricsMotionStyleKey, defaultValue = LyricsMotionStyle.MOTION)
+    val (hideLyrics, setHideLyrics) = rememberPreference(HidePlayerLyricsKey, defaultValue = false)
     val names = LyricsMotionStyle.entries.associateWith { stringResource(lyricStyleNameRes(it)) }
     Column(modifier.fillMaxWidth()) {
+        com.mochyy.mochymusic.ui.screens.audiolab.LabCard(padding = 20.dp, modifier = Modifier.padding(horizontal = CustomisePageMargin)) {
+            com.mochyy.mochymusic.ui.screens.audiolab.LabToggleRow(
+                title = stringResource(R.string.hide_player_lyrics),
+                checked = hideLyrics,
+                onCheckedChange = setHideLyrics,
+            )
+        }
+        Spacer(Modifier.height(11.dp))
         StylePagerSection(
             category = stringResource(R.string.customise_lyrics_animation),
             styles = LyricsMotionStyle.entries,

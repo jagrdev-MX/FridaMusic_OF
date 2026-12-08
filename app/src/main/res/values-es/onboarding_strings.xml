@@ -113,7 +113,7 @@
 
     <!-- perfil -->
     <string name="onb_profile_title">¡Creemos tu perfil!</string>
-    <string name="onb_never_store">¡Mochy nunca almacenará tus datos en línea!</string>
+    <string name="onb_never_store">Disfruta FridaMusic en tu dispositivo.</string>
     <string name="onb_username_prompt">¿cuál es tu nombre de usuario?</string>
     <string name="onb_username_hint">usuario</string>
     <string name="onb_set_photo">¡Elige una foto de perfil aquí!</string>
@@ -169,7 +169,7 @@
     <string name="onb_import_csv_desc">Un archivo de lista de TuneMyMusic, Exportify o Mochy</string>
     <string name="onb_pack_title">Elige un paquete de módulos esencial</string>
     <string name="onb_pack_body">Si quieres reproducir música por internet, un paquete de módulos puede aportar su propio motor de streaming, búsquedas y otras funciones. A continuación solo mostraremos los paquetes esenciales para escuchar música en línea. Puedes omitir este paso e instalar uno después desde la tienda de módulos. Mientras no instales un paquete esencial, FridaMusic seguirá funcionando plenamente como reproductor local sin conexión.</string>
-    <string name="onb_pack_note">Los paquetes de módulos provienen de terceros, por lo que las solicitudes de eliminación deben dirigirse a sus propietarios. Mochy solo proporciona un entorno donde ejecutarlos.</string>
+    <string name="onb_pack_note">Los paquetes de módulos provienen de terceros, por lo que las solicitudes de eliminación deben dirigirse a sus propietarios. FridaMusic solo proporciona un entorno donde ejecutarlos.</string>
     <string name="onb_pack_skip">Omitir; seguiré sin conexión</string>
     <string name="essentials_title">Esenciales</string>
     <string name="essentials_subtitle">Por ahora solo puedes elegir uno</string>

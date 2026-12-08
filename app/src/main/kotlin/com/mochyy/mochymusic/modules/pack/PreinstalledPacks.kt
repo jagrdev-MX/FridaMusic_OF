@@ -49,3 +49,7 @@ internal object PreinstalledPacks {
         context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
     }.getOrDefault(0L)
 }
+
+/** Only the bundled, verified APK asset gets the commercial display name. */
+internal val InstalledPackInfo.isBundledEssentialPack: Boolean
+    get() = preinstalled && fileName == "mochy-essentials.mochypck"

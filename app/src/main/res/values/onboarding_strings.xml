@@ -109,7 +109,7 @@
 
     <!-- profile -->
     <string name="onb_profile_title">Let\'s create your profile!</string>
-    <string name="onb_never_store">Mochy will never store your data online!</string>
+    <string name="onb_never_store">Enjoy FridaMusic on your device.</string>
     <string name="onb_username_prompt">what\'s your username?</string>
     <string name="onb_username_hint">username</string>
     <string name="onb_set_photo">Set a profile picture here!</string>
@@ -174,7 +174,7 @@
     <!-- essential modulepack -->
     <string name="onb_pack_title">Let\'s pick an essential modulepack</string>
     <string name="onb_pack_body">Say you want to stream online. A modulepack can bring its own streaming backend, its search, and a bunch of features. Next, we\'ll only show you modulepacks that are essential for streaming online. You can skip this and install one anytime from the module store. Until an essential modulepack is installed, FridaMusic still works fully as an offline, local-only player.</string>
-    <string name="onb_pack_note">Modulepacks come from third parties, so removal requests go to their owners. Mochy only gives modulepacks a place to run.</string>
+    <string name="onb_pack_note">Modulepacks come from third parties, so removal requests go to their owners. FridaMusic only gives modulepacks a place to run.</string>
     <string name="onb_pack_skip">nah, skip. I\'ll stay offline</string>
     <string name="essentials_title">Essentials</string>
     <string name="essentials_subtitle">For now, you can only pick one</string>

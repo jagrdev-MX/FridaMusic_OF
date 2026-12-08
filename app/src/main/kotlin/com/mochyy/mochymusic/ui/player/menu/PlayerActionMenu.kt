@@ -66,6 +66,7 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.CanvasBestQualityKey
 import com.mochyy.mochymusic.constants.DisableAiFilterKey
 import com.mochyy.mochymusic.constants.KeepScreenOn
+import com.mochyy.mochymusic.constants.HidePlayerLyricsKey
 import com.mochyy.mochymusic.constants.PlayVideoBackgroundKey
 import com.mochyy.mochymusic.constants.VideoQuality
 import com.mochyy.mochymusic.constants.VideoQualityKey
@@ -552,6 +553,8 @@ fun PlayerActionMenu(
                 Spacer(modifier = Modifier.height(8.dp))
                 FloatingLyricsRow()
                 Spacer(modifier = Modifier.height(8.dp))
+                HidePlayerLyricsRow()
+                Spacer(modifier = Modifier.height(8.dp))
                 MenuRow(
                     icon = R.drawable.speed,
                     title = stringResource(R.string.video_mode_speed),
@@ -755,6 +758,17 @@ private fun FloatingLyricsRow() {
         title = androidx.compose.ui.res.stringResource(R.string.settings_floating_lyrics),
         onClick = { setFloating(!floating) },
         trailing = { AppSwitch(checked = floating, onCheckedChange = setFloating) },
+    )
+}
+
+@Composable
+private fun HidePlayerLyricsRow() {
+    val (hidden, setHidden) = rememberPreference(HidePlayerLyricsKey, defaultValue = false)
+    MenuRow(
+        icon = R.drawable.lyrics,
+        title = stringResource(R.string.hide_player_lyrics),
+        onClick = { setHidden(!hidden) },
+        trailing = { AppSwitch(checked = hidden, onCheckedChange = setHidden) },
     )
 }
 

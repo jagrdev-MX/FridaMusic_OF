@@ -125,7 +125,7 @@ internal fun InfoCard(entry: ModuleEntry, onRaise: () -> Unit) {
                 origin.official -> R.string.modules_pack_verified
                 else -> R.string.modules_pack_community
             }
-            "${origin.packName} (${stringResource(trust)})"
+            "${if (origin.preinstalled) stringResource(R.string.frida_essentials_name) else origin.packName} (${stringResource(trust)})"
         }
     }
     PageCard(padding = 18) {

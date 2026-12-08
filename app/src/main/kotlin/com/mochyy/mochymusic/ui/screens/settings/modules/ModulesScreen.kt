@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.mochyy.mochymusic.modules.pack.InstalledPackInfo
+import com.mochyy.mochymusic.modules.pack.isBundledEssentialPack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -182,7 +183,7 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
         val added = remember(pack.packId) { viewModel.packModuleCount(pack.packId) }
         var withModules by remember(pack.packId) { mutableStateOf(false) }
         ActionPromptDialog(
-            title = stringResource(R.string.module_remove_title, if (pack.preinstalled) stringResource(R.string.frida_essentials_name) else pack.name),
+            title = stringResource(R.string.module_remove_title, if (pack.isBundledEssentialPack) stringResource(R.string.frida_essentials_name) else pack.name),
             onDismiss = { removingPack = null },
             onCancel = { removingPack = null },
             onConfirm = {
@@ -211,7 +212,7 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
 
 @Composable
 private fun InstalledPackCard(pack: InstalledPackInfo, on: Boolean, onToggle: (Boolean) -> Unit, onRemove: () -> Unit) {
-    val displayName = if (pack.preinstalled) stringResource(R.string.frida_essentials_name) else pack.name
+    val displayName = if (pack.isBundledEssentialPack) stringResource(R.string.frida_essentials_name) else pack.name
     val badgeBg = if (pack.official) Color(0xFF1F3B2C) else Color(0xFF3E2D15)
     val badgeFg = if (pack.official) Color(0xFF69F0AE) else Color(0xFFFFB340)
     val badge = when {
@@ -227,7 +228,7 @@ private fun InstalledPackCard(pack: InstalledPackInfo, on: Boolean, onToggle: (B
             .background(ModuleRowColor)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        ModuleLogo(pack.packId, displayName, size = 50, art = pack.iconPath, corner = 0.24f)
+        ModuleLogo(pack.packId, displayName, size = 50, art = pack.iconPath, corner = 0.24f, fridaEssential = pack.isBundledEssentialPack)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

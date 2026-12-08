@@ -8,7 +8,7 @@
     <string name="experimental_force_playback_title">Forzar reproducción</string>
     <string name="experimental_force_yt_blur_title">Forzar desenfoque de YouTube a 1500 px</string>
     <string name="experimental_force_recap_title">Forzar la visualización del resumen mensual</string>
-    <string name="experimental_rewarp_title">Rewrap</string>
+    <string name="experimental_rewarp_title">Frida Chirp</string>
     <string name="experimental_big_disc_title">Estilos de portada con disco grande</string>
     <string name="experimental_music_haptics_title">Vibración al ritmo de la música</string>
     <string name="experimental_haptic_sensitivity_title">Sensibilidad de la vibración</string>
@@ -184,4 +184,9 @@
     <string name="discord_playing_prefix">Reproduciendo\u0020</string>
     <string name="discord_time_elapsed">%1$s transcurridos</string>
     <string name="discord_cd_avatar">Tu imagen de Discord</string>
+    <string name="settings_screen_awake_section">Pantalla encendida</string>
+    <string name="settings_awake_music">Mantener solo con música</string>
+    <string name="settings_awake_video">Mantener solo con video</string>
+    <string name="settings_awake_lyrics">Mantener con letras desplegadas</string>
+    <string name="settings_awake_always">Siempre encendida</string>
 </resources>

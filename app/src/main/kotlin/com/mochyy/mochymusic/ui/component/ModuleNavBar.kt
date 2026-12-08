@@ -192,6 +192,7 @@ private fun RowScope.BarTabView(
     onTap: () -> Unit,
     onDoubleTap: (() -> Unit)?,
 ) {
+    val interactionTick = rememberInteractionHaptic()
     val viewConfiguration = LocalViewConfiguration.current
     val interaction = remember { MutableInteractionSource() }
     val lastTap = remember { longArrayOf(0L) }
@@ -211,6 +212,7 @@ private fun RowScope.BarTabView(
             .then(if (bar.idle != null && lit) Modifier.damageBoundary() else Modifier)
             .pressBounce(interaction, pressedScale = 0.85f)
             .clickable(interactionSource = interaction, indication = RemoteFocus) {
+                if (!lit) interactionTick()
                 press.play()
                 tabTapped(lastTap, viewConfiguration.doubleTapTimeoutMillis, onDoubleTap, onTap)
             },
