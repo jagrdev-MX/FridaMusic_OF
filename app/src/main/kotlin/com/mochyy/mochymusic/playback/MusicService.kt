@@ -1768,7 +1768,7 @@ class MusicService :
                 if (player !== this@MusicService.player) updateTrackLevel(player)
                 val mediaId = player.currentMediaItem?.mediaId
                 val format = StreamFacts.selectedAudio(tracks)
-                if (mediaId != null && format != null) recordDecodedFormat(mediaId, format)
+                if (mediaId != null && format != null && player === this@MusicService.player) recordDecodedFormat(mediaId, format)
                 // audio no decoder takes plays on in silence, so only the main player's song is checked and a crossmix's next one waits
                 if (mediaId != null && player === this@MusicService.player &&
                     tracks.containsType(C.TRACK_TYPE_AUDIO) &&
@@ -4603,6 +4603,7 @@ class MusicService :
         resolvedStreamSources.remove(mediaId)
         songUrlCache.remove(mediaId)
         dropModuleCache(mediaId)
+        resetStreamStatistics(mediaId)
         val index = player.currentMediaItemIndex
         val position = player.currentPosition
         val wasPlaying = player.playWhenReady
@@ -5404,12 +5405,82 @@ class MusicService :
         if (delayMs <= 0) return
 
         val targetMediaId = player.currentMediaItem?.mediaId
+        val outgoingPlayer = player
+        val jioAhead = (nextId?.let { forcedRoutes[it]?.providerId }
+            ?: sourceModules.order.value.firstOrNull { sourceModules.isUsable(it) }) ==
+            com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule.Id
 
         crossfadeTriggerJob = scope.launch {
-            delay(delayMs)
-            if (isActive && player.isPlaying && player.currentMediaItem?.mediaId == targetMediaId && !sleepTimer.pauseWhenSongEnd) {
-                startCrossfade(effectiveDuration.toLong())
+            val leadMs = if (jioAhead) minOf(delayMs, JioCrossfadePrepareMs) else 0L
+            delay(delayMs - leadMs)
+            var staged: ExoPlayer? = null
+            try {
+                if (leadMs > 0 && player === outgoingPlayer && player.isPlaying && player.currentMediaItem?.mediaId == targetMediaId &&
+                    player.nextMediaItemIndex == nextIdx && secondaryPlayer == null && !sleepTimer.pauseWhenSongEnd
+                ) {
+                    val incoming = createExoPlayer(publish = false)
+                    staged = incoming
+                    secondaryPlayer = incoming
+                    incoming.addListener(secondaryPlayerListener)
+                    val items = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
+                    incoming.setMediaItems(items)
+                    copyPlayOrder(from = player, to = incoming)
+                    incoming.seekTo(nextIdx, 0L)
+                    incoming.playbackParameters = player.playbackParameters
+                    incoming.volume = 0f
+                    incoming.repeatMode = player.repeatMode
+                    incoming.shuffleModeEnabled = player.shuffleModeEnabled
+                    incoming.prepare()
+                }
+                if (leadMs > 0) delay(leadMs)
+                if (isActive && player === outgoingPlayer && player.isPlaying && player.currentMediaItem?.mediaId == targetMediaId &&
+                    player.nextMediaItemIndex == nextIdx && !sleepTimer.pauseWhenSongEnd
+                ) {
+                    val ready = staged
+                    if (ready != null && secondaryPlayer === ready) {
+                        ready.playWhenReady = true
+                        // Keep the outgoing song active while JioSaavn finishes loading. A player
+                        // in BUFFERING cannot contribute audio to a crossfade yet.
+                        val remainingMs = player.duration - player.currentPosition
+                        if (remainingMs > CrossfadeReadyMarginMs &&
+                            awaitCrossfadePlayback(ready, remainingMs - CrossfadeReadyMarginMs) &&
+                            player === outgoingPlayer && player.isPlaying && player.currentMediaItem?.mediaId == targetMediaId &&
+                            player.nextMediaItemIndex == nextIdx && secondaryPlayer === ready
+                        ) {
+                            val fadeMs = minOf(effectiveDuration.toLong(), player.duration - player.currentPosition)
+                            if (fadeMs > CrossfadeReadyMarginMs) performCrossfadeSwap(fadeMs)
+                        }
+                    } else if (!jioAhead) startCrossfade(effectiveDuration.toLong())
+                }
+            } finally {
+                val unused = staged
+                if (unused != null && secondaryPlayer === unused && player !== unused) {
+                    secondaryPlayer = null
+                    unused.removeListener(secondaryPlayerListener)
+                    CrossmixHost().discard(unused)
+                }
             }
+        }
+    }
+
+    private suspend fun awaitCrossfadePlayback(incoming: ExoPlayer, timeoutMs: Long): Boolean {
+        if (incoming.isPlaying) return true
+        val started = kotlinx.coroutines.CompletableDeferred<Boolean>()
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) started.complete(true)
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                started.complete(false)
+            }
+        }
+        incoming.addListener(listener)
+        return try {
+            if (incoming.isPlaying) true
+            else withTimeoutOrNull(timeoutMs) { started.await() } == true
+        } finally {
+            incoming.removeListener(listener)
         }
     }
 
@@ -5478,7 +5549,26 @@ class MusicService :
     // the next song always gets its first seconds fetched ahead so a skip starts at once, and "blend skips" adds the one before and more coming up
     private fun prefetchNeighbours() {
         prefetchJob?.cancel()
-        if (player.mediaItemCount == 0 || !canFetchAhead()) return
+        if (player.mediaItemCount == 0) return
+        val jioId = com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule.Id
+        val nextId = upcomingIndices(1).firstOrNull()?.let { player.getMediaItemAt(it).mediaId }
+        val nextProvider = nextId?.let { forcedRoutes[it]?.providerId }
+            ?: sourceModules.order.value.firstOrNull { sourceModules.isUsable(it) }
+        if (nextProvider == jioId &&
+            !connectivityManager.isActiveNetworkMetered && !com.mochyy.mochymusic.utils.DataSaver.isActive(this)
+        ) {
+            if (nextId != null) prefetchJob = scope.launch(Dispatchers.IO) {
+                delay(PrefetchDelayMs)
+                if (!onThePhone(nextId) && forcedRoutes[nextId]?.providerId in listOf(null, jioId)) {
+                    val track = trackQueryOf(nextId) ?: return@launch
+                    val module = sourceModules.module(jioId) ?: return@launch
+                    runCatching { module.resolve(track, sourceModules.playbackPicks(jioId, module)) }
+                        .onFailure { Timber.tag(TAG).d(it, "Couldn't prepare JioSaavn for $nextId") }
+                }
+            }
+            return
+        }
+        if (!canFetchAhead()) return
         // data saver keeps it to the next one, the extra songs are only worth it on a connection that doesn't count
         val ahead = if (!skipBlend || com.mochyy.mochymusic.utils.DataSaver.isActive(this)) 1 else blendAhead
         val upcoming = upcomingIndices(ahead)
@@ -5578,7 +5668,7 @@ class MusicService :
         val savedRepeatMode = dataStore.get(RepeatModeKey, REPEAT_MODE_OFF)
         val savedShuffleEnabled = dataStore.get(ShuffleModeKey, false)
 
-        secondaryPlayer = createExoPlayer()
+        secondaryPlayer = createExoPlayer(publish = false)
         val secPlayer = secondaryPlayer!!
         secPlayer.addListener(secondaryPlayerListener)
 
@@ -5618,6 +5708,9 @@ class MusicService :
         fadingPlayer = currentPlayer
         player = nextPlayer
         _playerFlow.value = player
+        nextPlayer.currentMediaItem?.mediaId?.let { id ->
+            StreamFacts.selectedAudio(nextPlayer.currentTracks)?.let { recordDecodedFormat(id, it) }
+        }
         secondaryPlayer = null
         announceEffectSession(nextPlayer.audioSessionId, open = true)
 
@@ -5690,9 +5783,11 @@ class MusicService :
     // the two volume ramps of a crossfade, stepped every frame by the time the new song has really played; [incomingFx] is the new song's layered effect, armed before it started
     private suspend fun rampCrossfade(durationMs: Long, skipCurve: Boolean, incomingFx: CrossmixTransitionAudioProcessor?) {
         val startVolume = runCatching { fadingPlayer?.volume ?: 1f }.getOrDefault(1f)
+        val frameMs = if (!skipCurve && resolvedSourceIds[player.currentMediaItem?.mediaId] ==
+            com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule.Id) JioCrossfadeFrameMs else CrossfadeFrameMs
         // the old song carries on until the new one is really heard, and a new song that never starts only gets so long
         val started = withTimeoutOrNull(CrossfadeStartWaitMs) {
-            while (currentCoroutineContext().isActive && !player.isPlaying) delay(CrossfadeFrameMs)
+            while (currentCoroutineContext().isActive && !player.isPlaying) delay(frameMs)
             true
         }
         // still silent after the wait: the ramp below would sit at zero heard time forever, so the cleanup takes over now
@@ -5707,7 +5802,7 @@ class MusicService :
         var lastClock = android.os.SystemClock.elapsedRealtime()
         var lastPosition = player.currentPosition
         while (currentCoroutineContext().isActive && heardMs < durationMs) {
-            delay(CrossfadeFrameMs)
+            delay(frameMs)
             val now = android.os.SystemClock.elapsedRealtime()
             val position = player.currentPosition
             val wallMs = now - lastClock
@@ -5794,7 +5889,7 @@ class MusicService :
         streamFacts.update { all ->
             val old = all[mediaId]
             val merged = if (old?.fromModule == true) {
-                old.copy(codec = old.codec ?: codec, sampleRate = sampleRate ?: old.sampleRate)
+                old.copy(codec = codec ?: old.codec, sampleRate = sampleRate ?: old.sampleRate)
             } else StreamFacts(codec = codec, sampleRate = sampleRate)
             // HE-AAC's container can give its core's rate; the decoder plays it at twice that
             val facts = if (merged.codec == "HE-AAC" && (merged.sampleRate ?: 0) in 1..24_000) {
@@ -5804,9 +5899,15 @@ class MusicService :
         }
     }
 
-    /** [mediaId] goes to YouTube: whatever a module said about it last time no longer holds */
+    /** The decoder has not confirmed this new stream yet. */
     private fun forgetModuleFacts(mediaId: String) {
-        streamFacts.update { all -> if (all[mediaId]?.fromModule == true) all - mediaId else all }
+        streamFacts.update { all -> all + (mediaId to StreamFacts()) }
+    }
+
+    private fun resetStreamStatistics(mediaId: String) {
+        playerInspectors[player]?.resetForStream(mediaId)
+        streamFacts.update { it + (mediaId to StreamFacts()) }
+        _playingFrom.update { it - mediaId }
     }
 
     // providers that failed on this song lately, forgotten after a while or one slow answer sent the song to youtube forever
@@ -6007,6 +6108,7 @@ class MusicService :
             forcedRoutes[mediaId] = route
             failedSources.remove(mediaId)
             failedSourcesAt.remove(mediaId)
+            resetStreamStatistics(mediaId)
             val index = player.currentMediaItemIndex
             val position = player.currentPosition
             // stopping releases the song's source; preparing again fetches it, now from the picked provider
@@ -6115,6 +6217,9 @@ class MusicService :
             fadingPlayer = outgoing
             player = incoming
             _playerFlow.value = incoming
+            incoming.currentMediaItem?.mediaId?.let { id ->
+                StreamFacts.selectedAudio(incoming.currentTracks)?.let { recordDecodedFormat(id, it) }
+            }
             // set when it was made, seconds ago, so mute or slider changes since then never reached it
             incoming.volume = targetVolume()
             announceEffectSession(incoming.audioSessionId, open = true)
@@ -6351,8 +6456,11 @@ class MusicService :
         // back after this far into a song starts it over, like the previous button always did
         const val BlendRestartAfterMs = 3_000L
         const val CrossfadeFrameMs = 16L
+        const val JioCrossfadeFrameMs = 32L
         // how long a crossfade waits for the new song to be heard before it lets go and the new song plays on its own
         const val CrossfadeStartWaitMs = 12_000L
+        const val JioCrossfadePrepareMs = 12_000L
+        const val CrossfadeReadyMarginMs = 750L
         // about the first 20 to 30 seconds of a song, enough for a skip to start straight from the cache
         const val PrefetchBytes = 512L * 1024L
         const val PrefetchDelayMs = 4_000L

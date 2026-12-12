@@ -511,4 +511,7 @@
     <string name="mixit_clear_all">Reset all %1$d custom transitions</string>
     <string name="mixit_clear_all_confirm">Tap again to reset all %1$d custom transitions</string>
     <string name="mixit_need_two_songs">Add at least 2 songs to customize transitions</string>
+    <string name="playback_hold_previous">Hold previous arrow</string>
+    <string name="playback_hold_next">Hold next arrow</string>
+    <string name="playback_hold_description">Temporary multiplier of the current speed while holding. Set each arrow independently.</string>
 </resources>

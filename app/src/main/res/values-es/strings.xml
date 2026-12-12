@@ -457,4 +457,7 @@
     <string name="mixit_clear_all">Restablecer las %1$d transiciones personalizadas</string>
     <string name="mixit_clear_all_confirm">Toca de nuevo para restablecer las %1$d transiciones personalizadas</string>
     <string name="mixit_need_two_songs">Agrega al menos 2 canciones para personalizar las transiciones</string>
+    <string name="playback_hold_previous">Mantener flecha anterior</string>
+    <string name="playback_hold_next">Mantener flecha siguiente</string>
+    <string name="playback_hold_description">Multiplica temporalmente la velocidad actual al mantener pulsada. Configura cada flecha por separado.</string>
 </resources>

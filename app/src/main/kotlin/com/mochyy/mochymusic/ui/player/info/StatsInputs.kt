@@ -82,7 +82,7 @@ internal fun rememberStatsInput(service: MusicService, mediaId: String, duration
         details = details.takeIf { it.mediaId == null || it.mediaId == mediaId } ?: StreamDetails(mediaId = mediaId),
         facts = facts,
         // youtube's record only describes youtube's stream
-        youtubeFormat = format?.takeIf { from?.providerId == SourceModules.YouTubeId },
+        youtubeFormat = format?.takeIf { from?.providerId == SourceModules.YouTubeId && service.streamFacts.value[mediaId] == null },
         from = from,
         durationMs = durationMs,
         playerVolume = volume,

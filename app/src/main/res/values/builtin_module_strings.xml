@@ -3,7 +3,7 @@
     <string name="builtin_module_apple_description">Plays your Apple Music subscription in AAC 256 with every Audio Lab effect, and integrates your playlists, albums, history and links</string>
     <string name="builtin_module_spotify_description">Connects your Spotify account for playlists, saved albums, listening history, link copy and Canvas</string>
     <string name="builtin_module_monochrome_description">Lossless FLAC for every song Monochrome has, no account needed, with every Audio Lab effect</string>
-    <string name="builtin_module_jiosaavn_description">JioSaavn\'s catalog in AAC up to 320 kbps, no account needed. Strongest on Indian music</string>
+    <string name="builtin_module_jiosaavn_description">JioSaavn music catalog in AAC up to 320 kbps, with optimized search for international and regional songs, subject to availability</string>
     <string name="builtin_module_stream">Stream</string>
     <string name="builtin_module_apple_aac_description">Apple Music\'s standard stereo stream</string>
     <string name="builtin_module_apple_he_description">A quarter of the data, for slow or metered networks</string>

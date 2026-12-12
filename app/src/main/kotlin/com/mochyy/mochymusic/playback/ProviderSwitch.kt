@@ -5,7 +5,9 @@ package com.mochyy.mochymusic.playback
 import com.mochyy.mochymusic.module.SourceStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -94,6 +96,7 @@ class ProviderSwitch(private val scope: () -> CoroutineScope, private val host: 
                 if (wasPlaying) host.resumePlayback()
                 return@launch
             }
+            currentCoroutineContext().ensureActive()
             host.switchTo(mediaId, route, wasPlaying)
             _state.value = ProviderSwitchState.Done(providerId)
         }

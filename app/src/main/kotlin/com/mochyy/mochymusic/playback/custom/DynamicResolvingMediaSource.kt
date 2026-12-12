@@ -23,6 +23,7 @@ import androidx.media3.exoplayer.drm.FrameworkMediaDrm
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -50,7 +51,7 @@ class DynamicResolvingMediaSource(
     // the resolved stream's source is built and prepared on the playback thread this source was prepared on as media3 requires, it used to be done on main which mostly got away with it but a drm session manager binds itself to the thread it's set up on and one bound to main never decrypted anything
     @Volatile private var playbackHandler: Handler? = null
     /** bumped on every prepare and release, so a resolution that finishes late is dropped */
-    private var generation = 0
+    @Volatile private var generation = 0
 
     override fun prepareSourceInternal(mediaTransferListener: androidx.media3.datasource.TransferListener?) {
         super.prepareSourceInternal(mediaTransferListener)
@@ -66,23 +67,23 @@ class DynamicResolvingMediaSource(
             val mediaId = originalMediaItem.mediaId
             val result = try {
                 fetcherAction(mediaId)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: androidx.media3.common.PlaybackException) {
-
-                fetchError = java.io.IOException(e)
+                if (gen == generation) fetchError = java.io.IOException(e)
                 null
             } catch (e: Exception) {
                 Timber.e(e, "Failed to fetch stream for mediaId: $mediaId")
-                fetchError = if (e is java.io.IOException) e else java.io.IOException(e)
+                if (gen == generation) fetchError = if (e is java.io.IOException) e else java.io.IOException(e)
                 null
             }
 
-            // a failed lookup plays from nowhere: announcing YouTube for it would be wrong
-            if (fetchError == null) onSourceResolved(mediaId, result?.source ?: "YouTube Music")
+            if (gen != generation) return@launch
 
             if (result == null) {
                 if (fetchError == null) {
 
-                    prepareChild(gen, mediaSourceFactoryProvider(null), originalMediaItem)
+                    prepareChild(gen, mediaSourceFactoryProvider(null), originalMediaItem, "YouTube Music")
                 }
 
                 return@launch
@@ -106,7 +107,7 @@ class DynamicResolvingMediaSource(
                 builder.setDrmConfiguration(
                     MediaItem.DrmConfiguration.Builder(C.WIDEVINE_UUID).setMultiSession(true).build()
                 )
-                prepareChild(gen, mediaSourceFactoryProvider(drmManager), builder.build())
+                prepareChild(gen, mediaSourceFactoryProvider(drmManager), builder.build(), result.source ?: "YouTube Music")
             } else if (!result.decryptionKey.isNullOrBlank()) {
 
                 val drmCallback = object : MediaDrmCallback {
@@ -152,20 +153,21 @@ class DynamicResolvingMediaSource(
                     MediaItem.DrmConfiguration.Builder(C.CLEARKEY_UUID).build()
                 )
 
-                prepareChild(gen, localFactory, builder.build())
+                prepareChild(gen, localFactory, builder.build(), result.source ?: "YouTube Music")
             } else {
-                prepareChild(gen, mediaSourceFactoryProvider(null), builder.build())
+                prepareChild(gen, mediaSourceFactoryProvider(null), builder.build(), result.source ?: "YouTube Music")
             }
         }
     }
 
-    private fun prepareChild(gen: Int, factory: MediaSource.Factory, item: MediaItem) {
+    private fun prepareChild(gen: Int, factory: MediaSource.Factory, item: MediaItem, source: String) {
         playbackHandler?.post {
             // released, or prepared again, while the stream was being looked up
             if (gen != generation) return@post
-            val source = factory.createMediaSource(item)
-            innerMediaSource = source
-            prepareChildSource(null, source)
+            val childSource = factory.createMediaSource(item)
+            innerMediaSource = childSource
+            prepareChildSource(null, childSource)
+            onSourceResolved(item.mediaId, source)
         }
     }
 

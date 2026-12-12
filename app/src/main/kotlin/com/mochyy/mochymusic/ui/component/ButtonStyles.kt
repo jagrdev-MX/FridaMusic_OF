@@ -95,14 +95,18 @@ fun Modifier.tapOrHold(
                 onPress = { offset ->
                     val press = PressInteraction.Press(offset)
                     interactionSource?.emit(press)
-                    val released = tryAwaitRelease()
-                    interactionSource?.emit(
-                        if (released) PressInteraction.Release(press) else PressInteraction.Cancel(press)
-                    )
-                    if (holding) {
-                        holding = false
-                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                        holdEnd?.invoke()
+                    var released = false
+                    try {
+                        released = tryAwaitRelease()
+                    } finally {
+                        interactionSource?.tryEmit(
+                            if (released) PressInteraction.Release(press) else PressInteraction.Cancel(press)
+                        )
+                        if (holding) {
+                            holding = false
+                            haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                            holdEnd?.invoke()
+                        }
                     }
                 },
                 onLongPress = if (holdable) {

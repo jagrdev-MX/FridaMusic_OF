@@ -2,7 +2,7 @@
 <resources>
     <string name="builtin_module_apple_description">Reproduce tu suscripción de Apple Music en AAC 256 con todos los efectos de Audio Lab, e integra tus listas, álbumes, historial y enlaces.</string>
     <string name="builtin_module_monochrome_description">FLAC sin pérdida para cada canción que Monochrome disponga, sin necesidad de cuenta</string>
-    <string name="builtin_module_jiosaavn_description">Catálogo de JioSaavn en AAC de hasta 320 kbps, sin necesidad de cuenta. Destaca por su música de la India.</string>
+    <string name="builtin_module_jiosaavn_description">Catálogo musical de JioSaavn en AAC de hasta 320 kbps, con búsqueda optimizada de canciones internacionales y regionales, según disponibilidad</string>
     <string name="builtin_module_stream">Transmisión</string>
     <string name="builtin_module_apple_aac_description">Transmisión estéreo estándar de Apple Music</string>
     <string name="builtin_module_apple_he_description">Un cuarto del uso de datos, para redes lentas o de uso medido</string>

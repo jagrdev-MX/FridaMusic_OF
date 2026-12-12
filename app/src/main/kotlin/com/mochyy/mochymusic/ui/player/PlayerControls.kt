@@ -89,22 +89,55 @@ fun PlayerControls(
 internal const val HoldFastFactor = 2f
 internal const val HoldSlowFactor = 0.5f
 
+internal fun holdSpeedLabel(factor: Float): String = "${factor.toString().removeSuffix(".0")}×"
+
+@Composable
+internal fun rememberHoldSpeedFactors(): Pair<Float, Float> {
+    val (previous, _) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.PreviousHoldSpeedKey, HoldSlowFactor,
+    )
+    val (next, _) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.NextHoldSpeedKey, HoldFastFactor,
+    )
+    return previous to next
+}
+
 // temporary speed while a skip button is held, relative to the speed the user set and keeping their pitch, and always put back exactly as it was on release
-internal class HoldSpeed(private val player: androidx.media3.exoplayer.ExoPlayer) {
+internal class HoldSpeed(private val currentPlayer: () -> androidx.media3.exoplayer.ExoPlayer) {
+    private var heldPlayer: androidx.media3.exoplayer.ExoPlayer? = null
     private var saved: androidx.media3.common.PlaybackParameters? = null
+    private var applied: androidx.media3.common.PlaybackParameters? = null
 
     fun start(factor: Float) {
+        end()
+        val player = currentPlayer()
+        heldPlayer = player
         val base = saved ?: player.playbackParameters.also { saved = it }
-        player.playbackParameters = androidx.media3.common.PlaybackParameters(
+        val temporary = androidx.media3.common.PlaybackParameters(
             (base.speed * factor).coerceIn(0.25f, 4f),
             base.pitch,
         )
+        applied = temporary
+        player.playbackParameters = temporary
     }
 
     fun end() {
         val base = saved ?: return
+        val player = heldPlayer
+        val temporary = applied
         saved = null
-        player.playbackParameters = base
+        heldPlayer = null
+        applied = null
+        // A crossfade can replace the active player while the finger is down.
+        runCatching {
+            if (player != null && temporary != null && player.playbackParameters == temporary) {
+                player.playbackParameters = base
+            }
+        }
+        runCatching {
+            val current = currentPlayer()
+            if (current !== player && current.playbackParameters == temporary) current.playbackParameters = base
+        }
     }
 }
 
@@ -118,13 +151,14 @@ fun PlayerTransportRow(
     val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
     val transportState by playerConnection.uiState.transportState.collectAsState()
 
-    val holdSpeed = remember(playerConnection) { HoldSpeed(playerConnection.player) }
+    val (previousFactor, nextFactor) = rememberHoldSpeedFactors()
+    val holdSpeed = remember(playerConnection) { HoldSpeed { playerConnection.player } }
     // A hold that outlives the row (the player closed under the finger) still lets go.
     androidx.compose.runtime.DisposableEffect(holdSpeed) { onDispose { holdSpeed.end() } }
-    val hold = remember(holdSpeed) {
+    val hold = remember(holdSpeed, previousFactor, nextFactor) {
         com.mochyy.mochymusic.ui.component.TransportHold(
-            onPreviousHoldStart = { holdSpeed.start(HoldSlowFactor) },
-            onNextHoldStart = { holdSpeed.start(HoldFastFactor) },
+            onPreviousHoldStart = { holdSpeed.start(previousFactor) },
+            onNextHoldStart = { holdSpeed.start(nextFactor) },
             onHoldEnd = holdSpeed::end,
         )
     }
@@ -142,9 +176,9 @@ fun PlayerTransportRow(
         com.mochyy.mochymusic.ui.component.PlayerTransportButtons(
             style = buttonStyle,
             isPlaying = transportState.isPlaying,
-            canSkipPrevious = transportState.canSkipPrevious,
-            canSkipNext = transportState.canSkipNext,
-            onPrevious = { interactionTick(); playerConnection.seekToPrevious() },
+            canSkipPrevious = transportState.canSkipPrevious || transportState.isPlaying,
+            canSkipNext = transportState.canSkipNext || transportState.isPlaying,
+            onPrevious = { if (transportState.canSkipPrevious) { interactionTick(); playerConnection.seekToPrevious() } },
             onPlayPause = {
                 interactionTick()
                 if (transportState.playbackState == Player.STATE_ENDED) {
@@ -154,7 +188,7 @@ fun PlayerTransportRow(
                     playerConnection.player.playWhenReady = !playerConnection.player.playWhenReady
                 }
             },
-            onNext = { interactionTick(); playerConnection.seekToNext() },
+            onNext = { if (transportState.canSkipNext) { interactionTick(); playerConnection.seekToNext() } },
             hold = hold,
             colors = com.mochyy.mochymusic.ui.component.TransportColors(
                 accent = palette.accent,
@@ -184,14 +218,14 @@ fun PlayerTransportRow(
         ) {
             AnimatedPressScaleSkipButton(
                 icon = R.drawable.avd_skip_previous,
-                onClick = { interactionTick(); playerConnection.seekToPrevious() },
-                enabled = transportState.canSkipPrevious,
+                onClick = { if (transportState.canSkipPrevious) { interactionTick(); playerConnection.seekToPrevious() } },
+                enabled = transportState.canSkipPrevious || transportState.isPlaying,
                 tint = Color.White,
                 iconSize = iconSize,
                 onHoldStart = hold.onPreviousHoldStart,
                 onHoldEnd = hold.onHoldEnd,
-                holdLabel = "0.5\u00D7",
-                holdPulseMs = 900L,
+                holdLabel = holdSpeedLabel(previousFactor),
+                holdPulseMs = if (previousFactor < 1f) 900L else 420L,
                 flagshipGlyph = flagshipGlyph,
                 modifier = Modifier.size(buttonSize)
             )
@@ -216,14 +250,14 @@ fun PlayerTransportRow(
 
             AnimatedPressScaleSkipButton(
                 icon = R.drawable.avd_skip_next,
-                onClick = { interactionTick(); playerConnection.seekToNext() },
-                enabled = transportState.canSkipNext,
+                onClick = { if (transportState.canSkipNext) { interactionTick(); playerConnection.seekToNext() } },
+                enabled = transportState.canSkipNext || transportState.isPlaying,
                 tint = Color.White,
                 iconSize = iconSize,
                 onHoldStart = hold.onNextHoldStart,
                 onHoldEnd = hold.onHoldEnd,
-                holdLabel = "2\u00D7",
-                holdPulseMs = 420L,
+                holdLabel = holdSpeedLabel(nextFactor),
+                holdPulseMs = if (nextFactor < 1f) 900L else 420L,
                 flagshipGlyph = flagshipGlyph,
                 modifier = Modifier.size(buttonSize)
             )

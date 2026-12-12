@@ -2,7 +2,7 @@
 <resources>
     <string name="builtin_module_apple_description">Reproduz sua assinatura do Apple Music no FridaMusic em AAC 256, com todos os efeitos do Laboratório de áudio</string>
     <string name="builtin_module_monochrome_description">FLAC sem perdas para todas as músicas disponíveis no Monochrome, sem precisar de conta e com todos os efeitos do Laboratório de áudio</string>
-    <string name="builtin_module_jiosaavn_description">Catálogo do JioSaavn em AAC de até 320 kbps, sem precisar de conta. Especialmente bom para música indiana</string>
+    <string name="builtin_module_jiosaavn_description">Catálogo musical do JioSaavn em AAC de até 320 kbps, com busca otimizada de músicas internacionais e regionais, conforme disponibilidade</string>
     <string name="builtin_module_stream">Transmissão</string>
     <string name="builtin_module_apple_aac_description">Transmissão estéreo padrão do Apple Music</string>
     <string name="builtin_module_apple_he_description">Usa um quarto dos dados, ideal para redes lentas ou com franquia limitada</string>

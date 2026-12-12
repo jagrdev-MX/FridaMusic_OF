@@ -3,6 +3,14 @@ package com.mochyy.mochymusic.ui.screens.settings
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.runtime.Composable
@@ -22,6 +30,8 @@ import com.mochyy.mochymusic.constants.MixWithOtherAppsKey
 import com.mochyy.mochymusic.constants.PauseOnMute
 import com.mochyy.mochymusic.constants.PersistentQueueKey
 import com.mochyy.mochymusic.constants.PersistentShuffleAcrossQueuesKey
+import com.mochyy.mochymusic.constants.PreviousHoldSpeedKey
+import com.mochyy.mochymusic.constants.NextHoldSpeedKey
 import com.mochyy.mochymusic.constants.ResumeOnBluetoothConnectKey
 import com.mochyy.mochymusic.constants.SkipSilenceKey
 import com.mochyy.mochymusic.constants.StopPlaybackOnTaskRemovedKey
@@ -31,6 +41,9 @@ import com.mochyy.mochymusic.ui.component.SettingsItem
 import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
 import com.mochyy.mochymusic.ui.component.SubSettingsSearchBar
 import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.player.HoldFastFactor
+import com.mochyy.mochymusic.ui.player.HoldSlowFactor
+import com.mochyy.mochymusic.ui.player.holdSpeedLabel
 import com.mochyy.mochymusic.utils.rememberPreference
 
 const val PlaybackSettingsRoute = "playback_settings"
@@ -61,6 +74,35 @@ private fun listeningItems(): List<SettingsItem> {
     val (persistentQueue, onPersistentQueueChange) = rememberPreference(PersistentQueueKey, defaultValue = true)
     val (persistentShuffle, onPersistentShuffleChange) = rememberPreference(PersistentShuffleAcrossQueuesKey, defaultValue = true)
     val (skipSilence, onSkipSilenceChange) = rememberPreference(SkipSilenceKey, defaultValue = false)
+    val (previousSpeed, setPreviousSpeed) = rememberPreference(PreviousHoldSpeedKey, HoldSlowFactor)
+    val (nextSpeed, setNextSpeed) = rememberPreference(NextHoldSpeedKey, HoldFastFactor)
+    var editingPrevious by remember { mutableStateOf<Boolean?>(null) }
+    val options = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f, 4f)
+    editingPrevious?.let { previous ->
+        AlertDialog(
+            onDismissRequest = { editingPrevious = null },
+            title = { Text(stringResource(if (previous) R.string.playback_hold_previous else R.string.playback_hold_next)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    options.forEach { speed ->
+                        TextButton(
+                            onClick = {
+                                if (previous) setPreviousSpeed(speed) else setNextSpeed(speed)
+                                editingPrevious = null
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            RadioButton(selected = speed == (if (previous) previousSpeed else nextSpeed), onClick = null)
+                            Text(holdSpeedLabel(speed), modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { editingPrevious = null }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
     return listOf(
         switchItem(
             key = "Keep playing even when closed",
@@ -112,6 +154,24 @@ private fun listeningItems(): List<SettingsItem> {
             icon = painterResource(R.drawable.skip_next),
             checked = skipSilence,
             onCheckedChange = onSkipSilenceChange,
+        ),
+        SettingsItem(
+            title = { ValueTitle(stringResource(R.string.playback_hold_previous), holdSpeedLabel(previousSpeed)) },
+            description = { Text(stringResource(R.string.playback_hold_description)) },
+            highlightKey = "Previous arrow hold speed",
+            searchText = stringResource(R.string.playback_hold_previous),
+            icon = painterResource(R.drawable.skip_previous),
+            iconShape = CircleShape,
+            onClick = { editingPrevious = true },
+        ),
+        SettingsItem(
+            title = { ValueTitle(stringResource(R.string.playback_hold_next), holdSpeedLabel(nextSpeed)) },
+            description = { Text(stringResource(R.string.playback_hold_description)) },
+            highlightKey = "Next arrow hold speed",
+            searchText = stringResource(R.string.playback_hold_next),
+            icon = painterResource(R.drawable.skip_next),
+            iconShape = CircleShape,
+            onClick = { editingPrevious = false },
         ),
     )
 }

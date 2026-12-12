@@ -321,7 +321,8 @@ class PlayerConnection(
             service.streamFacts.map { it[mediaId] }.distinctUntilChanged(),
             database.format(mediaId),
         ) { live, format ->
-            val recorded = format?.takeIf { live?.fromModule != true }?.let(StreamFacts::of)
+            // A saved YouTube format may describe an earlier quality of this same mediaId.
+            val recorded = format?.takeIf { live == null }?.let(StreamFacts::of)
             when {
                 live == null -> recorded
                 recorded == null -> live

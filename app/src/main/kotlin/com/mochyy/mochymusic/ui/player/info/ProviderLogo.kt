@@ -30,6 +30,7 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.importer.account.AccountService
 import com.mochyy.mochymusic.modules.SourceModules
 import com.mochyy.mochymusic.playback.PlayingFrom
+import com.mochyy.mochymusic.ui.screens.settings.modules.ModuleLogo
 import com.mochyy.mochymusic.ui.screens.settings.modules.artModel
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProviderSquircle
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.SquircleShape
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal fun ProviderLogo(providerId: String, name: String, size: Dp) {
     when (providerId) {
         SourceModules.YouTubeId -> ProviderSquircle(service = AccountService.YOUTUBE_MUSIC, size = size)
+        "mochy.innertube" -> ModuleLogo(providerId, name, size = size.value.toInt(), fridaEssential = true)
         "applemusic" -> ProviderSquircle(service = AccountService.APPLE_MUSIC, size = size)
         "monochrome" -> Image(
             painter = painterResource(R.drawable.provider_monochrome),

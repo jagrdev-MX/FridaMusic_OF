@@ -57,9 +57,9 @@ import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.FlagshipTransportLayout
 import com.mochyy.mochymusic.ui.component.tapOrHold
-import com.mochyy.mochymusic.ui.player.HoldFastFactor
-import com.mochyy.mochymusic.ui.player.HoldSlowFactor
 import com.mochyy.mochymusic.ui.player.HoldSpeed
+import com.mochyy.mochymusic.ui.player.holdSpeedLabel
+import com.mochyy.mochymusic.ui.player.rememberHoldSpeedFactors
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.mochyy.mochymusic.ui.component.RemoteFocus
@@ -100,7 +100,8 @@ fun FlagshipTransportRow(
     val transportState by playerConnection.uiState.transportState.collectAsState()
     val shapes = rememberTransportShapes(small = layout != FlagshipTransportLayout.THREE)
 
-    val holdSpeed = remember(playerConnection) { HoldSpeed(playerConnection.player) }
+    val (previousFactor, nextFactor) = rememberHoldSpeedFactors()
+    val holdSpeed = remember(playerConnection) { HoldSpeed { playerConnection.player } }
     // a hold that outlives the row (the player closed under the finger) still lets go
     DisposableEffect(holdSpeed) { onDispose { holdSpeed.end() } }
 
@@ -126,11 +127,11 @@ fun FlagshipTransportRow(
                 SlotRow(ThreeCentres) {
                     SkipButton(
                         shapes = shapes, unit = unit, backwards = true,
-                        enabled = transportState.canSkipPrevious,
-                        onClick = { interactionTick(); playerConnection.seekToPrevious() },
-                        onHoldStart = { holdSpeed.start(HoldSlowFactor) },
+                        enabled = transportState.canSkipPrevious || transportState.isPlaying,
+                        onClick = { if (transportState.canSkipPrevious) { interactionTick(); playerConnection.seekToPrevious() } },
+                        onHoldStart = { holdSpeed.start(previousFactor) },
                         onHoldEnd = holdSpeed::end,
-                        holdLabel = "0.5×", holdPulseMs = 900L,
+                        holdLabel = holdSpeedLabel(previousFactor), holdPulseMs = if (previousFactor < 1f) 900L else 420L,
                         description = stringResource(R.string.flagship_previous),
                         touch = threeTouch,
                     )
@@ -140,11 +141,11 @@ fun FlagshipTransportRow(
                     )
                     SkipButton(
                         shapes = shapes, unit = unit, backwards = false,
-                        enabled = transportState.canSkipNext,
-                        onClick = { interactionTick(); playerConnection.seekToNext() },
-                        onHoldStart = { holdSpeed.start(HoldFastFactor) },
+                        enabled = transportState.canSkipNext || transportState.isPlaying,
+                        onClick = { if (transportState.canSkipNext) { interactionTick(); playerConnection.seekToNext() } },
+                        onHoldStart = { holdSpeed.start(nextFactor) },
                         onHoldEnd = holdSpeed::end,
-                        holdLabel = "2×", holdPulseMs = 420L,
+                        holdLabel = holdSpeedLabel(nextFactor), holdPulseMs = if (nextFactor < 1f) 900L else 420L,
                         description = stringResource(R.string.flagship_next),
                         touch = threeTouch,
                     )
@@ -176,11 +177,11 @@ fun FlagshipTransportRow(
                     }
                     SkipButton(
                         shapes = shapes, unit = skipUnit, backwards = true,
-                        enabled = transportState.canSkipPrevious,
-                        onClick = { interactionTick(); playerConnection.seekToPrevious() },
-                        onHoldStart = { holdSpeed.start(HoldSlowFactor) },
+                        enabled = transportState.canSkipPrevious || transportState.isPlaying,
+                        onClick = { if (transportState.canSkipPrevious) { interactionTick(); playerConnection.seekToPrevious() } },
+                        onHoldStart = { holdSpeed.start(previousFactor) },
                         onHoldEnd = holdSpeed::end,
-                        holdLabel = "0.5×", holdPulseMs = 900L,
+                        holdLabel = holdSpeedLabel(previousFactor), holdPulseMs = if (previousFactor < 1f) 900L else 420L,
                         description = stringResource(R.string.flagship_previous),
                         touch = fiveSkipTouch,
                     )
@@ -191,11 +192,11 @@ fun FlagshipTransportRow(
                     )
                     SkipButton(
                         shapes = shapes, unit = skipUnit, backwards = false,
-                        enabled = transportState.canSkipNext,
-                        onClick = { interactionTick(); playerConnection.seekToNext() },
-                        onHoldStart = { holdSpeed.start(HoldFastFactor) },
+                        enabled = transportState.canSkipNext || transportState.isPlaying,
+                        onClick = { if (transportState.canSkipNext) { interactionTick(); playerConnection.seekToNext() } },
+                        onHoldStart = { holdSpeed.start(nextFactor) },
                         onHoldEnd = holdSpeed::end,
-                        holdLabel = "2×", holdPulseMs = 420L,
+                        holdLabel = holdSpeedLabel(nextFactor), holdPulseMs = if (nextFactor < 1f) 900L else 420L,
                         description = stringResource(R.string.flagship_next),
                         touch = fiveSkipTouch,
                     )

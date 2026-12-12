@@ -64,7 +64,8 @@ class StreamInspector : AnalyticsListener {
     private val songs = LinkedHashMap<String, StreamDetails>()
     private var playingId: String? = null
     // the song the decoder is working on, which the sink's half gets filed under
-    private var readingId: String? = null
+    @Volatile private var readingId: String? = null
+    @Volatile private var streamGeneration = 0
     private val window = Timeline.Window()
     private val main = Handler(Looper.getMainLooper())
 
@@ -82,10 +83,10 @@ class StreamInspector : AnalyticsListener {
         readingId = id
         edit(id) { old ->
             old.copy(
-                containerMime = format.containerMimeType ?: old.containerMime,
+                containerMime = format.containerMimeType,
                 sampleMime = format.sampleMimeType,
                 codecs = format.codecs,
-                bitrate = format.averageBitrate.takeIf { it > 0 } ?: format.bitrate.takeIf { it > 0 } ?: old.bitrate,
+                bitrate = format.averageBitrate.takeIf { it > 0 } ?: format.bitrate.takeIf { it > 0 },
                 sampleRate = format.sampleRate.takeIf { it > 0 },
                 channels = format.channelCount.takeIf { it > 0 },
                 sourceBitDepth = com.mochyy.mochymusic.playback.audio.AudioDecoderPolicy.sourceBitDepth(format),
@@ -127,25 +128,37 @@ class StreamInspector : AnalyticsListener {
 
     // the decoder's pcm, as the sink is configured with it; arrives on the playback thread
     fun onSinkConfigured(format: Format) {
+        val id = readingId
+        val generation = streamGeneration
         val encoding = format.pcmEncoding.takeIf { it != Format.NO_VALUE }
         val rate = format.sampleRate.takeIf { it > 0 }
         val channels = format.channelCount.takeIf { it > 0 }
         main.post {
-            edit(readingId) { it.copy(decodedEncoding = encoding, decodedSampleRate = rate, decodedChannels = channels) }
+            if (generation == streamGeneration) edit(id) { it.copy(decodedEncoding = encoding, decodedSampleRate = rate, decodedChannels = channels) }
         }
     }
 
     // what the precision sink is doing to the song's samples; arrives on the playback thread
     fun onProcessing(resampler: com.mochyy.mochymusic.playback.audio.SincResampler?, dithered: Boolean) {
+        val id = readingId
+        val generation = streamGeneration
         val from = resampler?.inRate
         val to = resampler?.outRate
         val taps = resampler?.taps
         val passband = resampler?.passbandHz
         main.post {
-            edit(readingId) {
+            if (generation == streamGeneration) edit(id) {
                 it.copy(resampledFrom = from, resampledTo = to, resamplerTaps = taps, resamplerPassbandHz = passband, dithered = dithered)
             }
         }
+    }
+
+    /** The same mediaId can be prepared again with a different provider or quality. */
+    fun resetForStream(mediaId: String) {
+        streamGeneration++
+        readingId = null
+        songs.remove(mediaId)
+        if (playingId == mediaId) _details.value = StreamDetails(mediaId = mediaId)
     }
 
     private fun mediaIdOf(eventTime: AnalyticsListener.EventTime): String? {
@@ -161,28 +174,9 @@ class StreamInspector : AnalyticsListener {
         if (id == playingId) _details.value = next
     }
 
-    // a song met for the first time starts from the one before: a reused decoder or audio track says nothing new
+    // A reused decoder or audio track does not prove that the new stream has the old one's properties.
     private fun entryFor(id: String): StreamDetails = songs[id] ?: run {
-        val previous = songs.values.lastOrNull()
-        val fresh = StreamDetails(
-            mediaId = id,
-            decoderName = previous?.decoderName,
-            decoderInitMs = previous?.decoderInitMs,
-            decodedEncoding = previous?.decodedEncoding,
-            decodedSampleRate = previous?.decodedSampleRate,
-            decodedChannels = previous?.decodedChannels,
-            outputEncoding = previous?.outputEncoding,
-            outputSampleRate = previous?.outputSampleRate,
-            outputChannelConfig = previous?.outputChannelConfig,
-            outputBufferBytes = previous?.outputBufferBytes,
-            offload = previous?.offload ?: false,
-            tunneling = previous?.tunneling ?: false,
-            resampledFrom = previous?.resampledFrom,
-            resampledTo = previous?.resampledTo,
-            resamplerTaps = previous?.resamplerTaps,
-            resamplerPassbandHz = previous?.resamplerPassbandHz,
-            dithered = previous?.dithered ?: false,
-        )
+        val fresh = StreamDetails(mediaId = id)
         songs[id] = fresh
         while (songs.size > KeptSongs) songs.remove(songs.keys.first())
         fresh

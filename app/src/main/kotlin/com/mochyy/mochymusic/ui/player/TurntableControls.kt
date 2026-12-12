@@ -161,7 +161,8 @@ fun TurntablePills(modifier: Modifier = Modifier, likeBurst: LikeBurstState? = n
     val track by connection.uiState.trackInfo.collectAsState()
     val transport by connection.uiState.transportState.collectAsState()
 
-    val holdSpeed = remember(connection) { HoldSpeed(connection.player) }
+    val (previousFactor, nextFactor) = rememberHoldSpeedFactors()
+    val holdSpeed = remember(connection) { HoldSpeed { connection.player } }
     DisposableEffect(holdSpeed) { onDispose { holdSpeed.end() } }
 
     val pills: @Composable () -> Unit = {
@@ -181,14 +182,14 @@ fun TurntablePills(modifier: Modifier = Modifier, likeBurst: LikeBurstState? = n
             AnimatedPressScaleSkipButton(
                 icon = R.drawable.avd_skip_previous,
                 flagshipGlyph = true,
-                onClick = connection::seekToPrevious,
-                enabled = transport.canSkipPrevious,
+                onClick = { if (transport.canSkipPrevious) connection.seekToPrevious() },
+                enabled = transport.canSkipPrevious || transport.isPlaying,
                 tint = Color.White,
                 iconSize = 24.dp,
-                onHoldStart = { holdSpeed.start(HoldSlowFactor) },
+                onHoldStart = { holdSpeed.start(previousFactor) },
                 onHoldEnd = holdSpeed::end,
-                holdLabel = "0.5×",
-                holdPulseMs = 900L,
+                holdLabel = holdSpeedLabel(previousFactor),
+                holdPulseMs = if (previousFactor < 1f) 900L else 420L,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -215,14 +216,14 @@ fun TurntablePills(modifier: Modifier = Modifier, likeBurst: LikeBurstState? = n
             AnimatedPressScaleSkipButton(
                 icon = R.drawable.avd_skip_next,
                 flagshipGlyph = true,
-                onClick = connection::seekToNext,
-                enabled = transport.canSkipNext,
+                onClick = { if (transport.canSkipNext) connection.seekToNext() },
+                enabled = transport.canSkipNext || transport.isPlaying,
                 tint = Color.White,
                 iconSize = 24.dp,
-                onHoldStart = { holdSpeed.start(HoldFastFactor) },
+                onHoldStart = { holdSpeed.start(nextFactor) },
                 onHoldEnd = holdSpeed::end,
-                holdLabel = "2×",
-                holdPulseMs = 420L,
+                holdLabel = holdSpeedLabel(nextFactor),
+                holdPulseMs = if (nextFactor < 1f) 900L else 420L,
                 modifier = Modifier.fillMaxSize(),
             )
         }

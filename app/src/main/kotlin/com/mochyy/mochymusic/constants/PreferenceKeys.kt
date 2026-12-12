@@ -911,6 +911,8 @@ val DiscLabelContentKey = stringPreferencesKey("discLabelContent")
 val SeekBarStyleKey = stringPreferencesKey("seekBarStyle")
 
 val ButtonStyleKey = stringPreferencesKey("buttonStyle")
+val PreviousHoldSpeedKey = floatPreferencesKey("previousHoldSpeed")
+val NextHoldSpeedKey = floatPreferencesKey("nextHoldSpeed")
 
 val PlayerCoverStyleKey = stringPreferencesKey("playerCoverStyle")
 
