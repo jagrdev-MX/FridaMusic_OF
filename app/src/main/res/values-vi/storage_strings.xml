@@ -42,7 +42,7 @@
     <string name="storage_place_note_cache">Bộ nhớ đệm sẽ bắt đầu mới ở nơi mới. FridaMusic khởi động lại một lần để hoàn tất.</string>
     <string name="storage_place_card_note">Trên thẻ nhớ, FridaMusic lưu vào thư mục riêng của mình, và Android sẽ xóa thư mục này nếu FridaMusic bị gỡ cài đặt.</string>
     <string name="storage_place_choose_folder">Chọn thư mục</string>
-    <string name="storage_place_folder_note">FridaMusic lưu vào một thư mục Mochy bên trong thư mục bạn chọn, nên không đụng đến những thứ khác trong đó.</string>
+    <string name="storage_place_folder_note">Khi chọn thư mục mới, FridaMusic tạo thư mục FridaMusic Descargas bên trong. Bản tải xuống và bộ nhớ đệm nằm trong các thư mục con riêng biệt.</string>
     <string name="storage_place_access_needed">Để lưu vào %1$s, FridaMusic cần quyền truy cập Tất cả tệp. Android sẽ hỏi quyền này trong Cài đặt.</string>
     <string name="storage_place_allow_access">Cho phép truy cập</string>
     <string name="storage_place_no_access">FridaMusic không được cấp quyền truy cập nên không thể lưu ở đó. Hãy cho phép, hoặc chọn thư mục khác.</string>
@@ -57,7 +57,7 @@
     <string name="storage_place_move_cache_message">Bộ nhớ đệm hiện tại sẽ bị xóa và FridaMusic khởi động lại, sau đó các bài hát bạn phát sẽ được giữ ở nơi mới.</string>
     <string name="storage_place_move_action">Chuyển và khởi động lại</string>
     <string name="storage_export_sheet_title">Xuất bài hát đã tải xuống</string>
-    <string name="storage_export_note">Chúng được sao chép vào thư mục mochy-preserve ở nơi bạn chọn. Các bài đã tải xuống vẫn ở nguyên chỗ cũ.</string>
+    <string name="storage_export_note">Chúng được sao chép vào thư mục FridaMusic Exportaciones ở nơi bạn chọn. Các bài đã tải xuống vẫn ở nguyên chỗ cũ.</string>
     <string name="storage_export_layout_playlists">Nhạc và danh sách phát</string>
     <string name="storage_export_layout_playlists_detail">Mỗi danh sách phát và bài hát đã thích có một thư mục, phần còn lại nằm trong Music</string>
     <string name="storage_export_layout_albums">Album</string>

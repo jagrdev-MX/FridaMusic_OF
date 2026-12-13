@@ -50,7 +50,7 @@
     <string name="storage_place_note_cache">O cache começará do zero no novo local. O FridaMusic será reiniciado uma vez para concluir.</string>
     <string name="storage_place_card_note">Em um cartão de memória, o FridaMusic salva em sua própria pasta, que o Android apaga se o FridaMusic for desinstalado.</string>
     <string name="storage_place_choose_folder">Escolher uma pasta</string>
-    <string name="storage_place_folder_note">O FridaMusic salvará os arquivos em uma pasta Mochy dentro da pasta escolhida, sem alterar os outros arquivos.</string>
+    <string name="storage_place_folder_note">Ao escolher uma nova pasta, o FridaMusic cria FridaMusic Descargas dentro dela. Downloads e cache ficam em subpastas separadas, sem alterar outros arquivos.</string>
     <string name="storage_place_access_needed">Para salvar em %1$s, o FridaMusic precisa de acesso a todos os arquivos. O Android solicitará isso nas Configurações.</string>
     <string name="storage_place_allow_access">Permitir acesso</string>
     <string name="storage_place_no_access">O FridaMusic não recebeu acesso e não pode salvar nesse local. Permita o acesso ou escolha outra pasta.</string>
@@ -66,7 +66,7 @@
     <string name="storage_place_move_action">Mover e reiniciar</string>
 
     <string name="storage_export_sheet_title">Exportar músicas baixadas</string>
-    <string name="storage_export_note">Elas serão copiadas para uma pasta mochy-preserve no local escolhido. Seus downloads permanecerão onde estão.</string>
+    <string name="storage_export_note">Elas serão copiadas para uma pasta FridaMusic Exportaciones no local escolhido. Seus downloads permanecerão onde estão.</string>
     <string name="storage_export_layout_playlists">Músicas e playlists</string>
     <string name="storage_export_layout_playlists_detail">Uma pasta para cada playlist e para as músicas curtidas; as demais vão para Música</string>
     <string name="storage_export_layout_albums">Álbuns</string>

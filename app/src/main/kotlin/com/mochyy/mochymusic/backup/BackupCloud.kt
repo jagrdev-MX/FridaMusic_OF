@@ -40,7 +40,8 @@ class CloudException(val problem: CloudProblem, cause: Throwable? = null) : Exce
 
 /** how backups are named: mochy-backup-<phone>-<date>-<time>.zip, so each phone keeps and trims only its own */
 object BackupNames {
-    private const val Prefix = "mochy-backup-"
+    private const val Prefix = "fridamusic-backup-"
+    private const val LegacyPrefix = "mochy-backup-"
     private const val Suffix = ".zip"
     private val Stamp = Regex("-\\d{8}-\\d{6}$")
 
@@ -51,12 +52,12 @@ object BackupNames {
     fun newName(device: String, stamp: String): String = "$Prefix$device-$stamp$Suffix"
 
     /** true for any mochy backup, whichever phone made it */
-    fun isBackup(name: String): Boolean = name.startsWith(Prefix) && name.endsWith(Suffix) && Stamp.containsMatchIn(name.removeSuffix(Suffix))
+    fun isBackup(name: String): Boolean = (name.startsWith(Prefix) || name.startsWith(LegacyPrefix)) && name.endsWith(Suffix) && Stamp.containsMatchIn(name.removeSuffix(Suffix))
 
-    /** true for a backup this phone made, the only ones it ever deletes */
-    fun isFrom(name: String, device: String): Boolean = isBackup(name) && deviceOf(name) == device
+    /** only new backups from this phone are eligible for automatic pruning; old Mochy copies stay untouched */
+    fun isFrom(name: String, device: String): Boolean = name.startsWith(Prefix) && isBackup(name) && deviceOf(name) == device
 
-    fun deviceOf(name: String): String = name.removePrefix(Prefix).removeSuffix(Suffix).replace(Stamp, "")
+    fun deviceOf(name: String): String = name.removePrefix(Prefix).removePrefix(LegacyPrefix).removeSuffix(Suffix).replace(Stamp, "")
 }
 
 /** what a paired computer puts in the same folder: mochy-computer-<its link id>-<date>-<time>.json, its likes, plays and playlists */

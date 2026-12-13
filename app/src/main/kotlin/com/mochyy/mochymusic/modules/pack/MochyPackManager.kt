@@ -129,7 +129,7 @@ internal object MochyPackManager {
             deleteRecursively()
             mkdirs()
         }
-        val stagedFile = File(stageDir, "candidate.mochypck")
+        val stagedFile = File(stageDir, "candidate.fridapck")
         val copied = runCatching {
             open()?.use { input -> copyCapped(input, stagedFile, MaxPackBytes) } ?: false
         }.getOrDefault(false)
@@ -519,7 +519,7 @@ internal object MochyPackManager {
             signerSha256 = obj.optString("signerSha256").takeIf { it.isNotBlank() },
             official = obj.optBoolean("official", false),
             folder = folder,
-            fileName = obj.optString("fileName", "$packId.mochypck"),
+            fileName = obj.optString("fileName", "$packId.fridapck"),
             capabilities = obj.optLong("capabilities", 0L),
             providerIds = providerIds,
             installedAt = obj.optLong("installedAt", 0L),

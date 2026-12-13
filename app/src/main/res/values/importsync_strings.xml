@@ -18,7 +18,7 @@
     <string name="import_sync_sync_desc_connected">YouTube account connected: playlists, likes and history</string>
     <string name="import_sync_tunemymusic_title">TuneMyMusic CSV</string>
     <string name="import_sync_backup_title">Backup</string>
-    <string name="import_sync_export_csv_title">Export to Mochy CSV</string>
+    <string name="import_sync_export_csv_title">Export to FridaMusic CSV</string>
     <string name="import_sync_exporting">Exporting…</string>
     <string name="import_sync_btn_ok">OK</string>
 
@@ -65,7 +65,7 @@
     <string name="import_providers_signin_header">Sign in and choose</string>
     <string name="import_providers_link_header">Or paste a public link</string>
     <string name="import_providers_file_header">From a file</string>
-    <string name="import_mochy_backup_title">Mochy backup</string>
+    <string name="import_mochy_backup_title">FridaMusic CSV</string>
     <string name="import_providers_other_header">Other services</string>
     <string name="import_other_services_title">Amazon Music, SoundCloud, Pandora…</string>
 

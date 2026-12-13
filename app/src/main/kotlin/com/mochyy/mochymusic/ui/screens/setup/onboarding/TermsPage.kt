@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -171,6 +172,7 @@ internal fun PoppingMascot(
 @Composable
 private fun TermsText(scroll: ScrollState, bottomRoom: Dp) {
     val updated = remember { TermsUpdatedOn.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }
+    val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -186,6 +188,13 @@ private fun TermsText(scroll: ScrollState, bottomRoom: Dp) {
             fontSize = 14.sp,
             lineHeight = 22.sp,
             fontWeight = FontWeight.Normal,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.terms_repository_link_label),
+            modifier = Modifier.clickable { uriHandler.openUri("https://github.com/jagrdev-MX/FridaMusic_OF") },
+            color = Color.White,
+            fontSize = 14.sp,
         )
     }
 }

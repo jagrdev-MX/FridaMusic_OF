@@ -45,7 +45,7 @@
     <string name="storage_place_note_cache">새 위치에서 캐시를 새로 생성합니다. 완료하려면 Mochy가 한 번 다시 시작됩니다.</string>
     <string name="storage_place_card_note">메모리 카드에서는 FridaMusic 전용 폴더에 저장합니다. 앱을 제거하면 Android가 이 폴더를 삭제합니다.</string>
     <string name="storage_place_choose_folder">폴더 선택</string>
-    <string name="storage_place_folder_note">선택한 폴더 안의 Mochy 폴더에 저장하므로 다른 파일은 변경하지 않습니다.</string>
+    <string name="storage_place_folder_note">새 폴더를 선택하면 그 안에 FridaMusic Descargas 폴더가 생성됩니다. 다운로드와 캐시는 각각 별도의 하위 폴더에 저장됩니다.</string>
     <string name="storage_place_access_needed">%1$s에 저장하려면 모든 파일 접근 권한이 필요합니다. Android 설정에서 권한을 허용하세요.</string>
     <string name="storage_place_allow_access">접근 허용</string>
     <string name="storage_place_no_access">권한이 없어 여기에 저장할 수 없습니다. 권한을 허용하거나 다른 폴더를 선택하세요.</string>
@@ -60,7 +60,7 @@
     <string name="storage_place_move_cache_message">현재 캐시를 지우고 Mochy를 다시 시작합니다. 이후 재생하는 곡은 새 위치에 저장됩니다.</string>
     <string name="storage_place_move_action">이동 후 다시 시작</string>
     <string name="storage_export_sheet_title">다운로드한 곡 내보내기</string>
-    <string name="storage_export_note">선택한 위치의 mochy-preserve 폴더에 복사합니다. 기존 다운로드는 원래 위치에 유지됩니다.</string>
+    <string name="storage_export_note">선택한 위치의 FridaMusic Exportaciones 폴더에 복사합니다. 기존 다운로드는 원래 위치에 유지됩니다.</string>
     <string name="storage_export_layout_playlists">음악 및 재생목록</string>
     <string name="storage_export_layout_playlists_detail">재생목록과 좋아요 표시한 곡별로 폴더를 만들고 나머지는 Music 폴더에 저장합니다</string>
     <string name="storage_export_layout_albums">앨범</string>

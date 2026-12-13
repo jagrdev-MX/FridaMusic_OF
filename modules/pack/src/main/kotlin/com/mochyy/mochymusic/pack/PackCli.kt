@@ -57,7 +57,7 @@ object PackCli {
         }
         val specFile = File(requireNotNull(specPath) { "Missing --spec <pack.json>" })
         val apkFile = File(requireNotNull(apkPath) { "Missing --apk <providers.apk>" })
-        val outFile = File(requireNotNull(outPath) { "Missing --out <output.mochypck>" })
+        val outFile = File(requireNotNull(outPath) { "Missing --out <output.fridapck>" })
         require(specFile.isFile) { "Spec file not found: ${specFile.path}" }
         require(apkFile.isFile) { "APK file not found: ${apkFile.path}" }
 

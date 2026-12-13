@@ -38,6 +38,6 @@
     <string name="frida_transfer_error_09">Esta exportación contiene un archivo de ajustes demasiado grande.</string>
     <string name="frida_transfer_error_10">El contenido descomprimido de esta exportación superó el tamaño declarado.</string>
     <string name="frida_transfer_error_11">La biblioteca de esa exportación está dañada. Vuelve a exportarla desde tu app anterior.</string>
-    <string name="frida_transfer_error_12">Ese archivo no es una exportación de Mochy. Elige el .zip que exportaste desde tu app anterior.</string>
+    <string name="frida_transfer_error_12">Ese archivo no es una exportación compatible de FridaMusic o Mochy. Elige una copia .zip válida.</string>
     <string name="frida_transfer_error_13">No se pudo importar ese archivo. Asegúrate de que haya espacio libre e inténtalo de nuevo.</string>
 </resources>

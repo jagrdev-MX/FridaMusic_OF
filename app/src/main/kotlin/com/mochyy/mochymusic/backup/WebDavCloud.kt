@@ -18,6 +18,7 @@ import java.time.format.DateTimeFormatter
 /** backups in a mochy backups folder on any webdav server: nextcloud, owncloud, pcloud, koofr, yandex disk, a nas at home */
 internal class WebDavCloud(account: CloudAccount) : BackupCloud {
     private val folder: HttpUrl = folderOf(requireNotNull(addressOf(account.serverUrl)) { "saved webdav address doesn't parse" })
+    private val legacyFolder: HttpUrl = folderOf(requireNotNull(addressOf(account.serverUrl)), LegacyFolderName)
     private val login = Credentials.basic(account.username, account.password)
 
     override suspend fun upload(file: File, name: String, onProgress: (Float) -> Unit) {
@@ -33,7 +34,13 @@ internal class WebDavCloud(account: CloudAccount) : BackupCloud {
     }
 
     override suspend fun list(): List<CloudBackupFile> {
-        val reply = CloudHttp.text(request(folder).header("Depth", "1").method("PROPFIND", PropfindBody.toRequestBody(XmlType)).build())
+        val current = listFolder(folder)
+        val legacy = listFolder(legacyFolder).map { it.copy(id = "$LegacyFolderName/${it.id}") }
+        return current + legacy
+    }
+
+    private suspend fun listFolder(location: HttpUrl): List<CloudBackupFile> {
+        val reply = CloudHttp.text(request(location).header("Depth", "1").method("PROPFIND", PropfindBody.toRequestBody(XmlType)).build())
         if (reply.code == 404) return emptyList()
         if (!reply.ok) throw CloudException(problemOf(reply.code))
         return parseListing(reply.body)
@@ -52,7 +59,11 @@ internal class WebDavCloud(account: CloudAccount) : BackupCloud {
     }
 
     // the folder ends in a slash, and okhttp puts a new piece in that empty last spot
-    private fun fileUrl(name: String): HttpUrl = folder.newBuilder().addPathSegment(name).build()
+    private fun fileUrl(name: String): HttpUrl = if (name.startsWith("$LegacyFolderName/")) {
+        legacyFolder.newBuilder().addPathSegment(name.removePrefix("$LegacyFolderName/")).build()
+    } else {
+        folder.newBuilder().addPathSegment(name).build()
+    }
 
     private fun request(url: HttpUrl) = Request.Builder().url(url).header("Authorization", login)
 
@@ -96,7 +107,8 @@ internal class WebDavCloud(account: CloudAccount) : BackupCloud {
         runCatching { ZonedDateTime.parse(text, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrDefault(0L)
 
     companion object {
-        private const val FolderName = "Mochy Backups"
+        private const val FolderName = "FridaMusic Backups"
+        private const val LegacyFolderName = "Mochy Backups"
         private val XmlType = "application/xml; charset=utf-8".toMediaType()
         private const val PropfindBody = """<?xml version="1.0" encoding="utf-8"?>
 <d:propfind xmlns:d="DAV:"><d:prop><d:getcontentlength/><d:getlastmodified/><d:resourcetype/></d:prop></d:propfind>"""
@@ -127,7 +139,7 @@ internal class WebDavCloud(account: CloudAccount) : BackupCloud {
             makeFolder(folderOf(address), login)
         }
 
-        private fun folderOf(address: HttpUrl): HttpUrl = address.newBuilder().addPathSegment(FolderName).addPathSegment("").build()
+        private fun folderOf(address: HttpUrl, name: String = FolderName): HttpUrl = address.newBuilder().addPathSegment(name).addPathSegment("").build()
 
         // 405 means it's already there, which is just as good
         private suspend fun makeFolder(folder: HttpUrl, login: String) {

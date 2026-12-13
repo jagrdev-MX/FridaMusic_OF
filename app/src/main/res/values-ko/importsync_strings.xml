@@ -22,9 +22,9 @@
     <string name="import_sync_tunemymusic_desc">Amazon Music, SoundCloud, Deezer 등</string>
     <string name="import_sync_tunemymusic_detail">Amazon Music, SoundCloud, Deezer 보관함 등 다른 서비스</string>
     <string name="import_sync_backup_title">백업</string>
-    <string name="import_sync_export_csv_title">Mochy CSV로 내보내기</string>
+    <string name="import_sync_export_csv_title">FridaMusic CSV로 내보내기</string>
     <string name="import_sync_export_csv_desc">좋아요 표시한 곡 및 재생목록</string>
-    <string name="import_sync_export_csv_detail">좋아요 표시한 곡 및 재생목록을 내보냅니다. 가져오기 → Mochy 백업에서 다시 가져올 수 있습니다</string>
+    <string name="import_sync_export_csv_detail">좋아요 표시한 곡 및 재생목록을 내보냅니다. 가져오기 → FridaMusic CSV에서 다시 가져올 수 있습니다</string>
     <string name="import_sync_exporting">내보내는 중…</string>
     <string name="import_sync_btn_ok">확인</string>
     <string name="yt_sync_account_header">YouTube 계정</string>
@@ -59,7 +59,7 @@
     <string name="yt_sync_dialog_upload_body">Mochy에만 있는 각 재생목록을 YouTube 계정에 비공개로 복사합니다. 이후 변경 사항은 양쪽에 적용됩니다.</string>
     <string name="yt_sync_cancel">취소</string>
     <string name="yt_login_title">YouTube에 로그인</string>
-    <string name="yt_login_subtitle">Google의 공식 로그인 페이지입니다. Mochy에는 비밀번호가 공개되지 않습니다.</string>
+    <string name="yt_login_subtitle">Google의 공식 로그인 페이지입니다. FridaMusic에는 비밀번호가 공개되지 않습니다.</string>
     <string name="yt_login_signed_in_as">%1$s 계정으로 로그인됨</string>
     <string name="yt_login_signed_in_general">YouTube에 로그인됨</string>
     <string name="yt_login_failed">로그인을 완료할 수 없습니다. 다시 시도하세요.</string>
@@ -85,8 +85,8 @@
     <string name="import_link_deezer_desc">길이 제한 없이 공개 재생목록 및 앨범</string>
     <string name="import_link_youtube_desc">검색 없이 재생목록과 앨범의 정확한 곡 가져오기</string>
     <string name="import_providers_file_header">파일에서</string>
-    <string name="import_mochy_backup_title">Mochy 백업</string>
-    <string name="import_mochy_backup_desc">Mochy CSV로 내보낸 CSV 파일입니다. 정확한 곡을 복원합니다</string>
+    <string name="import_mochy_backup_title">FridaMusic CSV</string>
+    <string name="import_mochy_backup_desc">FridaMusic CSV로 내보낸 CSV 파일입니다. 정확한 곡을 복원합니다</string>
     <string name="import_tunemymusic_csv_desc">비공개 재생목록, 좋아요 표시한 곡 및 기타 모든 서비스</string>
     <string name="import_providers_other_header">다른 서비스</string>
     <string name="import_other_services_title">Amazon Music, SoundCloud, Pandora…</string>

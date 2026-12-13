@@ -45,7 +45,7 @@
     <string name="storage_place_note_cache">Önbellek yeni yerde sıfırdan başlar. FridaMusic bitirmek için bir kez yeniden başlar.</string>
     <string name="storage_place_card_note">Hafıza kartında FridaMusic kendi klasörüne kaydeder; FridaMusic kaldırılırsa Android bu klasörü temizler.</string>
     <string name="storage_place_choose_folder">Bir klasör seç</string>
-    <string name="storage_place_folder_note">FridaMusic seçtiğin klasörün içindeki bir Mochy klasörüne kaydeder, böylece oradaki başka hiçbir şeye dokunulmaz.</string>
+    <string name="storage_place_folder_note">Yeni bir klasör seçtiğinde FridaMusic içine FridaMusic Descargas klasörü oluşturur. İndirilenler ve önbellek ayrı alt klasörlerde tutulur.</string>
     <string name="storage_place_access_needed">%1$s konumuna kaydetmek için FridaMusic\'nin Tüm dosyalara erişim iznine ihtiyacı var. Android bunu Ayarlar\'da ister.</string>
     <string name="storage_place_allow_access">Erişime izin ver</string>
     <string name="storage_place_no_access">FridaMusic erişim alamadı, bu yüzden oraya kaydedemiyor. İzin ver veya başka bir klasör seç.</string>
@@ -60,7 +60,7 @@
     <string name="storage_place_move_cache_message">Şu anki önbelleğin temizlenir ve FridaMusic yeniden başlar, sonra çaldığın şarkılar yeni yerde tutulur.</string>
     <string name="storage_place_move_action">Taşı ve yeniden başlat</string>
     <string name="storage_export_sheet_title">İndirilen şarkıları dışa aktar</string>
-    <string name="storage_export_note">Seçtiğin yerin içindeki bir mochy-preserve klasörüne kopyalanırlar. İndirmelerin olduğu yerde kalır.</string>
+    <string name="storage_export_note">Seçtiğin yerin içindeki FridaMusic Exportaciones klasörüne kopyalanırlar. İndirmelerin olduğu yerde kalır.</string>
     <string name="storage_export_layout_playlists">Müzik ve çalma listeleri</string>
     <string name="storage_export_layout_playlists_detail">Her çalma listesi ve beğenilen şarkıların için bir klasör, gerisi Müzik\'e gider</string>
     <string name="storage_export_layout_albums">Albümler</string>

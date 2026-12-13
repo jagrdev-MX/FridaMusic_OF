@@ -56,7 +56,7 @@
     <string name="storage_place_note_cache">The cache starts fresh in the new place. FridaMusic restarts once to finish.</string>
     <string name="storage_place_card_note">On a memory card, FridaMusic saves into its own folder, which Android clears if FridaMusic is uninstalled.</string>
     <string name="storage_place_choose_folder">Choose a folder</string>
-    <string name="storage_place_folder_note">FridaMusic saves into a Mochy folder inside the one you pick, so nothing else in there is touched.</string>
+    <string name="storage_place_folder_note">When you pick a new folder, FridaMusic creates FridaMusic Descargas inside it. Downloads and cache use separate subfolders; nothing else is changed.</string>
     <string name="storage_place_access_needed">To save in %1$s, FridaMusic needs All files access. Android asks for it in Settings.</string>
     <string name="storage_place_allow_access">Allow access</string>
     <string name="storage_place_no_access">FridaMusic didn\'t get access, so it can\'t save there. Allow it, or pick another folder.</string>
@@ -72,7 +72,7 @@
     <string name="storage_place_move_action">Move and restart</string>
 
     <string name="storage_export_sheet_title">Export downloaded songs</string>
-    <string name="storage_export_note">They\'re copied into a mochy-preserve folder wherever you pick. Your downloads stay where they are.</string>
+    <string name="storage_export_note">They\'re copied into a FridaMusic Exportaciones folder wherever you pick. Your downloads stay where they are.</string>
     <string name="storage_export_layout_playlists">Music and playlists</string>
     <string name="storage_export_layout_playlists_detail">A folder for each playlist and your liked songs, the rest go in Music</string>
     <string name="storage_export_layout_albums">Albums</string>
@@ -82,7 +82,7 @@
     <string name="storage_export_pick">Pick a folder</string>
     <string name="storage_export_destination">Where to export</string>
     <string name="storage_export_to_card">Export to %1$s</string>
-    <string name="storage_export_card_detail">Saves into mochy-preserve on your memory card</string>
+    <string name="storage_export_card_detail">Saves into FridaMusic Exportaciones on your memory card</string>
     <string name="storage_export_pick_folder">Another folder</string>
     <string name="storage_export_pick_folder_detail">Choose any folder on this phone or a memory card</string>
     <string name="storage_export_progress">Exporting… %1$d of %2$d</string>

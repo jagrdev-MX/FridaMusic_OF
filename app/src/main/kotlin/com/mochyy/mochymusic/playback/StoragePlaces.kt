@@ -41,7 +41,8 @@ data class StoragePlace(
 object StoragePlaces {
     private const val Tag = "StoragePlaces"
     private const val LeftoversName = "storage_leftovers.json"
-    private const val PickedFolderName = "Mochy"
+    private const val PickedFolderName = "FridaMusic Descargas"
+    private const val LegacyPickedFolderName = "Mochy"
     private const val ExternalStorageAuthority = "com.android.externalstorage.documents"
 
     private fun markerOf(context: Context, kind: StoredKind) = File(context.noBackupFilesDir, "storage_place_${kind.folder}.txt")
@@ -68,8 +69,11 @@ object StoragePlaces {
         return all.firstOrNull { it.root == root } ?: root?.let { folderPlace(context, it) } ?: all.first()
     }
 
-    // the folder mochy saves into for one the user picked: its own "Mochy" folder inside, since the player's cache deletes any file it doesn't know in its folder
-    fun rootForPicked(picked: File): File = forProfile(if (picked.name.equals(PickedFolderName, ignoreCase = true)) picked else File(picked, PickedFolderName))
+    // Keep a previously selected folder usable; new selections put downloads and cache in their own subfolders.
+    fun rootForPicked(picked: File): File = forProfile(
+        if (picked.name.equals(PickedFolderName, ignoreCase = true) || picked.name.equals(LegacyPickedFolderName, ignoreCase = true)) picked
+        else File(picked, PickedFolderName)
+    )
 
     // every profile but the first keeps its songs in a folder of its own on a card or a picked folder, two profiles sharing one would have the cache delete each other's songs
     private fun forProfile(root: File): File = com.mochyy.mochymusic.profiles.Profiles.externalSubfolder()?.let { File(root, it) } ?: root

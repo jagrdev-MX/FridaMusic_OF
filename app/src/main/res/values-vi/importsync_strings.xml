@@ -22,9 +22,9 @@
     <string name="import_sync_tunemymusic_desc">Amazon Music, SoundCloud, Deezer và hơn thế nữa</string>
     <string name="import_sync_tunemymusic_detail">Bất kỳ dịch vụ nào khác, chẳng hạn như thư viện Amazon Music, SoundCloud hoặc Deezer</string>
     <string name="import_sync_backup_title">Sao lưu</string>
-    <string name="import_sync_export_csv_title">Xuất ra Mochy CSV</string>
+    <string name="import_sync_export_csv_title">Xuất ra FridaMusic CSV</string>
     <string name="import_sync_export_csv_desc">Bài hát đã thích và danh sách phát</string>
-    <string name="import_sync_export_csv_detail">Bài hát đã thích và danh sách phát, nhập lại từ Nhập → Bản sao lưu Mochy</string>
+    <string name="import_sync_export_csv_detail">Bài hát đã thích và danh sách phát, nhập lại từ Nhập → FridaMusic CSV</string>
     <string name="import_sync_exporting">Đang xuất…</string>
     <string name="yt_sync_account_header">Tài khoản YouTube</string>
     <string name="yt_sync_signed_in">Đã đăng nhập</string>
@@ -58,7 +58,7 @@
     <string name="yt_sync_dialog_upload_body">Mỗi danh sách phát chỉ có trong FridaMusic sẽ có một bản sao riêng tư trên tài khoản YouTube của bạn. Sau đó, mọi thay đổi sẽ áp dụng cho cả hai.</string>
     <string name="yt_sync_cancel">Hủy</string>
     <string name="yt_login_title">Đăng nhập YouTube</string>
-    <string name="yt_login_subtitle">Trang đăng nhập chính thức của Google. Mochy không bao giờ nhìn thấy mật khẩu của bạn.</string>
+    <string name="yt_login_subtitle">Trang đăng nhập chính thức của Google. FridaMusic không bao giờ nhìn thấy mật khẩu của bạn.</string>
     <string name="yt_login_signed_in_as">Đã đăng nhập với tên %1$s</string>
     <string name="yt_login_signed_in_general">Đã đăng nhập vào YouTube</string>
     <string name="yt_login_failed">Không thể hoàn tất đăng nhập. Vui lòng thử lại.</string>
@@ -84,8 +84,8 @@
     <string name="import_link_deezer_desc">Danh sách phát công khai và album, độ dài bất kỳ</string>
     <string name="import_link_youtube_desc">Danh sách phát và album, khớp chính xác bài hát, không cần tìm kiếm</string>
     <string name="import_providers_file_header">Từ tệp</string>
-    <string name="import_mochy_backup_title">Bản sao lưu Mochy</string>
-    <string name="import_mochy_backup_desc">Tệp CSV từ Xuất ra Mochy CSV. Khôi phục chính xác các bài hát</string>
+    <string name="import_mochy_backup_title">FridaMusic CSV</string>
+    <string name="import_mochy_backup_desc">Tệp CSV từ Xuất ra FridaMusic CSV. Khôi phục chính xác các bài hát</string>
     <string name="import_tunemymusic_csv_desc">Danh sách phát riêng tư, bài hát đã thích và tất cả dịch vụ khác</string>
     <string name="import_providers_other_header">Dịch vụ khác</string>
     <string name="import_other_services_desc">Thông qua TuneMyMusic</string>

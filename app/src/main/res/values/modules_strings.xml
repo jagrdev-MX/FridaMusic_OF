@@ -300,7 +300,7 @@
     <!-- script and code module security warning sheets -->
     <string name="module_script_warn_title">Heads up: third-party script</string>
     <string name="module_script_warn_code_title">Heads up: code module</string>
-    <string name="module_script_warn_body">Scripts run third-party code made by other people, not Mochy. Make sure you trust where this came from before adding it.</string>
+    <string name="module_script_warn_body">Scripts run third-party code made by other people, not FridaMusic. Make sure you trust where this came from before adding it.</string>
     <string name="module_script_warn_code_body">This module carries its own executable code (like a JS script runner). Only install it if you trust where it came from.</string>
     <string name="module_script_sandbox_title">What FridaMusic locks down</string>
     <string name="module_script_sandbox_body">Your YouTube login, WebDAV and cloud backup passwords, Discord session, API keys, local network, and private app files are sealed off. Anything trying to extract them gets blocked.</string>

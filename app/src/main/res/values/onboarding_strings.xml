@@ -160,11 +160,11 @@
     <string name="onb_welcome_back_title">Welcome back</string>
     <string name="onb_welcome_back_subtitle">Get back in by</string>
     <string name="onb_log_in_to">Log in to</string>
-    <string name="onb_import_local_title">Import from local</string>
-    <string name="onb_import_local_desc">A Mochy export or backup (.zip), or a playlist .csv</string>
+    <string name="onb_import_local_title">FridaMusic (.zip)</string>
+    <string name="onb_import_local_desc">A FridaMusic export or backup, an older Mochy backup, or a playlist .csv</string>
     <string name="onb_cloud_in_browser">Finish signing in to %1$s in your browser, then come back here.</string>
     <string name="onb_cloud_unavailable">This build can\'t sign in to %1$s.</string>
-    <string name="onb_not_a_backup">That file isn\'t a Mochy backup or a playlist .csv.</string>
+    <string name="onb_not_a_backup">That file isn\'t a compatible FridaMusic backup or a playlist .csv.</string>
 
     <!-- importing music, for someone new -->
     <string name="onb_import_music_subtitle">from other platforms</string>

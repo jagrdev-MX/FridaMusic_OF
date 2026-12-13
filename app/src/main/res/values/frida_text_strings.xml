@@ -38,6 +38,6 @@
     <string name="frida_transfer_error_09">This export contains an oversized settings file.</string>
     <string name="frida_transfer_error_10">This export expanded past its declared size.</string>
     <string name="frida_transfer_error_11">The library in that export is damaged. Export again from your old app.</string>
-    <string name="frida_transfer_error_12">That isn\'t a Mochy export. Pick the .zip you exported from your old app.</string>
+    <string name="frida_transfer_error_12">That isn\'t a compatible FridaMusic or Mochy export. Pick a valid .zip backup.</string>
     <string name="frida_transfer_error_13">Couldn\'t import that file. Make sure there\'s free space and try again.</string>
 </resources>

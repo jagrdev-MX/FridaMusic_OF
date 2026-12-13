@@ -54,7 +54,7 @@
     <string name="storage_place_note_cache">La caché comenzará limpia en la nueva ubicación. FridaMusic se reiniciará al finalizar.</string>
     <string name="storage_place_card_note">En una tarjeta de memoria, FridaMusic guarda los archivos en su propia carpeta, que Android elimina si desinstalas FridaMusic.</string>
     <string name="storage_place_choose_folder">Seleccionar una carpeta</string>
-    <string name="storage_place_folder_note">FridaMusic guarda los archivos en una carpeta llamada Mochy dentro de la que elijas, sin modificar nada más.</string>
+    <string name="storage_place_folder_note">Al elegir una carpeta nueva, FridaMusic crea «FridaMusic Descargas» dentro de ella. Las descargas y la caché se guardan en subcarpetas separadas, sin modificar nada más.</string>
     <string name="storage_place_access_needed">Para guardar en %1$s, FridaMusic necesita acceso a todos los archivos. Android solicita este permiso en Ajustes.</string>
     <string name="storage_place_allow_access">Permitir acceso</string>
     <string name="storage_place_no_access">FridaMusic no obtuvo acceso, así que no puede guardar allí. Autoriza el permiso o elige otra carpeta.</string>
@@ -70,7 +70,7 @@
     <string name="storage_place_move_action">Mover y reiniciar</string>
 
     <string name="storage_export_sheet_title">Exportar canciones descargadas</string>
-    <string name="storage_export_note">Se copian en una carpeta llamada mochy-preserve en la ubicación que elijas. Tus descargas permanecen donde están.</string>
+    <string name="storage_export_note">Se copian en una carpeta llamada FridaMusic Exportaciones en la ubicación que elijas. Tus descargas permanecen donde están.</string>
     <string name="storage_export_layout_playlists">Música y listas de reproducción</string>
     <string name="storage_export_layout_playlists_detail">Una carpeta por cada lista y canciones preferidas, el resto va a Música</string>
     <string name="storage_export_layout_albums">Álbumes</string>
@@ -107,7 +107,7 @@
 
     <string name="storage_export_destination">Destino de exportación</string>
     <string name="storage_export_to_card">Exportar a %1$s</string>
-    <string name="storage_export_card_detail">Se guarda en mochy-preserve en tu tarjeta de memoria</string>
+    <string name="storage_export_card_detail">Se guarda en FridaMusic Exportaciones en tu tarjeta de memoria</string>
     <string name="storage_export_pick_folder">Otra carpeta</string>
     <string name="storage_export_pick_folder_detail">Elige cualquier carpeta de este teléfono o de una tarjeta de memoria</string>
 </resources>

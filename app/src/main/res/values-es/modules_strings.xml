@@ -299,7 +299,7 @@
     <string name="module_page_auto_cached">En caché</string>
     <string name="module_script_warn_title">Atención: script de terceros</string>
     <string name="module_script_warn_code_title">Atención: módulo con código</string>
-    <string name="module_script_warn_body">Los scripts ejecutan código de terceros creado por otras personas, no por Mochy. Asegúrate de confiar en su origen antes de agregarlo.</string>
+    <string name="module_script_warn_body">Los scripts ejecutan código de terceros creado por otras personas, no por FridaMusic. Asegúrate de confiar en su origen antes de agregarlo.</string>
     <string name="module_script_warn_code_body">Este módulo incluye su propio código ejecutable, como un motor de scripts JS. Instálalo solo si confías en su origen.</string>
     <string name="module_script_sandbox_title">Qué protege FridaMusic</string>
     <string name="module_script_sandbox_body">Tu sesión de YouTube, las contraseñas de WebDAV y de copias de seguridad en la nube, la sesión de Discord, las claves API, la red local y los archivos privados de la aplicación están aislados. Cualquier intento de extraerlos se bloquea.</string>

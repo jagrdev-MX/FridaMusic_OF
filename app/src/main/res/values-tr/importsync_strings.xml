@@ -22,9 +22,9 @@
     <string name="import_sync_tunemymusic_desc">Amazon Music, SoundCloud, Deezer ve daha fazlası</string>
     <string name="import_sync_tunemymusic_detail">Amazon Music, SoundCloud veya Deezer kütüphaneleri gibi diğer tüm servisler</string>
     <string name="import_sync_backup_title">Yedek</string>
-    <string name="import_sync_export_csv_title">Mochy CSV\'sine aktar</string>
+    <string name="import_sync_export_csv_title">FridaMusic CSV\'sine aktar</string>
     <string name="import_sync_export_csv_desc">Beğenilen şarkılar ve çalma listeleri</string>
-    <string name="import_sync_export_csv_detail">Beğenilen şarkılar ve çalma listeleri, İçe aktar → Mochy yedeği bölümünden geri yükle</string>
+    <string name="import_sync_export_csv_detail">Beğenilen şarkılar ve çalma listeleri, İçe aktar → FridaMusic CSV bölümünden geri yükle</string>
     <string name="import_sync_exporting">Dışa aktarılıyor…</string>
     <string name="import_sync_btn_ok">Tamam</string>
     <string name="yt_sync_account_header">YouTube hesabı</string>
@@ -59,7 +59,7 @@
     <string name="yt_sync_dialog_upload_body">Yalnızca FridaMusic\'de var olan her çalma listesi YouTube hesabında özel bir kopya alır. Sonrasında değişiklikler ikisine de gider.</string>
     <string name="yt_sync_cancel">İptal</string>
     <string name="yt_login_title">YouTube\'a giriş yap</string>
-    <string name="yt_login_subtitle">Google\'ın kendi giriş sayfası. Mochy şifreni asla görmez.</string>
+    <string name="yt_login_subtitle">Google\'ın kendi giriş sayfası. FridaMusic şifreni asla görmez.</string>
     <string name="yt_login_signed_in_as">%1$s olarak giriş yapıldı</string>
     <string name="yt_login_signed_in_general">YouTube\'a giriş yapıldı</string>
     <string name="yt_login_failed">Giriş tamamlanamadı. Tekrar dene.</string>
@@ -85,8 +85,8 @@
     <string name="import_link_deezer_desc">Herkese açık çalma listeleri ve albümler, her uzunlukta</string>
     <string name="import_link_youtube_desc">Çalma listeleri ve albümler, tam şarkılar, arama yok</string>
     <string name="import_providers_file_header">Dosyadan</string>
-    <string name="import_mochy_backup_title">Mochy yedeği</string>
-    <string name="import_mochy_backup_desc">Mochy CSV\'sine aktar seçeneğinden gelen bir CSV. Tam şarkıları geri yükler</string>
+    <string name="import_mochy_backup_title">FridaMusic CSV</string>
+    <string name="import_mochy_backup_desc">FridaMusic CSV\'sine aktar seçeneğinden gelen bir CSV. Tam şarkıları geri yükler</string>
     <string name="import_tunemymusic_csv_desc">Özel çalma listeleri, beğenilen şarkılar ve diğer tüm servisler</string>
     <string name="import_providers_other_header">Diğer servisler</string>
     <string name="import_other_services_title">Amazon Music, SoundCloud, Pandora…</string>

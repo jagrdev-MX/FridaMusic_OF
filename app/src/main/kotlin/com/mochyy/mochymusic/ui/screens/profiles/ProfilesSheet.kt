@@ -445,7 +445,7 @@ private fun ExportPill(profile: MochyProfile, enabled: Boolean) {
     } else {
         IconPill(R.drawable.ios_share, stringResource(R.string.profiles_export_cd), enabled = enabled) {
             val name = profile.name.ifBlank { "profile" }.replace(Regex("[^A-Za-z0-9_-]+"), "-").trim('-').lowercase().ifBlank { "profile" }
-            picker.launch("mochy-$name-${LocalDate.now()}.zip")
+            picker.launch("fridamusic-$name-${LocalDate.now()}.zip")
         }
     }
 }

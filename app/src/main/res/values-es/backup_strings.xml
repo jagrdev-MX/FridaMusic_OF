@@ -16,7 +16,7 @@
     <string name="backup_waiting_browser">Completa el inicio de sesión en tu navegador</string>
     <string name="backup_finishing_sign_in">Iniciando sesión…</string>
     <string name="backup_no_browser">No hay navegador instalado en este teléfono.</string>
-    <string name="backup_dropbox_notice">Las copias de seguridad en Dropbox siguen en pruebas. Solo pueden conectarse las primeras 500 personas, y Dropbox podría bloquear nuevos inicios de sesión antes de llegar a ese límite hasta que apruebe Mochy. Si Dropbox no te permite entrar, WebDAV no tiene ese límite.</string>
+    <string name="backup_dropbox_notice">Las copias de seguridad en Dropbox siguen en pruebas. Solo pueden conectarse las primeras 500 personas, y Dropbox podría bloquear nuevos inicios de sesión antes de llegar a ese límite. Si Dropbox no te permite entrar, WebDAV no tiene ese límite.</string>
     <string name="backup_disconnect">Desconectar</string>
     <string name="backup_disconnect_desc">Dejar de guardar copias en %1$s.</string>
     <string name="backup_connected_toast">Conectado. Tus copias se guardarán en %1$s ahora.</string>
@@ -79,7 +79,7 @@
 
     <!-- hoja webdav -->
     <string name="webdav_title">Conectar un servidor WebDAV</string>
-    <string name="webdav_body">Las copias de seguridad se guardan en una carpeta llamada Mochy Backups en esta dirección. Tu contraseña permanece en este teléfono y nunca se incluye en una copia de seguridad.</string>
+    <string name="webdav_body">Las copias nuevas se guardan en FridaMusic Backups. Tus copias anteriores siguen disponibles. Tu contraseña permanece en este teléfono y nunca se incluye en una copia de seguridad.</string>
     <string name="webdav_address">Dirección del servidor</string>
     <string name="webdav_address_hint">https://cloud.ejemplo.com/remote.php/dav/files/usuario/</string>
     <string name="webdav_username_hint">Tu usuario</string>

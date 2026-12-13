@@ -23,9 +23,9 @@
     <string name="import_sync_tunemymusic_desc">Amazon Music, SoundCloud, Deezer e outros</string>
     <string name="import_sync_tunemymusic_detail">Qualquer outro serviço, como bibliotecas do Amazon Music, SoundCloud ou Deezer</string>
     <string name="import_sync_backup_title">Backup</string>
-    <string name="import_sync_export_csv_title">Exportar para CSV do Mochy</string>
+    <string name="import_sync_export_csv_title">Exportar para CSV do FridaMusic</string>
     <string name="import_sync_export_csv_desc">Músicas curtidas e playlists</string>
-    <string name="import_sync_export_csv_detail">Músicas curtidas e playlists. Importe novamente em Importar → Backup do Mochy.</string>
+    <string name="import_sync_export_csv_detail">Músicas curtidas e playlists. Importe novamente em Importar → FridaMusic CSV.</string>
     <string name="import_sync_exporting">Exportando…</string>
     <string name="import_sync_btn_ok">OK</string>
 
@@ -64,7 +64,7 @@
 
     <!-- YouTube Login Screen -->
     <string name="yt_login_title">Entrar no YouTube</string>
-    <string name="yt_login_subtitle">Página de login oficial do Google. O Mochy nunca vê sua senha.</string>
+    <string name="yt_login_subtitle">Página de login oficial do Google. O FridaMusic nunca vê sua senha.</string>
     <string name="yt_login_signed_in_as">Conectado como %1$s</string>
     <string name="yt_login_signed_in_general">Conectado ao YouTube</string>
     <string name="yt_login_failed">Não foi possível concluir o login. Tente novamente.</string>
@@ -95,8 +95,8 @@
     <string name="import_link_youtube_desc">Playlists e álbuns, com correspondência exata das faixas, sem pesquisa</string>
     <string name="import_link_soundcloud_desc">Playlists e álbuns públicos</string>
     <string name="import_providers_file_header">De um arquivo</string>
-    <string name="import_mochy_backup_title">Backup do Mochy</string>
-    <string name="import_mochy_backup_desc">Um CSV criado por Exportar para CSV do Mochy. Restaura as músicas exatas.</string>
+    <string name="import_mochy_backup_title">FridaMusic CSV</string>
+    <string name="import_mochy_backup_desc">Um CSV criado por Exportar para CSV do FridaMusic. Restaura as músicas exatas.</string>
     <string name="import_tunemymusic_csv_desc">Playlists privadas, músicas curtidas e qualquer outro serviço</string>
     <string name="import_providers_other_header">Outros serviços</string>
     <string name="import_other_services_title">Amazon Music, SoundCloud, Pandora…</string>

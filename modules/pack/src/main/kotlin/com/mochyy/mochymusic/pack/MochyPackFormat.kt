@@ -12,7 +12,7 @@ object MochyPackConstants {
     // v2 adds the bundled modules table; a pack without bundled modules is still written as v1 so older mochy reads it
     const val INDEX_FORMAT_VERSION: Int = 2
     const val OLDEST_INDEX_FORMAT_VERSION: Int = 1
-    const val EXTENSION: String = ".mochypck"
+    const val EXTENSION: String = ".fridapck"
 
     // header flags
     const val FLAG_SIGNED: Int = 1 shl 0

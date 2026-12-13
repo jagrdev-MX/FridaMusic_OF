@@ -41,7 +41,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 // the folder everything goes into, wherever the user points the export
-private const val RootFolder = "mochy-preserve"
+private const val RootFolder = "FridaMusic Exportaciones"
 
 private const val CoverPx = 1200
 
@@ -131,7 +131,7 @@ class DownloadExporter @Inject constructor(
 
     fun start(tree: Uri, choice: ExportChoice) = launchExport(choice) { TreeExportSink(DocumentTree(context.contentResolver, tree)) }
 
-    /** exports directly into [root]/mochy-preserve using plain file I/O (used for one-tap SD card export) */
+    /** exports directly into [root]/FridaMusic Exportaciones using plain file I/O (used for one-tap SD card export) */
     fun startToFolder(root: File, choice: ExportChoice) = launchExport(choice) { FileExportSink(root) }
 
     private fun launchExport(choice: ExportChoice, makeSink: () -> ExportSink) {
