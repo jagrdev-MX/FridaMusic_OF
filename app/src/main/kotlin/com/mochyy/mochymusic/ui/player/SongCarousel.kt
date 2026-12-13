@@ -421,12 +421,13 @@ class SongCarousel internal constructor(private val scope: CoroutineScope) {
 /** The player's row, kept in step with its queue. */
 @Composable
 fun rememberSongCarousel(connection: PlayerConnection): SongCarousel {
-    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
+    val nextHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.SKIP_NEXT)
+    val previousHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.SKIP_PREVIOUS)
     val scope = rememberCoroutineScope()
     val carousel = remember(scope) { SongCarousel(scope) }
     SideEffect {
         carousel.swipeSkip = { forward ->
-            interactionTick()
+            if (forward) nextHaptic() else previousHaptic()
             if (forward) connection.seekToNext() else connection.skipToPreviousSong()
         }
         carousel.swipeChangesAfterMs = { connection.skipDelayMs() }

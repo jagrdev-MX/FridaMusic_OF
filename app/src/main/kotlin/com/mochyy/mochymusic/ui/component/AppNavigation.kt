@@ -312,7 +312,7 @@ internal fun RowScope.NavTab(
                 interactionSource = interactionSource,
                 indication = RemoteFocus,
                 onClick = {
-                    if (!isSelected) interactionTick()
+                    interactionTick()
                     tabTapped(lastTap, viewConfiguration.doubleTapTimeoutMillis, onDoubleTap) {
                         onItemClick(screen, isSelected)
                     }

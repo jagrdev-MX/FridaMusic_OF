@@ -234,6 +234,7 @@ fun LyricsScreen(
         return
     }
     val playerConnection = LocalPlayerConnection.current ?: return
+    val selectHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
     val viewModel: LyricsScreenViewModel = hiltViewModel()
     val density = LocalDensity.current
 
@@ -582,7 +583,7 @@ fun LyricsScreen(
                     .size(LyricsHeaderArtSize)
                     .clip(RoundedCornerShape(10.dp))
 
-                    .clickable { if (immersive) immersive = false else onClose() }
+                    .clickable { selectHaptic(); if (immersive) immersive = false else onClose() }
             )
 
             Spacer(modifier = Modifier.width(18.dp))
@@ -809,6 +810,7 @@ fun LyricsScreen(
                                     onClick = {
                                         // Untimed lines have nowhere to seek to.
                                         if (!unsynced) {
+                                            selectHaptic()
                                             playerConnection.player.seekTo(entry.time)
                                             followPlayback = true
                                         }

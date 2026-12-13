@@ -228,6 +228,7 @@ import kotlinx.coroutines.Dispatchers
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -341,6 +342,12 @@ class MainActivity : ComponentActivity() {
     // each return to the app binds again, release the connection it replaces or its listener and poller keep running
     private fun connectTo(binder: MusicBinder) {
         val previous = playerConnection
+        // A normal foreground bind can return the same service. Keep the live UI flows and
+        // artwork painters instead of briefly replacing them with a fresh connection.
+        if (previous?.service === binder.service) {
+            previous.isUiVisible.value = true
+            return
+        }
         playerConnection = PlayerConnection(this, binder, database, lifecycleScope).also {
             // the retry above can land after onStop, so it starts resting if the app is already hidden
             it.isUiVisible.value = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
@@ -851,24 +858,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                DisposableEffect(playerConnection, playerBottomSheetState) {
-                    val player = playerConnection?.player ?: return@DisposableEffect onDispose { }
-                    val listener = object : Player.Listener {
-                        override fun onMediaItemTransition(
-                            mediaItem: MediaItem?,
-                            reason: Int,
-                        ) {
-                            if (mediaItem != null && playerBottomSheetState.isDismissed) {
-                                playerBottomSheetState.collapseSoft()
-                            }
+                LaunchedEffect(playerConnection, playerBottomSheetState) {
+                    val connection = playerConnection ?: return@LaunchedEffect
+                    // PlayerConnection already follows service.playerFlow and publishes the
+                    // active player's queue. A listener on one ExoPlayer misses a later swap.
+                    connection.queueSnapshot.collect { queue ->
+                        if (queue.items.isNotEmpty() && playerBottomSheetState.isDismissed) {
+                            playerBottomSheetState.collapseSoft()
                         }
-                    }
-                    player.addListener(listener)
-                    if (player.currentMediaItem != null && playerBottomSheetState.isDismissed) {
-                        playerBottomSheetState.collapseSoft()
-                    }
-                    onDispose {
-                        player.removeListener(listener)
                     }
                 }
 

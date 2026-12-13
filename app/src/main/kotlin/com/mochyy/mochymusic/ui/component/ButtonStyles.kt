@@ -78,6 +78,10 @@ fun Modifier.tapOrHold(
     val holdEnd by rememberUpdatedState(onHoldEnd)
     val haptic = LocalHapticFeedback.current
     val holdable = onHoldStart != null
+    val (customHapticsEnabled) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.FullHapticsKey, defaultValue = true,
+    )
+    val customEnabledNow by rememberUpdatedState(customHapticsEnabled)
     return this
         .semantics {
             role = Role.Button
@@ -99,20 +103,25 @@ fun Modifier.tapOrHold(
                     try {
                         released = tryAwaitRelease()
                     } finally {
-                        interactionSource?.tryEmit(
-                            if (released) PressInteraction.Release(press) else PressInteraction.Cancel(press)
-                        )
-                        if (holding) {
-                            holding = false
-                            haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                            holdEnd?.invoke()
+                        try {
+                            // tryEmit may drop the terminal event while the collector is busy;
+                            // that leaves collectIsPressedAsState latched until another press.
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                interactionSource?.emit(if (released) PressInteraction.Release(press) else PressInteraction.Cancel(press))
+                            }
+                        } finally {
+                            if (holding) {
+                                holding = false
+                                if (!customEnabledNow) haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                holdEnd?.invoke()
+                            }
                         }
                     }
                 },
                 onLongPress = if (holdable) {
                     {
                         holding = true
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (!customEnabledNow) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         holdStart?.invoke()
                     }
                 } else {

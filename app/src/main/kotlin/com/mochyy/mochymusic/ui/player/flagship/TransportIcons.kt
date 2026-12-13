@@ -152,6 +152,11 @@ internal class SkipCycleState {
         position.animateTo(target.toFloat(), spring(dampingRatio = 0.6f, stiffness = 320f))
     }
 
+    suspend fun reset() {
+        position.snapTo(0f)
+        target = 0
+    }
+
     // how far into the newest step it is; a long way behind it just plays the steps it's still catching up on
     fun phase(): Float {
         val f = position.value - (target - 1)

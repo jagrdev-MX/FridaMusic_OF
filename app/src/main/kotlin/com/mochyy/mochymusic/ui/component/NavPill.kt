@@ -151,7 +151,7 @@ private fun Modifier.navPillGesture(pill: NavPillState, tabCount: Int, selectedI
                 fun tabAt(x: Float) = (x / slot - 0.5f).coerceIn(0f, tabCount - 1f)
                 val held = launch {
                     delay(viewConfiguration.longPressTimeoutMillis.toLong())
-                    if (tabAt(down.position.x).roundToInt() == selectedIndex()) onTick()
+                    onTick()
                 }
                 launch { smoothFrames { pill.lift.animateTo(1f, PillRise) } }
                 launch { pill.moveTo(tabAt(down.position.x)) }
@@ -171,7 +171,7 @@ private fun Modifier.navPillGesture(pill: NavPillState, tabCount: Int, selectedI
                     }
                     if (dragging) {
                         val now = tabAt(x).roundToInt()
-                        if (now != crossed) { crossed = now; if (now != selectedIndex()) onTick() }
+                        if (now != crossed) { crossed = now; onTick() }
                         // taking the moves here cancels the tab's own press, so a drag never also taps the tab it started on
                         change.consume()
                         launch { pill.moveTo(tabAt(x)) }

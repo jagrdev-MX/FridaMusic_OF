@@ -180,6 +180,8 @@ fun BottomSheet(
     expandedModifier: Modifier = Modifier,
     background: (@Composable BoxScope.() -> Unit)? = null,
     onDismiss: (() -> Unit)? = null,
+    onUserExpand: (() -> Unit)? = null,
+    onUserCollapse: (() -> Unit)? = null,
     collapsedContent: @Composable BoxScope.() -> Unit,
     isExpandable: Boolean = true,
     isPillTransition: Boolean = false,
@@ -200,6 +202,8 @@ fun BottomSheet(
     val currentSwipe by androidx.compose.runtime.rememberUpdatedState(expandedSwipe)
     val currentSideSwipe by androidx.compose.runtime.rememberUpdatedState(collapsedSwipe)
     val currentOnTouchActivity by androidx.compose.runtime.rememberUpdatedState(onTouchActivity)
+    val currentOnUserExpand by androidx.compose.runtime.rememberUpdatedState(onUserExpand)
+    val currentOnUserCollapse by androidx.compose.runtime.rememberUpdatedState(onUserCollapse)
     val (swipeUpFollows) = com.mochyy.mochymusic.utils.rememberPreference(
         com.mochyy.mochymusic.constants.PlayerSwipeUpFollowsKey,
         defaultValue = true,
@@ -243,16 +247,23 @@ fun BottomSheet(
                     .pointerInput(state, isExpandable) {
                         if (!isExpandable) return@pointerInput
                         val velocityTracker = VelocityTracker()
+                        var actedOnDrag = false
                         detectVerticalDragGestures(
+                            onDragStart = { actedOnDrag = false },
                             onVerticalDrag = { change, dragAmount ->
                                 velocityTracker.addPointerInputChange(change)
-                                if (dragAmount < -3f && state.isCollapsed) {
+                                if (!actedOnDrag && dragAmount < -3f && state.isCollapsed) {
+                                    actedOnDrag = true
+                                    currentOnUserExpand?.invoke()
                                     state.expandSoft()
                                     change.consume()
-                                } else if (dragAmount > 3f && state.isExpanded) {
+                                } else if (!actedOnDrag && dragAmount > 3f && state.isExpanded) {
+                                    actedOnDrag = true
+                                    currentOnUserCollapse?.invoke()
                                     state.collapseSoft()
                                     change.consume()
-                                } else if (dragAmount > 3f && state.isCollapsed && onDismiss != null) {
+                                } else if (!actedOnDrag && dragAmount > 3f && state.isCollapsed && onDismiss != null) {
+                                    actedOnDrag = true
                                     state.dismiss()
                                     onDismiss.invoke()
                                     change.consume()
@@ -299,7 +310,7 @@ fun BottomSheet(
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = RemoteFocus,
-                                onClick = { if (isExpandable) state.expandSoft() },
+                                onClick = { if (isExpandable) { currentOnUserExpand?.invoke(); state.expandSoft() } },
                             )
                             .fillMaxWidth()
                             .height(state.collapsedBound),
@@ -421,7 +432,7 @@ fun BottomSheet(
                                 down.consume()
                                 val up = waitForUpOrCancellation() ?: return@awaitEachGesture
                                 up.consume()
-                                if (state.isCollapsed) coroutineScope.launch { state.expandSoft() }
+                                if (state.isCollapsed) coroutineScope.launch { currentOnUserExpand?.invoke(); state.expandSoft() }
                             }
                         }
                         // where the sheet's coordinates are so a drag's start can go to the swipe handler in root coordinates, stored not state since it's only read when a drag starts
@@ -570,15 +581,18 @@ fun BottomSheet(
                                         val resistance = 1f - (kotlin.math.abs(state.horizontalOffset) / (size.width / 2f)).coerceIn(0f, 0.8f)
                                         state.horizontalOffset += dragAmount.x * resistance
                                     } else {
-                                        if ((dragAmount.y < -2f || pulledUp) && state.isCollapsed) {
+                                        if (!acted && (dragAmount.y < -2f || pulledUp) && state.isCollapsed) {
                                             if (currentSwipeUpFollows) {
                                                 // the player rides the finger up out of the mini player, as slow or as fast as it goes
                                                 acted = true
                                                 holding = true
                                                 heldFromMini = true
+                                                currentOnUserExpand?.invoke()
                                                 state.hold()
                                                 state.dragHeld(dragAmount.y, pxPerDp)
                                             } else {
+                                                acted = true
+                                                currentOnUserExpand?.invoke()
                                                 state.expandSoft()
                                             }
                                             change.consume()
@@ -591,6 +605,7 @@ fun BottomSheet(
                                             acted = true
                                             holding = true
                                             heldFromMini = false
+                                            currentOnUserCollapse?.invoke()
                                             state.hold()
                                             state.dragHeld(dragAmount.y, pxPerDp)
                                             change.consume()
@@ -739,7 +754,7 @@ fun BottomSheet(
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = RemoteFocus,
-                                onClick = { if (isExpandable) state.expandSoft() },
+                                onClick = { if (isExpandable) { currentOnUserExpand?.invoke(); state.expandSoft() } },
                             ),
                         contentAlignment = androidx.compose.ui.Alignment.TopStart
                     ) {

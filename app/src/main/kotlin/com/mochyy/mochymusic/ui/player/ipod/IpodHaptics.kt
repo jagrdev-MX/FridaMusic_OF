@@ -22,6 +22,16 @@ class IpodHaptics(context: Context) {
     private val tickEffect = effect(Primitive.TICK, 0.55f, predefined = VibrationEffect.EFFECT_TICK, oneShotMs = 8, amplitude = 90)
     private val pressEffect = effect(Primitive.CLICK, 0.85f, predefined = VibrationEffect.EFFECT_CLICK, oneShotMs = 16, amplitude = 200)
     private val releaseEffect = effect(Primitive.TICK, 0.35f, predefined = VibrationEffect.EFFECT_TICK, oneShotMs = 6, amplitude = 60)
+    // Interaction rhythms adapted from BitChord (kushagrasinghx, GPL-3.0).
+    enum class Interaction { TICK, TAP, SELECT, TOGGLE_ON, TOGGLE_OFF, SKIP_NEXT, SKIP_PREVIOUS, RESUME, PAUSE, EXPAND, COLLAPSE, DISMISS, HOLD_START, HOLD_END, SLAM }
+    private data class Beat(val primitive: Primitive, val scale: Float, val gap: Long)
+    private val canScale = Build.VERSION.SDK_INT >= 26 && vibrator?.hasAmplitudeControl() == true
+    private val primitivesSupported = if (Build.VERSION.SDK_INT >= 30 && vibrator != null)
+        vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK, VibrationEffect.Composition.PRIMITIVE_CLICK) else false
+    private val lowTickSupported = if (Build.VERSION.SDK_INT >= 31 && vibrator != null)
+        vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK) else false
+    private val interactions = HashMap<Pair<Interaction, Int>, Any>()
+    private val interactionLevels = intArrayOf(10, 20, 50, 60, 80, 100)
 
     fun tick() = play(tickEffect, 8L)
 
@@ -34,16 +44,70 @@ class IpodHaptics(context: Context) {
 
     /** Same motor as the wheel, with adjustable strength for general UI actions. */
     fun interactionTick(strength: Int) {
-        val level = strength.coerceIn(0, 100)
-        if (level == 0) return
-        val motor = vibrator ?: return
-        val duration = 3L + level * 19L / 100L
-        val effect = if (Build.VERSION.SDK_INT >= 26) {
-            val amplitude = if (motor.hasAmplitudeControl()) 8 + (level * level * 247 / 10_000)
-                else VibrationEffect.DEFAULT_AMPLITUDE
-            VibrationEffect.createOneShot(duration, amplitude)
-        } else null
-        play(effect, duration)
+        interaction(Interaction.SELECT, strength)
+    }
+
+    fun interaction(pattern: Interaction, strength: Int) {
+        if (vibrator == null) return
+        val level = interactionLevels.minByOrNull { kotlin.math.abs(it - strength) } ?: 50
+        val beats = rhythm(pattern)
+        val effect = synchronized(interactions) {
+            interactions.getOrPut(pattern to level) { compile(beats, level) }
+        }
+        play(effect, beats.sumOf { it.gap + 14L })
+    }
+
+    private fun rhythm(pattern: Interaction): List<Beat> = when (pattern) {
+        Interaction.TICK -> listOf(Beat(Primitive.TICK, .35f, 0))
+        Interaction.TAP -> listOf(Beat(Primitive.CLICK, .5f, 0))
+        Interaction.SELECT -> listOf(Beat(Primitive.TICK, .4f, 0), Beat(Primitive.CLICK, .75f, 18))
+        Interaction.TOGGLE_ON -> listOf(Beat(Primitive.TICK, .4f, 0), Beat(Primitive.CLICK, .9f, 14))
+        Interaction.TOGGLE_OFF -> listOf(Beat(Primitive.CLICK, .75f, 0), Beat(Primitive.TICK, .3f, 14))
+        Interaction.SKIP_NEXT -> listOf(Beat(Primitive.TICK, .4f, 0), Beat(Primitive.TICK, .55f, 16), Beat(Primitive.CLICK, .7f, 16))
+        Interaction.SKIP_PREVIOUS -> listOf(Beat(Primitive.CLICK, .7f, 0), Beat(Primitive.TICK, .55f, 16), Beat(Primitive.TICK, .4f, 16))
+        Interaction.RESUME -> listOf(Beat(Primitive.LOW_TICK, .5f, 0), Beat(Primitive.CLICK, .85f, 22))
+        Interaction.PAUSE -> listOf(Beat(Primitive.CLICK, .85f, 0), Beat(Primitive.LOW_TICK, .4f, 22))
+        Interaction.EXPAND -> listOf(Beat(Primitive.TICK, .3f, 0), Beat(Primitive.TICK, .45f, 12), Beat(Primitive.CLICK, .6f, 12))
+        Interaction.COLLAPSE -> listOf(Beat(Primitive.CLICK, .6f, 0), Beat(Primitive.TICK, .45f, 12), Beat(Primitive.TICK, .3f, 12))
+        Interaction.DISMISS -> listOf(Beat(Primitive.CLICK, .7f, 0), Beat(Primitive.LOW_TICK, .4f, 18))
+        Interaction.HOLD_START -> listOf(Beat(Primitive.LOW_TICK, .45f, 0), Beat(Primitive.CLICK, .7f, 18))
+        Interaction.HOLD_END -> listOf(Beat(Primitive.CLICK, .6f, 0), Beat(Primitive.LOW_TICK, .3f, 16))
+        Interaction.SLAM -> listOf(Beat(Primitive.CLICK, 1f, 0), Beat(Primitive.LOW_TICK, .6f, 24))
+    }
+
+    private fun compile(beats: List<Beat>, level: Int): Any {
+        if (Build.VERSION.SDK_INT < 26) {
+            val selected = if (beats.size > 2) listOf(beats.first(), beats.last()) else beats
+            return LongArray(selected.size * 2) { index ->
+                if (index % 2 == 0) { if (index == 0) 0L else selected[index / 2].gap.coerceAtLeast(20) }
+                else 20L
+            }
+        }
+        val strength = .35f + .95f * level / 100f
+        if (Build.VERSION.SDK_INT >= 30 && primitivesSupported) {
+            var composition = VibrationEffect.startComposition()
+            beats.forEach { beat ->
+                val id = when (beat.primitive) {
+                    Primitive.TICK -> VibrationEffect.Composition.PRIMITIVE_TICK
+                    Primitive.CLICK -> VibrationEffect.Composition.PRIMITIVE_CLICK
+                    Primitive.LOW_TICK -> if (Build.VERSION.SDK_INT >= 31 && lowTickSupported)
+                        VibrationEffect.Composition.PRIMITIVE_LOW_TICK else VibrationEffect.Composition.PRIMITIVE_TICK
+                }
+                composition = composition.addPrimitive(id, (beat.scale * strength).coerceIn(.01f, 1f), beat.gap.toInt())
+            }
+            return composition.compose()
+        }
+        val selected = if (canScale || beats.size <= 2) beats else listOf(beats.first(), beats.last())
+        val timings = LongArray(selected.size * 2)
+        val amplitudes = IntArray(timings.size)
+        selected.forEachIndexed { index, beat ->
+            timings[index * 2] = if (index == 0) 0 else beat.gap.coerceAtLeast(if (canScale) 0 else 20)
+            timings[index * 2 + 1] = if (!canScale) 20L else if (beat.primitive == Primitive.TICK) 8L else 14L
+            val base = if (beat.primitive == Primitive.CLICK) 210 else if (beat.primitive == Primitive.LOW_TICK) 95 else 110
+            amplitudes[index * 2 + 1] = (base * beat.scale * strength).toInt().coerceIn(1, 255)
+        }
+        return if (canScale) VibrationEffect.createWaveform(timings, amplitudes, -1)
+            else VibrationEffect.createWaveform(timings, -1)
     }
 
     // handed to a thread of its own: each buzz is a call into the system, and on miui a fast spin of them stuttered the list
@@ -54,6 +118,9 @@ class IpodHaptics(context: Context) {
             runCatching {
                 if (Build.VERSION.SDK_INT >= 26 && effect is VibrationEffect) {
                     motor.vibrate(effect)
+                } else if (effect is LongArray) {
+                    @Suppress("DEPRECATION")
+                    motor.vibrate(effect, -1)
                 } else {
                     @Suppress("DEPRECATION")
                     motor.vibrate(fallbackMs)
@@ -79,12 +146,14 @@ class IpodHaptics(context: Context) {
         val id = when (primitive) {
             Primitive.TICK -> VibrationEffect.Composition.PRIMITIVE_TICK
             Primitive.CLICK -> VibrationEffect.Composition.PRIMITIVE_CLICK
+            Primitive.LOW_TICK -> if (Build.VERSION.SDK_INT >= 31 && lowTickSupported)
+                VibrationEffect.Composition.PRIMITIVE_LOW_TICK else VibrationEffect.Composition.PRIMITIVE_TICK
         }
         if (!motor.areAllPrimitivesSupported(id)) return null
         return VibrationEffect.startComposition().addPrimitive(id, scale).compose()
     }
 
-    private enum class Primitive { TICK, CLICK }
+    private enum class Primitive { TICK, CLICK, LOW_TICK }
 }
 
 // one small thread for the whole app, started the first time the wheel buzzes

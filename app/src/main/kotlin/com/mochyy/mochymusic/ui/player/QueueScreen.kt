@@ -133,6 +133,15 @@ fun QueueScreen(
     val queueTitle = snapshot.title
     val trackInfo by playerConnection.uiState.trackInfo.collectAsState()
     val haptic = LocalHapticFeedback.current
+    val (customHapticsEnabled) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.FullHapticsKey, defaultValue = true,
+    )
+    val customEnabledNow by androidx.compose.runtime.rememberUpdatedState(customHapticsEnabled)
+    val selectHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
+    val tickHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.TICK)
+    val currentTickHaptic by androidx.compose.runtime.rememberUpdatedState(tickHaptic)
+    val holdStartHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.HOLD_START)
+    val holdEndHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.HOLD_END)
 
     val playerRows = remember(queueItems, currentIndex) { buildQueueRows(queueItems, currentIndex) }
 
@@ -172,7 +181,7 @@ fun QueueScreen(
         val toIndex = current.indexOfFirst { it.key == to.key }
         if (fromIndex < 0 || toIndex < 0) return@rememberReorderableLazyListState
         localRows = current.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
-        haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        if (customEnabledNow) currentTickHaptic() else haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
 
     fun commitDrag(key: Any) {
@@ -191,6 +200,7 @@ fun QueueScreen(
             return
         }
         playerConnection.moveQueueItem(moved.item.uid, newAfter)
+        selectHaptic()
         awaitingCommit = true
     }
 
@@ -252,11 +262,12 @@ fun QueueScreen(
                     .size(LyricsHeaderArtSize)
                     .clip(RoundedCornerShape(10.dp))
                     // With the controls hidden, the first tap brings them back; the next closes.
-                    .clickable { if (immersive) immersive = false else onClose() },
+                    .clickable { selectHaptic(); if (immersive) immersive = false else onClose() },
             )
             Spacer(modifier = Modifier.weight(1f))
             PressScaleActionButton(
                 icon = if (trackInfo.liked) R.drawable.ic_untitled_heart else R.drawable.ic_untitled_heart_unfill,
+                hapticPattern = if (trackInfo.liked) com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.TOGGLE_OFF else com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.TOGGLE_ON,
                 tint = if (trackInfo.liked) Color.White else Color.White.copy(alpha = 0.85f),
                 containerColor = if (trackInfo.liked) Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.15f),
                 onClick = {
@@ -383,14 +394,14 @@ fun QueueScreen(
                                     icon = R.drawable.remove,
                                     color = SwipeSaveColor,
                                     label = stringResource(R.string.remove_from_queue),
-                                ) { playerConnection.removeQueueItems(listOf(uid)) }
+                                ) { selectHaptic(); playerConnection.removeQueueItems(listOf(uid)) }
                             },
                             end = {
                                 SwipeAction(
                                     icon = R.drawable.playlist_play,
                                     color = SwipeQueueColor,
                                     label = stringResource(R.string.play_next),
-                                ) { playerConnection.playQueueItemNext(uid) }
+                                ) { selectHaptic(); playerConnection.playQueueItemNext(uid) }
                             },
                         ) {
                             QueueSongRow(
@@ -399,6 +410,7 @@ fun QueueScreen(
                                 nowPlaying = nowPlaying,
                                 isDragging = isDragging,
                                 onClick = {
+                                    selectHaptic()
                                     if (nowPlaying) playerConnection.togglePlayPause() else playerConnection.playQueueItem(uid)
                                 },
                                 handle = if (!row.section.reorderable) {
@@ -413,10 +425,10 @@ fun QueueScreen(
                                                     onDragStarted = {
                                                         localRows = rows
                                                         draggingSection = row.section
-                                                        haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                                         if (customEnabledNow) holdStartHaptic() else haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                                                     },
                                                     onDragStopped = {
-                                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                                         if (customEnabledNow) holdEndHaptic() else haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                                         commitDrag(row.key)
                                                     },
                                                 ),

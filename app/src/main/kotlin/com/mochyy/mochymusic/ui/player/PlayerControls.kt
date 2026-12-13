@@ -148,7 +148,12 @@ fun PlayerTransportRow(
     flagshipGlyph: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
-    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
+    val previousHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.SKIP_PREVIOUS)
+    val nextHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.SKIP_NEXT)
+    val resumeHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.RESUME)
+    val pauseHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.PAUSE)
+    val holdStartHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.HOLD_START)
+    val holdEndHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.HOLD_END)
     val transportState by playerConnection.uiState.transportState.collectAsState()
 
     val (previousFactor, nextFactor) = rememberHoldSpeedFactors()
@@ -157,9 +162,9 @@ fun PlayerTransportRow(
     androidx.compose.runtime.DisposableEffect(holdSpeed) { onDispose { holdSpeed.end() } }
     val hold = remember(holdSpeed, previousFactor, nextFactor) {
         com.mochyy.mochymusic.ui.component.TransportHold(
-            onPreviousHoldStart = { holdSpeed.start(previousFactor) },
-            onNextHoldStart = { holdSpeed.start(nextFactor) },
-            onHoldEnd = holdSpeed::end,
+            onPreviousHoldStart = { holdStartHaptic(); holdSpeed.start(previousFactor) },
+            onNextHoldStart = { holdStartHaptic(); holdSpeed.start(nextFactor) },
+            onHoldEnd = { holdSpeed.end(); holdEndHaptic() },
         )
     }
 
@@ -178,9 +183,9 @@ fun PlayerTransportRow(
             isPlaying = transportState.isPlaying,
             canSkipPrevious = transportState.canSkipPrevious || transportState.isPlaying,
             canSkipNext = transportState.canSkipNext || transportState.isPlaying,
-            onPrevious = { if (transportState.canSkipPrevious) { interactionTick(); playerConnection.seekToPrevious() } },
+            onPrevious = { if (transportState.canSkipPrevious) { previousHaptic(); playerConnection.seekToPrevious() } },
             onPlayPause = {
-                interactionTick()
+                if (transportState.isPlaying) pauseHaptic() else resumeHaptic()
                 if (transportState.playbackState == Player.STATE_ENDED) {
                     playerConnection.player.seekTo(0, 0)
                     playerConnection.player.playWhenReady = true
@@ -188,7 +193,7 @@ fun PlayerTransportRow(
                     playerConnection.player.playWhenReady = !playerConnection.player.playWhenReady
                 }
             },
-            onNext = { if (transportState.canSkipNext) { interactionTick(); playerConnection.seekToNext() } },
+            onNext = { if (transportState.canSkipNext) { nextHaptic(); playerConnection.seekToNext() } },
             hold = hold,
             colors = com.mochyy.mochymusic.ui.component.TransportColors(
                 accent = palette.accent,
@@ -218,7 +223,7 @@ fun PlayerTransportRow(
         ) {
             AnimatedPressScaleSkipButton(
                 icon = R.drawable.avd_skip_previous,
-                onClick = { if (transportState.canSkipPrevious) { interactionTick(); playerConnection.seekToPrevious() } },
+                onClick = { if (transportState.canSkipPrevious) { previousHaptic(); playerConnection.seekToPrevious() } },
                 enabled = transportState.canSkipPrevious || transportState.isPlaying,
                 tint = Color.White,
                 iconSize = iconSize,
@@ -234,7 +239,7 @@ fun PlayerTransportRow(
                 isPlaying = transportState.isPlaying,
                 playbackState = transportState.playbackState,
                 onClick = {
-                    interactionTick()
+                    if (transportState.isPlaying) pauseHaptic() else resumeHaptic()
                     if (transportState.playbackState == Player.STATE_ENDED) {
                         playerConnection.player.seekTo(0, 0)
                         playerConnection.player.playWhenReady = true
@@ -250,7 +255,7 @@ fun PlayerTransportRow(
 
             AnimatedPressScaleSkipButton(
                 icon = R.drawable.avd_skip_next,
-                onClick = { if (transportState.canSkipNext) { interactionTick(); playerConnection.seekToNext() } },
+                onClick = { if (transportState.canSkipNext) { nextHaptic(); playerConnection.seekToNext() } },
                 enabled = transportState.canSkipNext || transportState.isPlaying,
                 tint = Color.White,
                 iconSize = iconSize,
@@ -298,10 +303,16 @@ internal fun AnimatedPressScaleSkipButton(
     )
     // The arrow keeps playing while held, so the button itself shows it's fast-forwarding.
     LaunchedEffect(holding) {
-        while (holding) {
-            trigger++
-            if (flagshipGlyph) launch { cycle.step() }
-            kotlinx.coroutines.delay(holdPulseMs)
+        if (holding) {
+            try {
+                while (true) {
+                    trigger++
+                    if (flagshipGlyph) launch { cycle.step() }
+                    kotlinx.coroutines.delay(holdPulseMs)
+                }
+            } finally {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { cycle.reset() }
+            }
         }
     }
     val badge by animateFloatAsState(
@@ -341,6 +352,7 @@ internal fun AnimatedPressScaleSkipButton(
                 },
                 onHoldEnd = {
                     holding = false
+                    trigger = 0 // the vector painter's remembered final frame belongs to the old hold
                     onHoldEnd?.invoke()
                 },
                 interactionSource = interactionSource,

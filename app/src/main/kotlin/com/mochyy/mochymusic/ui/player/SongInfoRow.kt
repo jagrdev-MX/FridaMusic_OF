@@ -483,8 +483,9 @@ fun PressScaleActionButton(
     badgeText: String? = null,
     hasShadow: Boolean = false,
     size: androidx.compose.ui.unit.Dp = 34.dp,
+    hapticPattern: com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction = com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.SELECT,
 ) {
-    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
+    val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(hapticPattern)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(

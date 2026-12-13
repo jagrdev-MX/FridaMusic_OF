@@ -235,6 +235,10 @@ private fun PlayerSheet(
     val playerConnection = LocalPlayerConnection.current ?: return
     val trackInfo by playerConnection.uiState.trackInfo.collectAsState()
     val transportState by playerConnection.uiState.transportState.collectAsState()
+    val expandHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.EXPAND)
+    val collapseHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.COLLAPSE)
+    val dismissHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.DISMISS)
+    val pageHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
 
     val morphingGlassState = remember { GlassState() }
     // The like animation: hearts fly home to the like button on whichever page is showing.
@@ -837,16 +841,20 @@ private fun PlayerSheet(
                     sumStart = Offset.Unspecified
                     sum = Offset.Zero
                     when (finished) {
-                        PlayerSwipe.PULL, PlayerSwipe.PUSH -> transition.release(-velocityY / distance())
+                        PlayerSwipe.PULL, PlayerSwipe.PUSH -> {
+                            if (velocityY != 0f) pageHaptic()
+                            transition.release(-velocityY / distance())
+                        }
                         // 0 is a cancelled gesture: nothing to commit.
                         PlayerSwipe.OPEN_OTHER ->
                             if (velocityY != 0f && (travelled < -commitPx || velocityY < -flingPx)) {
+                                pageHaptic()
                                 transition.open(
                                     if (transition.page == PlayerPage.LYRICS || hidePlayerLyrics) PlayerPage.QUEUE else PlayerPage.LYRICS
                                 )
                             }
                         PlayerSwipe.BACK ->
-                            if (velocityY != 0f && (travelled > commitPx || velocityY > flingPx)) transition.back()
+                            if (velocityY != 0f && (travelled > commitPx || velocityY > flingPx)) { pageHaptic(); transition.back() }
                         PlayerSwipe.NONE -> Unit
                     }
                 }
@@ -900,7 +908,7 @@ private fun PlayerSheet(
         // what the round buttons do, the side button by the chevron and the chevron's menu, each set to one of these in the editor
         val menuExtras = com.mochyy.mochymusic.ui.player.studio.rememberPlayerMenuExtras(
             playerConnection = playerConnection,
-            openLyrics = { if (!hidePlayerLyrics && transition.page != PlayerPage.LYRICS) transition.open(PlayerPage.LYRICS) },
+            openLyrics = { if (!hidePlayerLyrics && transition.page != PlayerPage.LYRICS) { pageHaptic(); transition.open(PlayerPage.LYRICS) } },
         )
         fun menuActionActive(action: com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction): Boolean = when (action) {
             com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LIKE -> trackInfo.liked
@@ -928,8 +936,8 @@ private fun PlayerSheet(
                 }
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.REPEAT -> playerConnection.toggleRepeat()
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SHUFFLE -> playerConnection.toggleShuffle()
-                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LYRICS -> if (!hidePlayerLyrics) transition.open(PlayerPage.LYRICS)
-                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.QUEUE -> transition.open(PlayerPage.QUEUE)
+                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LYRICS -> if (!hidePlayerLyrics) { pageHaptic(); transition.open(PlayerPage.LYRICS) }
+                com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.QUEUE -> { pageHaptic(); transition.open(PlayerPage.QUEUE) }
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.SPEED -> showPlaybackSpeed = true
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.EQUALIZER -> openEqualizer()
                 com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.OUTPUT -> showDeviceOutput = true
@@ -977,6 +985,8 @@ private fun PlayerSheet(
             ),
 
             isExpandable = !studioEngaged,
+            onUserExpand = expandHaptic,
+            onUserCollapse = collapseHaptic,
             isPillTransition = true,
             expandedSwipe = swipe,
             collapsedSwipe = miniSwipe,
@@ -1030,6 +1040,7 @@ private fun PlayerSheet(
                 )
             },
             onDismiss = {
+                dismissHaptic()
                 playerConnection.service.dismissPlayerQueue()
             },
             collapsedContent = {},
@@ -1174,7 +1185,7 @@ private fun PlayerSheet(
                             FlagshipTransportRow(
                                 layout = transportLayout,
                                 queueOpen = showQueue,
-                                onQueue = { if (showQueue) transition.close() else transition.open(PlayerPage.QUEUE) },
+                                onQueue = { pageHaptic(); if (showQueue) transition.close() else transition.open(PlayerPage.QUEUE) },
                                 modifier = transportModifier,
                             )
                         } else {
@@ -1186,7 +1197,7 @@ private fun PlayerSheet(
                             FlagshipTransportRow(
                                 layout = transportLayout,
                                 queueOpen = showQueue,
-                                onQueue = { if (showQueue) transition.close() else transition.open(PlayerPage.QUEUE) },
+                                onQueue = { pageHaptic(); if (showQueue) transition.close() else transition.open(PlayerPage.QUEUE) },
                                 compact = true,
                                 modifier = transportModifier,
                             )
@@ -1214,7 +1225,7 @@ private fun PlayerSheet(
                                 deck = deck,
                                 transition = transition,
                                 morph = morph,
-                                onOpen = { transition.open(it) },
+                                onOpen = { pageHaptic(); transition.open(it) },
                                 onLongPress = holdToStudio,
                                 look = cardLook,
                                 modifier = barModifier
@@ -1281,7 +1292,7 @@ private fun PlayerSheet(
             com.mochyy.mochymusic.ui.utils.OwnScope {
             if (lyricsPageMounted && sheetShowing && !hidePlayerLyrics) {
                 LyricsScreen(
-                    onClose = { transition.close() },
+                    onClose = { pageHaptic(); transition.close() },
                     screenHeight = screenHeight,
 
                     contentBottomInset = lyricsBottomInset,
@@ -1302,7 +1313,7 @@ private fun PlayerSheet(
             com.mochyy.mochymusic.ui.utils.OwnScope {
             if (queuePageMounted && sheetShowing) {
                 QueueScreen(
-                    onClose = { transition.close() },
+                    onClose = { pageHaptic(); transition.close() },
                     // fades into the seek bar like the lyrics, rows run under the chevron, shuffle and autoplay column which reaches this far above the bar
                     contentBottomInset = lyricsBottomInset,
                     controlsClearance = QueueButtonColumnHeight + 12.dp - SeekBarLift,
@@ -1353,7 +1364,7 @@ private fun PlayerSheet(
                     deck = deck,
                     transition = transition,
                     morph = morph,
-                    onOpen = { transition.open(it) },
+                    onOpen = { pageHaptic(); transition.open(it) },
                     onLongPress = holdToStudio,
                     // in the bar's editor the card comes up whole, its body closed off at the bottom
                     closedProvider = { if (studioPieces.liftedPart == LiftedPart.BAR) studio.bar.value else 0f },
@@ -1709,7 +1720,7 @@ private fun PlayerSheet(
                     FlagshipTransportRow(
                         layout = transportLayout,
                         queueOpen = showQueue,
-                        onQueue = { if (showQueue) transition.close() else transition.open(PlayerPage.QUEUE) },
+                        onQueue = { pageHaptic(); if (showQueue) transition.close() else transition.open(PlayerPage.QUEUE) },
                         modifier = transportModifier,
                     )
                     }
@@ -1799,7 +1810,7 @@ private fun PlayerSheet(
         }
 
         // composed only while a page is open on the expanded player so it wins over the sheet's back handler, back shrinks the page first then collapses the player
-        PageBackHandler(state, pageOpen = { showQueue || showLyrics }) { transition.close() }
+        PageBackHandler(state, pageOpen = { showQueue || showLyrics }) { pageHaptic(); transition.close() }
 
         // the sheets' flags read in a scope of their own, so opening one doesn't recompose the whole player under it
         com.mochyy.mochymusic.ui.utils.OwnScope {

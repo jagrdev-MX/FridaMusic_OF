@@ -30,7 +30,9 @@ object AppMemory {
         val imageCache = SingletonImageLoader.get(context).memoryCache
         when {
             level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
-                imageCache?.clear()
+                // Keep the bounded working set when the UI is hidden; clearing every cover
+                // forces the active song to vanish during the next foreground frame.
+                imageCache?.trimToSize(imageCache.maxSize / 4)
                 GlFallbackEngine.trimMemory(releasePrograms = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
                 releaseHiddenUi(scope)
             }
@@ -48,7 +50,7 @@ object AppMemory {
     // miui never sends the ui-hidden trim while music keeps the service in front, so the activity calls this when it stops; covers only drop to a quarter so coming back doesn't fade every picture in again
     fun onWindowHidden(context: Context, scope: CoroutineScope) {
         val imageCache = SingletonImageLoader.get(context).memoryCache
-        imageCache?.trimToSize(imageCache.size / 4)
+        imageCache?.trimToSize(imageCache.maxSize / 4)
         releaseHiddenUi(scope)
         listeners.forEach { runCatching { it(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) } }
     }

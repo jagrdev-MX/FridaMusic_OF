@@ -97,6 +97,14 @@ fun FlagshipTransportRow(
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val interactionTick = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic()
+    val previousHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.SKIP_PREVIOUS)
+    val nextHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.SKIP_NEXT)
+    val resumeHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.RESUME)
+    val pauseHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.PAUSE)
+    val holdStartHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.HOLD_START)
+    val holdEndHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.HOLD_END)
+    val toggleOnHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.TOGGLE_ON)
+    val toggleOffHaptic = com.mochyy.mochymusic.ui.component.rememberInteractionHaptic(com.mochyy.mochymusic.ui.player.ipod.IpodHaptics.Interaction.TOGGLE_OFF)
     val transportState by playerConnection.uiState.transportState.collectAsState()
     val shapes = rememberTransportShapes(small = layout != FlagshipTransportLayout.THREE)
 
@@ -106,7 +114,7 @@ fun FlagshipTransportRow(
     DisposableEffect(holdSpeed) { onDispose { holdSpeed.end() } }
 
     val onPlayPause: () -> Unit = {
-        interactionTick()
+        if (transportState.isPlaying) pauseHaptic() else resumeHaptic()
         if (transportState.playbackState == Player.STATE_ENDED) {
             playerConnection.player.seekTo(0, 0)
             playerConnection.player.playWhenReady = true
@@ -128,9 +136,9 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = unit, backwards = true,
                         enabled = transportState.canSkipPrevious || transportState.isPlaying,
-                        onClick = { if (transportState.canSkipPrevious) { interactionTick(); playerConnection.seekToPrevious() } },
-                        onHoldStart = { holdSpeed.start(previousFactor) },
-                        onHoldEnd = holdSpeed::end,
+                        onClick = { if (transportState.canSkipPrevious) { previousHaptic(); playerConnection.seekToPrevious() } },
+                        onHoldStart = { holdStartHaptic(); holdSpeed.start(previousFactor) },
+                        onHoldEnd = { holdSpeed.end(); holdEndHaptic() },
                         holdLabel = holdSpeedLabel(previousFactor), holdPulseMs = if (previousFactor < 1f) 900L else 420L,
                         description = stringResource(R.string.flagship_previous),
                         touch = threeTouch,
@@ -142,9 +150,9 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = unit, backwards = false,
                         enabled = transportState.canSkipNext || transportState.isPlaying,
-                        onClick = { if (transportState.canSkipNext) { interactionTick(); playerConnection.seekToNext() } },
-                        onHoldStart = { holdSpeed.start(nextFactor) },
-                        onHoldEnd = holdSpeed::end,
+                        onClick = { if (transportState.canSkipNext) { nextHaptic(); playerConnection.seekToNext() } },
+                        onHoldStart = { holdStartHaptic(); holdSpeed.start(nextFactor) },
+                        onHoldEnd = { holdSpeed.end(); holdEndHaptic() },
                         holdLabel = holdSpeedLabel(nextFactor), holdPulseMs = if (nextFactor < 1f) 900L else 420L,
                         description = stringResource(R.string.flagship_next),
                         touch = threeTouch,
@@ -161,6 +169,7 @@ fun FlagshipTransportRow(
                             forward = false,
                             iconSize = DpSize(unit * TenIconWidth, unit * TenIconHeight),
                             onClick = {
+                                interactionTick()
                                 playerConnection.seekTo((playerConnection.effectivePositionMs - TenSecondsMs).coerceAtLeast(0L))
                             },
                             description = stringResource(R.string.flagship_back_ten),
@@ -178,9 +187,9 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = skipUnit, backwards = true,
                         enabled = transportState.canSkipPrevious || transportState.isPlaying,
-                        onClick = { if (transportState.canSkipPrevious) { interactionTick(); playerConnection.seekToPrevious() } },
-                        onHoldStart = { holdSpeed.start(previousFactor) },
-                        onHoldEnd = holdSpeed::end,
+                        onClick = { if (transportState.canSkipPrevious) { previousHaptic(); playerConnection.seekToPrevious() } },
+                        onHoldStart = { holdStartHaptic(); holdSpeed.start(previousFactor) },
+                        onHoldEnd = { holdSpeed.end(); holdEndHaptic() },
                         holdLabel = holdSpeedLabel(previousFactor), holdPulseMs = if (previousFactor < 1f) 900L else 420L,
                         description = stringResource(R.string.flagship_previous),
                         touch = fiveSkipTouch,
@@ -193,9 +202,9 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = skipUnit, backwards = false,
                         enabled = transportState.canSkipNext || transportState.isPlaying,
-                        onClick = { if (transportState.canSkipNext) { interactionTick(); playerConnection.seekToNext() } },
-                        onHoldStart = { holdSpeed.start(nextFactor) },
-                        onHoldEnd = holdSpeed::end,
+                        onClick = { if (transportState.canSkipNext) { nextHaptic(); playerConnection.seekToNext() } },
+                        onHoldStart = { holdStartHaptic(); holdSpeed.start(nextFactor) },
+                        onHoldEnd = { holdSpeed.end(); holdEndHaptic() },
                         holdLabel = holdSpeedLabel(nextFactor), holdPulseMs = if (nextFactor < 1f) 900L else 420L,
                         description = stringResource(R.string.flagship_next),
                         touch = fiveSkipTouch,
@@ -205,6 +214,7 @@ fun FlagshipTransportRow(
                             forward = true,
                             iconSize = DpSize(unit * TenIconWidth, unit * TenIconHeight),
                             onClick = {
+                                interactionTick()
                                 val duration = playerConnection.effectiveDurationMs.takeIf { it > 0L } ?: Long.MAX_VALUE
                                 playerConnection.seekTo((playerConnection.effectivePositionMs + TenSecondsMs).coerceAtMost(duration))
                             },
@@ -215,7 +225,14 @@ fun FlagshipTransportRow(
                         RepeatButton(
                             repeatMode = transportState.repeatMode,
                             iconSize = DpSize(unit * RepeatIconWidth, unit * RepeatIconHeight),
-                            onClick = playerConnection::toggleRepeat,
+                            onClick = {
+                                when (transportState.repeatMode) {
+                                    Player.REPEAT_MODE_OFF -> toggleOnHaptic()
+                                    Player.REPEAT_MODE_ONE -> toggleOffHaptic()
+                                    else -> interactionTick()
+                                }
+                                playerConnection.toggleRepeat()
+                            },
                             description = stringResource(R.string.flagship_repeat),
                             touch = fiveOuterTouch,
                         )
@@ -344,9 +361,15 @@ private fun SkipButton(
     var holding by remember { mutableStateOf(false) }
     // the triangles keep running while it's held, so the button itself shows it's going faster or slower
     LaunchedEffect(holding) {
-        while (holding) {
-            launch { cycle.step() }
-            kotlinx.coroutines.delay(holdPulseMs)
+        if (holding) {
+            try {
+                while (true) {
+                    launch { cycle.step() }
+                    kotlinx.coroutines.delay(holdPulseMs)
+                }
+            } finally {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { cycle.reset() }
+            }
         }
     }
     val badge by animateFloatAsState(

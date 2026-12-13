@@ -402,24 +402,27 @@ class MusicService :
     private var crossmixMode = CrossmixMode.OFF
     private var crossmixSettings = CrossmixSettings.Default
     private var crossfadeTriggerJob: Job? = null
+    private var crossfadePrepareJob: Job? = null
 
-    private val secondaryPlayerListener = object : Player.Listener {
-        override fun onPlayerError(error: PlaybackException) {
-            Timber.tag(TAG).e(error, "Secondary player error")
-            secondaryPlayer?.stop()
-            secondaryPlayer?.clearMediaItems()
-            // dropped without this, its decoders and audio track stayed alive with nothing to free them
-            secondaryPlayer?.let { failed ->
-                failed.removeListener(this)
-                playerCrossmixProcessors.remove(failed)
-                playerSilenceProcessors.remove(failed)
-                playerReplayGain.remove(failed)
-                playerTrackLevels.remove(failed)
-                unregisterEqualizer(failed)
-                failed.release()
+    private var secondaryPlayerListener: Pair<ExoPlayer, Player.Listener>? = null
+    private fun watchSecondary(incoming: ExoPlayer) {
+        unwatchSecondary()
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                if (secondaryPlayer !== incoming) return
+                Timber.tag(TAG).e(error, "Secondary player error")
+                secondaryPlayer = null
+                unwatchSecondary()
+                CrossmixHost().discard(incoming)
             }
-            secondaryPlayer = null
         }
+        secondaryPlayerListener = incoming to listener
+        incoming.addListener(listener)
+    }
+
+    private fun unwatchSecondary() {
+        secondaryPlayerListener?.let { (p, l) -> p.removeListener(l) }
+        secondaryPlayerListener = null
     }
 
     private var scope = CoroutineScope(Dispatchers.Main) + Job()
@@ -2061,11 +2064,25 @@ class MusicService :
     fun dismissPlayerQueue() {
         clearAutomix()
         queueDismissedByUser = true
+        crossfadeTriggerJob?.cancel()
+        crossfadeTriggerJob = null
+        crossfadePrepareJob?.cancel()
+        crossfadePrepareJob = null
+        crossfadeJob?.cancel()
+        crossfadeJob = null
+        // The outgoing player can still be audible after a swap. A dismissed queue must
+        // release both sides before any pending transition can restore it.
+        if (isCrossfading) cleanupCrossfade()
+        secondaryPlayer?.let { pending ->
+            secondaryPlayer = null
+            unwatchSecondary()
+            CrossmixHost().discard(pending)
+        }
         player.stop()
         player.clearMediaItems()
         queueDiscardJob = scope.launch(Dispatchers.IO) {
             queueSaveMutex.withLock {
-                if (queueDismissedByUser) clearPersistedQueueFiles()
+                clearPersistedQueueFiles()
             }
         }
     }
@@ -2392,6 +2409,7 @@ class MusicService :
             }
             return
         }
+        queueDismissedByUser = false
 
         // a song picked while another plays crosses over with blend skips on; otherwise the old one dips while the new one is read and fetched, then makes way
         if (playWhenReady) {
@@ -3070,6 +3088,7 @@ class MusicService :
     // play next goes right after the playing sogn, ahead of everything, and never skips or moves a song already in the queue
     fun playNext(items: List<MediaItem>) {
         if (items.isEmpty()) return
+        queueDismissedByUser = false
         val queued = items.asManualQueue()
         // a stopped player starts fresh with these, like before
         if (player.mediaItemCount == 0 || player.playbackState == STATE_IDLE) {
@@ -3357,7 +3376,10 @@ class MusicService :
         mediaItem: MediaItem?,
         reason: Int,
     ) {
-        if (mediaItem != null && queueDismissedByUser) queueDismissedByUser = false
+        // A controller or Cast can start a new queue without going through playQueue().
+        // An obsolete callback after dismiss cannot revive the queue once it is empty.
+        if (queueDismissedByUser && mediaItem != null && player.mediaItemCount > 0 &&
+            player.currentMediaItem?.mediaId == mediaItem.mediaId) queueDismissedByUser = false
         clearStreamFailure()
         // a gapless change is already playing, only a song that has to load gets timed
         songLoadingSince = if (player.playbackState == Player.STATE_READY) 0L else android.os.SystemClock.elapsedRealtime()
@@ -4973,6 +4995,7 @@ class MusicService :
 
             // one write at a time, so two saves never interleave in the same file
             return scope.launch(Dispatchers.IO) {
+                queueDiscardJob?.join()
                 queueSaveMutex.withLock {
                     if (queueDismissedByUser) return@withLock
                     if (persistQueue != null) runCatching {
@@ -5081,7 +5104,7 @@ class MusicService :
         if (!sessionReleasedForTaskRemoval) mediaSession.release()
         mediaLibrarySessionCallback.release()
         secondaryPlayer?.let { sec ->
-            sec.removeListener(secondaryPlayerListener)
+            unwatchSecondary()
             unregisterEqualizer(sec)
             runCatching { sec.release() }
         }
@@ -5406,12 +5429,10 @@ class MusicService :
 
         val targetMediaId = player.currentMediaItem?.mediaId
         val outgoingPlayer = player
-        val jioAhead = (nextId?.let { forcedRoutes[it]?.providerId }
-            ?: sourceModules.order.value.firstOrNull { sourceModules.isUsable(it) }) ==
-            com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule.Id
-
         crossfadeTriggerJob = scope.launch {
-            val leadMs = if (jioAhead) minOf(delayMs, JioCrossfadePrepareMs) else 0L
+            // Local files can also buffer or wait for an AudioTrack. Stage every source,
+            // using the existing preparation window, before either audible ramp starts.
+            val leadMs = minOf(delayMs, JioCrossfadePrepareMs)
             delay(delayMs - leadMs)
             var staged: ExoPlayer? = null
             try {
@@ -5421,7 +5442,7 @@ class MusicService :
                     val incoming = createExoPlayer(publish = false)
                     staged = incoming
                     secondaryPlayer = incoming
-                    incoming.addListener(secondaryPlayerListener)
+                    watchSecondary(incoming)
                     val items = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
                     incoming.setMediaItems(items)
                     copyPlayOrder(from = player, to = incoming)
@@ -5450,13 +5471,13 @@ class MusicService :
                             val fadeMs = minOf(effectiveDuration.toLong(), player.duration - player.currentPosition)
                             if (fadeMs > CrossfadeReadyMarginMs) performCrossfadeSwap(fadeMs)
                         }
-                    } else if (!jioAhead) startCrossfade(effectiveDuration.toLong())
+                    }
                 }
             } finally {
                 val unused = staged
                 if (unused != null && secondaryPlayer === unused && player !== unused) {
                     secondaryPlayer = null
-                    unused.removeListener(secondaryPlayerListener)
+                    unwatchSecondary()
                     CrossmixHost().discard(unused)
                 }
             }
@@ -5464,6 +5485,7 @@ class MusicService :
     }
 
     private suspend fun awaitCrossfadePlayback(incoming: ExoPlayer, timeoutMs: Long): Boolean {
+        if (secondaryPlayer !== incoming) return false
         if (incoming.isPlaying) return true
         val started = kotlinx.coroutines.CompletableDeferred<Boolean>()
         val listener = object : Player.Listener {
@@ -5477,7 +5499,8 @@ class MusicService :
         }
         incoming.addListener(listener)
         return try {
-            if (incoming.isPlaying) true
+            if (secondaryPlayer !== incoming) false
+            else if (incoming.isPlaying) true
             else withTimeoutOrNull(timeoutMs) { started.await() } == true
         } finally {
             incoming.removeListener(listener)
@@ -5668,12 +5691,20 @@ class MusicService :
         val savedRepeatMode = dataStore.get(RepeatModeKey, REPEAT_MODE_OFF)
         val savedShuffleEnabled = dataStore.get(ShuffleModeKey, false)
 
+        crossfadePrepareJob?.cancel()
+        secondaryPlayer?.let { old ->
+            secondaryPlayer = null
+            unwatchSecondary()
+            CrossmixHost().discard(old)
+        }
+        val outgoing = player
+        val outgoingId = outgoing.currentMediaItem?.mediaId
         secondaryPlayer = createExoPlayer(publish = false)
         val secPlayer = secondaryPlayer!!
-        secPlayer.addListener(secondaryPlayerListener)
+        watchSecondary(secPlayer)
 
         load(secPlayer)
-        secPlayer.playbackParameters = player.playbackParameters
+        secPlayer.playbackParameters = outgoing.playbackParameters
         secPlayer.volume = 0f
         secPlayer.repeatMode = savedRepeatMode
         secPlayer.shuffleModeEnabled = savedShuffleEnabled
@@ -5681,8 +5712,25 @@ class MusicService :
         val incomingFx = if (skipCurve) armBlend(secPlayer, CrossmixRole.Incoming, durationMs) else null
         secPlayer.prepare()
         secPlayer.playWhenReady = true
-
-        performCrossfadeSwap(durationMs, skipCurve, incomingFx)
+        crossfadePrepareJob = scope.launch {
+            try {
+                // prepare() is asynchronous. Keep the old song playing until the incoming
+                // player has actually begun, or abandon this transition without a silent swap.
+                if (awaitCrossfadePlayback(secPlayer, CrossfadeStartWaitMs) &&
+                    player === outgoing && outgoing.currentMediaItem?.mediaId == outgoingId &&
+                    secondaryPlayer === secPlayer && !queueDismissedByUser
+                ) {
+                    performCrossfadeSwap(durationMs, skipCurve, incomingFx)
+                }
+            } finally {
+                if (secondaryPlayer === secPlayer) {
+                    secondaryPlayer = null
+                    unwatchSecondary()
+                    CrossmixHost().discard(secPlayer)
+                }
+                if (crossfadePrepareJob === currentCoroutineContext()[Job]) crossfadePrepareJob = null
+            }
+        }
     }
 
     // gives the player taking over the same shuffle order so a crossfade doesn't reshuffle and bring played songs back
@@ -5723,8 +5771,8 @@ class MusicService :
         val pairListener = object : Player.Listener {
             // only the listener's own pause and play move both songs together: the new song stalling while it loads used to pause the old one too, a cut or a hitch right as the fade began
             private fun follow() {
-                val out = fadingPlayer
-                if (!isCrossfading || out == null) {
+                val out = currentPlayer
+                if (!isCrossfading || player !== nextPlayer || fadingPlayer !== out) {
                     nextPlayer.removeListener(this)
                     return
                 }
@@ -5745,7 +5793,7 @@ class MusicService :
         nextPlayer.addListener(pairListener)
         crossfadePairListener = nextPlayer to pairListener
 
-        nextPlayer.removeListener(secondaryPlayerListener)
+        unwatchSecondary()
         nextPlayer.addListener(this)
         nextPlayer.addListener(sleepTimer)
 
@@ -5765,29 +5813,30 @@ class MusicService :
         crossfadeJob = scope.launch {
             // however it ends the old player goes and the flag comes down, or crossmix thinks a plain crossfade is still running
             try {
-                rampCrossfade(durationMs, skipCurve, incomingFx)
+                rampCrossfade(currentPlayer, nextPlayer, durationMs, skipCurve, incomingFx)
             } finally {
-                runCatching {
-                    fadingPlayer?.volume = 0f
-                    player.volume = targetVolume()
+                if (player === nextPlayer && fadingPlayer === currentPlayer) {
+                    runCatching {
+                        currentPlayer.volume = 0f
+                        nextPlayer.volume = targetVolume()
+                    }
+                    runCatching { cleanupCrossfade() }
+                    isCrossfading = false
+                    if (!queueDismissedByUser) runCatching { scheduleCrossfade() }
                 }
-                runCatching { cleanupCrossfade() }
-                // cleanup can stop partway on a player that's already gone; the flag still comes down
-                isCrossfading = false
-                // crossmix sat out the blend, so it plans the new song's ending now
-                runCatching { scheduleCrossfade() }
+                if (crossfadeJob === currentCoroutineContext()[Job]) crossfadeJob = null
             }
         }
     }
 
     // the two volume ramps of a crossfade, stepped every frame by the time the new song has really played; [incomingFx] is the new song's layered effect, armed before it started
-    private suspend fun rampCrossfade(durationMs: Long, skipCurve: Boolean, incomingFx: CrossmixTransitionAudioProcessor?) {
-        val startVolume = runCatching { fadingPlayer?.volume ?: 1f }.getOrDefault(1f)
-        val frameMs = if (!skipCurve && resolvedSourceIds[player.currentMediaItem?.mediaId] ==
+    private suspend fun rampCrossfade(outgoing: ExoPlayer, incoming: ExoPlayer, durationMs: Long, skipCurve: Boolean, incomingFx: CrossmixTransitionAudioProcessor?) {
+        val startVolume = runCatching { outgoing.volume }.getOrDefault(1f)
+        val frameMs = if (!skipCurve && resolvedSourceIds[incoming.currentMediaItem?.mediaId] ==
             com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule.Id) JioCrossfadeFrameMs else CrossfadeFrameMs
         // the old song carries on until the new one is really heard, and a new song that never starts only gets so long
         val started = withTimeoutOrNull(CrossfadeStartWaitMs) {
-            while (currentCoroutineContext().isActive && !player.isPlaying) delay(frameMs)
+            while (currentCoroutineContext().isActive && !incoming.isPlaying) delay(frameMs)
             true
         }
         // still silent after the wait: the ramp below would sit at zero heard time forever, so the cleanup takes over now
@@ -5796,23 +5845,24 @@ class MusicService :
         val inFx = incomingFx?.takeIf { it.canRender && !it.idle }
         if (inFx == null) incomingFx?.clear()
         // the old song's effect starts the moment the new one is heard, so both sides move on one clock for the whole length
-        val outFx = fadingPlayer?.takeIf { skipCurve }?.let { armBlend(it, CrossmixRole.Outgoing, durationMs) }
+        val outFx = outgoing.takeIf { skipCurve }?.let { armBlend(it, CrossmixRole.Outgoing, durationMs) }
         // stepped every frame by the new song's own position, fixed steps sounded like the volume jumping and the wall clock started before audio did
         var heardMs = 0L
         var lastClock = android.os.SystemClock.elapsedRealtime()
-        var lastPosition = player.currentPosition
+        var lastPosition = incoming.currentPosition
         while (currentCoroutineContext().isActive && heardMs < durationMs) {
             delay(frameMs)
             val now = android.os.SystemClock.elapsedRealtime()
-            val position = player.currentPosition
+            if (player !== incoming || fadingPlayer !== outgoing) break
+            val position = incoming.currentPosition
             val wallMs = now - lastClock
             val movedMs = position - lastPosition
-            val speed = player.playbackParameters.speed.takeIf { it > 0f } ?: 1f
+            val speed = incoming.playbackParameters.speed.takeIf { it > 0f } ?: 1f
             heardMs += when {
                 // the ordinary case: as far as the song really got, at the speed it plays at
                 movedMs in 0..(wallMs * 4 + 250) -> (movedMs / speed).toLong()
                 // a seek or another song picked mid-fade: the clock carries it on; a pause holds both songs where they are
-                player.isPlaying -> wallMs
+                incoming.isPlaying -> wallMs
                 else -> 0L
             }
             lastClock = now
@@ -5833,8 +5883,8 @@ class MusicService :
             }
             try {
                 // the new song fades up to the volume it should have now, starting from the old one's ended at 0 or a fifth when muted or ducked
-                player.volume = targetVolume() * inGain.toFloat()
-                fadingPlayer?.volume = startVolume * outGain.toFloat()
+                incoming.volume = targetVolume() * inGain.toFloat()
+                outgoing.volume = startVolume * outGain.toFloat()
             } catch (e: Exception) {
                 break
             }
@@ -5858,24 +5908,29 @@ class MusicService :
     private fun cleanupCrossfade() {
         crossfadePairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
         crossfadePairListener = null
-        fadingPlayer?.let { runCatching { announceEffectSession(it.audioSessionId, open = false) } }
-        fadingPlayer?.stop()
-        fadingPlayer?.clearMediaItems()
-        fadingPlayer?.release()
-        fadingPlayer?.let(playerCrossmixProcessors::remove)
-        fadingPlayer?.let(playerSilenceProcessors::remove)
-        fadingPlayer?.let(playerReplayGain::remove)
-        fadingPlayer?.let(playerTrackLevels::remove)
-        fadingPlayer?.let(playerSpectra::remove)
-        fadingPlayer?.let(playerInspectors::remove)
-        fadingPlayer?.let(::unregisterEqualizer)
+        val old = fadingPlayer
         fadingPlayer = null
+        old?.let { fading ->
+            runCatching { announceEffectSession(fading.audioSessionId, open = false) }
+            runCatching { fading.stop() }
+            runCatching { fading.clearMediaItems() }
+            runCatching { fading.release() }
+            playerCrossmixProcessors.remove(fading)
+            playerSilenceProcessors.remove(fading)
+            playerReplayGain.remove(fading)
+            playerTrackLevels.remove(fading)
+            playerSpectra.remove(fading)
+            playerInspectors.remove(fading)
+            runCatching { unregisterEqualizer(fading) }
+        }
         fadingLoudnessEnhancer?.runCatching { release() }
         fadingLoudnessEnhancer = null
         isCrossfading = false
         updateFinePositionWake()
-        sleepTimer.notifySongTransition()
-        prefetchNeighbours()
+        if (!queueDismissedByUser) {
+            sleepTimer.notifySongTransition()
+            prefetchNeighbours()
+        }
     }
 
     private fun unregisterEqualizer(player: Player) {
