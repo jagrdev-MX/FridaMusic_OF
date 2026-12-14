@@ -71,18 +71,14 @@ import com.mochyy.mochymusic.utils.getGroupedShape
 import androidx.compose.material3.Surface
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import com.mochyy.mochymusic.module.catalog.MediaUrlParser
 import com.mochyy.mochymusic.ui.menu.YouTubeAlbumMenu
 import com.mochyy.mochymusic.ui.menu.YouTubeArtistMenu
 import com.mochyy.mochymusic.ui.menu.YouTubePlaylistMenu
 import com.mochyy.mochymusic.ui.menu.YouTubeSongMenu
 import com.mochyy.mochymusic.viewmodels.OnlineSearchSuggestionViewModel
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class, FlowPreview::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun OnlineSearchScreen(
     query: String,
@@ -120,16 +116,12 @@ fun OnlineSearchScreen(
             }
     }
 
-    LaunchedEffect(query) {
-        snapshotFlow { query }.collectLatest {
-            if (MediaUrlParser.isRecognizedUrl(it)) {
-                viewModel.query.value = it
-            } else {
-                kotlinx.coroutines.delay(300L)
-                viewModel.query.value = it
-            }
-        }
-    }
+    LaunchedEffect(query) { viewModel.query.value = query }
+    val shown = if (viewState.query == query) viewState else
+        com.mochyy.mochymusic.viewmodels.SearchSuggestionViewState(
+            query = query, status = com.mochyy.mochymusic.viewmodels.SearchSuggestionStatus.Loading,
+        )
+    val visibleItems = (shown.topMatches + shown.items + shown.recommendedSongs).distinctBy { it.id }
 
     LazyColumn(
         state = lazyListState,
@@ -158,7 +150,7 @@ fun OnlineSearchScreen(
             )
         }
 
-        if (viewState.history.isNotEmpty()) {
+        if (shown.history.isNotEmpty()) {
             item(key = "history_header") {
                 Text(
                     text = stringResource(R.string.search_history),
@@ -170,11 +162,11 @@ fun OnlineSearchScreen(
             }
         }
 
-        itemsIndexed(viewState.history, key = { _, it -> "history_${it.query}" }) { index, history ->
+        itemsIndexed(shown.history, key = { _, it -> "history_${it.query}" }) { index, history ->
             SuggestionItem(
                 query = history.query,
                 online = false,
-                shape = getGroupedShape(index, viewState.history.size),
+                shape = getGroupedShape(index, shown.history.size),
                 onClick = {
                     onSearch(history.query)
                     onDismiss()
@@ -192,13 +184,13 @@ fun OnlineSearchScreen(
             )
         }
 
-        if (viewState.history.isNotEmpty() && viewState.suggestions.isNotEmpty()) {
+        if (shown.history.isNotEmpty() && shown.suggestions.isNotEmpty()) {
             item(key = "history_suggestion_spacer") {
                 Spacer(modifier = Modifier.height(16.dp).animateItem())
             }
         }
 
-        if (viewState.suggestions.isNotEmpty()) {
+        if (shown.suggestions.isNotEmpty()) {
             item(key = "suggestions_header") {
                 Text(
                     text = stringResource(R.string.suggestions),
@@ -210,11 +202,11 @@ fun OnlineSearchScreen(
             }
         }
 
-        itemsIndexed(viewState.suggestions, key = { _, it -> "suggestion_$it" }) { index, query ->
+        itemsIndexed(shown.suggestions, key = { _, it -> "suggestion_$it" }) { index, query ->
             SuggestionItem(
                 query = query,
                 online = true,
-                shape = getGroupedShape(index, viewState.suggestions.size),
+                shape = getGroupedShape(index, shown.suggestions.size),
                 onClick = {
                     onSearch(query)
                     onDismiss()
@@ -227,16 +219,16 @@ fun OnlineSearchScreen(
             )
         }
 
-        if (viewState.suggestions.isNotEmpty()) {
+        if (shown.suggestions.isNotEmpty()) {
             item(key = "suggestions_bottom_spacer") {
                 Spacer(modifier = Modifier.height(16.dp).animateItem())
             }
         }
 
-        if (viewState.items.isNotEmpty()) {
+        if (visibleItems.isNotEmpty()) {
             item(key = "search_divider") {
                 Text(
-                    text = stringResource(if (viewState.isFromLink) R.string.parsed_from_link else R.string.top_result),
+                    text = stringResource(if (shown.isFromLink) R.string.parsed_from_link else R.string.top_result),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -248,7 +240,7 @@ fun OnlineSearchScreen(
             }
         }
 
-        itemsIndexed(viewState.items, key = { _, it -> "item_${it.id}" }) { index, item ->
+        itemsIndexed(visibleItems, key = { _, it -> "item_${it.id}" }) { index, item ->
             val active = when (item) {
                 is SongItem -> mediaMetadata?.id == item.id
                 is AlbumItem -> mediaMetadata?.album?.id == item.id
@@ -258,7 +250,7 @@ fun OnlineSearchScreen(
                 item = item,
                 isActive = active,
                 isPlaying = active && isPlaying,
-                shape = listItemShape(index, viewState.items.size),
+                shape = listItemShape(index, visibleItems.size),
                 trailingContent = {
                     IconButton(
                         onClick = {
@@ -382,6 +374,27 @@ fun OnlineSearchScreen(
                     .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
                     .animateItem()
             )
+        }
+        if (query.isNotEmpty() && shown.suggestions.isEmpty() && visibleItems.isEmpty()) {
+            item(key = "suggestion_status") {
+                when (shown.status) {
+                    com.mochyy.mochymusic.viewmodels.SearchSuggestionStatus.Loading -> SearchLoadingDots()
+                    com.mochyy.mochymusic.viewmodels.SearchSuggestionStatus.Error -> {
+                        Text(
+                            text = stringResource(R.string.search_suggestions_error),
+                            modifier = Modifier.padding(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.retry),
+                            modifier = Modifier.clickable(onClick = viewModel::retry).padding(16.dp),
+                        )
+                    }
+                    else -> Text(
+                        text = stringResource(R.string.search_no_results),
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
         }
     }
 }

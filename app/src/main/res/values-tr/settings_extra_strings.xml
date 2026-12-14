@@ -147,7 +147,7 @@
     <string name="discord_cd_close">Kapat</string>
     <string name="discord_spin_full_turn">Tam bir tur</string>
     <string name="discord_spin_smoothness">Akıcılık</string>
-    <string name="discord_spin_note">Sonsuza dek döner. Discord yalnızca web\'den resim gösterebildiği için Mochy kapak resminden bir GIF yapar ve ücretsiz bir dosya sunucusuna koyar (uguu.se, üç saat sonra siler). Daha yavaş ve akıcı turlar daha büyük bir GIF üretir ve görünmesi biraz daha uzun sürer; o arada sabit kapak görünür. 50 fps bir GIF\'in oynayabileceği en akıcı hızdır.</string>
+    <string name="discord_spin_note">Sonsuza dek döner. Discord yalnızca web\'den resim gösterebildiği için FridaMusic kapak resminden bir GIF yapar ve ücretsiz bir dosya sunucusuna koyar (uguu.se, üç saat sonra siler). Daha yavaş ve akıcı turlar daha büyük bir GIF üretir ve görünmesi biraz daha uzun sürer; o arada sabit kapak görünür. 50 fps bir GIF\'in oynayabileceği en akıcı hızdır.</string>
     <string name="discord_placeholder_list_title">Yer tutucu listesi</string>
     <string name="discord_placeholder_example_title">Örneğin bu etkinlik adı</string>
     <string name="discord_placeholder_shows_up_as">şöyle görünür</string>
@@ -167,7 +167,7 @@
     <string name="discord_target_spotify">Spotify</string>
     <string name="discord_target_apple_music">Apple Music</string>
     <string name="discord_target_tidal">Tidal</string>
-    <string name="discord_target_mochy">GitHub\'da Mochy</string>
+    <string name="discord_target_mochy">GitHub\'da FridaMusic</string>
     <string name="discord_ph_name">Şarkı adı</string>
     <string name="discord_ph_artist">Sanatçı adı</string>
     <string name="discord_ph_album">Albüm</string>

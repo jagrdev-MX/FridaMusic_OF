@@ -91,6 +91,7 @@
     <string name="search_top_results">Top Results</string>
     <string name="search_exact_matches">Exact matches</string>
     <string name="search_no_results">No results</string>
+    <string name="search_suggestions_error">Could not load search suggestions.</string>
     <string name="search_placeholder_tracks_albums">Search for any tracks, albums, lyrics…</string>
     <string name="search_by_artist">by %1$s</string>
 

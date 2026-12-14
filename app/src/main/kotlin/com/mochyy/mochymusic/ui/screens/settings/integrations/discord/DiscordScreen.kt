@@ -78,6 +78,7 @@ fun DiscordScreen(
     val signedIn by viewModel.signedIn.collectAsState()
     val login by viewModel.login.collectAsState()
     val connection by viewModel.connection.collectAsState()
+    val imageResolution by viewModel.imageResolution.collectAsState()
     val playing by viewModel.nowPlaying.collectAsState()
     // nothing playing: show a made-up song so the preview still means something
     val sample = remember { NowPlaying.sample(System.currentTimeMillis()) }
@@ -136,6 +137,7 @@ fun DiscordScreen(
                 profile = profile.takeIf { signedIn },
                 track = track,
                 settings = settings,
+                imageResolution = imageResolution.takeIf { playing != null && connection == PresenceConnection.Live },
                 modifier = Modifier.onGloballyPositioned { previewBottomPx = it.boundsInWindow().bottom },
             )
             Spacer(Modifier.height(12.dp))
@@ -148,6 +150,7 @@ fun DiscordScreen(
             )
             CustomizeSection(
                 settings = settings,
+                canvasTrackTitle = playing?.title,
                 edit = viewModel::edit,
                 onPickCustom = { large, picked ->
                     scope.launch {
@@ -165,6 +168,7 @@ fun DiscordScreen(
             visible = previewHidden,
             track = track,
             settings = settings,
+            imageResolution = imageResolution.takeIf { playing != null && connection == PresenceConnection.Live },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 20.dp)
@@ -186,6 +190,7 @@ private fun statusLine(
     !signedIn -> context.getString(R.string.discord_status_login_below)
     !enabled -> context.getString(R.string.discord_status_off)
     connection == PresenceConnection.Live -> context.getString(R.string.discord_status_live)
+    connection == PresenceConnection.Rejected -> context.getString(R.string.discord_status_rejected)
     connection == PresenceConnection.Connecting -> context.getString(R.string.discord_status_connecting)
     connection == PresenceConnection.Retrying -> context.getString(R.string.discord_status_retrying)
     else -> context.getString(R.string.discord_status_idle_playing)
@@ -246,6 +251,7 @@ private fun LoginNote(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun CustomizeSection(
     settings: PresenceSettings,
+    canvasTrackTitle: String?,
     edit: (PresenceSettings.() -> PresenceSettings) -> Unit,
     // a picture picked for the big (true) or small slot's "your own picture"
     onPickCustom: (large: Boolean, picked: android.net.Uri) -> Unit,
@@ -281,6 +287,12 @@ private fun CustomizeSection(
         description = stringResource(R.string.discord_clear_on_pause_desc),
         checked = settings.clearOnPause,
         onCheckedChange = { on -> edit { copy(clearOnPause = on) } },
+    )
+    DiscordSwitchCard(
+        title = stringResource(R.string.discord_external_upload_title),
+        description = stringResource(R.string.discord_external_upload_desc),
+        checked = settings.uploadLocalImages,
+        onCheckedChange = { on -> edit { copy(uploadLocalImages = on) } },
     )
 
     DiscordSectionTitle(stringResource(R.string.discord_section_activity))
@@ -330,6 +342,8 @@ private fun CustomizeSection(
         canvasFps = settings.canvasFps,
         canvasSize = settings.canvasSize,
         onCanvasChange = { fps, size -> edit { copy(canvasFps = fps, canvasSize = size) } },
+        externalUploadsAllowed = settings.uploadLocalImages,
+        canvasTrackTitle = canvasTrackTitle,
     )
     Spacer(gap)
     DiscordImageSourceCard(
@@ -345,6 +359,8 @@ private fun CustomizeSection(
         canvasFps = settings.canvasFps,
         canvasSize = settings.canvasSize,
         onCanvasChange = { fps, size -> edit { copy(canvasFps = fps, canvasSize = size) } },
+        externalUploadsAllowed = settings.uploadLocalImages,
+        canvasTrackTitle = canvasTrackTitle,
     )
 
     DiscordSectionTitle(stringResource(R.string.discord_section_buttons))

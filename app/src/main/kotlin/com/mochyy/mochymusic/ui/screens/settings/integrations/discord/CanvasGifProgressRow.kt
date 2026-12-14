@@ -21,9 +21,10 @@ import kotlin.math.roundToInt
 
 // progress of the gif that is being made right now, shown under the canvas options on the discord page
 @Composable
-fun CanvasGifProgressRow() {
+fun CanvasGifProgressRow(expectedTitle: String?, expectedSource: String) {
     val now by CanvasGifProgress.state.collectAsState()
-    val s = now
+    // A GIF from the previous song or a different source can finish in the background.
+    val s = now?.takeIf { expectedTitle != null && it.title == expectedTitle && it.source == expectedSource }
     Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 12.dp)) {
         if (s == null) {
             Text(

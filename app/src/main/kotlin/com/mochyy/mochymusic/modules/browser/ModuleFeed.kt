@@ -154,7 +154,7 @@ class ModuleFeed @Inject constructor(
             prefs.edit { remove(StateKey) }
             return false
         }
-        if (redirect.scheme != "mochy-modules" || redirect.host != "signed-in") return false
+        if (redirect.scheme != com.mochyy.mochymusic.BuildConfig.MODULES_REDIRECT_SCHEME || redirect.host != "signed-in") return false
         val stored = prefs.getString(StateKey, null) ?: return false
         val sep = stored.indexOf('|')
         val createdAt = if (sep > 0) stored.substring(0, sep).toLongOrNull() ?: 0L else 0L

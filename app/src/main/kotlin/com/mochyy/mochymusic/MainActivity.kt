@@ -533,7 +533,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // The old switch remains the master; scoped modes follow the visible player.
+        // The Activity is the only owner of this window flag; scoped player requests are combined here.
         val keepScreenOn by rememberPreference(com.mochyy.mochymusic.constants.KeepScreenOn, defaultValue = false)
         val keepMusic by rememberPreference(com.mochyy.mochymusic.constants.KeepScreenOnMusicKey, defaultValue = true)
         val keepVideo by rememberPreference(com.mochyy.mochymusic.constants.KeepScreenOnVideoKey, defaultValue = true)
@@ -545,11 +545,16 @@ class MainActivity : ComponentActivity() {
                 (keepMusic && playerAwakeState.musicExpanded) ||
                 (keepVideo && playerAwakeState.videoExpanded) ||
                 (keepLyrics && (playerAwakeState.lyricsVisible || playerAwakeState.videoLyricsVisible))
-            )
-        val rootView = androidx.compose.ui.platform.LocalView.current
-        DisposableEffect(rootView, shouldKeepScreenOn) {
-            rootView.keepScreenOn = shouldKeepScreenOn
-            onDispose { rootView.keepScreenOn = false }
+            ) || playerAwakeState.bedsideAwake
+        val awakeWindow = this@MainActivity.window
+        SideEffect {
+            val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            val applied = awakeWindow.attributes.flags and flag != 0
+            if (shouldKeepScreenOn && !applied) awakeWindow.addFlags(flag)
+            else if (!shouldKeepScreenOn && applied) awakeWindow.clearFlags(flag)
+        }
+        DisposableEffect(awakeWindow) {
+            onDispose { awakeWindow.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
         }
 
         LaunchedEffect(enableHighRefreshRate) {

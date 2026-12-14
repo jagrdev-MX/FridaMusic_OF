@@ -28,7 +28,7 @@
     <string name="onb_import">Importar</string>
     <string name="onb_import_desc">importe músicas, playlists e álbuns de serviços compatíveis, como Apple Music, Spotify, Tidal e YouTube Music</string>
     <string name="onb_import_backup_title">Importar de um backup</string>
-    <string name="onb_import_backup_desc">caso você tenha um backup do Mochy</string>
+    <string name="onb_import_backup_desc">caso você tenha um backup do FridaMusic</string>
 
     <!-- restoring previous data -->
     <string name="onb_all_set">Tudo pronto!</string>

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -91,6 +92,11 @@ import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.viewmodels.MoodAndGenresViewModel
 import com.mochyy.mochymusic.viewmodels.coverKey
 import com.mochyy.mochymusic.viewmodels.OnlineSearchSuggestionViewModel
+import com.mochyy.mochymusic.viewmodels.SearchSuggestionViewState
+import com.mochyy.mochymusic.viewmodels.SearchSuggestionStatus
+import com.mochyy.mochymusic.ui.component.RevealSeenState
+import com.mochyy.mochymusic.ui.component.rememberRevealSeenState
+import com.mochyy.mochymusic.ui.component.revealOnAppear
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.mochyy.mochymusic.ui.component.navigateToTab
@@ -290,6 +296,7 @@ fun SearchScreen(
                             query = TextFieldValue(text, TextRange(text.length))
                         },
                         onSubmit = commit,
+                        onRetry = suggestionViewModel::retry,
                         onDeleteHistory = { entry ->
                             coroutineScope.launch(Dispatchers.IO) {
                                 database.query { delete(entry) }
@@ -481,10 +488,13 @@ internal fun SearchActiveContent(
     state: com.mochyy.mochymusic.viewmodels.SearchSuggestionViewState,
     onFill: (String) -> Unit,
     onSubmit: (String) -> Unit,
+    onRetry: () -> Unit,
     onDeleteHistory: (SearchHistory) -> Unit,
     navController: NavController,
     topPadding: Dp = searchTopBarHeight(withTitle = false),
 ) {
+    val shownState = if (state.query == query) state else SearchSuggestionViewState(query = query, status = SearchSuggestionStatus.Loading)
+    val revealSeen = rememberRevealSeenState()
     val playerConnection = LocalPlayerConnection.current
     val database = LocalDatabase.current
     val context = LocalContext.current
@@ -493,7 +503,8 @@ internal fun SearchActiveContent(
     // offline the matches are library songs: they play from the phone, a youtube radio can't find their files and stopped at the first pause
     val playFromLibrary: (SongItem) -> Unit = { picked ->
         coroutineScope.launch {
-            val ids = state.items.filterIsInstance<SongItem>().map { it.id }
+            val ids = (shownState.topMatches + shownState.items.filterIsInstance<SongItem>())
+                .distinctBy { it.id }.map { it.id }
             val found = database.getSongsByIds(ids).associateBy { it.id }
             val items = ids.mapNotNull { found[it]?.toMediaItem() }
             val start = items.indexOfFirst { it.mediaId == picked.id }
@@ -506,8 +517,15 @@ internal fun SearchActiveContent(
             }
         }
     }
-    val catalogAvailable by com.mochyy.mochymusic.backend.CatalogBackend.isAvailable.collectAsState()
-    val localOnly = offlineMode || !catalogAvailable
+    val openItem: (CatalogItem) -> Unit = { item ->
+        when (item) {
+            is SongItem -> if (offlineMode || shownState.status == SearchSuggestionStatus.Offline) playFromLibrary(item)
+                else playerConnection?.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
+            is AlbumItem -> navController.navigate("album/${item.id}")
+            is ArtistItem -> navController.navigate("artist/${item.id}")
+            is PlaylistItem -> navController.navigate("online_playlist/${item.id}")
+        }
+    }
     val bottomInset = LocalPlayerAwareWindowInsets.current
         .asPaddingValues()
         .calculateBottomPadding()
@@ -521,12 +539,12 @@ internal fun SearchActiveContent(
         ),
     ) {
         if (query.isEmpty()) {
-            if (state.history.isNotEmpty()) {
+            if (shownState.history.isNotEmpty()) {
                 item(key = "history_header") {
                     SearchSectionHeader(title = stringResource(R.string.search_history))
                 }
                 items(
-                    items = state.history,
+                    items = shownState.history,
                     key = { "history_${it.query}" },
                     contentType = { "history" },
                 ) { entry ->
@@ -544,75 +562,112 @@ internal fun SearchActiveContent(
                     )
                 }
             }
+            if (shownState.recommendedSongs.isNotEmpty()) {
+                item(key = "empty_recs_header") {
+                    SearchSectionHeader(title = stringResource(R.string.settings_section_recommendations))
+                }
+                items(shownState.recommendedSongs, key = { "empty_rec_${it.id}" }) { song ->
+                    ArrivingRow("empty_rec_${song.id}", revealSeen) {
+                        SuggestionResultRow(song) { openItem(song) }
+                    }
+                }
+            }
         } else {
-            if (state.suggestions.isNotEmpty()) {
+            if (shownState.topMatches.isNotEmpty()) {
+                item(key = "top_result_header") {
+                    SearchSectionHeader(title = stringResource(R.string.search_top_result))
+                }
+                items(shownState.topMatches, key = { "top_${it.id}" }) { song ->
+                    ArrivingRow("top_${query}_${song.id}", revealSeen) {
+                        SuggestionResultRow(song) { openItem(song) }
+                    }
+                }
+            }
+            if (shownState.suggestions.isNotEmpty()) {
                 item(key = "suggestion_header") {
                     SearchSectionHeader(title = stringResource(R.string.suggestions))
                 }
                 items(
-                    items = state.suggestions,
+                    items = shownState.suggestions,
                     key = { "suggestion_$it" },
                     contentType = { "suggestion" },
                 ) { suggestion ->
-                    SearchSimpleRow(
-                        text = suggestion,
-                        pill = true,
-                        onClick = { onSubmit(suggestion) },
-                        trailing = { RowGlyph(R.drawable.arrow_top_left) { onFill(suggestion) } },
-                    )
+                    ArrivingRow("suggestion_${query}_$suggestion", revealSeen) {
+                        SearchSimpleRow(
+                            text = suggestion,
+                            pill = true,
+                            onClick = { onSubmit(suggestion) },
+                            trailing = { RowGlyph(R.drawable.arrow_top_left) { onFill(suggestion) } },
+                        )
+                    }
                 }
             }
 
-            if (state.items.isNotEmpty()) {
-                item(key = "top_result_header") {
+            if (shownState.items.isNotEmpty()) {
+                item(key = "other_result_header") {
                     Spacer(modifier = Modifier.height(10.dp))
-                    SearchSectionHeader(title = stringResource(R.string.search_top_result))
+                    SearchSectionHeader(title = stringResource(R.string.search_top_results))
                 }
                 items(
-                    items = state.items,
+                    items = shownState.items,
                     key = { "item_${it.id}" },
                     contentType = { "ytItem" },
                 ) { item ->
-                    SuggestionResultRow(
-                        item = item,
-                        onClick = {
-                            when (item) {
-                                is SongItem -> if (offlineMode) {
-                                    playFromLibrary(item)
-                                } else {
-                                    playerConnection?.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
-                                }
-
-                                is AlbumItem -> navController.navigate("album/${item.id}")
-                                is ArtistItem -> navController.navigate("artist/${item.id}")
-                                is PlaylistItem -> navController.navigate("online_playlist/${item.id}")
-                            }
-                        },
-                    )
+                    ArrivingRow("item_${query}_${item.id}", revealSeen) {
+                        SuggestionResultRow(item) { openItem(item) }
+                    }
+                }
+            }
+            if (shownState.recommendedSongs.isNotEmpty()) {
+                item(key = "typing_recs_header") {
+                    SearchSectionHeader(title = stringResource(R.string.settings_section_recommendations))
+                }
+                items(shownState.recommendedSongs, key = { "typing_rec_${it.id}" }) { song ->
+                    ArrivingRow("typing_rec_${query}_${song.id}", revealSeen) {
+                        SuggestionResultRow(song) { openItem(song) }
+                    }
                 }
             }
 
-            if (state.suggestions.isEmpty() && state.items.isEmpty()) {
-                item(key = "suggest_loading") {
+            if (shownState.suggestions.isEmpty() && shownState.items.isEmpty() &&
+                shownState.topMatches.isEmpty() && shownState.recommendedSongs.isEmpty()) {
+                item(key = "suggest_status") {
                     Box(
                         modifier = Modifier.fillMaxWidth().height(180.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         // offline or without a catalog pack, nothing online is coming back
-                        if (localOnly) {
+                        if (shownState.status == SearchSuggestionStatus.Loading) {
+                            SearchLoadingDots()
+                        } else if (shownState.status == SearchSuggestionStatus.Error) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(stringResource(R.string.search_suggestions_error), color = SearchColors.Secondary)
+                                Text(
+                                    stringResource(R.string.retry),
+                                    modifier = Modifier.clickable(onClick = onRetry).padding(12.dp),
+                                    color = SearchColors.Primary,
+                                )
+                            }
+                        } else if (shownState.status == SearchSuggestionStatus.Offline) {
                             Text(
                                 text = stringResource(R.string.search_offline_no_matches),
                                 color = SearchColors.Secondary,
                                 fontSize = 13.sp,
                             )
                         } else {
-                            SearchLoadingDots()
+                            Text(stringResource(R.string.search_no_results), color = SearchColors.Secondary)
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun LazyItemScope.ArrivingRow(key: String, seen: RevealSeenState, content: @Composable () -> Unit) {
+    Box(modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+        .revealOnAppear(key, seen, cascade = true)) { content() }
 }
 
 @Composable

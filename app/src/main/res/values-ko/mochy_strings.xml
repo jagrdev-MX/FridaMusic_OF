@@ -345,7 +345,7 @@
     <string name="scrobble_send_later">아직 전송하지 못했습니다. 인터넷에 연결되면 Mochy가 계속 시도합니다.</string>
     <string name="scrobble_signed_in">%1$s에 %2$s 계정으로 로그인했습니다. 이제부터 재생하는 곡의 스크로블이 전송됩니다.</string>
     <string name="scrobble_signed_out">%1$s에서 Mochy의 로그인이 해제되었습니다. 설정 → 서비스 연동에서 다시 로그인하면 스크로블을 계속 전송할 수 있습니다.</string>
-    <string name="scrobble_sign_in_body">%1$s의 사용자 이름과 비밀번호를 입력하세요. Mochy는 %1$s에서 반환하는 로그인 키만 저장하며 비밀번호는 저장하지 않습니다.</string>
+    <string name="scrobble_sign_in_body">%1$s의 사용자 이름과 비밀번호를 입력하세요. FridaMusic는 %1$s에서 반환하는 로그인 키만 저장하며 비밀번호는 저장하지 않습니다.</string>
     <string name="scrobble_username_hint">%1$s 사용자 이름</string>
     <string name="scrobble_password_hint">%1$s 비밀번호</string>
     <string name="scrobble_sign_in_button">로그인</string>
@@ -756,14 +756,14 @@
     <string name="discord_clear_on_pause">일시중지 시 상태 지우기</string>
     <string name="discord_clear_on_pause_desc">재생을 일시중지하면 프로필에서 곡을 지우고 다시 재생하면 표시합니다.</string>
     <string name="discord_login_note">브라우저에서 Discord의 로그인 페이지를 엽니다. 비밀번호는 Discord에서만 처리합니다.</string>
-    <string name="discord_permissions_note">Discord 페이지에는 상태 공유 권한에 포함된 친구 및 초대 권한도 표시됩니다. Mochy는 이름과 사진만 읽고 재생 중인 곡을 표시합니다.</string>
+    <string name="discord_permissions_note">Discord 페이지에는 상태 공유 권한에 포함된 친구 및 초대 권한도 표시됩니다. FridaMusic는 이름과 사진만 읽고 재생 중인 곡을 표시합니다.</string>
     <string name="discord_button_text_variables">변수: {song_name}, {artist_name}, {album_name}</string>
     <string name="discord_rpc_preview">Rich Presence 미리보기</string>
     <string name="discord_presence">활동 상태</string>
     <string name="discord_connect_description">Discord에 로그인하여 듣고 있는 음악을 공유하세요</string>
     <string name="discord_playing_mochy">FridaMusic 플레이 중</string>
     <string name="discord_watching_mochy">FridaMusic 시청 중</string>
-    <string name="discord_competing_mochy">mochy에서 경쟁 중</string>
+    <string name="discord_competing_mochy">FridaMusic에서 경쟁 중</string>
     <string name="discord_activity_name">활동 이름</string>
     <string name="discord_activity_name_description">사용자 지정 활동 이름 (비워 두면 기본값 사용)</string>
     <string name="discord_advanced_mode">고급 모드</string>
@@ -1087,7 +1087,7 @@
     <string name="speed_only_this_song_detail">%1$s에는 이 속도와 음높이를 유지합니다. 다른 곡은 평소대로 재생합니다.</string>
     <string name="discord_custom_pick">사진 선택</string>
     <string name="discord_custom_change">사진 변경</string>
-    <string name="discord_custom_note">Discord는 웹에 있는 사진만 표시하므로 Mochy가 사진을 무료 파일 호스팅 서비스에 업로드해 표시합니다.</string>
+    <string name="discord_custom_note">Discord는 웹에 있는 사진만 표시하므로 FridaMusic가 사진을 무료 파일 호스팅 서비스에 업로드해 표시합니다.</string>
     <string name="discord_custom_failed">이 사진을 사용할 수 없습니다. 다른 사진을 선택하세요.</string>
     <string name="search_in_playlist">이 재생목록에서 검색…</string>
     <string name="search_in_album">이 앨범에서 검색…</string>

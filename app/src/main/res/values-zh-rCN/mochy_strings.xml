@@ -611,8 +611,8 @@
     <string name="discord_presence">在场</string>
     <string name="discord_connect_description">使用 Discord 登录来分享你正在收听的内容</string>
     <string name="discord_playing_mochy">播放 FridaMusic</string>
-    <string name="discord_watching_mochy">观看mochy</string>
-    <string name="discord_competing_mochy">参与mochy评选</string>
+    <string name="discord_watching_mochy">观看FridaMusic</string>
+    <string name="discord_competing_mochy">参与FridaMusic评选</string>
     <string name="discord_activity_name">活动名称</string>
     <string name="discord_activity_name_description">自定义活动名称（留空则使用默认值）</string>
     <string name="discord_advanced_mode">高级模式</string>

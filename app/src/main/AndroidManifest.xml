@@ -1077,7 +1077,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data android:scheme="mochy-backup" />
+                <data android:scheme="${backupRedirectScheme}" />
             </intent-filter>
         </activity>
 
@@ -1096,7 +1096,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data android:scheme="mochy-modules" android:host="signed-in" />
+                <data android:scheme="${modulesRedirectScheme}" android:host="signed-in" />
             </intent-filter>
         </activity>
 

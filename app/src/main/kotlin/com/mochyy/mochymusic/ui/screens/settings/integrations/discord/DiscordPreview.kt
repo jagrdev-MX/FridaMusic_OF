@@ -62,6 +62,7 @@ import com.mochyy.mochymusic.discord.DiscordProfile
 import com.mochyy.mochymusic.discord.NowPlaying
 import com.mochyy.mochymusic.discord.PresenceActivity
 import com.mochyy.mochymusic.discord.PresenceImages
+import com.mochyy.mochymusic.discord.PresenceImageResolution
 import com.mochyy.mochymusic.discord.PresenceKind
 import com.mochyy.mochymusic.discord.PresencePicture
 import com.mochyy.mochymusic.discord.PresenceSettings
@@ -121,6 +122,7 @@ internal fun DiscordProfileCard(
     profile: DiscordProfile?,
     track: NowPlaying,
     settings: PresenceSettings,
+    imageResolution: PresenceImageResolution? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -179,6 +181,7 @@ internal fun DiscordProfileCard(
         DiscordActivityPreview(
             track = track,
             settings = settings,
+            imageResolution = imageResolution,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp),
         )
     }
@@ -230,6 +233,7 @@ private fun Avatar(
 internal fun DiscordActivityPreview(
     track: NowPlaying,
     settings: PresenceSettings,
+    imageResolution: PresenceImageResolution? = null,
     modifier: Modifier = Modifier,
 ) {
     // a once-a-second clock moves the bar and the ring while on screen, pausing automatically in background
@@ -243,6 +247,21 @@ internal fun DiscordActivityPreview(
         }
     }
     val activity = remember(track, settings, now) { PresenceActivity.build(track, settings, now) }
+    // The small playback ring changes step while music plays. It must not
+    // invalidate the resolved large cover or a finished animated image.
+    val largeCurrent = imageResolution?.takeIf {
+        it.largeSource == settings.largeImage && it.largeRequested == activity.largeImage
+    }
+    val smallCurrent = imageResolution?.takeIf {
+        it.smallSource == settings.smallImage &&
+            (it.smallRequested == activity.smallImage ||
+                (it.smallRequested is PresencePicture.Status && activity.smallImage is PresencePicture.Status &&
+                    it.smallRequested.playing == activity.smallImage.playing))
+    }
+    val largePicture = if (largeCurrent != null) largeCurrent.large else previewFallback(activity.largeImage, settings.uploadLocalImages)
+    val smallPicture = if (smallCurrent != null) {
+        if (smallCurrent.small is PresencePicture.Status && activity.smallImage is PresencePicture.Status) activity.smallImage else smallCurrent.small
+    } else previewFallback(activity.smallImage, settings.uploadLocalImages)
 
     Column(
         modifier =
@@ -270,7 +289,7 @@ internal fun DiscordActivityPreview(
         )
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Pictures(large = activity.largeImage, small = activity.smallImage)
+            Pictures(large = largePicture, small = smallPicture)
             Column(
                 Modifier
                     .weight(1f)
@@ -281,6 +300,17 @@ internal fun DiscordActivityPreview(
                 activity.largeText?.let { Line(it) }
                 Times(activity, now)
             }
+        }
+        if (activity.largeImage != largePicture || activity.smallImage != smallPicture) {
+            Text(
+                text = stringResource(
+                    if (activity.largeImage != largePicture) R.string.discord_image_preview_fallback
+                    else R.string.discord_small_image_preview_fallback,
+                ),
+                color = DiscordColors.Secondary,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
         if (activity.buttons.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
@@ -301,6 +331,13 @@ internal fun DiscordActivityPreview(
             }
         }
     }
+}
+
+private fun previewFallback(picture: PresencePicture?, uploadAllowed: Boolean): PresencePicture? = when (picture) {
+    is PresencePicture.Spinning -> if (PresenceImages.isWebImage(picture.sourceUrl)) PresencePicture.Web(picture.sourceUrl) else PresencePicture.Logo
+    is PresencePicture.Canvas -> picture.fallback?.let { if (PresenceImages.isWebImage(it)) PresencePicture.Web(it) else if (uploadAllowed) PresencePicture.Local(it) else PresencePicture.Logo } ?: PresencePicture.Logo
+    is PresencePicture.Local -> PresencePicture.Logo
+    else -> picture
 }
 
 @Composable
@@ -511,6 +548,7 @@ internal fun DiscordFloatingPreview(
     visible: Boolean,
     track: NowPlaying,
     settings: PresenceSettings,
+    imageResolution: PresenceImageResolution? = null,
     modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
@@ -522,6 +560,7 @@ internal fun DiscordFloatingPreview(
         DiscordActivityPreview(
             track = track,
             settings = settings,
+            imageResolution = imageResolution,
             modifier =
                 Modifier
                     .shadow(elevation = 18.dp, shape = RoundedCornerShape(14.dp))

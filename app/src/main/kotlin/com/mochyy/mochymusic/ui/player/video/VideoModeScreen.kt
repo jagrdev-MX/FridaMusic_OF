@@ -157,14 +157,15 @@ private fun VideoModeScreen(actions: StyleActions, modifier: Modifier) {
     val (hidePlayerLyrics) = rememberPreference(com.mochyy.mochymusic.constants.HidePlayerLyricsKey, defaultValue = false)
     LaunchedEffect(hidePlayerLyrics) { if (hidePlayerLyrics && state.paneContent == VideoPane.LYRICS && state.paneOpen) state.closePane() }
     val awakeState = com.mochyy.mochymusic.ui.player.LocalPlayerAwakeState.current
+    val awakeOwner = remember { Any() }
     LaunchedEffect(awakeState, sheet, state, hidePlayerLyrics) {
         androidx.compose.runtime.snapshotFlow {
             (sheet == null || sheet.isExpanded) && !hidePlayerLyrics &&
                 (!state.paneOpen || state.paneContent == VideoPane.LYRICS)
-        }.collect { awakeState?.videoLyricsVisible = it }
+        }.collect { awakeState?.setVideoLyrics(awakeOwner, it) }
     }
-    androidx.compose.runtime.DisposableEffect(awakeState) {
-        onDispose { awakeState?.videoLyricsVisible = false }
+    androidx.compose.runtime.DisposableEffect(awakeState, awakeOwner) {
+        onDispose { awakeState?.release(awakeOwner) }
     }
     // Keep the video mode's original composition and session lifecycle independent of visibility.
     val lyrics = rememberVideoLyrics()

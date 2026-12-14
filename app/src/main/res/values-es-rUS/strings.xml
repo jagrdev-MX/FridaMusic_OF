@@ -279,7 +279,7 @@
     <string name="backup_create_failed">No se ha podido crear la copia de seguridad</string>
     <string name="restore_failed">Error al restaurar la copia de seguridad</string>
     <string name="discord_integration">Integración con Discord</string>
-    <string name="discord_information">mochy utiliza la biblioteca KizzyRPC para establecer el estado de tu cuenta de Discord. Esto implica usar la conexión Discord Gateway, lo que podría considerarse una infracción de los términos de servicio de Discord. Sin embargo, no se conocen casos de cuentas suspendidas por este motivo. Úsalo bajo tu propia responsabilidad.\nmochy solo extraerá tu token; todo lo demás se almacena localmente.</string>
+    <string name="discord_information">FridaMusic utiliza la biblioteca KizzyRPC para establecer el estado de tu cuenta de Discord. Esto implica usar la conexión Discord Gateway, lo que podría considerarse una infracción de los términos de servicio de Discord. Sin embargo, no se conocen casos de cuentas suspendidas por este motivo. Úsalo bajo tu propia responsabilidad.\nFridaMusic solo extraerá tu token; todo lo demás se almacena localmente.</string>
     <string name="dismiss">Descartar</string>
     <string name="options">Opciones</string>
     <string name="preview">Vista previa</string>

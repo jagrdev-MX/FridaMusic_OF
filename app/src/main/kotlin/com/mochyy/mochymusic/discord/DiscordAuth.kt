@@ -67,7 +67,7 @@ class DiscordAuth @Inject constructor(
     val isConfigured: Boolean get() = ClientId.isNotBlank()
 
     val signedIn: Flow<Boolean> = context.dataStore.data
-        .map { it[DiscordAccessTokenKey] != null }
+        .map { it[ClientIdKey] == ClientId && it[DiscordAccessTokenKey] != null }
         .distinctUntilChanged()
 
     val profile: Flow<DiscordProfile?> = context.dataStore.data
@@ -77,6 +77,7 @@ class DiscordAuth @Inject constructor(
 
     // the page to send the user to, the check value and the pkce verifier are saved first since android may close mochy while the browser is in front
     suspend fun loginUri(): Uri {
+        ensureCurrentApplication()
         val state = Pkce.randomCode(24)
         val verifier = Pkce.randomCode(64)
         context.dataStore.edit {
@@ -102,6 +103,11 @@ class DiscordAuth @Inject constructor(
 
     /** The user came back from the browser, ready or not. */
     suspend fun finish(redirect: Uri) {
+        ensureCurrentApplication()
+        if (redirect.scheme != "discord-$ClientId" || redirect.host != null || redirect.path != "/authorize/callback") {
+            _login.value = DiscordLogin.Failed("That Discord callback does not belong to FridaMusic.")
+            return
+        }
         val prefs = context.dataStore.data.first()
         val storedState = prefs[DiscordLoginStateKey]
         val verifier = prefs[DiscordLoginVerifierKey]
@@ -129,7 +135,7 @@ class DiscordAuth @Inject constructor(
         if (code == null) {
             _login.value = DiscordLogin.Failed(
                 if (redirect.getQueryParameter("error") == "access_denied") {
-                    "You said no on Discord's page, so Mochy isn't connected."
+                    "You said no on Discord's page, so FridaMusic isn't connected."
                 } else {
                     "Discord didn't let the sign-in through. Try again."
                 },
@@ -181,6 +187,7 @@ class DiscordAuth @Inject constructor(
 
     /** A token that still works, renewed first when it's about to run out. Null when signed out. */
     suspend fun accessToken(): String? {
+        ensureCurrentApplication()
         val prefs = context.dataStore.data.first()
         val token = prefs[DiscordAccessTokenKey] ?: return null
         val expiresAt = prefs[DiscordTokenExpiresAtKey] ?: 0L
@@ -190,6 +197,7 @@ class DiscordAuth @Inject constructor(
 
     // discord turned the token down so renew it once, and if discord says the login itself is gone because the user removed mochy from their authorised apps then sign out so the page says so
     suspend fun renew(rejected: String): String? = refreshing.withLock {
+        ensureCurrentApplication()
         val prefs = context.dataStore.data.first()
         val current = prefs[DiscordAccessTokenKey] ?: return@withLock null
         // someone else renewed it while this waited
@@ -226,6 +234,7 @@ class DiscordAuth @Inject constructor(
 
     /** Signs out here and tells Discord to forget both the refresh and access tokens too. */
     suspend fun logOut() {
+        ensureCurrentApplication()
         val prefs = context.dataStore.data.first()
         val accessToken = prefs[DiscordAccessTokenKey]
         val refreshToken = prefs[DiscordRefreshTokenKey]
@@ -255,6 +264,21 @@ class DiscordAuth @Inject constructor(
         context.dataStore.edit { stored -> LegacyKeys.forEach { stored.remove(it) } }
     }
 
+    /** Legacy tokens have no application marker; never send them to the new Android application. */
+    suspend fun ensureCurrentApplication() {
+        context.dataStore.edit { stored ->
+            if (stored[ClientIdKey] != ClientId) {
+                stored.remove(DiscordAccessTokenKey)
+                stored.remove(DiscordRefreshTokenKey)
+                stored.remove(DiscordTokenExpiresAtKey)
+                stored.remove(DiscordProfileKey)
+                stored.remove(DiscordLoginStateKey)
+                stored.remove(DiscordLoginVerifierKey)
+                stored[ClientIdKey] = ClientId
+            }
+        }
+    }
+
     private suspend fun signOutHere() {
         context.dataStore.edit {
             it.remove(DiscordAccessTokenKey)
@@ -271,6 +295,7 @@ class DiscordAuth @Inject constructor(
         val refresh = reply["refresh_token"]?.jsonPrimitive?.contentOrNull
         val expiresIn = reply["expires_in"]?.jsonPrimitive?.longOrNull ?: 0L
         context.dataStore.edit {
+            it[ClientIdKey] = ClientId
             it[DiscordAccessTokenKey] = access
             if (refresh != null) it[DiscordRefreshTokenKey] = refresh
             it[DiscordTokenExpiresAtKey] = if (expiresIn > 0) System.currentTimeMillis() + expiresIn * 1000 else 0L
@@ -280,11 +305,12 @@ class DiscordAuth @Inject constructor(
 
     companion object {
         private const val LogTag = "DiscordAuth"
+        private val ClientIdKey = stringPreferencesKey("discordOAuthClientId")
 
         val ClientId: String get() = BuildConfig.DISCORD_CLIENT_ID
         val RedirectUri: String get() = "discord-$ClientId:/authorize/callback"
 
-        // the social layer presence scope is discord's own bundle for apps that show what the user is doing, any app can turn it on in the developer portal unlike the activities write scope on its own which needs discord's approval
+        // Presence scope for this public OAuth client; consent does not guarantee that the legacy Gateway transport is accepted.
         private const val Scopes = "openid identify sdk.social_layer_presence"
 
         /** renew a little before Discord's deadline, so a long song never meets an expired token */

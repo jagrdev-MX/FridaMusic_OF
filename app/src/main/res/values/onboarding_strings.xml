@@ -28,7 +28,7 @@
     <string name="onb_import">Import</string>
     <string name="onb_import_desc">import music, playlists and albums from supported providers like Apple Music, Spotify, Tidal and YouTube Music</string>
     <string name="onb_import_backup_title">Import from backup</string>
-    <string name="onb_import_backup_desc">if you by any chance have a Mochy backup</string>
+    <string name="onb_import_backup_desc">if you by any chance have a FridaMusic backup</string>
 
     <!-- restoring previous data -->
     <string name="onb_all_set">All set!</string>
@@ -169,7 +169,7 @@
     <!-- importing music, for someone new -->
     <string name="onb_import_music_subtitle">from other platforms</string>
     <string name="onb_import_csv_title">Import from .csv</string>
-    <string name="onb_import_csv_desc">A playlist file from TuneMyMusic, Exportify or Mochy</string>
+    <string name="onb_import_csv_desc">A playlist file from TuneMyMusic, Exportify or FridaMusic</string>
 
     <!-- essential modulepack -->
     <string name="onb_pack_title">Let\'s pick an essential modulepack</string>

@@ -53,6 +53,27 @@ internal object PictureHosts {
             try {
                 val url = host.upload(bytes, fileName, mime)
                 check(url.startsWith("https://")) { "${host.name} sent back \"${url.take(120)}\"" }
+                // An upload response can be a dead link or an HTML page. Verify the
+                // actual image before offering its URL to Discord's asset endpoint.
+                val request = Request.Builder().url(url).get().build()
+                DiscordHttp.client.newCall(request).execute().use { response ->
+                    check(response.isSuccessful) { "${host.name} image unavailable: HTTP ${response.code}" }
+                    val header = ByteArray(8)
+                    val stream = response.body?.byteStream()
+                    var count = 0
+                    while (count < header.size) {
+                        val read = stream?.read(header, count, header.size - count) ?: -1
+                        if (read < 0) break
+                        count += read
+                    }
+                    val valid = when (mime) {
+                        "image/gif" -> count >= 6 && String(header, 0, 6, Charsets.US_ASCII) in listOf("GIF87a", "GIF89a")
+                        "image/png" -> count >= 4 && header[0] == 0x89.toByte() && header[1] == 'P'.code.toByte() && header[2] == 'N'.code.toByte() && header[3] == 'G'.code.toByte()
+                        "image/jpeg" -> count >= 3 && header[0] == 0xFF.toByte() && header[1] == 0xD8.toByte() && header[2] == 0xFF.toByte()
+                        else -> false
+                    }
+                    check(valid) { "${host.name} returned a non-image download" }
+                }
                 return@withContext Hosted(url, System.currentTimeMillis() + host.keepsMs * 9 / 10)
             } catch (e: CancellationException) {
                 throw e

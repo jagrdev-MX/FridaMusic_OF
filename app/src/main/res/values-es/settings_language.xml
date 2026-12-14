@@ -47,7 +47,7 @@
     <string name="spotify_canvas_sign_in">Iniciar sesión en Spotify</string>
     <string name="spotify_canvas_sign_out">Cerrar sesión</string>
     <string name="spotify_canvas_sign_in_subtitle">En la página oficial de Spotify. Mochy solo la usa para obtener Canvas</string>
-    <string name="spotify_canvas_note">Tu inicio de sesión permanece en Mochy en este teléfono, y la importación de Spotify usa el mismo. Spotify no permite oficialmente este uso; úsalo bajo tu propia responsabilidad.</string>
+    <string name="spotify_canvas_note">Tu inicio de sesión permanece en FridaMusic en este teléfono, y la importación de Spotify usa el mismo. Spotify no permite oficialmente este uso; úsalo bajo tu propia responsabilidad.</string>
     <string name="appearance_global">Apariencia global</string>
     <string name="appearance_blur">Desenfoque</string>
     <string name="appearance_blur_desc">Efecto cristal desenfocado en el reproductor y la navegación</string>

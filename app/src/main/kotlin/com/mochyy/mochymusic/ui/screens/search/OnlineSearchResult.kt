@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.Dp
 import com.mochyy.mochymusic.ui.utils.isWideLayout
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
@@ -116,6 +117,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.mochyy.mochymusic.ui.component.navigateToTab
 import com.mochyy.mochymusic.ui.component.RemoteFocus
+import com.mochyy.mochymusic.ui.component.RevealSeenState
+import com.mochyy.mochymusic.ui.component.rememberRevealSeenState
+import com.mochyy.mochymusic.ui.component.revealOnAppear
 
 private val SearchCategories = listOf(
     R.string.search_category_all to null,
@@ -168,6 +172,7 @@ fun OnlineSearchResult(
     }
 
     val listState = rememberLazyListState()
+    val revealSeen = rememberRevealSeenState()
     val glassState = remember { GlassState() }
     val collapse = rememberCollapseProgress(listState)
     val progressProvider = remember(collapse) { { collapse.value } }
@@ -285,6 +290,8 @@ fun OnlineSearchResult(
                                 SearchLoadingDots()
                             }
                         }
+                    } else if (viewModel.serviceError) {
+                        item(key = "service_error") { SearchResultsRetry(viewModel::retry) }
                     } else if (result == null || (result.tracks.isEmpty() && result.artists.isEmpty() && result.albums.isEmpty() && result.playlists.isEmpty())) {
                         item(key = "service_empty") {
                             Box(
@@ -486,23 +493,33 @@ fun OnlineSearchResult(
                                 modifier = Modifier.fillMaxWidth().height(220.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                SearchLoadingDots()
+                                if (viewModel.summaryError) SearchResultsRetry(viewModel::retry)
+                                else SearchLoadingDots()
                             }
                         }
                     } else {
+                        if (page.summaries.all { it.items.isEmpty() }) {
+                            item(key = "summary_empty") {
+                                Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
+                                    Text(stringResource(R.string.search_no_results), color = SearchColors.Secondary)
+                                }
+                            }
+                        }
                         if (top != null) {
                             item(key = "top_header") {
-                                SearchSectionHeader(title = stringResource(R.string.search_top_results), ruleAbove = false)
+                                Box(Modifier.revealOnAppear("top_header_${viewModel.query}", revealSeen)) {
+                                    SearchSectionHeader(title = stringResource(R.string.search_top_results), ruleAbove = false)
+                                }
                             }
                             item(key = "top_card") {
                                 val active = mediaMetadata?.id == top.id
-                                TopResultCard(
+                                Box(Modifier.revealOnAppear("top_card_${viewModel.query}", revealSeen)) { TopResultCard(
                                     item = top,
                                     isActive = active,
                                     isPlaying = active && isPlaying,
                                     onClick = { onItemClick(top) },
                                     onLongClick = { onItemLongClick(top) },
-                                )
+                                ) }
                                 Spacer(modifier = Modifier.height(22.dp))
                             }
                         }
@@ -515,10 +532,10 @@ fun OnlineSearchResult(
                                 val ruleAbove = !renderedSection
                                 renderedSection = true
                                 item(key = "summary_header_${index}_${section.title}") {
-                                    SearchSectionHeader(
+                                    Box(Modifier.revealOnAppear("summary_header_${viewModel.query}_$index", revealSeen)) { SearchSectionHeader(
                                         title = if (index == 0) stringResource(R.string.search_exact_matches) else section.title,
                                         ruleAbove = ruleAbove,
-                                    )
+                                    ) }
                                 }
                                 val chunked = rows.chunked(columns)
                                 items(
@@ -526,13 +543,13 @@ fun OnlineSearchResult(
                                     key = { chunk -> "c${columns}_summary_${index}_${chunk.first().id}" },
                                     contentType = { "resultRow" },
                                 ) { rowItems ->
-                                    ResultRowChunk(
+                                    ResultArrivingRow("summary_${viewModel.query}_${index}_${rowItems.first().id}", revealSeen) { ResultRowChunk(
                                         items = rowItems,
                                         columns = columns,
                                         mediaMetadataId = mediaMetadata?.id,
                                         onItemClick = onItemClick,
                                         onItemLongClick = onItemLongClick,
-                                    )
+                                    ) }
                                 }
                                 item(key = "summary_gap_$index") {
                                     Spacer(modifier = Modifier.height(18.dp))
@@ -548,7 +565,8 @@ fun OnlineSearchResult(
                                 modifier = Modifier.fillMaxWidth().height(220.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                SearchLoadingDots()
+                                if (searchFilter?.value?.let { viewModel.filterErrors[it] } == true) SearchResultsRetry(viewModel::retry)
+                                else SearchLoadingDots()
                             }
                         }
                     } else if (page.items.isEmpty()) {
@@ -571,13 +589,13 @@ fun OnlineSearchResult(
                             key = { chunk -> "c${columns}_${chunk.first().id}" },
                             contentType = { "resultRow" },
                         ) { rowItems ->
-                            ResultRowChunk(
+                            ResultArrivingRow("filter_${viewModel.query}_${searchFilter?.value}_${rowItems.first().id}", revealSeen) { ResultRowChunk(
                                 items = rowItems,
                                 columns = columns,
                                 mediaMetadataId = mediaMetadata?.id,
                                 onItemClick = onItemClick,
                                 onItemLongClick = onItemLongClick,
-                            )
+                            ) }
                         }
                     }
                 }
@@ -643,6 +661,24 @@ fun OnlineSearchResult(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun LazyItemScope.ResultArrivingRow(key: String, seen: RevealSeenState, content: @Composable () -> Unit) {
+    Box(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+        .revealOnAppear(key, seen, cascade = true)) { content() }
+}
+
+@Composable
+private fun SearchResultsRetry(onRetry: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.search_suggestions_error), color = SearchColors.Secondary)
+        Text(
+            stringResource(R.string.retry),
+            modifier = Modifier.clickable(onClick = onRetry).padding(12.dp),
+            color = SearchColors.Primary,
+        )
     }
 }
 

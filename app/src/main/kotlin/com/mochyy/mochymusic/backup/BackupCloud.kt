@@ -62,9 +62,13 @@ object BackupNames {
 
 /** what a paired computer puts in the same folder: mochy-computer-<its link id>-<date>-<time>.json, its likes, plays and playlists */
 object ComputerDropNames {
-    private const val Prefix = "mochy-computer-"
+    private const val Prefix = "fridamusic-computer-"
+    private const val LegacyPrefix = "mochy-computer-"
     private const val Suffix = ".json"
 
+    // Compare without branding so an old saved cursor also accepts newer FridaMusic uploads.
+    fun orderKey(name: String): String = name.removePrefix(Prefix).removePrefix(LegacyPrefix)
+
     // the stamp at the end sorts by time, so the newest of one computer's is the last by name
-    fun isFrom(name: String, computerId: String): Boolean = name.startsWith("$Prefix$computerId-") && name.endsWith(Suffix)
+    fun isFrom(name: String, computerId: String): Boolean = (name.startsWith("$Prefix$computerId-") || name.startsWith("$LegacyPrefix$computerId-")) && name.endsWith(Suffix)
 }

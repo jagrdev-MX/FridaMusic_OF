@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
@@ -16,12 +15,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.mochyy.mochymusic.ui.component.LocalPlayerBottomSheetState
+import com.mochyy.mochymusic.ui.player.LocalPlayerAwakeState
 import com.mochyy.mochymusic.ui.player.findActivity
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -36,25 +38,26 @@ private const val OpenEnough = 0.9f
 internal fun BedsideWindowFlags(keepAwake: Boolean, overLockScreen: Boolean) {
     val activity = LocalContext.current.findActivity() ?: return
     val sheet = LocalPlayerBottomSheetState.current ?: return
-    LaunchedEffect(activity, sheet, keepAwake, overLockScreen) {
+    val awakeState = LocalPlayerAwakeState.current
+    val owner = remember { Any() }
+    val currentKeepAwake by rememberUpdatedState(keepAwake)
+    val currentOverLockScreen by rememberUpdatedState(overLockScreen)
+    LaunchedEffect(activity, sheet, awakeState, owner) {
         try {
-            snapshotFlow { sheet.isExpandedOrExpanding && !sheet.isHeld && sheet.progress > OpenEnough }
+            snapshotFlow {
+                val open = sheet.isExpandedOrExpanding && !sheet.isHeld && sheet.progress > OpenEnough
+                (open && currentKeepAwake) to (open && currentOverLockScreen)
+            }
                 .distinctUntilChanged()
-                .collect { open ->
-                    activity.keepAwake(open && keepAwake)
-                    activity.standOverLockScreen(open && overLockScreen)
+                .collect { (awake, aboveLock) ->
+                    awakeState?.setBedside(owner, awake)
+                    activity.standOverLockScreen(aboveLock)
                 }
         } finally {
-            activity.keepAwake(false)
+            awakeState?.release(owner)
             activity.standOverLockScreen(false)
         }
     }
-}
-
-// a window flag of its own, so it never fights the app wide keep screen on setting that sits on the view
-private fun Activity.keepAwake(on: Boolean) {
-    if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 }
 
 private fun Activity.standOverLockScreen(on: Boolean) {

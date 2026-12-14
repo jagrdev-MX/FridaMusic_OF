@@ -21,7 +21,7 @@
     <string name="onb_import">İçe aktar</string>
     <string name="onb_import_desc">Apple Music, Spotify, Tidal ve YouTube Music gibi desteklenen sağlayıcılardan müzik, çalma listesi ve albüm içe aktar</string>
     <string name="onb_import_backup_title">Yedekten içe aktar</string>
-    <string name="onb_import_backup_desc">herhangi bir nedenle bir Mochy yedeğin varsa</string>
+    <string name="onb_import_backup_desc">herhangi bir nedenle bir FridaMusic yedeğin varsa</string>
     <string name="onb_all_set">Her şey hazır!</string>
     <string name="onb_bringing_over">Müziğin getiriliyor</string>
     <string name="onb_restart_once">FridaMusic bitirmek için bir kez yeniden başlar. Bir saniye içinde görüşürüz!</string>

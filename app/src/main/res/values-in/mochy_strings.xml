@@ -341,7 +341,7 @@
     <string name="scrobble_send_later">Belum bisa dikirim. FridaMusic terus mencoba setiap kamu online.</string>
     <string name="scrobble_signed_in">Masuk ke %1$s sebagai %2$s. Lagu yang kamu putar di-scrobble mulai sekarang.</string>
     <string name="scrobble_signed_out">%1$s mengeluarkan FridaMusic. Masuk lagi di Pengaturan → Integrasi agar tetap scrobble.</string>
-    <string name="scrobble_sign_in_body">Pakai nama pengguna dan kata sandi %1$s-mu. Mochy hanya menyimpan kunci masuk dari %1$s, tidak pernah kata sandimu.</string>
+    <string name="scrobble_sign_in_body">Pakai nama pengguna dan kata sandi %1$s-mu. FridaMusic hanya menyimpan kunci masuk dari %1$s, tidak pernah kata sandimu.</string>
     <string name="scrobble_username_hint">Nama pengguna %1$s-mu</string>
     <string name="scrobble_password_hint">Kata sandi %1$s-mu</string>
     <string name="scrobble_sign_in_button">Masuk</string>

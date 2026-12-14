@@ -21,14 +21,14 @@
     <string name="onb_import">가져오기</string>
     <string name="onb_import_desc">Apple Music, Spotify, Tidal, YouTube Music 등 지원 서비스에서 음악, 재생목록 및 앨범 가져오기</string>
     <string name="onb_import_backup_title">백업에서 가져오기</string>
-    <string name="onb_import_backup_desc">Mochy 백업이 있는 경우</string>
+    <string name="onb_import_backup_desc">FridaMusic 백업이 있는 경우</string>
     <string name="onb_all_set">준비 완료!</string>
     <string name="onb_bringing_over">음악을 옮기는 중</string>
     <string name="onb_restart_once">마무리를 위해 FridaMusic가 한 번 다시 시작됩니다. 곧 만나요!</string>
     <string name="onb_restore_counts">이전 앱의 %1$s, %2$s 및 %3$s.</string>
     <string name="onb_reading_export">내보낸 파일을 읽는 중…</string>
     <string name="onb_restarting">다시 시작하는 중…</string>
-    <string name="onb_restore_progress">%1$d%% · Mochy를 열어 두세요. 완료되면 자동으로 다시 시작됩니다</string>
+    <string name="onb_restore_progress">%1$d%% · FridaMusic를 열어 두세요. 완료되면 자동으로 다시 시작됩니다</string>
     <plurals name="onb_songs">
         <item quantity="one">%1$,d곡</item>
         <item quantity="other">%1$,d곡</item>

@@ -13,6 +13,7 @@ import com.mochyy.mochymusic.discord.DiscordProfile
 import com.mochyy.mochymusic.discord.NowPlaying
 import com.mochyy.mochymusic.discord.PresenceConnection
 import com.mochyy.mochymusic.discord.PresenceImage
+import com.mochyy.mochymusic.discord.PresenceImageResolution
 import com.mochyy.mochymusic.discord.PresenceSettings
 import com.mochyy.mochymusic.discord.savePresencePicture
 import com.mochyy.mochymusic.utils.PreferencesCache
@@ -39,6 +40,7 @@ class DiscordViewModel @Inject constructor(
     val isConfigured: Boolean get() = auth.isConfigured
     val login: StateFlow<DiscordLogin> = auth.login
     val connection: StateFlow<PresenceConnection> = presence.connection
+    val imageResolution: StateFlow<PresenceImageResolution?> = presence.imageResolution
     val nowPlaying: StateFlow<NowPlaying?> = presence.nowPlaying
 
     val signedIn: StateFlow<Boolean> = auth.signedIn

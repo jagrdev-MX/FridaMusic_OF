@@ -21,7 +21,7 @@
     <string name="onb_import">Nhập</string>
     <string name="onb_import_desc">nhập nhạc, danh sách phát và album từ các nguồn được hỗ trợ như Apple Music, Spotify, Tidal và YouTube Music</string>
     <string name="onb_import_backup_title">Nhập từ bản sao lưu</string>
-    <string name="onb_import_backup_desc">nếu bạn tình cờ có bản sao lưu Mochy</string>
+    <string name="onb_import_backup_desc">nếu bạn tình cờ có bản sao lưu FridaMusic</string>
     <string name="onb_all_set">Xong rồi!</string>
     <string name="onb_bringing_over">Đang chuyển nhạc của bạn sang</string>
     <string name="onb_restart_once">FridaMusic sẽ khởi động lại một lần để hoàn tất. Hẹn gặp lại ngay!</string>

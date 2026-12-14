@@ -213,11 +213,24 @@ extensions.configure<ApplicationExtension> {
         buildConfigField("String", "LIBREFM_SECRET", "\"$libreFmSecret\"")
 
         // the discord app mochy signs in throught, discord sends the login back to the discord callback so the manifest needs the id too, and without one the discord page says so instead of opening a login that can't come back
+        // Public Android application ID. Desktop uses a different Discord application.
+        val officialDiscordClientId = "1581928545775648800"
         val discordClientId = localProperties.getProperty("DISCORD_CLIENT_ID")
-            ?: System.getenv("DISCORD_CLIENT_ID") ?: ""
+            ?.takeIf { it == officialDiscordClientId }
+            ?: System.getenv("DISCORD_CLIENT_ID")?.takeIf { it == officialDiscordClientId }
+            ?: officialDiscordClientId
         buildConfigField("String", "DISCORD_CLIENT_ID", "\"$discordClientId\"")
         manifestPlaceholders["discordRedirectScheme"] =
-            if (discordClientId.isNotBlank()) "discord-$discordClientId" else "mochy-discord-unset"
+            if (discordClientId.isNotBlank()) "discord-$discordClientId" else "fridamusic-discord-unset"
+
+        // Keep active legacy callbacks until provider registrations and receiving activities are migrated together.
+        val backupRedirectScheme = "mochy-backup"
+        val modulesRedirectScheme = "mochy-modules"
+        manifestPlaceholders["backupRedirectScheme"] = backupRedirectScheme
+        manifestPlaceholders["modulesRedirectScheme"] = modulesRedirectScheme
+        buildConfigField("String", "DROPBOX_REDIRECT_URI", "\"$backupRedirectScheme://dropbox\"")
+        buildConfigField("String", "ONEDRIVE_REDIRECT_URI", "\"$backupRedirectScheme://onedrive\"")
+        buildConfigField("String", "MODULES_REDIRECT_SCHEME", "\"$modulesRedirectScheme\"")
 
         // the dropbox and microsoft apps cloud backups sign in through (setup in docs/notes/backup.md), a blank one shows "not set up"
         val dropboxAppKey = localProperties.getProperty("DROPBOX_APP_KEY") ?: System.getenv("DROPBOX_APP_KEY") ?: ""

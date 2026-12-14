@@ -28,7 +28,7 @@
     <string name="onb_import">Importar</string>
     <string name="onb_import_desc">importar música, listas y álbumes desde proveedores como Apple Music, Spotify, Tidal y YouTube Music</string>
     <string name="onb_import_backup_title">Importar desde copia de seguridad</string>
-    <string name="onb_import_backup_desc">si tienes una copia de seguridad previa de Mochy</string>
+    <string name="onb_import_backup_desc">si tienes una copia de seguridad previa de FridaMusic</string>
 
     <!-- restauración -->
     <string name="onb_all_set">¡Todo listo!</string>
@@ -163,10 +163,10 @@
     <string name="onb_import_local_desc">Una exportación o copia de FridaMusic, una copia anterior de Mochy o una lista .csv</string>
     <string name="onb_cloud_in_browser">Termina de iniciar sesión en %1$s desde el navegador y vuelve aquí.</string>
     <string name="onb_cloud_unavailable">Esta compilación no permite iniciar sesión en %1$s.</string>
-    <string name="onb_not_a_backup">Ese archivo no es una copia de seguridad de Mochy ni una lista .csv.</string>
+    <string name="onb_not_a_backup">Ese archivo no es una copia de seguridad de FridaMusic ni una lista .csv.</string>
     <string name="onb_import_music_subtitle">desde otras plataformas</string>
     <string name="onb_import_csv_title">Importar desde .csv</string>
-    <string name="onb_import_csv_desc">Un archivo de lista de TuneMyMusic, Exportify o Mochy</string>
+    <string name="onb_import_csv_desc">Un archivo de lista de TuneMyMusic, Exportify o FridaMusic</string>
     <string name="onb_pack_title">Elige un paquete de módulos esencial</string>
     <string name="onb_pack_body">Si quieres reproducir música por internet, un paquete de módulos puede aportar su propio motor de streaming, búsquedas y otras funciones. A continuación solo mostraremos los paquetes esenciales para escuchar música en línea. Puedes omitir este paso e instalar uno después desde la tienda de módulos. Mientras no instales un paquete esencial, FridaMusic seguirá funcionando plenamente como reproductor local sin conexión.</string>
     <string name="onb_pack_note">Los paquetes de módulos provienen de terceros, por lo que las solicitudes de eliminación deben dirigirse a sus propietarios. FridaMusic solo proporciona un entorno donde ejecutarlos.</string>

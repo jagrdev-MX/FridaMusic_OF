@@ -491,6 +491,7 @@ private fun PlayerSheet(
     // the song's whole lyrics, opened over an alternate style from its ••• menu
     var styleLyricsOpen by remember { mutableStateOf(false) }
     val awakeState = LocalPlayerAwakeState.current
+    val awakeOwner = remember { Any() }
     val currentMetadata by playerConnection.mediaMetadata.collectAsState()
     val isVideoSong = currentMetadata?.id == trackInfo.mediaId && currentMetadata?.isVideoSong == true
     LaunchedEffect(awakeState, state, playerStyle, seeVideo, videoShowing, isVideoSong, showLyrics, styleLyricsOpen, hidePlayerLyrics) {
@@ -499,17 +500,11 @@ private fun PlayerSheet(
             val video = expanded && (playerStyle == PlayerStyle.VIDEO || isVideoSong || (seeVideo && videoShowing))
             Triple(expanded && !video, video, expanded && !hidePlayerLyrics && (showLyrics || styleLyricsOpen))
         }.collect { (music, video, lyrics) ->
-            awakeState?.musicExpanded = music
-            awakeState?.videoExpanded = video
-            awakeState?.lyricsVisible = lyrics
+            awakeState?.setPlayer(awakeOwner, music, video, lyrics)
         }
     }
-    androidx.compose.runtime.DisposableEffect(awakeState) {
-        onDispose {
-            awakeState?.musicExpanded = false
-            awakeState?.videoExpanded = false
-            awakeState?.lyricsVisible = false
-        }
+    androidx.compose.runtime.DisposableEffect(awakeState, awakeOwner) {
+        onDispose { awakeState?.release(awakeOwner) }
     }
     // the queue, opened over the poster from its chevron menu
     var styleQueueOpen by remember { mutableStateOf(false) }

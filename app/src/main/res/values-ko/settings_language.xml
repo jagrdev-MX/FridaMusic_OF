@@ -45,7 +45,7 @@
     <string name="spotify_canvas_sign_in">Spotify에 로그인</string>
     <string name="spotify_canvas_sign_out">로그아웃</string>
     <string name="spotify_canvas_sign_in_subtitle">Spotify 공식 페이지에서 로그인합니다. Mochy는 캔버스를 찾는 데만 사용합니다</string>
-    <string name="spotify_canvas_note">로그인 정보는 이 기기의 Mochy에 저장되며 Spotify 가져오기에서도 함께 사용합니다. Spotify가 공식적으로 허용하는 방식이 아니므로 사용에 따른 책임은 사용자에게 있습니다.</string>
+    <string name="spotify_canvas_note">로그인 정보는 이 기기의 FridaMusic에 저장되며 Spotify 가져오기에서도 함께 사용합니다. Spotify가 공식적으로 허용하는 방식이 아니므로 사용에 따른 책임은 사용자에게 있습니다.</string>
     <string name="appearance_global">전체 모양</string>
     <string name="appearance_blur">흐림 효과</string>
     <string name="appearance_blur_desc">플레이어와 탐색 영역에 유리 흐림 효과를 적용합니다</string>

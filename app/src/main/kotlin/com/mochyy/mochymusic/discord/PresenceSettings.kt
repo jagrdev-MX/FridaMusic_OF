@@ -5,6 +5,7 @@ package com.mochyy.mochymusic.discord
 import androidx.annotation.DrawableRes
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.DiscordActivityNameKey
 import com.mochyy.mochymusic.constants.DiscordActivityTypeKey
@@ -69,14 +70,14 @@ enum class PresenceButtonTarget(val label: String, @DrawableRes val icon: Int) {
     SPOTIFY("Spotify", R.drawable.provider_spotify),
     APPLE_MUSIC("Apple Music", R.drawable.provider_apple_music),
     TIDAL("Tidal", R.drawable.provider_tidal),
-    MOCHY("Mochy on GitHub", R.drawable.github),
+    MOCHY("FridaMusic on GitHub", R.drawable.github),
 }
 
 data class PresenceButton(val text: String, val target: PresenceButtonTarget)
 
 // everything the user set on the discord page, text can use the placeholders in the presence text and an empty one leaves that line off
 data class PresenceSettings(
-    val enabled: Boolean = true,
+    val enabled: Boolean = false,
     val kind: PresenceKind = PresenceKind.LISTENING,
     val refreshSeconds: Int = DefaultRefreshSeconds,
     val name: String = "{artist} on {app}",
@@ -87,13 +88,14 @@ data class PresenceSettings(
     val largeImage: PresenceImage = PresenceImage.ARTWORK,
     val smallImage: PresenceImage = PresenceImage.PLAYBACK_STATUS,
     val button1: PresenceButton = PresenceButton("See on YouTube Music", PresenceButtonTarget.YOUTUBE_MUSIC),
-    val button2: PresenceButton = PresenceButton("Open Mochy", PresenceButtonTarget.MOCHY),
+    val button2: PresenceButton = PresenceButton("Open FridaMusic", PresenceButtonTarget.MOCHY),
     /** how long one full turn of the rotating artwork takes */
     val spinSeconds: Int = DefaultSpinSeconds,
     /** frames per second of the rotating artwork's GIF, one of [SpinFpsSteps] */
     val spinFps: Int = DefaultSpinFps,
     /** off the profile the moment the music pauses, rather than staying up frozen for a while */
     val clearOnPause: Boolean = false,
+    val uploadLocalImages: Boolean = false,
     // the files picked for "your own picture", empty until one is
     val largeCustomImage: String = "",
     val smallCustomImage: String = "",
@@ -121,6 +123,7 @@ data class PresenceSettings(
         prefs[DiscordSpinSecondsKey] = spinSeconds
         prefs[DiscordSpinFpsKey] = spinFps
         prefs[DiscordClearOnPauseKey] = clearOnPause
+        prefs[UploadLocalImagesKey] = uploadLocalImages
         prefs[DiscordLargeCustomImageKey] = largeCustomImage
         prefs[DiscordSmallCustomImageKey] = smallCustomImage
         prefs[com.mochyy.mochymusic.constants.DiscordCanvasFpsKey] = canvasFps
@@ -147,6 +150,7 @@ data class PresenceSettings(
         const val DefaultCanvasSize = 128
 
         private val Defaults = PresenceSettings()
+        private val UploadLocalImagesKey = booleanPreferencesKey("discordUploadLocalImagesConsent")
 
         fun from(prefs: Preferences) = PresenceSettings(
             enabled = prefs[EnableDiscordRPCKey] ?: Defaults.enabled,
@@ -166,12 +170,18 @@ data class PresenceSettings(
                 target = enumOf(prefs[DiscordButton1TargetKey], Defaults.button1.target),
             ),
             button2 = PresenceButton(
-                text = prefs[DiscordButton2TextKey] ?: Defaults.button2.text,
+                text = (prefs[DiscordButton2TextKey] ?: Defaults.button2.text).let { text ->
+                    // Only the exact inherited default changes; custom text and targets stay intact.
+                    if (text == "Open Mochy" &&
+                        enumOf(prefs[DiscordButton2TargetKey], Defaults.button2.target) == PresenceButtonTarget.MOCHY
+                    ) Defaults.button2.text else text
+                },
                 target = enumOf(prefs[DiscordButton2TargetKey], Defaults.button2.target),
             ),
             spinSeconds = (prefs[DiscordSpinSecondsKey] ?: Defaults.spinSeconds).coerceIn(MinSpinSeconds, MaxSpinSeconds),
             spinFps = prefs[DiscordSpinFpsKey]?.takeIf { it in SpinFpsSteps } ?: Defaults.spinFps,
             clearOnPause = prefs[DiscordClearOnPauseKey] ?: Defaults.clearOnPause,
+            uploadLocalImages = prefs[UploadLocalImagesKey] ?: Defaults.uploadLocalImages,
             largeCustomImage = prefs[DiscordLargeCustomImageKey] ?: Defaults.largeCustomImage,
             smallCustomImage = prefs[DiscordSmallCustomImageKey] ?: Defaults.smallCustomImage,
             canvasFps = prefs[com.mochyy.mochymusic.constants.DiscordCanvasFpsKey]?.takeIf { it in CanvasFpsSteps } ?: Defaults.canvasFps,

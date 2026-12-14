@@ -399,7 +399,7 @@ Caso não tenha problemas, recomendamos manter esta opção desativada.</string>
     <string name="scrobble_send_later">Ainda não foi possível enviar. O FridaMusic continuará tentando sempre que você estiver on-line.</string>
     <string name="scrobble_signed_in">Conectado ao %1$s como %2$s. A partir de agora, as músicas que você reproduzir serão registradas.</string>
     <string name="scrobble_signed_out">O %1$s desconectou o FridaMusic. Entre novamente em Configurações → Integrações para continuar registrando suas reproduções.</string>
-    <string name="scrobble_sign_in_body">Use seu nome de usuário e senha do %1$s. O Mochy armazena apenas a chave de acesso que o %1$s retorna, nunca sua senha.</string>
+    <string name="scrobble_sign_in_body">Use seu nome de usuário e senha do %1$s. O FridaMusic armazena apenas a chave de acesso que o %1$s retorna, nunca sua senha.</string>
     <string name="scrobble_username_hint">Seu nome de usuário do %1$s</string>
     <string name="scrobble_password_hint">Sua senha do %1$s</string>
     <string name="scrobble_sign_in_button">Entrar</string>
@@ -848,7 +848,7 @@ do ano</string>
     <string name="discord_clear_on_pause">Limpar status ao pausar</string>
     <string name="discord_clear_on_pause_desc">Remove a música do seu perfil assim que você pausa e a exibe novamente quando retoma a reprodução.</string>
     <string name="discord_login_note">Abre a própria página de login do Discord no navegador. Sua senha permanece com o Discord.</string>
-    <string name="discord_permissions_note">A página do Discord também lista seus amigos e convites, pois essas permissões vêm agrupadas com o compartilhamento de status. O Mochy lê apenas seu nome e sua foto e mostra o que você está ouvindo.</string>
+    <string name="discord_permissions_note">A página do Discord também lista seus amigos e convites, pois essas permissões vêm agrupadas com o compartilhamento de status. O FridaMusic lê apenas seu nome e sua foto e mostra o que você está ouvindo.</string>
     <string name="discord_button_text_variables">Variáveis: {song_name}, {artist_name}, {album_name}</string>
     <string name="discord_rpc_preview">Prévia da Presença Avançada</string>
     <string name="discord_presence">Presença</string>
@@ -1264,7 +1264,7 @@ acesso rápido</string>
     <string name="speed_only_this_song_detail">%1$s mantém esta velocidade e este tom. As outras músicas serão reproduzidas normalmente.</string>
     <string name="discord_custom_pick">Escolher uma imagem</string>
     <string name="discord_custom_change">Alterar imagem</string>
-    <string name="discord_custom_note">O Discord só exibe imagens da Web, então o Mochy envia a sua para um serviço gratuito de hospedagem de arquivos e a exibe por lá.</string>
+    <string name="discord_custom_note">O Discord só exibe imagens da Web, então o FridaMusic envia a sua para um serviço gratuito de hospedagem de arquivos e a exibe por lá.</string>
     <string name="discord_custom_failed">Não foi possível usar essa imagem. Tente outra.</string>
     <string name="search_in_playlist">Pesquisar nesta playlist…</string>
     <string name="search_in_album">Pesquisar neste álbum…</string>

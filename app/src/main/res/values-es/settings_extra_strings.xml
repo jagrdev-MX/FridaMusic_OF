@@ -92,6 +92,12 @@
     <string name="discord_settings_title">Discord</string>
     <string name="discord_subtitle_rich_presence">Actividad detallada en tu perfil</string>
     <string name="discord_status_not_configured">No está configurado en esta compilación de FridaMusic</string>
+    <string name="discord_status_rejected">Discord rechazó la conexión. Revisa la autorización e inicia sesión de nuevo.</string>
+    <string name="discord_external_upload_title">Subir imágenes locales para Discord</string>
+    <string name="discord_image_upload_required">Las imágenes animadas y locales requieren el permiso independiente para subirlas. Mientras esté desactivado, Discord utiliza una portada web fija o el logo de la app.</string>
+    <string name="discord_image_preview_fallback">Se muestra una imagen fija de respaldo mientras se prepara la seleccionada o no está disponible. Discord puede tardar más en mostrar imágenes registradas.</string>
+    <string name="discord_small_image_preview_fallback">La imagen pequeña se está preparando o no está disponible; la portada principal sigue seleccionada.</string>
+    <string name="discord_external_upload_desc">Permite subir portadas locales, imágenes elegidas y GIF animados a Uguu, Catbox o Litterbox. Catbox puede conservar archivos indefinidamente; desactivar esto no borra cargas anteriores.</string>
     <string name="discord_status_signing_in">Iniciando sesión…</string>
     <string name="discord_status_login_below">Inicia sesión abajo para activarlo</string>
     <string name="discord_status_off">Desactivado; tu perfil no muestra actividad de FridaMusic</string>
@@ -131,7 +137,7 @@
     <string name="discord_cd_close">Cerrar</string>
     <string name="discord_spin_full_turn">Una vuelta completa</string>
     <string name="discord_spin_smoothness">Fluidez</string>
-    <string name="discord_spin_note">Gira continuamente. Discord solo puede mostrar imágenes de la web, así que Mochy crea un GIF de la portada y lo sube a un servicio gratuito de archivos (uguu.se, que lo elimina después de tres horas). Los giros más lentos y fluidos generan un GIF más grande que tarda un poco más en aparecer; mientras tanto, se muestra la portada fija. 50 fps es la máxima fluidez que admite un GIF.</string>
+    <string name="discord_spin_note">Gira continuamente. Discord solo puede mostrar imágenes de la web, así que FridaMusic crea un GIF de la portada y lo sube a un servicio gratuito de archivos (uguu.se, que lo elimina después de tres horas). Los giros más lentos y fluidos generan un GIF más grande que tarda un poco más en aparecer; mientras tanto, se muestra la portada fija. 50 fps es la máxima fluidez que admite un GIF.</string>
     <string name="discord_placeholder_list_title">Lista de variables</string>
     <string name="discord_placeholder_example_title">Por ejemplo, este nombre de actividad</string>
     <string name="discord_placeholder_shows_up_as">se muestra como</string>
@@ -152,7 +158,7 @@
     <string name="discord_image_canvas_or_apple">Spotify Canvas o portada animada de Apple Music</string>
     <string name="discord_canvas_smoothness">Fluidez</string>
     <string name="discord_canvas_size">Tamaño de la imagen</string>
-    <string name="discord_canvas_note">Discord no puede reproducir videos, así que Mochy crea un GIF en bucle y lo sube a un servicio gratuito de archivos (uguu.se, que lo elimina después de tres horas). Más fps e imágenes más grandes generan un GIF de mayor tamaño que tarda más en aparecer; mientras tanto, se muestra la portada fija. Si el GIF supera los 4 MB, se descarta un cuadro de cada dos. Si termina la canción antes de que esté listo, el GIF sigue procesándose en segundo plano para la próxima vez.</string>
+    <string name="discord_canvas_note">Discord no puede reproducir videos, así que FridaMusic crea un GIF en bucle y lo sube a un servicio gratuito de archivos (uguu.se, que lo elimina después de tres horas). Más fps e imágenes más grandes generan un GIF de mayor tamaño que tarda más en aparecer; mientras tanto, se muestra la portada fija. Si el GIF supera los 4 MB, se descarta un cuadro de cada dos. Si termina la canción antes de que esté listo, el GIF sigue procesándose en segundo plano para la próxima vez.</string>
     <string name="discord_canvas_idle">El progreso aparece aquí mientras se crea un GIF</string>
     <string name="discord_canvas_making">Creando el GIF de %1$s</string>
     <string name="discord_canvas_ready">GIF listo para %1$s</string>
@@ -170,7 +176,7 @@
     <string name="discord_target_spotify">Spotify</string>
     <string name="discord_target_apple_music">Estilo Apple Music</string>
     <string name="discord_target_tidal">Tidal</string>
-    <string name="discord_target_mochy">Mochy en GitHub</string>
+    <string name="discord_target_mochy">FridaMusic en GitHub</string>
     <string name="discord_ph_name">Nombre de canción</string>
     <string name="discord_ph_artist">Nombre del artista</string>
     <string name="discord_ph_album">Álbum</string>

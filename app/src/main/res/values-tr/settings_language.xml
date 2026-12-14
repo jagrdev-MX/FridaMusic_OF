@@ -45,7 +45,7 @@
     <string name="spotify_canvas_sign_in">Spotify\'a giriş yap</string>
     <string name="spotify_canvas_sign_out">Çıkış yap</string>
     <string name="spotify_canvas_sign_in_subtitle">Spotify\'ın kendi sayfasında. Mochy bunu yalnızca canvas bulmak için kullanır</string>
-    <string name="spotify_canvas_note">Girişin bu telefonda Mochy\'de kalır ve Spotify içe aktarma da aynısını kullanır. Spotify buna resmi olarak izin vermiyor, bu yüzden riski sana ait.</string>
+    <string name="spotify_canvas_note">Girişin bu telefonda FridaMusic\'de kalır ve Spotify içe aktarma da aynısını kullanır. Spotify buna resmi olarak izin vermiyor, bu yüzden riski sana ait.</string>
     <string name="appearance_global">Genel Görünüm</string>
     <string name="appearance_blur">Bulanıklık</string>
     <string name="appearance_blur_desc">Oynatıcı ve gezinme boyunca cam bulanıklığı</string>

@@ -146,6 +146,7 @@ fun SearchSidePane(
                 state = suggestionState,
                 onFill = { text -> onQueryChange(TextFieldValue(text, TextRange(text.length))) },
                 onSubmit = commit,
+                onRetry = suggestionViewModel::retry,
                 onDeleteHistory = { entry ->
                     coroutineScope.launch(Dispatchers.IO) { database.query { delete(entry) } }
                 },

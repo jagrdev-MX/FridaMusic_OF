@@ -2,8 +2,6 @@
 
 package com.mochyy.mochymusic.discord
 
-import com.mochyy.mochymusic.core.updater.GithubOwner
-import com.mochyy.mochymusic.core.updater.GithubRepo
 import com.mochyy.mochymusic.ui.utils.resize
 import kotlin.math.roundToInt
 
@@ -30,19 +28,23 @@ sealed interface PresencePicture {
     data object Logo : PresencePicture
 }
 
-// picks the picture for each image slot, the badge and logo are plain images in this repo that discord fetches from github
+// Picks the picture for each image slot; public images are registered as external assets.
 object PresenceImages {
     /** the ring moves in 5% steps: finer than that doesn't show on a 40px badge */
     const val StatusSteps = 20
 
-    // bump with VERSION in the script: Discord keeps its own copy of each address
-    private const val AssetsBase = "https://raw.githubusercontent.com/$GithubOwner/$GithubRepo/main/assets/discord/v1"
+    // Portal asset name reported by the owner. Do not send it until its actual asset ID is verified.
+    const val LogoAsset = "jagr_desing_logo_fridamusic"
 
-    const val LogoUrl = "$AssetsBase/mochy.png"
+    // These 42 existing badge files are in the published FridaMusic backup commit.
+    // Pin the revision so a branch rename cannot silently break the status ring.
+    private const val PublicBase = "https://raw.githubusercontent.com/jagrdev-MX/FridaMusic_OF/47d41b2ed4d01ecd379ccacedb8cb35b73549f9b"
+    private const val StatusBase = "$PublicBase/assets/discord/v1"
+    const val LogoUrl = "$PublicBase/app/src/main/res/drawable-xxxhdpi/frida_mark.png"
 
     fun statusUrl(status: PresencePicture.Status): String {
         val state = if (status.playing) "playing" else "paused"
-        return "$AssetsBase/status_${state}_${status.step.toString().padStart(2, '0')}.png"
+        return "$StatusBase/status_${state}_${status.step.coerceIn(0, StatusSteps).toString().padStart(2, '0')}.png"
     }
 
     /** What [source] shows for [track]; artwork that's missing falls back to the next best thing. */

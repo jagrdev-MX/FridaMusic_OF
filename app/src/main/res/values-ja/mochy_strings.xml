@@ -620,9 +620,9 @@
     <string name="discord_rpc_preview">リッチプレゼンスのプレビュー</string>
     <string name="discord_presence">プレゼンス</string>
     <string name="discord_connect_description">Discordにサインインして、再生中の内容を共有しよう</string>
-    <string name="discord_playing_mochy">mochyで再生中</string>
-    <string name="discord_watching_mochy">mochyで視聴中</string>
-    <string name="discord_competing_mochy">mochyで大会に参加中</string>
+    <string name="discord_playing_mochy">FridaMusicで再生中</string>
+    <string name="discord_watching_mochy">FridaMusicで視聴中</string>
+    <string name="discord_competing_mochy">FridaMusicで大会に参加中</string>
     <string name="discord_activity_name">アクティビティ名</string>
     <string name="discord_activity_name_description">アクティビティのカスタム名（空欄の場合はデフォルトを使用）</string>
     <string name="discord_advanced_mode">詳細設定</string>

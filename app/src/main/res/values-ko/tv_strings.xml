@@ -113,7 +113,7 @@
     <string name="tv_menu_control">%1$s 제어</string>
     <string name="tv_menu_sent">%1$s에서 재생 중</string>
     <string name="tv_menu_next_sent">%1$s의 다음 곡으로 추가됨</string>
-    <string name="tv_menu_unreachable">%1$s에 연결할 수 없습니다. 해당 기기에서 Mochy가 열려 있는지 확인하세요.</string>
+    <string name="tv_menu_unreachable">%1$s에 연결할 수 없습니다. 해당 기기에서 FridaMusic가 열려 있는지 확인하세요.</string>
     <string name="tv_menu_nothing_on">재생 중인 곡 없음</string>
     <string name="tv_link_open_now">현재 실행 중. 탭하여 연결을 해제하세요.</string>
     <string name="tv_link_control_title">현재 실행 중</string>

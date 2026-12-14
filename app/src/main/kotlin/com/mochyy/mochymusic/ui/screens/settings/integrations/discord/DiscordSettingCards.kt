@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -252,6 +253,7 @@ internal fun <T> DiscordDropdown(
     label: (T) -> String,
     onSelect: (T) -> Unit,
     optionIcon: ((T) -> Int)? = null,
+    wrapLabels: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     val chevronTurn by animateFloatAsState(if (open) 180f else 0f, tween(UnfoldMs), label = "chevron")
@@ -276,6 +278,7 @@ internal fun <T> DiscordDropdown(
             icon = optionIcon?.invoke(selected),
             color = if (open) DiscordColors.Primary else DiscordColors.Secondary,
             onClick = { open = !open },
+            wrapLabel = wrapLabels,
         ) {
             Icon(
                 painter = painterResource(R.drawable.expand_more),
@@ -302,6 +305,7 @@ internal fun <T> DiscordDropdown(
                         icon = optionIcon?.invoke(option),
                         color = DiscordColors.Primary,
                         highlighted = option == selected,
+                        wrapLabel = wrapLabels,
                         onClick = {
                             open = false
                             if (option != selected) onSelect(option)
@@ -321,6 +325,7 @@ private fun DropdownRow(
     color: Color,
     onClick: () -> Unit,
     highlighted: Boolean = false,
+    wrapLabel: Boolean = false,
     trailing: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     Box(
@@ -328,14 +333,14 @@ private fun DropdownRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(FieldHeight)
+                .heightIn(min = FieldHeight)
                 .padding(horizontal = 4.dp, vertical = 2.dp)
                 .clip(CircleShape)
                 .background(if (highlighted) DiscordColors.FieldSelected else Color.Transparent)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 12.dp, vertical = if (wrapLabel) 10.dp else 0.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = if (trailing != null) 30.dp else 24.dp)) {
             if (icon != null) {
                 Image(
                     painter = painterResource(icon),
@@ -352,7 +357,8 @@ private fun DropdownRow(
                 color = color,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1,
+                modifier = Modifier.weight(1f),
+                maxLines = if (wrapLabel) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -375,6 +381,8 @@ internal fun DiscordImageSourceCard(
     canvasFps: Int = PresenceSettings.DefaultCanvasFps,
     canvasSize: Int = PresenceSettings.DefaultCanvasSize,
     onCanvasChange: (fps: Int, size: Int) -> Unit = { _, _ -> },
+    externalUploadsAllowed: Boolean = false,
+    canvasTrackTitle: String? = null,
 ) {
     val context = LocalContext.current
     DiscordCard {
@@ -399,7 +407,17 @@ internal fun DiscordImageSourceCard(
                 }
             },
             onSelect = onSelect,
+            wrapLabels = true,
         )
+        if (!externalUploadsAllowed && (selected.isRotating || selected.isCanvas || selected == PresenceImage.CUSTOM)) {
+            Text(
+                text = stringResource(R.string.discord_image_upload_required),
+                color = DiscordColors.Secondary,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                modifier = Modifier.padding(start = 4.dp, top = 10.dp),
+            )
+        }
         if (selected == PresenceImage.CUSTOM) CustomPictureRow(customPicture, onPickCustom)
         if (selected.isCanvas) {
             FieldLabel(stringResource(R.string.discord_canvas_smoothness))
@@ -417,7 +435,14 @@ internal fun DiscordImageSourceCard(
                 onValueChange = { onCanvasChange(canvasFps, it) },
             )
             // live progress of the gif for the song that is playing
-            CanvasGifProgressRow()
+            CanvasGifProgressRow(
+                expectedTitle = canvasTrackTitle,
+                expectedSource = when (selected) {
+                    PresenceImage.SPOTIFY_CANVAS -> "Spotify Canvas"
+                    PresenceImage.APPLE_COVER -> "Apple Music Animated Cover"
+                    else -> "Spotify Canvas or Apple Music Animated Cover"
+                },
+            )
             Text(
                 text = stringResource(R.string.discord_canvas_note),
                 color = DiscordColors.Secondary,

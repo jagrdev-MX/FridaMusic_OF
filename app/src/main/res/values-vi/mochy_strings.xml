@@ -329,7 +329,7 @@
     <string name="scrobble_send_later">Chưa gửi được. FridaMusic sẽ thử lại mỗi khi bạn có mạng.</string>
     <string name="scrobble_signed_in">Đã đăng nhập vào %1$s với tên %2$s. Từ giờ các bài hát bạn nghe sẽ được scrobble.</string>
     <string name="scrobble_signed_out">%1$s đã đăng xuất FridaMusic. Hãy đăng nhập lại trong Cài đặt → Tích hợp để tiếp tục scrobble.</string>
-    <string name="scrobble_sign_in_body">Dùng tên người dùng và mật khẩu %1$s của bạn. Mochy chỉ giữ khóa đăng nhập mà %1$s gửi về, không bao giờ lưu mật khẩu của bạn.</string>
+    <string name="scrobble_sign_in_body">Dùng tên người dùng và mật khẩu %1$s của bạn. FridaMusic chỉ giữ khóa đăng nhập mà %1$s gửi về, không bao giờ lưu mật khẩu của bạn.</string>
     <string name="scrobble_username_hint">Tên người dùng %1$s của bạn</string>
     <string name="scrobble_password_hint">Mật khẩu %1$s của bạn</string>
     <string name="scrobble_sign_in_button">Đăng nhập</string>
@@ -971,7 +971,7 @@
     <string name="speed_only_this_song_detail">%1$s giữ nguyên tốc độ và cao độ này. Các bài hát khác phát như bình thường.</string>
     <string name="discord_custom_pick">Chọn ảnh</string>
     <string name="discord_custom_change">Đổi ảnh</string>
-    <string name="discord_custom_note">Discord chỉ hiển thị ảnh từ web, nên Mochy sẽ đưa ảnh của bạn lên một nơi lưu trữ tệp miễn phí và hiển thị từ đó.</string>
+    <string name="discord_custom_note">Discord chỉ hiển thị ảnh từ web, nên FridaMusic sẽ đưa ảnh của bạn lên một nơi lưu trữ tệp miễn phí và hiển thị từ đó.</string>
     <string name="discord_custom_failed">Không dùng được ảnh đó. Hãy thử ảnh khác.</string>
     <string name="search_in_playlist">Tìm trong danh sách phát này…</string>
     <string name="search_in_album">Tìm trong album này…</string>

@@ -158,7 +158,7 @@
     <string name="discord_cd_close">Fechar</string>
     <string name="discord_spin_full_turn">Uma volta completa</string>
     <string name="discord_spin_smoothness">Suavidade</string>
-    <string name="discord_spin_note">Gira continuamente. O Discord só consegue exibir imagens da Web, então o Mochy cria um GIF da arte e o envia para um serviço gratuito de hospedagem de arquivos (uguu.se, que o exclui após três horas). Giros mais lentos e suaves criam GIFs maiores, que demoram um pouco mais para aparecer; enquanto isso, a imagem estática é exibida. 50 fps é o máximo de suavidade que um GIF pode reproduzir.</string>
+    <string name="discord_spin_note">Gira continuamente. O Discord só consegue exibir imagens da Web, então o FridaMusic cria um GIF da arte e o envia para um serviço gratuito de hospedagem de arquivos (uguu.se, que o exclui após três horas). Giros mais lentos e suaves criam GIFs maiores, que demoram um pouco mais para aparecer; enquanto isso, a imagem estática é exibida. 50 fps é o máximo de suavidade que um GIF pode reproduzir.</string>
     <string name="discord_placeholder_list_title">Lista de variáveis</string>
     <string name="discord_placeholder_example_title">Por exemplo, este nome de atividade</string>
     <string name="discord_placeholder_shows_up_as">aparece como</string>
@@ -179,7 +179,7 @@
     <string name="discord_image_canvas_or_apple">Spotify Canvas ou capa animada do Apple Music</string>
     <string name="discord_canvas_smoothness">Suavidade</string>
     <string name="discord_canvas_size">Tamanho da imagem</string>
-    <string name="discord_canvas_note">O Discord não reproduz vídeos, então o Mochy cria um GIF em loop e o envia para um serviço gratuito de hospedagem de arquivos (uguu.se, que o exclui após três horas). Mais quadros por segundo e imagens maiores geram GIFs maiores, que demoram mais para aparecer; enquanto isso, a imagem estática é exibida. Um GIF com mais de 4 MB perde um quadro a cada dois. Se a música terminar antes de o GIF ficar pronto, ele continuará sendo criado em segundo plano para estar disponível na próxima vez.</string>
+    <string name="discord_canvas_note">O Discord não reproduz vídeos, então o FridaMusic cria um GIF em loop e o envia para um serviço gratuito de hospedagem de arquivos (uguu.se, que o exclui após três horas). Mais quadros por segundo e imagens maiores geram GIFs maiores, que demoram mais para aparecer; enquanto isso, a imagem estática é exibida. Um GIF com mais de 4 MB perde um quadro a cada dois. Se a música terminar antes de o GIF ficar pronto, ele continuará sendo criado em segundo plano para estar disponível na próxima vez.</string>
     <string name="discord_canvas_idle">O progresso da criação do GIF aparecerá aqui</string>
     <string name="discord_canvas_making">Criando o GIF de %1$s</string>
     <string name="discord_canvas_ready">GIF de %1$s pronto</string>
@@ -197,7 +197,7 @@
     <string name="discord_target_spotify">Spotify</string>
     <string name="discord_target_apple_music">Apple Music</string>
     <string name="discord_target_tidal">Tidal</string>
-    <string name="discord_target_mochy">Mochy no GitHub</string>
+    <string name="discord_target_mochy">FridaMusic no GitHub</string>
     <string name="discord_ph_name">Nome da música</string>
     <string name="discord_ph_artist">Nome do artista</string>
     <string name="discord_ph_album">Álbum</string>

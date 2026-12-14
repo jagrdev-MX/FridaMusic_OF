@@ -34,7 +34,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.random.Random
 
-// one live connection to discord's gateway signed in with the oauth token the way discord's own social sdk does it, a status sent over it lasts only as long as the connection so when mochy is closed or killed discord drops it by itself rather than leaving an old song up, it doesn't reconnect on its own and calls on closed once when it closes
+// One Gateway connection using the user's app-scoped OAuth token; Discord may reject unsupported clients.
 internal class DiscordGateway(
     private val token: String,
     private val onClosed: (code: Int) -> Unit,
@@ -47,6 +47,8 @@ internal class DiscordGateway(
     @Volatile private var sequence: Long? = null
     @Volatile private var heartbeatAcked = true
     private val closed = AtomicBoolean(false)
+    @Volatile var closeCode: Int? = null
+        private set
     private var heartbeat: Job? = null
 
     val isReady: Boolean get() = ready.isCompleted && !closed.get()
@@ -81,6 +83,7 @@ internal class DiscordGateway(
 
     fun close(code: Int = 1000) {
         if (!closed.compareAndSet(false, true)) return
+        closeCode = code
         ready.completeExceptionally(IOException("Discord gateway closed with $code"))
         heartbeat?.cancel()
         socket?.close(1000, null)
@@ -123,7 +126,7 @@ internal class DiscordGateway(
                 put("intents", Intents)
                 put("properties", buildJsonObject {
                     put("os", "Android")
-                    put("browser", "Mochy")
+                    put("browser", "FridaMusic")
                     put("device", "Android")
                 })
             },
@@ -162,8 +165,9 @@ internal class DiscordGateway(
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
             Timber.tag(LogTag).d(t, "gateway failed")
+            val responseCode = response?.code
             response?.close()
-            close(code = response?.code ?: 4000)
+            close(code = if (responseCode == 401) CloseAuthFailed else responseCode ?: 4000)
         }
     }
 
@@ -174,6 +178,7 @@ internal class DiscordGateway(
 
         /** Discord closes with this when the token is no good any more */
         const val CloseAuthFailed = 4004
+        fun isTerminalClose(code: Int?) = code == 403 || (code != null && code in 4010..4014)
 
         private const val OpDispatch = 0
         private const val OpHeartbeat = 1

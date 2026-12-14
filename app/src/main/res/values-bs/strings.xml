@@ -278,7 +278,7 @@
     <string name="backup_create_failed">Nije moguće napraviti rezervnu kopiju</string>
     <string name="restore_failed">Neuspješan povratak rezervne kopije</string>
     <string name="discord_integration">Integracija sa Discord-om</string>
-    <string name="discord_information">mochy koristi KizzyRPC biblioteku kako bi stavio tvoj Discord status. Ovo uključuje korištenje Discord Gateway spajanja, što bi se moglo smatrati prekršajem Discord-ovog TOS-a. Međutim nema poznatih slučajeva gdje su korisnički nalozi bili suspendovani zbog ovoga razloga. Korisite na svoju štetu.\n\nmochy će samo izvesti vaš žeton, i sve drugo je lokalno sklađeno.</string>
+    <string name="discord_information">FridaMusic koristi KizzyRPC biblioteku kako bi stavio tvoj Discord status. Ovo uključuje korištenje Discord Gateway spajanja, što bi se moglo smatrati prekršajem Discord-ovog TOS-a. Međutim nema poznatih slučajeva gdje su korisnički nalozi bili suspendovani zbog ovoga razloga. Korisite na svoju štetu.\n\nFridaMusic će samo izvesti vaš žeton, i sve drugo je lokalno sklađeno.</string>
     <string name="dismiss">Odbaci</string>
     <string name="options">Opcije</string>
     <string name="preview">Pregled</string>

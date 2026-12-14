@@ -279,7 +279,7 @@
     <string name="backup_create_failed">Nije bilo moguće stvoriti sigurnosnu kopiju</string>
     <string name="restore_failed">Neuspjelo obnavljanje sigurnosne kopije</string>
     <string name="discord_integration">Ugradnja Discord-u</string>
-    <string name="discord_information">mochy koristi KizzyRPC biblioteku za postavljanje vašeg Discord status. Ovo uključuje korištenje Discord Gateway spajanja, što bi se moglo smatrati prekršajem Discord-ovog TOS-a. Međutim nema poznatih slučajeva gdje su korisnički računi zbog toga bili suspendirani. Korisite na vlastiti rizik.\n\nmochy će izdvojiti samo vaš žeton, sve drugo se sprema lokalno.</string>
+    <string name="discord_information">FridaMusic koristi KizzyRPC biblioteku za postavljanje vašeg Discord status. Ovo uključuje korištenje Discord Gateway spajanja, što bi se moglo smatrati prekršajem Discord-ovog TOS-a. Međutim nema poznatih slučajeva gdje su korisnički računi zbog toga bili suspendirani. Korisite na vlastiti rizik.\n\nFridaMusic će izdvojiti samo vaš žeton, sve drugo se sprema lokalno.</string>
     <string name="dismiss">Odbaci</string>
     <string name="options">Opcije</string>
     <string name="preview">Pregled</string>

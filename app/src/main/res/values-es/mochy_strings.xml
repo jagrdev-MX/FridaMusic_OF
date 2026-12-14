@@ -724,7 +724,7 @@
     <string name="scrobble_send_later">Aún no se pudieron enviar. FridaMusic seguirá intentándolo cuando tengas conexión.</string>
     <string name="scrobble_signed_in">Sesión iniciada en %1$s como %2$s. A partir de ahora se registrarán las canciones que escuches.</string>
     <string name="scrobble_signed_out">%1$s cerró la sesión de FridaMusic. Inicia sesión de nuevo en Ajustes → Integraciones para seguir registrando tus reproducciones.</string>
-    <string name="scrobble_sign_in_body">Usa tu nombre de usuario y contraseña de %1$s. Mochy solo guarda la clave de sesión que devuelve %1$s, nunca tu contraseña.</string>
+    <string name="scrobble_sign_in_body">Usa tu nombre de usuario y contraseña de %1$s. FridaMusic solo guarda la clave de sesión que devuelve %1$s, nunca tu contraseña.</string>
     <string name="scrobble_token_sign_in_body">Pega tu token de usuario de %1$s. Puedes copiarlo desde la página de ajustes de %1$s.</string>
     <string name="scrobble_username_hint">Tu nombre de usuario de %1$s</string>
     <string name="scrobble_password_hint">Tu contraseña de %1$s</string>
@@ -792,7 +792,7 @@
     <string name="discord_clear_on_pause">Quitar el estado al pausar</string>
     <string name="discord_clear_on_pause_desc">Quita la canción de tu perfil en cuanto pausas y vuelve a mostrarla al reanudar la reproducción.</string>
     <string name="discord_login_note">Abre la página de inicio de sesión de Discord en tu navegador. Tu contraseña permanece en Discord.</string>
-    <string name="discord_permissions_note">La página de Discord también menciona tus amigos e invitaciones porque esos permisos vienen incluidos al compartir el estado. Mochy solo lee tu nombre e imagen y muestra lo que estás reproduciendo.</string>
+    <string name="discord_permissions_note">La página de Discord también menciona tus amigos e invitaciones porque esos permisos vienen incluidos al compartir el estado. FridaMusic solo lee tu nombre e imagen y muestra lo que estás reproduciendo.</string>
     <string name="speed_dial">Vuelve a escuchar</string>
     <string name="pin_to_speed_dial">Fijar en la biblioteca</string>
     <string name="unpin_from_speed_dial">Desfijar de la biblioteca</string>
@@ -1132,7 +1132,7 @@
     <string name="speed_only_this_song_detail">%1$s conserva esta velocidad y tono. Las demás canciones se reproducen normalmente.</string>
     <string name="discord_custom_pick">Elegir una imagen</string>
     <string name="discord_custom_change">Cambiar imagen</string>
-    <string name="discord_custom_note">Discord solo muestra imágenes de la web, así que Mochy sube la tuya a un servicio gratuito de archivos y la muestra desde allí.</string>
+    <string name="discord_custom_note">Discord solo muestra imágenes de la web, así que FridaMusic sube la tuya a un servicio gratuito de archivos y la muestra desde allí.</string>
     <string name="discord_custom_failed">No se pudo usar esa imagen. Prueba con otra.</string>
     <string name="search_in_playlist">Buscar en esta lista…</string>
     <string name="search_in_album">Buscar en este álbum…</string>

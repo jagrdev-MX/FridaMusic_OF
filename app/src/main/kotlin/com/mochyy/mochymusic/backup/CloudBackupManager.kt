@@ -83,7 +83,10 @@ class CloudBackupManager @Inject constructor(
         val taken = context.getSharedPreferences(DropsPrefs, Context.MODE_PRIVATE)
         for (id in away) {
             val last = taken.getString(id, "").orEmpty()
-            val waiting = files.filter { ComputerDropNames.isFrom(it.name, id) && it.name > last }.sortedBy { it.name }
+            val waiting = files.filter {
+                ComputerDropNames.isFrom(it.name, id) &&
+                    ComputerDropNames.orderKey(it.name) > ComputerDropNames.orderKey(last)
+            }.sortedBy { ComputerDropNames.orderKey(it.name) }
             for (drop in waiting) {
                 if (!takeDrop(cloud, drop) { apply(id, it) }) break
                 taken.edit().putString(id, drop.name).apply()

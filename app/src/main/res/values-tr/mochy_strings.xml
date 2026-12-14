@@ -345,7 +345,7 @@
     <string name="scrobble_send_later">Henüz gönderilemedi. FridaMusic çevrimiçi olduğunda denemeye devam eder.</string>
     <string name="scrobble_signed_in">%2$s olarak %1$s hesabına giriş yapıldı. Bundan sonra çaldığın şarkılar scrobble edilir.</string>
     <string name="scrobble_signed_out">%1$s, FridaMusic\'nin oturumunu kapattı. Scrobble etmeye devam etmek için Ayarlar → Entegrasyonlar bölümünden tekrar giriş yap.</string>
-    <string name="scrobble_sign_in_body">%1$s kullanıcı adını ve şifreni kullan. Mochy yalnızca %1$s\'nin geri gönderdiği giriş anahtarını saklar, şifreni asla.</string>
+    <string name="scrobble_sign_in_body">%1$s kullanıcı adını ve şifreni kullan. FridaMusic yalnızca %1$s\'nin geri gönderdiği giriş anahtarını saklar, şifreni asla.</string>
     <string name="scrobble_username_hint">%1$s kullanıcı adın</string>
     <string name="scrobble_password_hint">%1$s şifren</string>
     <string name="scrobble_sign_in_button">Giriş yap</string>
@@ -756,7 +756,7 @@
     <string name="discord_clear_on_pause">Duraklatınca durumu temizle</string>
     <string name="discord_clear_on_pause_desc">Duraklattığın anda şarkıyı profilinden kaldırır, tekrar çaldığında geri koyar.</string>
     <string name="discord_login_note">Discord\'un kendi giriş sayfasını tarayıcında açar. Şifren Discord\'da kalır.</string>
-    <string name="discord_permissions_note">Discord\'un sayfası arkadaşlarını ve davetlerini de listeler, çünkü bunlar durum paylaşımıyla birlikte gelir. Mochy yalnızca adını ve resmini okur, ne çaldığını gösterir.</string>
+    <string name="discord_permissions_note">Discord\'un sayfası arkadaşlarını ve davetlerini de listeler, çünkü bunlar durum paylaşımıyla birlikte gelir. FridaMusic yalnızca adını ve resmini okur, ne çaldığını gösterir.</string>
     <string name="discord_button_text_variables">Değişkenler: {song_name}, {artist_name}, {album_name}</string>
     <string name="discord_rpc_preview">Zengin Görünüm Önizlemesi</string>
     <string name="discord_presence">Görünüm</string>
@@ -1110,7 +1110,7 @@
     <string name="speed_only_this_song_detail">%1$s bu hızı ve perdeyi korur. Diğer şarkılar her zamanki gibi çalar.</string>
     <string name="discord_custom_pick">Bir resim seç</string>
     <string name="discord_custom_change">Resmi değiştir</string>
-    <string name="discord_custom_note">Discord yalnızca web\'den resim gösterir, bu yüzden Mochy seninkini ücretsiz bir dosya sunucusuna koyar ve oradan gösterir.</string>
+    <string name="discord_custom_note">Discord yalnızca web\'den resim gösterir, bu yüzden FridaMusic seninkini ücretsiz bir dosya sunucusuna koyar ve oradan gösterir.</string>
     <string name="discord_custom_failed">O resim kullanılamadı. Başka bir tane dene.</string>
     <string name="search_in_playlist">Bu çalma listesinde ara…</string>
     <string name="search_in_album">Bu albümde ara…</string>

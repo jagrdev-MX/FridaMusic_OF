@@ -12,7 +12,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +43,17 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** How the Discord status is doing, for the line under the switch. */
-enum class PresenceConnection { Off, Idle, Connecting, Live, Retrying }
+enum class PresenceConnection { Off, Idle, Connecting, Live, Retrying, Rejected }
+
+/** The last pictures chosen for the outgoing activity; external registration is not a render receipt. */
+data class PresenceImageResolution(
+    val largeSource: PresenceImage,
+    val smallSource: PresenceImage,
+    val largeRequested: PresencePicture?,
+    val smallRequested: PresencePicture?,
+    val large: PresencePicture?,
+    val small: PresencePicture?,
+)
 
 // keeps the discord status in step with the player, the music service reports what's playing and this sends it wehn something people can see has changed no faster than the user's refresh interval and takes it down when the music stops
 @OptIn(FlowPreview::class)
@@ -63,6 +75,8 @@ class DiscordPresence @Inject constructor(
 
     private val _connection = MutableStateFlow(PresenceConnection.Off)
     val connection: StateFlow<PresenceConnection> = _connection.asStateFlow()
+    private val _imageResolution = MutableStateFlow<PresenceImageResolution?>(null)
+    val imageResolution: StateFlow<PresenceImageResolution?> = _imageResolution.asStateFlow()
 
     // the sign-in as the status loop last saw it, so the service can skip presence work while discord is off
     @Volatile private var signedInNow = false
@@ -72,6 +86,7 @@ class DiscordPresence @Inject constructor(
 
     /** goes up when something outside the flows wants the status looked at again */
     private val nudges = MutableStateFlow(0)
+    @Volatile private var imageReadyGeneration = 0
 
     /** the newest edit from the Discord page; saved one at a time, so an older one never wins */
     private val pendingSave = MutableStateFlow<PresenceSettings?>(null)
@@ -80,6 +95,8 @@ class DiscordPresence @Inject constructor(
     private var gateway: DiscordGateway? = null
     @Volatile private var connectFailures = 0
     @Volatile private var nextConnectAt = 0L
+    @Volatile private var rejectedToken: String? = null
+    @Volatile private var authFailures = 0
 
     @Volatile private var lastSent: Sent? = null
     private var lastPictureRetryAt = 0L
@@ -92,17 +109,28 @@ class DiscordPresence @Inject constructor(
 
     /** picture addresses Discord wouldn't take, so they aren't offered again and again */
     private val refusedUrls = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    @Volatile private var nextAssetAttemptAt = 0L
 
-    private val spinning = SpinningArtwork(scope, onReady = ::nudge, loadLocal = { source, size -> loadLocalPicture(context, source, size) })
-    private val canvasGif = CanvasGif(context, onReady = ::nudge)
+    private val spinning = SpinningArtwork(scope, onReady = ::imageReady, loadLocal = { source, size -> loadLocalPicture(context, source, size) })
+    private val canvasGif = CanvasGif(context, onReady = ::imageReady)
 
     // covers of local songs and pictures the user picked, put on the web first
-    private val uploads = UploadedPictures(context, scope, onReady = ::nudge)
+    private val uploads = UploadedPictures(context, scope, onReady = ::imageReady)
 
-    private data class Sent(val activity: PresenceActivity, val largeAsset: String?, val smallAsset: String?)
+    private data class Sent(
+        val activity: PresenceActivity,
+        val largeAsset: String?,
+        val smallAsset: String?,
+        val largeSource: PresenceImage,
+        val smallSource: PresenceImage,
+        val readyGeneration: Int,
+    )
 
     init {
-        scope.launch { auth.forgetOldLogin() }
+        scope.launch {
+            auth.ensureCurrentApplication()
+            auth.forgetOldLogin()
+        }
         scope.launch { follow() }
         scope.launch {
             pendingSave.filterNotNull().collect { edited -> context.dataStore.edit { edited.writeTo(it) } }
@@ -123,6 +151,12 @@ class DiscordPresence @Inject constructor(
         nudges.update { it + 1 }
     }
 
+    @Synchronized
+    private fun imageReady() {
+        imageReadyGeneration++
+        nudge()
+    }
+
     private suspend fun follow() {
         combine(auth.signedIn.onEach { signedInNow = it }, settings.debounce(SettingsSettleMs), _nowPlaying, nudges) { signedIn, settings, track, _ ->
             Triple(signedIn, settings, track)
@@ -130,6 +164,8 @@ class DiscordPresence @Inject constructor(
             when {
                 !auth.isConfigured || !signedIn || !settings.enabled -> {
                     hide()
+                    rejectedToken = null
+                    authFailures = 0
                     _connection.value = PresenceConnection.Off
                 }
                 // paused with "clear status when paused" on: down at once, and playing again brings it back
@@ -152,7 +188,7 @@ class DiscordPresence @Inject constructor(
                 _connection.value = PresenceConnection.Idle
                 return
             }
-            send(PresenceActivity.build(track, settings, now), settings.refreshSeconds)
+            send(PresenceActivity.build(track, settings, now), settings)
             // sleep once until the paused timeout instead of waking every refresh interval
             delay(remaining)
             hide()
@@ -161,36 +197,54 @@ class DiscordPresence @Inject constructor(
         }
         while (true) {
             val now = System.currentTimeMillis()
-            send(PresenceActivity.build(track, settings, now), settings.refreshSeconds)
+            send(PresenceActivity.build(track, settings, now), settings)
             delay(settings.refreshSeconds * 1000L)
         }
     }
 
-    private suspend fun send(activity: PresenceActivity, refreshSeconds: Int) {
-        if (!worthSending(activity, lastSent)) return
+    private suspend fun send(activity: PresenceActivity, settings: PresenceSettings) {
+        if (!worthSending(activity, settings, lastSent)) return
 
-        waitForTurn(refreshSeconds)
+        waitForTurn(settings.refreshSeconds)
         val live = connect() ?: return
         val token = auth.accessToken() ?: return
+        val resolvingGeneration = imageReadyGeneration
         val (large, small) = assetsFor(activity, token)
-        val payload = activity.toJson(DiscordAuth.ClientId, large, small)
+        currentCoroutineContext().ensureActive()
+        // Keep the previous activity visible until its replacement has a usable
+        // main image. A source change is one presence update, never a clear-and-set.
+        val previous = lastSent
+        if (large == null && previous != null &&
+            (previous.largeSource != settings.largeImage || previous.smallSource != settings.smallImage)
+        ) {
+            return
+        }
+        val payload = activity.toJson(DiscordAuth.ClientId, large?.asset, small?.asset)
         if (live.sendPresence(payload)) {
-            lastSent = Sent(activity, large, small)
+            lastSent = Sent(activity, large?.asset, small?.asset, settings.largeImage, settings.smallImage, resolvingGeneration)
+            _imageResolution.value = PresenceImageResolution(
+                settings.largeImage, settings.smallImage,
+                activity.largeImage, activity.smallImage,
+                previewPicture(activity.largeImage, large?.url), previewPicture(activity.smallImage, small?.url),
+            )
             recentSends.addLast(System.currentTimeMillis())
             _connection.value = PresenceConnection.Live
         }
     }
 
     // the same status again isn't worth a message unless a picture is ready now that wasn't last time, a spinning one finished or one discord couldn't take which is retried once a minute
-    private fun worthSending(activity: PresenceActivity, previous: Sent?): Boolean {
+    private fun worthSending(activity: PresenceActivity, settings: PresenceSettings, previous: Sent?): Boolean {
         if (previous == null || !activity.looksLike(previous.activity)) return true
+        if (previous.largeSource != settings.largeImage || previous.smallSource != settings.smallImage) return true
+        if (previous.readyGeneration != imageReadyGeneration) return true
         if (picturesChanged(activity, previous)) return true
-        val missing = (activity.largeImage != null && previous.largeAsset == null) ||
-            (activity.smallImage != null && previous.smallAsset == null)
+        val missing = listOf(activity.largeImage, activity.smallImage).any { picture ->
+            candidatesFor(picture).any { synchronized(assetPaths) { it !in assetPaths } }
+        }
         val now = System.currentTimeMillis()
         if (missing && now - lastPictureRetryAt > PictureRetryMs) {
             lastPictureRetryAt = now
-            // a turn-down may have been a passing hiccup on Discord's side
+            // A transient host or Discord rejection gets another chance, at most once a minute.
             refusedUrls.clear()
             return true
         }
@@ -201,9 +255,12 @@ class DiscordPresence @Inject constructor(
     private fun picturesChanged(activity: PresenceActivity, previous: Sent): Boolean {
         fun readyNow(picture: PresencePicture?, sentAsset: String?): Boolean {
             if (picture !is PresencePicture.Spinning && picture !is PresencePicture.Local && picture !is PresencePicture.Canvas) return false
-            // discord turned the better one down already: what it fell back to stays
-            val best = candidatesFor(picture).firstOrNull { it !in refusedUrls } ?: return false
-            return synchronized(assetPaths) { assetPaths[best] } != sentAsset
+            val choices = candidatesFor(picture).filterNot { it in refusedUrls }
+            val current = synchronized(assetPaths) {
+                choices.firstNotNullOfOrNull { assetPaths[it] }
+            }
+            if (current != sentAsset) return true
+            return false
         }
         return readyNow(activity.largeImage, previous.largeAsset) ||
             readyNow(activity.smallImage, previous.smallAsset)
@@ -223,8 +280,12 @@ class DiscordPresence @Inject constructor(
     /** A ready connection, making one if needed. Null while Discord can't be reached. */
     private suspend fun connect(): DiscordGateway? = gatewayLock.withLock {
         gateway?.takeIf { it.isReady }?.let { return@withLock it }
-        if (System.currentTimeMillis() < nextConnectAt) return@withLock null
         val token = auth.accessToken() ?: return@withLock null
+        if (token == rejectedToken) {
+            _connection.value = PresenceConnection.Rejected
+            return@withLock null
+        }
+        if (System.currentTimeMillis() < nextConnectAt) return@withLock null
         _connection.value = if (connectFailures == 0) PresenceConnection.Connecting else PresenceConnection.Retrying
 
         var opened: DiscordGateway? = null
@@ -239,9 +300,27 @@ class DiscordPresence @Inject constructor(
         if (ready) {
             gateway = fresh
             connectFailures = 0
+            authFailures = 0
             nextConnectAt = 0
             fresh
         } else {
+            if (fresh.closeCode == DiscordGateway.CloseAuthFailed) {
+                authFailures++
+                val renewed = if (authFailures == 1) auth.renew(token) else null
+                if (renewed == null || renewed == token) {
+                    rejectedToken = token
+                    _connection.value = PresenceConnection.Rejected
+                    return@withLock null
+                }
+                nextConnectAt = 0L
+                scope.launch { nudge() }
+                return@withLock null
+            }
+            if (DiscordGateway.isTerminalClose(fresh.closeCode)) {
+                rejectedToken = token
+                _connection.value = PresenceConnection.Rejected
+                return@withLock null
+            }
             connectFailures++
             // stop hammering offline radios once backoff hits the cap; musicservice calls nudge on reconnect
             if (!isNetworkAvailable()) {
@@ -277,7 +356,19 @@ class DiscordPresence @Inject constructor(
             if (!wasCurrent) return@launch
             lastSent = null
             Timber.tag(LogTag).d("gateway closed with $code, connecting again")
-            if (code == DiscordGateway.CloseAuthFailed) auth.renew(token)
+            if (code == DiscordGateway.CloseAuthFailed) {
+                authFailures++
+                val renewed = if (authFailures == 1) auth.renew(token) else null
+                if (renewed == null || renewed == token) {
+                    rejectedToken = token
+                    _connection.value = PresenceConnection.Rejected
+                    return@launch
+                }
+            } else if (DiscordGateway.isTerminalClose(code)) {
+                rejectedToken = token
+                _connection.value = PresenceConnection.Rejected
+                return@launch
+            }
             connectFailures++
             nextConnectAt = System.currentTimeMillis() + backoffMs()
             _connection.value = PresenceConnection.Retrying
@@ -288,6 +379,7 @@ class DiscordPresence @Inject constructor(
 
     private suspend fun hide() {
         lastSent = null
+        _imageResolution.value = null
         val current = gatewayLock.withLock { gateway.also { gateway = null } } ?: return
         // clear first: closing alone can leave the old song up for a minute
         current.sendPresence(null)
@@ -297,30 +389,69 @@ class DiscordPresence @Inject constructor(
     private fun backoffMs(): Long = Backoff[(connectFailures - 1).coerceIn(0, Backoff.lastIndex)]
 
     /** Hands each picture's address to Discord once and returns Discord's name for it. */
-    private suspend fun assetsFor(activity: PresenceActivity, token: String): Pair<String?, String?> {
+    private data class AssetChoice(val url: String, val asset: String)
+
+    private suspend fun assetsFor(activity: PresenceActivity, token: String): Pair<AssetChoice?, AssetChoice?> {
         val large = candidatesFor(activity.largeImage)
         val small = candidatesFor(activity.smallImage)
-        val missing = (large + small).distinct()
-            .filter { it !in refusedUrls && synchronized(assetPaths) { it !in assetPaths } }
-        if (missing.isNotEmpty()) register(missing, token)
-        return synchronized(assetPaths) {
-            large.firstNotNullOfOrNull { assetPaths[it] } to small.firstNotNullOfOrNull { assetPaths[it] }
+        suspend fun choose(options: List<String>): AssetChoice? {
+            for (url in options.distinct()) {
+                if (url in refusedUrls) continue
+                synchronized(assetPaths) { assetPaths[url] }?.let { return AssetChoice(url, it) }
+                if (System.currentTimeMillis() < nextAssetAttemptAt) continue
+                // Register one URL at a time. A fallback must never be mistaken
+                // for the requested cover if the API returns a partial response.
+                register(listOf(url), token)
+                synchronized(assetPaths) { assetPaths[url] }?.let { return AssetChoice(url, it) }
+            }
+            return null
         }
+        // Give the selected large artwork first access to registration. The
+        // changing playback badge must not make it wait behind a fallback logo.
+        return choose(large) to choose(small)
+    }
+
+    private fun previewPicture(picture: PresencePicture?, url: String?): PresencePicture? = when {
+        url == null -> null
+        url == PresenceImages.LogoUrl -> PresencePicture.Logo
+        picture is PresencePicture.Web -> PresencePicture.Web(url)
+        picture is PresencePicture.Status -> if (url == PresenceImages.statusUrl(picture)) picture else PresencePicture.Web(url)
+        picture is PresencePicture.Spinning && url != picture.sourceUrl && url.substringBefore('?').endsWith(".gif", ignoreCase = true) -> picture
+        picture is PresencePicture.Spinning -> when {
+            url == webCoverFallback() -> PresencePicture.Web(url)
+            PresenceImages.isWebImage(picture.sourceUrl) -> PresencePicture.Web(picture.sourceUrl)
+            else -> PresencePicture.Local(picture.sourceUrl)
+        }
+        picture is PresencePicture.Canvas && url.substringBefore('?').endsWith(".gif", ignoreCase = true) -> picture
+        picture is PresencePicture.Canvas -> if (url == webCoverFallback()) PresencePicture.Web(url)
+            else picture.fallback?.let { if (PresenceImages.isWebImage(it)) PresencePicture.Web(it) else PresencePicture.Local(it) }
+        picture is PresencePicture.Local && url == webCoverFallback() -> PresencePicture.Web(url)
+        else -> picture
     }
 
     // the addresses that can stand for the picture, best first, a rotating picture falls back to the still artwork while its gif is made or if discord won't take the gif's host
     private fun candidatesFor(picture: PresencePicture?): List<String> = when (picture) {
         null -> emptyList()
-        is PresencePicture.Web -> listOf(picture.url)
-        is PresencePicture.Status -> listOf(PresenceImages.statusUrl(picture))
+        is PresencePicture.Web -> listOfNotNull(picture.url, webCoverFallback(), PresenceImages.LogoUrl).distinct()
+        is PresencePicture.Status -> listOfNotNull(PresenceImages.statusUrl(picture), webCoverFallback(), PresenceImages.LogoUrl)
         PresencePicture.Logo -> listOf(PresenceImages.LogoUrl)
-        is PresencePicture.Spinning -> listOfNotNull(spinning.urlFor(picture.sourceUrl, picture.style), stillUrl(picture.sourceUrl))
-        is PresencePicture.Local -> listOfNotNull(uploads.urlFor(picture.sourceUrl))
+        is PresencePicture.Spinning -> if (settings.value.uploadLocalImages) {
+            listOfNotNull(spinning.urlFor(picture.sourceUrl, picture.style), stillUrl(picture.sourceUrl), webCoverFallback(), PresenceImages.LogoUrl).distinct()
+        } else listOfNotNull(if (PresenceImages.isWebImage(picture.sourceUrl)) picture.sourceUrl else null, webCoverFallback(), PresenceImages.LogoUrl).distinct()
+        is PresencePicture.Local -> if (settings.value.uploadLocalImages) {
+            listOfNotNull(uploads.urlFor(picture.sourceUrl), webCoverFallback(), PresenceImages.LogoUrl)
+        } else listOfNotNull(webCoverFallback(), PresenceImages.LogoUrl)
         is PresencePicture.Canvas -> listOfNotNull(
-            canvasGif.urlFor(picture.title, picture.artist, picture.durationSec, picture.source, picture.fps, picture.size),
-            picture.fallback?.let(::stillUrl),
+            if (settings.value.uploadLocalImages) canvasGif.urlFor(picture.title, picture.artist, picture.durationSec, picture.source, picture.fps, picture.size) else null,
+            picture.fallback?.let { if (settings.value.uploadLocalImages || PresenceImages.isWebImage(it)) stillUrl(it) else null },
+            webCoverFallback(),
             PresenceImages.LogoUrl,
-        )
+        ).distinct()
+    }
+
+    private fun webCoverFallback(): String? = _nowPlaying.value?.let { track ->
+        listOfNotNull(track.artworkUrl, track.artistArtworkUrl)
+            .firstOrNull { PresenceImages.isWebImage(it) }
     }
 
     // the still picture behind a spinning one: as it is from the web, uploaded first from the phone
@@ -342,6 +473,10 @@ class DiscordPresence @Inject constructor(
             return
         }
         if (!reply.ok) {
+            if (reply.code == 429) {
+                val waitMs = ((reply.retryAfterSeconds ?: 30.0) * 1_000).toLong().coerceIn(1_000, 60_000)
+                nextAssetAttemptAt = System.currentTimeMillis() + waitMs
+            }
             Timber.tag(LogTag).d("pictures turned down: HTTP ${reply.code} ${reply.body.take(200)}")
             return
         }

@@ -86,6 +86,7 @@
     <string name="search_top_results">Resultados principales</string>
     <string name="search_exact_matches">Coincidencias exactas</string>
     <string name="search_no_results">Sin resultados</string>
+    <string name="search_suggestions_error">No se pudieron cargar las sugerencias de búsqueda.</string>
     <string name="search_placeholder_tracks_albums">Buscar canciones, álbumes, letras…</string>
     <string name="search_by_artist">por %1$s</string>
 

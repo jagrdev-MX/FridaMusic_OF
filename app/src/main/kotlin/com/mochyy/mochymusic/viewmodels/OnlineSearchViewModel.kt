@@ -39,14 +39,18 @@ import com.mochyy.mochymusic.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import javax.inject.Inject
 
 @HiltViewModel
@@ -60,7 +64,17 @@ constructor(
     val query = savedStateHandle.get<String>("query").orEmpty()
     val filter = MutableStateFlow<com.mochyy.mochymusic.module.catalog.SearchFilter?>(null)
     var summaryPage by mutableStateOf<SearchSummaryPage?>(null)
+    var summaryError by mutableStateOf(false)
+        private set
+    val filterErrors = mutableStateMapOf<String, Boolean>()
     val viewStateMap = mutableStateMapOf<String, ItemsPage?>()
+    private val retrySignal = MutableStateFlow(0)
+    fun retry() {
+        if (activeServiceId != null) {
+            if (serviceSearching) return
+            viewModelScope.launch { searchService() }
+        } else retrySignal.value++
+    }
 
     /** non-null when an installed service module (Spotify, Apple Music, etc.) is replacing Mochy Search */
     var activeServiceId by mutableStateOf<String?>(null)
@@ -71,6 +85,8 @@ constructor(
         private set
     var serviceSearching by mutableStateOf(false)
         private set
+    var serviceError by mutableStateOf(false)
+        private set
     var serviceBusyTrackKey by mutableStateOf<String?>(null)
         private set
 
@@ -80,37 +96,36 @@ constructor(
             if (activeMod != null) {
                 activeServiceId = activeMod.serviceId
                 activeServiceName = activeMod.info.name
-                serviceSearching = true
-                val res = withContext(Dispatchers.IO) {
-                    runCatching { activeMod.search(query, limit = 25) }.getOrElse { IntegrationSearchResult() }
-                }
-                serviceResult = res
-                serviceSearching = false
+                searchService()
                 return@launch
             }
 
-            filter.collect { filter ->
+            combine(filter, retrySignal) { selected, _ -> selected }.collectLatest { filter ->
                 if (filter == null) {
                     if (summaryPage == null) {
-                        CatalogBackend
-                            .searchSummary(query)
-                            .onSuccess {
+                        summaryError = false
+                        try {
+                            val page = withTimeout(8_000L) { CatalogBackend.searchSummary(query).getOrThrow() }
                                 val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                                 val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                                 val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, true)
                                 summaryPage =
-                                    it.filterExplicit(
+                                    page.filterExplicit(
                                         hideExplicit,
                                     ).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts).withoutRepeats()
-                            }.onFailure {
-                                reportException(it)
-                            }
+                        } catch (cancel: CancellationException) {
+                            if (cancel !is kotlinx.coroutines.TimeoutCancellationException) throw cancel
+                            summaryError = true
+                        } catch (error: Exception) {
+                            reportException(error)
+                            summaryError = true
+                        }
                     }
                 } else {
                     if (viewStateMap[filter.value] == null) {
-                        CatalogBackend
-                            .search(query, filter)
-                            .onSuccess { result ->
+                        filterErrors[filter.value] = false
+                        try {
+                            val result = withTimeout(8_000L) { CatalogBackend.search(query, filter).getOrThrow() }
                                 val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                                 val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                                 val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, true)
@@ -125,13 +140,37 @@ constructor(
                                             .filterYoutubeShorts(hideYoutubeShorts),
                                         result.continuation,
                                     )
-                            }.onFailure {
-                                reportException(it)
-                            }
+                        } catch (cancel: CancellationException) {
+                            if (cancel !is kotlinx.coroutines.TimeoutCancellationException) throw cancel
+                            filterErrors[filter.value] = true
+                        } catch (error: Exception) {
+                            reportException(error)
+                            filterErrors[filter.value] = true
+                        }
                     }
                 }
             }
         }
+    }
+
+    private suspend fun searchService() {
+        val activeMod = ServiceHomeProvider.activeModule(context) ?: run {
+            serviceError = true
+            return
+        }
+        serviceSearching = true
+        serviceError = false
+        try {
+            serviceResult = withTimeout(8_000L) {
+                withContext(Dispatchers.IO) { activeMod.search(query, limit = 25) }
+            }
+        } catch (cancel: CancellationException) {
+            if (cancel !is kotlinx.coroutines.TimeoutCancellationException) throw cancel
+            serviceError = true
+        } catch (error: Exception) {
+            reportException(error)
+            serviceError = true
+        } finally { serviceSearching = false }
     }
 
     // youtube sometimes lists the same song twice in one section, and two rows with one key closed the app
