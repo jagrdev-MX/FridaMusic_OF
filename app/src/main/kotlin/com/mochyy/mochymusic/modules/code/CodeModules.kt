@@ -127,8 +127,10 @@ internal object CodeModules {
     private fun signedLikeMochy(context: Context, theirs: PackageInfo?): Boolean {
         val own = signers(context.packageManager.getPackageInfo(context.packageName, SignatureFlags))
         val pack = signers(theirs)
-        // official packs are signed with the release key, so a debug build on the mac's own key still runs them as mochy's own
-        return own.isNotEmpty() && (own == pack || pack == setOf(ReleaseCertSha256))
+        // App signing and module trust are independent: Play signs the installed app, while
+        // FridaMusic module APKs use the upload key. Keep the specific upstream pin for legacy packs.
+        return own.isNotEmpty() && pack.isNotEmpty() &&
+            (own == pack || pack == setOf(FridaModuleCertSha256) || pack == setOf(LegacyMochyModuleCertSha256))
     }
 
     // the certificates it's signed with right now, as fingerprints
@@ -190,8 +192,8 @@ internal object CodeModules {
 
     private const val Tag = "CodeModules"
 
-    // sha-256 of mochy's release certificate, the same pin the release workflow checks the apk against
-    private const val ReleaseCertSha256 = "76660fe9afde54a5850c1ea32753d3d49e9f5667dc7af09feaa1fd823de7da6a"
+    private const val FridaModuleCertSha256 = "4119ca6b90c3c8dbee3e2ea96db508e3270883ab2d03448e3036f97c6606b932"
+    private const val LegacyMochyModuleCertSha256 = "76660fe9afde54a5850c1ea32753d3d49e9f5667dc7af09feaa1fd823de7da6a"
     private const val ApkName = "module.apk"
     private const val MaxZipEntries = 200
     // a module's code with its native libraries is a few megabytes, far past this is something else

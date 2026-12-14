@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import com.mochyy.mochymusic.BuildConfig
+import com.mochyy.mochymusic.core.FridaDistribution
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
@@ -85,8 +86,8 @@ fun parseFullVersion(text: String): FullVersion {
 
 private const val CacheTtlMillis = 15L * 60L * 1000L
 
-// older releases in this repo are the app under its old ids (musicfy, then com.mochyy.mochymusic), so updating or "downgrading" to one would add a second app instead
-private val FirstReleaseWithThisId = FullVersion(major = 10, minor = 0, patch = 0)
+// This V3 build only follows the V3 release line; older or unrelated upstream tags must not appear as updates.
+private val FridaMajorVersion = parseFullVersion(BuildConfig.VERSION_NAME).major
 
 /** A release with the version it was parsed to, so it can be compared without parsing again. */
 private class ParsedRelease(val version: FullVersion, val release: GithubRelease)
@@ -128,12 +129,13 @@ private fun ParsedRelease.inChannel(channel: UpdateChannel) = channel == UpdateC
 
 /** The newest release on [channel], whatever is installed. */
 suspend fun getLatestRelease(channel: UpdateChannel, force: Boolean = false): Result<GithubRelease?> =
-    getReleases(force).map { list ->
-        list.filter { it.inChannel(channel) && it.version.copy(buildNumber = 0) >= FirstReleaseWithThisId }.maxByOrNull { it.version }?.release
+    if (!FridaDistribution.externalUpdates) Result.success(null) else getReleases(force).map { list ->
+        list.filter { it.inChannel(channel) && it.version.major == FridaMajorVersion }.maxByOrNull { it.version }?.release
     }
 
 // what downgrade to offers or null when there's none, on release the newest release before the installed version where an older build of the same version doesn't count, on nightly the nightly before this one, and a nightly never steps down to a release since that can break the library
 suspend fun getPreviousRelease(channel: UpdateChannel, force: Boolean = false): Result<GithubRelease?> {
+    if (!FridaDistribution.externalUpdates) return Result.success(null)
     val installed = parseFullVersion(BuildConfig.VERSION_NAME).copy(buildNumber = 0)
     return getReleases(force).map { list ->
         when {
@@ -167,7 +169,7 @@ private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(D
                 val fullVer = parseFullVersion("$title $tag")
 
                 if (fullVer.major == 0 && fullVer.minor == 0 && fullVer.patch == 0) continue
-                if (fullVer.copy(buildNumber = 0) < FirstReleaseWithThisId) continue
+                if (fullVer.major != FridaMajorVersion) continue
 
                 val displayVersion = if (fullVer.buildNumber > 0) "${fullVer.name} (${fullVer.buildNumber})" else fullVer.name
 
@@ -250,6 +252,7 @@ suspend fun downloadApk(
     onProgress: (Float) -> Unit,
 ): Result<File> = withContext(Dispatchers.IO) {
     runCatching {
+        check(FridaDistribution.externalUpdates) { "External APK updates are disabled for Play distribution" }
         val url = release.apkUrl ?: error("This release has no APK attached")
         val target = apkFileFor(context, release)
 
@@ -315,10 +318,12 @@ fun isDownloaded(context: Context, release: GithubRelease): Boolean {
 }
 
 fun canInstallPackages(context: Context): Boolean =
-    android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
-        context.packageManager.canRequestPackageInstalls()
+    FridaDistribution.externalUpdates &&
+        (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
+            context.packageManager.canRequestPackageInstalls())
 
 fun requestInstallPermission(context: Context) {
+    if (!FridaDistribution.externalUpdates) return
     // many tv boxes have no page for one app, so it falls back to the whole list, then security, then settings
     val pages = listOf(
         Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + context.packageName)),
@@ -332,6 +337,7 @@ fun requestInstallPermission(context: Context) {
 }
 
 fun installApk(context: Context, apk: File): Boolean {
+    if (!FridaDistribution.externalUpdates) return false
     if (!ApkVerifier.verifyUpdateApk(context, apk)) {
         runCatching { apk.delete() }
         return false

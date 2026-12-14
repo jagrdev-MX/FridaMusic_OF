@@ -45,6 +45,7 @@ object DownloadNotificationManager {
     }
 
     fun showDownloadStarting(version: String, fileSize: String) {
+        if (!com.mochyy.mochymusic.core.FridaDistribution.externalUpdates) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             showDownloadStartingModern(version, fileSize)
         } else {
@@ -61,6 +62,7 @@ object DownloadNotificationManager {
     }
 
     fun showDownloadComplete(version: String, filePath: String) {
+        if (!com.mochyy.mochymusic.core.FridaDistribution.externalUpdates) return
         val file = java.io.File(filePath)
         if (!com.mochyy.mochymusic.core.updater.ApkVerifier.verifyUpdateApk(appContext, file)) {
             runCatching { file.delete() }

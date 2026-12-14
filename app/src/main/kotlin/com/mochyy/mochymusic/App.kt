@@ -1,4 +1,5 @@
-// App.kt
+// FridaMusic V3 began as a fork of Mochy Music by realidkroo.
+// https://github.com/realidkroo/mochy-music
 
 package com.mochyy.mochymusic
 

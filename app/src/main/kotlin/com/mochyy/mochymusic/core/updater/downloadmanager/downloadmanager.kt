@@ -18,6 +18,10 @@ class CustomDownloadManager {
         onDownloadComplete: (File) -> Unit,
         onError: (String) -> Unit,
     ) {
+        if (!com.mochyy.mochymusic.core.FridaDistribution.externalUpdates) {
+            onError("External APK updates are disabled for Play distribution")
+            return
+        }
         downloadJob?.cancel()
         isPaused = false
 

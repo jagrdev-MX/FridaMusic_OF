@@ -65,6 +65,7 @@ fun UpdatePromptSheet(
     modifier: Modifier = Modifier,
     onReveal: ((Float) -> Unit)? = null,
 ) {
+    if (!com.mochyy.mochymusic.core.FridaDistribution.externalUpdates) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 

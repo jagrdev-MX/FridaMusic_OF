@@ -126,7 +126,9 @@ fun DeveloperSpaceScreen(navController: NavController, initialPage: Int = 0) {
                         alpha = 1f - 0.45f * offset
                     },
                 ) {
-                    PlaygroundCard(stats = stats, settled = ready, onClick = { navController.navigate(DevPlaygroundRoute) })
+                    if (com.mochyy.mochymusic.core.FridaDistribution.developerTools) {
+                        PlaygroundCard(stats = stats, settled = ready, onClick = { navController.navigate(DevPlaygroundRoute) })
+                    }
                     Spacer(Modifier.height(maxOf(160.dp, bottomInset + 140.dp)))
                 }
             }

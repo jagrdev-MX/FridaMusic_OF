@@ -121,6 +121,10 @@ sealed class MochyUpdateStatus {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun UpdateScreen(navController: NavHostController) {
+    if (!com.mochyy.mochymusic.core.FridaDistribution.externalUpdates) {
+        LaunchedEffect(Unit) { navController.popBackStack() }
+        return
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf<MochyUpdateStatus>(MochyUpdateStatus.NoUpdate(BuildConfig.VERSION_NAME)) }
@@ -639,6 +643,10 @@ suspend fun checkForUpdate(
     onSuccess: (tag: String, isAvailable: Boolean, changelog: List<ChangelogSection>, size: String, date: String, description: String?, imageUrl: String?, apkUrl: String?) -> Unit,
     onError: () -> Unit,
 ) {
+    if (!com.mochyy.mochymusic.core.FridaDistribution.externalUpdates) {
+        onError()
+        return
+    }
     withContext(Dispatchers.IO) {
         try {
             val url = URL("https://api.github.com/repos/realidkroo/Mochy-Music/releases")

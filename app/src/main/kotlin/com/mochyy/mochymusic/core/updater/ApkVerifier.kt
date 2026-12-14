@@ -2,6 +2,8 @@
 
 package com.mochyy.mochymusic.core.updater
 
+import com.mochyy.mochymusic.core.FridaDistribution
+
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -14,7 +16,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-// security checks for mochy's self updater, it restricts apk downloads and every http redirect hop to https on official github release hosts, stores downloaded apks strictly inside private app cache to prevent world writable external storage swaps, sanitizes release asset names to prevent path traversal, and verifies the package name and signing certificate digest against the installed mochy apk before prompting android's package installer
+// The self updater accepts only the installed app's package and signing identity.
+// A GitHub APK signed with the upload key cannot update a Play-signed installation.
 object ApkVerifier {
     const val MaxApkBytes = 250L * 1024 * 1024
     private const val MaxRedirects = 5
@@ -89,6 +92,7 @@ object ApkVerifier {
         connectTimeoutMs: Int = 15_000,
         readTimeoutMs: Int = 30_000,
     ): HttpURLConnection {
+        check(FridaDistribution.externalUpdates) { "External APK updates are disabled for Play distribution" }
         var current = startUrl.trim()
         for (hop in 0..MaxRedirects) {
             if (!isAllowedUpdateUrl(current, allowNightlyLink)) {

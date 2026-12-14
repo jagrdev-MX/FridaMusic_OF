@@ -71,6 +71,21 @@ app/*.json
 
 # Keystores
 app/persistent-debug.keystore
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.asc
+*.mobileprovision
+*.env
+*.env.*
+*.properties.local
+keystore.properties
+signing.properties
+google-services.json
+app/google-services.json
 
 # Native & C++ build outputs
 .externalNativeBuild

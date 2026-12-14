@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.core.FridaDistribution
 import com.mochyy.mochymusic.constants.AlbumsFromLikedSongsKey
 import com.mochyy.mochymusic.constants.DataSaverKey
 import com.mochyy.mochymusic.constants.DataSaverMobileOnlyKey
@@ -168,14 +169,13 @@ private fun generalItems(): List<SettingsItem> {
             isVisible = fullHaptics,
             isSubOption = true,
         ),
-        switchItem(
+    ) + if (FridaDistribution.externalUpdates) listOf(switchItem(
             key = "Disable App Updates notice",
             title = stringResource(R.string.settings_updates_notice),
             icon = painterResource(R.drawable.update),
             checked = noticeHidden,
             onCheckedChange = setNoticeHidden,
-        ),
-    )
+        )) else emptyList()
 }
 
 @Composable

@@ -516,7 +516,7 @@ class MainActivity : ComponentActivity() {
         val context = LocalContext.current
 
         LaunchedEffect(Unit) {
-            if (getAutoUpdateCheckSetting(context)) {
+            if (com.mochyy.mochymusic.core.FridaDistribution.externalUpdates && getAutoUpdateCheckSetting(context)) {
 
                 delay(2000L)
                 // same cached lookup the version sheet and home prompt use, this app's own releases, launch time only and nothing about updates runs in the background
@@ -1753,6 +1753,7 @@ private const val UpdateSnoozeWindowMillis = 24L * 60L * 60L * 1000L
 
 @Composable
 private fun HomeUpdatePrompt(currentRoute: String?) {
+    if (!com.mochyy.mochymusic.core.FridaDistribution.externalUpdates) return
     if (currentRoute != Screens.Home.route) return
     val (noticeHidden) = rememberPreference(com.mochyy.mochymusic.constants.HideUpdateNoticeKey, defaultValue = false)
     if (noticeHidden) return

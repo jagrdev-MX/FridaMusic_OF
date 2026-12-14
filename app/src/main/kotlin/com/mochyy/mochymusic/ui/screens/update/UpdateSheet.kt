@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.mochyy.mochymusic.BuildConfig
+import com.mochyy.mochymusic.core.FridaDistribution
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.core.updater.GithubRelease
 import com.mochyy.mochymusic.core.updater.UpdateChannel
@@ -120,7 +121,7 @@ fun rememberUpdateState(): androidx.compose.runtime.State<UpdateState> {
     return state
 }
 
-internal fun isPlayReleaseBuild() = BuildConfig.BUILD_TYPE == "release" && BuildConfig.FLAVOR.contains("gms", ignoreCase = true)
+internal fun isPlayReleaseBuild() = FridaDistribution.isPlay
 
 private fun openPlayListing(context: android.content.Context) {
     val appId = context.packageName
@@ -147,7 +148,7 @@ private suspend fun checkUpdate(channel: UpdateChannel, force: Boolean): UpdateS
 fun PopupSheetState.showUpdateSheet(updateState: UpdateState, onOpenDevSpace: (Int) -> Unit = {}) {
     val popup = this
     show(buttonBar = { SheetPrimaryButton(text = stringResource(R.string.done), onClick = popup::dismiss) }) {
-        UpdateSheetContent(initialState = updateState, popup = popup, onOpenDevSpace = onOpenDevSpace)
+        UpdateSheetContent(initialState = if (FridaDistribution.isPlay && updateState is UpdateState.Available) UpdateState.Checking else updateState, popup = popup, onOpenDevSpace = onOpenDevSpace)
     }
 }
 
@@ -276,7 +277,7 @@ private fun ColumnScope.UpdateSheetContent(
                     letterSpacing = (-2).sp,
                 )
                 Spacer(Modifier.width(14.dp))
-                if (!playRelease) ChannelBadge(latestRelease)
+                ChannelBadge(latestRelease)
             }
 
             Spacer(Modifier.height(16.dp))
@@ -351,13 +352,14 @@ private fun ColumnScope.UpdateSheetContent(
     }
 }
 
-/** which channel this build is: nightly says so, newer than any release is beta, the rest is stable */
+/** The badge describes the installed build, independently of where its updates come from. */
 @Composable
 private fun ChannelBadge(latestRelease: GithubRelease?) {
     val aheadOfReleases = latestRelease != null &&
         parseFullVersion(latestRelease.version).copy(buildNumber = 0) < parseFullVersion(BuildConfig.VERSION_NAME).copy(buildNumber = 0)
     val label = when {
         installedIsNightly -> "NIGHTLY"
+        BuildConfig.BUILD_TYPE in setOf("debug", "fast", "profileable") -> "DEVELOPER"
         aheadOfReleases -> "BETA"
         else -> StableLabel
     }

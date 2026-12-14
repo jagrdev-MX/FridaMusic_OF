@@ -1,196 +1,130 @@
-name: Release
+name: FridaMusic distribution artifacts
 
-# a tag like mochy-10.0.0 builds the signed release and leaves it as a draft; started by hand without a tag it builds one apk to download, no release
+# Manual artifacts only. Publishing and Play submission remain separate decisions.
 on:
-  push:
-    tags: [ 'mochy-*' ]
   workflow_dispatch:
     inputs:
-      tag:
-        description: 'Tag to release, like mochy-10.0.0. Leave empty to only build an apk to download'
-        required: false
-        default: ''
       build:
-        description: 'What to build when there is no tag'
+        description: Distribution artifact
         type: choice
-        options: [ release-arm64, debug-arm64, release-universal ]
-        default: release-arm64
+        required: true
+        options: [github-arm64, github-universal, debug-arm64, play-aab]
+        default: github-arm64
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    name: Build signed APKs
+  artifacts:
+    if: github.repository == 'jagrdev-MX/FridaMusic_OF'
     runs-on: ubuntu-latest
-    # forks never get the keys, and a build without them would be signed with a throwaway one
-    if: github.repository == 'realidkroo/Mochy-Music'
     env:
-      TAG: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
-      BUILD: ${{ github.event.inputs.build || 'release-arm64' }}
-      # sha-256 of mochy's release certificate; the 8.5.x updater only hands over to an apk signed with exactly this
-      RELEASE_CERT_SHA256: 76660fe9afde54a5850c1ea32753d3d49e9f5667dc7af09feaa1fd823de7da6a
-      # the debug key from the dev mac, so these debug builds install over the ones built there
-      DEBUG_CERT_SHA256: a0ed962891984c29e8b7cbc06349795841d52ab20c93ae2d5adf118384bb1ba2
+      BUILD: ${{ inputs.build }}
+      UPLOAD_CERT_SHA256: 4119ca6b90c3c8dbee3e2ea96db508e3270883ab2d03448e3036f97c6606b932
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
-          ref: ${{ env.TAG }}
-
-      - name: Work out what to build
-        run: |
-          version=$(grep 'versionName =' app/build.gradle.kts | head -n 1 | sed 's/.*versionName = "\(.*\)".*/\1/; s/ build#.*//')
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-          if [ -n "$TAG" ]; then
-            if [ "$TAG" != "mochy-$version" ]; then
-              echo "::error::tag $TAG doesn't match versionName $version in app/build.gradle.kts"
-              exit 1
-            fi
-            echo "VARIANT=release" >> "$GITHUB_ENV"
-            echo "ABIS=arm64 universal" >> "$GITHUB_ENV"
-            exit 0
-          fi
-          case "$BUILD" in
-            release-arm64) echo "VARIANT=release" >> "$GITHUB_ENV"; echo "ABIS=arm64" >> "$GITHUB_ENV" ;;
-            debug-arm64) echo "VARIANT=debug" >> "$GITHUB_ENV"; echo "ABIS=arm64" >> "$GITHUB_ENV" ;;
-            release-universal) echo "VARIANT=release" >> "$GITHUB_ENV"; echo "ABIS=universal" >> "$GITHUB_ENV" ;;
-            *) echo "::error::don't know how to build $BUILD"; exit 1 ;;
-          esac
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v5
-        with:
+          distribution: temurin
           java-version: '21'
-          distribution: 'temurin'
-
-      - name: Set Up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           cache-disabled: true
 
-      - name: Put the signing key in place
+      - name: Restore original FridaMusic upload key
+        if: inputs.build != 'debug-arm64'
+        shell: bash
         env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ "$VARIANT" = "debug" ]; then
-            needed="DEBUG_KEYSTORE_BASE64"
-          else
-            needed="RELEASE_KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD"
-          fi
-          for name in $needed; do
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!name}" ]; then
-              echo "::error::the $name secret is missing, so this build can't be signed with mochy's key"
+              echo "::error::Missing signing secret $name"
               exit 1
             fi
           done
-          if [ "$VARIANT" = "debug" ]; then
-            mkdir -p ~/.android
-            echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
-          else
-            mkdir -p app/keystore
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > app/keystore/release.keystore
+          mkdir -p app/keystore
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/keystore/release.keystore
+          chmod 600 app/keystore/release.keystore
+          actual=$(keytool -list -v -keystore app/keystore/release.keystore -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD 2>/dev/null |
+            sed -n 's/.*SHA256: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          if [ "$actual" != "$UPLOAD_CERT_SHA256" ]; then
+            echo "::error::Upload keystore certificate does not match Play Console"
+            exit 1
           fi
 
-      - name: Warn about missing service keys
-        env:
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LIBREFM_API_KEY: ${{ secrets.LIBREFM_API_KEY }}
-          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
-          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
-          MODULE_STORE_KEY: ${{ secrets.MODULE_STORE_KEY }}
-        run: |
-          for name in LASTFM_API_KEY LIBREFM_API_KEY DISCORD_CLIENT_ID DROPBOX_APP_KEY MODULE_STORE_KEY; do
-            [ -z "${!name}" ] && echo "::warning::the $name secret is missing, that feature won't work in this build"
-          done
-          true
-
-      - name: Build the APKs
+      - name: Build requested artifact
+        shell: bash
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-          MODULE_STORE_KEY: ${{ secrets.MODULE_STORE_KEY }}
           LIBREFM_API_KEY: ${{ secrets.LIBREFM_API_KEY }}
           LIBREFM_SECRET: ${{ secrets.LIBREFM_SECRET }}
           DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
+          MODULE_STORE_KEY: ${{ secrets.MODULE_STORE_KEY }}
         run: |
+          set -euo pipefail
+          case "$BUILD" in
+            github-arm64) task=:app:assembleArm64FossRelease; profile=github ;;
+            github-universal) task=:app:assembleUniversalFossRelease; profile=github ;;
+            debug-arm64) task=:app:assembleArm64FossDebug; profile=github ;;
+            play-aab) task=:app:bundleUniversalGmsRelease; profile=play ;;
+            *) exit 1 ;;
+          esac
           chmod +x gradlew
-          suffix="FossRelease"
-          packCap="Release"
-          [ "$VARIANT" = "debug" ] && suffix="FossDebug" && packCap="Debug"
-          tasks=""
-          for abi in $ABIS; do
-            case "$abi" in
-              arm64) tasks="$tasks :app:assembleArm64$suffix" ;;
-              universal) tasks="$tasks :app:assembleUniversal$suffix" ;;
-            esac
-          done
-          tasks="$tasks :modules:spotify-pack:compileMochyPack$packCap :modules:applemusic-pack:compileMochyPack$packCap"
-          ./gradlew $tasks --no-configuration-cache --console=plain --warning-mode summary
+          ./gradlew "$task" -PfridaDistribution="$profile" --no-configuration-cache --console=plain
 
-      - name: Check the APKs carry the right key
+      - name: Verify signed output and retain artifact
+        shell: bash
         run: |
-          expected="$RELEASE_CERT_SHA256"
-          [ "$VARIANT" = "debug" ] && expected="$DEBUG_CERT_SHA256"
-          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner
+          set -euo pipefail
           mkdir -p out
-          for abi in $ABIS; do
-            apk=$(find app/build/outputs/apk -name "app-$abi-foss-$VARIANT.apk" | head -n 1)
-            if [ -z "$apk" ]; then
-              echo "::error::no $abi $VARIANT apk was built"
-              exit 1
-            fi
-            digest=$("$apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256 digest' | head -n 1 | awk '{print $NF}')
-            if [ "$digest" != "$expected" ]; then
-              echo "::error::$abi apk is signed with $digest, not mochy's $VARIANT key"
-              exit 1
-            fi
-            cp "$apk" out/
-          done
-          packSuffix=""
-          [ "$VARIANT" = "debug" ] && packSuffix="-debug"
-          for svc in spotify applemusic; do
-            packApk="modules/$svc-pack/build/outputs/apk/$VARIANT/$svc-pack-$VARIANT.apk"
-            packFile="modules/$svc-pack/build/outputs/mochy-$svc$packSuffix.mochypck"
-            if [ ! -f "$packApk" ] || [ ! -f "$packFile" ]; then
-              echo "::error::missing compiled pack for $svc ($VARIANT)"
-              exit 1
-            fi
-            digest=$("$apksigner" verify --print-certs "$packApk" | grep 'certificate SHA-256 digest' | head -n 1 | awk '{print $NF}')
-            if [ "$digest" != "$expected" ]; then
-              echo "::error::$svc pack is signed with $digest, not mochy's $VARIANT key"
-              exit 1
-            fi
-            cp "$packFile" out/
-          done
+          if [ "$BUILD" = play-aab ]; then
+            artifact=$(find app/build/outputs/bundle -name 'app-universal-gms-release.aab' -type f -print -quit)
+            test -s "$artifact"
+            # An AAB carries the upload key. Play signs the installed APK with its own key.
+            actual=$(keytool -printcert -jarfile "$artifact" 2>/dev/null |
+              sed -n 's/.*SHA256: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          else
+            case "$BUILD" in
+              github-arm64) filename=app-arm64-foss-release.apk ;;
+              github-universal) filename=app-universal-foss-release.apk ;;
+              debug-arm64) filename=app-arm64-foss-debug.apk ;;
+            esac
+            artifact=$(find app/build/outputs/apk -name "$filename" -type f -print -quit)
+            test -s "$artifact"
+            apksigner=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)
+            test -n "$apksigner"
+            actual=$("$apksigner" verify --print-certs "$artifact" |
+              sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n 1 | tr '[:upper:]' '[:lower:]')
+          fi
+          if [ "$BUILD" = debug-arm64 ]; then
+            expected=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android 2>/dev/null |
+              openssl dgst -sha256 | awk '{print $NF}')
+          else
+            expected="$UPLOAD_CERT_SHA256"
+          fi
+          if [ -z "$actual" ] || [ "$actual" != "$expected" ]; then
+            echo "::error::Artifact certificate does not match the expected distribution key"
+            exit 1
+          fi
+          cp "$artifact" out/
 
-      - name: Keep the apk on the run to download
-        if: env.TAG == ''
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: mochy-${{ env.VERSION }}-${{ env.BUILD }}
+          name: FridaMusic-3.0.0-${{ inputs.build }}
           path: out/*
           retention-days: 14
 
-      - name: Make the draft release
-        if: env.TAG != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" out/* --clobber
-          else
-            gh release create "$TAG" out/* --draft --title "Mochy $VERSION" --notes "Mochy $VERSION"
-          fi
-
-      - name: Remove the keys from the runner
+      - name: Remove upload key
         if: always()
-        run: rm -f app/keystore/release.keystore ~/.android/debug.keystore
+        run: rm -f app/keystore/release.keystore

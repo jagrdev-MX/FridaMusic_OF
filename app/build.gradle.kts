@@ -1,3 +1,4 @@
+// FridaMusic V3 is based on Mochy Music by realidkroo: https://github.com/realidkroo/mochy-music
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import com.android.build.api.dsl.ApplicationExtension
 import java.util.Properties
@@ -19,10 +20,81 @@ plugins {
     alias(libs.plugins.protobufPlugin)
 }
 
-// the release key's passwords sit in local.properties on this mac and in env vars on ci, without them release falls back to the debug key
-fun releaseSecret(name: String): String? = localProperties.getProperty(name) ?: System.getenv(name)
-val releaseKeystore = file("keystore/release.keystore")
-val hasReleaseSigning = releaseKeystore.exists() && listOf("STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD").all { releaseSecret(it) != null }
+// Studio's signed-artifact wizard injects these four properties for this invocation.
+// An incomplete IDE override must never fall back to a different signing identity.
+val studioSigningProperties = mapOf(
+    "STORE_FILE" to "android.injected.signing.store.file",
+    "STORE_PASSWORD" to "android.injected.signing.store.password",
+    "KEY_ALIAS" to "android.injected.signing.key.alias",
+    "KEY_PASSWORD" to "android.injected.signing.key.password",
+)
+val studioSigning = studioSigningProperties.mapValues { (_, property) -> providers.gradleProperty(property).orNull }
+val hasStudioSigning = studioSigning.values.any { it != null }
+fun releaseSecret(name: String): String? =
+    (if (hasStudioSigning) studioSigning[name] else localProperties.getProperty(name) ?: System.getenv(name))
+        ?.takeIf { it.isNotBlank() }
+val releaseKeystore = if (hasStudioSigning) {
+    studioSigning["STORE_FILE"]?.takeIf { it.isNotBlank() }?.let { file(it) }
+} else {
+    (localProperties.getProperty("FRIDA_KEYSTORE_FILE") ?: System.getenv("FRIDA_KEYSTORE_FILE"))
+        ?.takeIf { it.isNotBlank() }?.let { file(it) } ?: file("keystore/release.keystore")
+}
+val hasReleaseSigning = releaseKeystore?.isFile == true &&
+    listOf("STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD").all { releaseSecret(it) != null }
+val uploadCertSha256 = "4119ca6b90c3c8dbee3e2ea96db508e3270883ab2d03448e3036f97c6606b932"
+val playCertSha256 = "f6fd8fa6b3ab3cbea6dbbad3932f38cfe59f8d63b62d8c5c455199f9d7265dce"
+val officialApplicationId = "com.jagr.fridamusic"
+fun hexToBytes(value: String): ByteArray = value.chunked(2).map { pair -> pair.toInt(16).toByte() }.toByteArray()
+fun bytesToCArray(bytes: ByteArray): String =
+    if (bytes.isEmpty()) "0" else bytes.joinToString(", ") { value -> "0x%02xu".format(value.toInt() and 0xff) }
+fun libreFmStandIn(appId: String, name: String): String = MessageDigest.getInstance("MD5")
+    .digest("$appId.librefm.$name".toByteArray()).joinToString("") { value -> "%02x".format(value) }
+
+// local.properties is ignored by Git; a command-line -PfridaDistribution takes precedence.
+val fridaDistribution = providers.gradleProperty("fridaDistribution").orNull
+    ?: localProperties.getProperty("fridaDistribution") ?: "local"
+require(fridaDistribution in setOf("local", "github", "play")) {
+    "fridaDistribution must be local, github, or play (received: $fridaDistribution)"
+}
+require(fridaDistribution != "play" || providers.gradleProperty("nightly").getOrElse("false") != "true") {
+    "Play distribution cannot be marked as a Nightly build"
+}
+val requestedTasks = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
+val releaseArtifactRequested = requestedTasks.any {
+    it.equals("assemble", ignoreCase = true) || it.equals("bundle", ignoreCase = true) ||
+        (it.contains("Release", ignoreCase = true) &&
+            (it.startsWith("assemble", ignoreCase = true) ||
+                it.startsWith("bundle", ignoreCase = true) ||
+                it.startsWith("package", ignoreCase = true) ||
+                (hasStudioSigning && it.contains("Bundle", ignoreCase = true))))
+}
+require(!releaseArtifactRequested || hasReleaseSigning) {
+    "Release artifact requires the four Android Studio signing fields, or FRIDA_KEYSTORE_FILE (default app/keystore/release.keystore) and STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD"
+}
+val actualUploadCertSha256 = if (hasReleaseSigning) runCatching {
+    val ks = KeyStore.getInstance(
+        providers.gradleProperty("android.injected.signing.store.type").orNull
+            ?.takeIf { hasStudioSigning && it.isNotBlank() } ?: KeyStore.getDefaultType()
+    )
+    releaseKeystore!!.inputStream().use { ks.load(it, releaseSecret("STORE_PASSWORD")!!.toCharArray()) }
+    val alias = releaseSecret("KEY_ALIAS")!!
+    check(ks.isKeyEntry(alias))
+    check(ks.getKey(alias, releaseSecret("KEY_PASSWORD")!!.toCharArray()) != null)
+    MessageDigest.getInstance("SHA-256").digest(ks.getCertificate(alias).encoded)
+        .joinToString("") { "%02x".format(it) }
+}.getOrNull() else null
+require(!releaseArtifactRequested || actualUploadCertSha256 == uploadCertSha256) {
+    "Release keystore could not be opened or does not match the official FridaMusic upload certificate"
+}
+// Studio may invoke auxiliary or abbreviated bundle tasks. The selected profile is
+// explicit; an AAB task name does not select a distribution or publish anything.
+require(fridaDistribution != "play" || requestedTasks.none {
+    it.equals("assemble", ignoreCase = true) ||
+        (it.startsWith("assemble", ignoreCase = true) && it.contains("Release", ignoreCase = true))
+}) { "Release APKs use -PfridaDistribution=github; Play release artifacts use bundleUniversalGmsRelease" }
+require(System.getenv("GITHUB_ACTIONS") != "true" || fridaDistribution != "local" || requestedTasks.none {
+    it.startsWith("assemble", ignoreCase = true) || it.startsWith("bundle", ignoreCase = true)
+}) { "CI artifact builds require an explicit -PfridaDistribution=github or play" }
 
 extensions.configure<ApplicationExtension> {
     namespace = "com.mochyy.mochymusic"
@@ -30,12 +102,14 @@ extensions.configure<ApplicationExtension> {
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
-        // a new id since 10.0.0's own key, so it installs next to the old debug-key mochy and people can still back that one up
-        applicationId = "com.mochy.mochymusic"
+        applicationId = officialApplicationId
         minSdk = 24
         targetSdk = 37
-        versionCode = 78
-        versionName = "10.0.0 build#1318"
+        versionCode = 29
+        versionName = "3.0.0"
+        buildConfigField("String", "FRIDA_DISTRIBUTION", "\"$fridaDistribution\"")
+        manifestPlaceholders["installPermissionMergeRule"] = if (fridaDistribution == "play") "remove" else "merge"
+        manifestPlaceholders["installPermissionDebugRule"] = if (fridaDistribution == "play") "remove" else "replace"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -49,18 +123,9 @@ extensions.configure<ApplicationExtension> {
 
         // the module store key stays out of BuildConfig/DEX and goes straight into a generated native C++ header with a per-build mask
         val storeKey = localProperties.getProperty("MODULE_STORE_KEY") ?: System.getenv("MODULE_STORE_KEY") ?: ""
-        val expectedCertBytes: ByteArray = when {
-            hasReleaseSigning -> runCatching {
-                val ks = KeyStore.getInstance(KeyStore.getDefaultType())
-                releaseKeystore.inputStream().use { ks.load(it, releaseSecret("STORE_PASSWORD")!!.toCharArray()) }
-                val cert = ks.getCertificate(releaseSecret("KEY_ALIAS"))
-                MessageDigest.getInstance("SHA-256").digest(cert.encoded)
-            }.getOrDefault(ByteArray(0))
-            else -> (localProperties.getProperty("OFFICIAL_SIGNING_CERT_SHA256") ?: System.getenv("OFFICIAL_SIGNING_CERT_SHA256") ?: "")
-                .trim().replace(":", "").lowercase()
-                .takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
-                ?.chunked(2)?.map { it.toInt(16).toByte() }?.toByteArray() ?: ByteArray(0)
-        }
+        // Play distributes its own app-signing certificate; GitHub APKs use the upload certificate.
+        val installedCertSha256 = if (fridaDistribution == "play") playCertSha256 else actualUploadCertSha256
+        val expectedCertBytes = installedCertSha256?.let { hex -> hexToBytes(hex) } ?: ByteArray(0)
         val storeKeyBytes = storeKey.toByteArray(Charsets.UTF_8)
         val storeGuardDir = layout.buildDirectory.dir("generated/store_guard").get().asFile
         storeGuardDir.mkdirs()
@@ -79,8 +144,6 @@ extensions.configure<ApplicationExtension> {
             }
             return out
         }
-        fun toCArray(bytes: ByteArray): String =
-            if (bytes.isEmpty()) "0" else bytes.joinToString(", ") { "0x%02xu".format(it.toInt() and 0xff) }
         val keyMask = deriveMask("store-key:${storeKey.length}:${storeKey.hashCode()}", storeKeyBytes.size)
         val maskedKey = ByteArray(storeKeyBytes.size) { i ->
             ((storeKeyBytes[i].toInt() xor keyMask[i].toInt() xor (i * 0x5A + 0xA5)) and 0xff).toByte()
@@ -96,12 +159,12 @@ extensions.configure<ApplicationExtension> {
             appendLine("#include <cstdint>")
             appendLine("namespace {")
             appendLine("constexpr size_t kStoreKeyLen = ${storeKeyBytes.size}u;")
-            appendLine("constexpr uint8_t kStoreMask[${maxOf(1, keyMask.size)}] = { ${toCArray(keyMask)} };")
-            appendLine("constexpr uint8_t kStoreData[${maxOf(1, maskedKey.size)}] = { ${toCArray(maskedKey)} };")
+            appendLine("constexpr uint8_t kStoreMask[${maxOf(1, keyMask.size)}] = { ${bytesToCArray(keyMask)} };")
+            appendLine("constexpr uint8_t kStoreData[${maxOf(1, maskedKey.size)}] = { ${bytesToCArray(maskedKey)} };")
             appendLine("constexpr int kRequireReleasePackage = ${if (hasReleaseSigning) 1 else 0};")
             appendLine("constexpr int kHasExpectedCert = ${if (expectedCertBytes.size == 32) 1 else 0};")
-            appendLine("constexpr uint8_t kExpectedCertMask[32] = { ${toCArray(certMask)} };")
-            appendLine("constexpr uint8_t kExpectedCertData[32] = { ${toCArray(maskedCert)} };")
+            appendLine("constexpr uint8_t kExpectedCertMask[32] = { ${bytesToCArray(certMask)} };")
+            appendLine("constexpr uint8_t kExpectedCertData[32] = { ${bytesToCArray(maskedCert)} };")
             appendLine("}")
         }
         val headerFile = File(storeGuardDir, "store_guard_data.h")
@@ -115,12 +178,10 @@ extensions.configure<ApplicationExtension> {
         }
 
         // libre.fm the same way, it takes any 32 character key and never checks the secret, so a build without its own like a fork or a ci run with no secrets gets one made from the app id instead of losing libre.fm
-        fun libreFmStandIn(name: String) = MessageDigest.getInstance("MD5")
-            .digest("$applicationId.librefm.$name".toByteArray()).joinToString("") { "%02x".format(it) }
         val libreFmKey = localProperties.getProperty("LIBREFM_API_KEY")
-            ?: System.getenv("LIBREFM_API_KEY")?.takeIf { it.isNotEmpty() } ?: libreFmStandIn("key")
+            ?: System.getenv("LIBREFM_API_KEY")?.takeIf { it.isNotEmpty() } ?: libreFmStandIn(officialApplicationId, "key")
         val libreFmSecret = localProperties.getProperty("LIBREFM_SECRET")
-            ?: System.getenv("LIBREFM_SECRET")?.takeIf { it.isNotEmpty() } ?: libreFmStandIn("secret")
+            ?: System.getenv("LIBREFM_SECRET")?.takeIf { it.isNotEmpty() } ?: libreFmStandIn(officialApplicationId, "secret")
         buildConfigField("String", "LIBREFM_API_KEY", "\"$libreFmKey\"")
         buildConfigField("String", "LIBREFM_SECRET", "\"$libreFmSecret\"")
 
@@ -240,7 +301,7 @@ extensions.configure<ApplicationExtension> {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // a fork or a ci run without the key still gets a release build, signed with the debug key
+            // Release artifacts are blocked above unless the original upload key has been verified.
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {
@@ -295,14 +356,6 @@ extensions.configure<ApplicationExtension> {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-    kotlin {
-        jvmToolchain(21)
-        compilerOptions {
-            freeCompilerArgs.add("-Xannotation-default-target=param-property")
-            jvmTarget.set(JvmTarget.JVM_21)
-        }
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -352,6 +405,14 @@ extensions.configure<ApplicationExtension> {
             excludes += "src/google/protobuf/**"
             excludes += "**/*.proto"
         }
+    }
+}
+
+kotlin {
+    jvmToolchain(21)
+    compilerOptions {
+        freeCompilerArgs.add("-Xannotation-default-target=param-property")
+        jvmTarget.set(JvmTarget.JVM_21)
     }
 }
 
