@@ -46,10 +46,7 @@
     <!-- Microphone feature for music recognition (not required) -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-    <!-- Play removes this permission, including lower-priority library declarations. -->
-    <uses-permission
-        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
-        tools:node="${installPermissionMergeRule}" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Android TV -->
     <uses-feature android:name="android.software.leanback" android:required="false" />

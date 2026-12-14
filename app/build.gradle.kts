@@ -96,7 +96,36 @@ require(System.getenv("GITHUB_ACTIONS") != "true" || fridaDistribution != "local
     it.startsWith("assemble", ignoreCase = true) || it.startsWith("bundle", ignoreCase = true)
 }) { "CI artifact builds require an explicit -PfridaDistribution=github or play" }
 
+// Manifest merger parses tools:node before replacing placeholders. Generate a
+// profile-specific manifest only for Play; keep the checked-in manifests for LOCAL/GITHUB.
+fun playManifestWithoutInstallPermission(source: File, needle: String, replacement: String, target: File): File {
+    val original = source.readText()
+    require(original.indexOf(needle) >= 0 && original.indexOf(needle) == original.lastIndexOf(needle)) {
+        "Expected one install permission marker in ${source.name}"
+    }
+    val updated = original.replace(needle, replacement)
+    target.parentFile.mkdirs()
+    if (!target.exists() || target.readText() != updated) target.writeText(updated)
+    return target
+}
+val playMainManifest = if (fridaDistribution == "play") playManifestWithoutInstallPermission(
+    file("src/main/AndroidManifest.xml"),
+    "<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\" />",
+    "<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\" tools:node=\"remove\" />",
+    layout.buildDirectory.file("generated/play-manifest/main/AndroidManifest.xml").get().asFile,
+) else null
+val playDebugManifest = if (fridaDistribution == "play") playManifestWithoutInstallPermission(
+    file("src/debug/AndroidManifest.xml"),
+    "tools:node=\"replace\" />",
+    "tools:node=\"remove\" />",
+    layout.buildDirectory.file("generated/play-manifest/debug/AndroidManifest.xml").get().asFile,
+) else null
+
 extensions.configure<ApplicationExtension> {
+    if (fridaDistribution == "play") {
+        sourceSets.getByName("main").manifest.srcFile(playMainManifest!!)
+        sourceSets.getByName("debug").manifest.srcFile(playDebugManifest!!)
+    }
     namespace = "com.mochyy.mochymusic"
     compileSdk = 37
     ndkVersion = "27.0.12077973"
@@ -108,8 +137,6 @@ extensions.configure<ApplicationExtension> {
         versionCode = 29
         versionName = "3.0.0"
         buildConfigField("String", "FRIDA_DISTRIBUTION", "\"$fridaDistribution\"")
-        manifestPlaceholders["installPermissionMergeRule"] = if (fridaDistribution == "play") "remove" else "merge"
-        manifestPlaceholders["installPermissionDebugRule"] = if (fridaDistribution == "play") "remove" else "replace"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
