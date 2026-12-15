@@ -701,13 +701,13 @@ fun HomeScreen(
     val pinnedItems by viewModel.pinnedItems.collectAsState()
     val lastPlayedSong by viewModel.lastPlayedSong.collectAsState()
 
-    val isLoading: Boolean by viewModel.isLoading.collectAsState()
     val isLoadingMore by viewModel.isLoadingMore.collectAsState()
     val catalogAvailable by com.mochyy.mochymusic.backend.CatalogBackend.isAvailable.collectAsState()
     // keeplistening stays null until the first local load lands, and right after a launch home shows its bones through the intro and reveals its content after
     val launchHold = rememberLaunchHold()
     ReportLaunchHomeComposed()
-    val isFirstLoad = isLoading || keepListening == null || launchHold
+    // A refresh can report loading while valid Home content is still present; keep that content visible.
+    val isFirstLoad = keepListening == null || launchHold
     val revealSeen = rememberRevealSeenState()
 
     // the gacha's reel, songs you play most, favourites you've drifted from, recommendations and recent plays mixed together, only ones with a cover so the reel nevr shows a blank
@@ -725,6 +725,8 @@ fun HomeScreen(
 
     val startListeningGridState = rememberTrackGridState()
     val quickPicksLazyGridState = rememberTrackGridState()
+    val historyGridState = rememberTrackGridState()
+    val accountPlaylistsRowState = rememberCardRowState()
     val forgottenFavoritesLazyGridState = rememberTrackGridState()
     val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.MOCHYY)
 
@@ -798,7 +800,14 @@ fun HomeScreen(
     // the compact tops' cover glow fades out as the list scrolls up under the top bar
     val topGlowVisibility = remember { { 1f - heroScrollProgress } }
     // the glass layer only switches on or off once, so reading the raw progress would redraw the list on every scroll frame
-    val heroGlassActive = remember { derivedStateOf { heroScrollProgress > 0f } }
+    val disableBlurState = rememberPreference(com.mochyy.mochymusic.constants.DisableBlurKey, defaultValue = false)
+    val obscuredState = com.mochyy.mochymusic.LocalAppContentObscured.current
+    val heroGlassActive = remember(obscuredState) {
+        derivedStateOf {
+            heroScrollProgress > 0f && !obscuredState.value &&
+                !com.mochyy.mochymusic.ui.theme.LookTheme.noBlur && !disableBlurState.value
+        }
+    }
 
     // home's own entry, the one a tap on its tab flags, following the current entry recomposed all of home on every navigation in the heavy first frame of a page opening
     val backStackEntry = androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current
@@ -1010,7 +1019,7 @@ fun HomeScreen(
             },
             thumbnailUrl = item.thumbnail,
             circular = item is ArtistItem,
-            isActive = item.id in listOf(mediaMetadataState.value?.album?.id, mediaMetadataState.value?.id),
+            isActive = item.id == mediaMetadataState.value?.album?.id || item.id == mediaMetadataState.value?.id,
             isPlaying = isPlayingNow,
             sharedElementKey = when (item) {
                 is AlbumItem -> "album-${item.id}"
@@ -1327,6 +1336,11 @@ fun HomeScreen(
             }
 
             val homeGlassState = remember { GlassState() }
+            LaunchedEffect(homeGlassState) {
+                snapshotFlow { heroGlassActive.value }.distinctUntilChanged().collect { active ->
+                    if (!active) homeGlassState.discard()
+                }
+            }
 
             Box(
                 modifier = Modifier
@@ -1508,7 +1522,7 @@ fun HomeScreen(
                                 homeItem("history_list", revealSeen, "trackGrid") {
                                     HomeTrackGrid(
                                         items = history,
-                                        state = rememberTrackGridState(),
+                                        state = historyGridState,
                                         rowSpacing = 6.dp,
                                         columnWidth = trackColumnWidth,
                                         key = { index, song -> "history_${index}_${song.id}" },
@@ -1654,7 +1668,7 @@ fun HomeScreen(
 
                                 homeItem("account_playlists_list", revealSeen, "cardRow") {
                                     LazyRow(
-                                        state = rememberCardRowState(),
+                                        state = accountPlaylistsRowState,
                                         contentPadding = PaddingValues(horizontal = HomeContentInset),
                                         horizontalArrangement = Arrangement.spacedBy(HomeCardSpacing)
                                     ) {

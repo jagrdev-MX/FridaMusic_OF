@@ -3,6 +3,7 @@
 package com.mochyy.mochymusic.backup
 
 import android.content.Context
+import com.mochyy.mochymusic.BuildConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -28,12 +29,15 @@ data class CloudAccount(
     val name: String,
     val accessToken: String = "",
     val refreshToken: String = "",
+    // A Dropbox token belongs to the OAuth app that issued it, not just to the Dropbox account.
+    val oauthClientId: String = "",
     val expiresAt: Long = 0L,
     val serverUrl: String = "",
     val username: String = "",
     val password: String = "",
     val lastBackupAt: Long = 0L,
     val lastBackupBytes: Long = 0L,
+    val retryAfterAt: Long = 0L,
     // why the last scheduled backup didn't go through, so the page can say so; null once one works again
     val lastProblem: CloudProblem? = null,
 ) {
@@ -42,12 +46,14 @@ data class CloudAccount(
         .put("name", name)
         .put("accessToken", accessToken)
         .put("refreshToken", refreshToken)
+        .put("oauthClientId", oauthClientId)
         .put("expiresAt", expiresAt)
         .put("serverUrl", serverUrl)
         .put("username", username)
         .put("password", password)
         .put("lastBackupAt", lastBackupAt)
         .put("lastBackupBytes", lastBackupBytes)
+        .put("retryAfterAt", retryAfterAt)
         .put("lastProblem", lastProblem?.name.orEmpty())
 
     companion object {
@@ -58,12 +64,14 @@ data class CloudAccount(
                 name = json.optString("name"),
                 accessToken = json.optString("accessToken"),
                 refreshToken = json.optString("refreshToken"),
+                oauthClientId = json.optString("oauthClientId"),
                 expiresAt = json.optLong("expiresAt"),
                 serverUrl = json.optString("serverUrl"),
                 username = json.optString("username"),
                 password = json.optString("password"),
                 lastBackupAt = json.optLong("lastBackupAt"),
                 lastBackupBytes = json.optLong("lastBackupBytes"),
+                retryAfterAt = json.optLong("retryAfterAt"),
                 lastProblem = CloudProblem.entries.find { it.name == json.optString("lastProblem") },
             )
         }
@@ -110,6 +118,11 @@ class CloudAccountStore @Inject constructor(
         val raw = file.readText().trim()
         val opened = com.mochyy.mochymusic.utils.SecretVault.open(raw, com.mochyy.mochymusic.utils.SecretVault.CloudBackupDomain) ?: return null
         val account = CloudAccount.fromJson(JSONObject(opened)) ?: return null
+        // Old records have no app ID. Keep the encrypted file, but require a new login
+        // rather than using Mochy's tokens against FridaMusic's separate app folder.
+        if (account.kind == CloudKind.Dropbox &&
+            (account.oauthClientId.isEmpty() || account.oauthClientId != BuildConfig.DROPBOX_APP_KEY)
+        ) return null
         // upgrade old plaintext webdav/cloud creds straight into the vault
         if (com.mochyy.mochymusic.utils.SecretVault.needsUpgrade(raw)) writeSealed(account)
         account

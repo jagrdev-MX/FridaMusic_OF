@@ -3,9 +3,7 @@
 package com.mochyy.mochymusic.ui.component
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
@@ -260,11 +258,7 @@ private val TabletBreakpoint = 600.dp
 private const val MaxSheetHeightFraction = 0.86f
 
 // one spring for every transition in this file, smooth with no overshoot, and its visibility threshold is tiny because the default snapped the last 1% and hitched as the sheet settled
-private val PopupSpring = spring(
-    dampingRatio = Spring.DampingRatioNoBouncy,
-    stiffness = Spring.StiffnessLow,
-    visibilityThreshold = 0.0005f,
-)
+private val PopupSpring = com.mochyy.mochymusic.ui.utils.MochyMotion.Sheet
 
 /** How much the app behind every sheet zooms out. */
 private const val BackdropRecede = 0.08f

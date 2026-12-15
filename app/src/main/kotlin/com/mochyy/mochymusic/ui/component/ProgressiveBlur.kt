@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -14,6 +15,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.ShaderBrush
@@ -23,8 +25,10 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositing
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.ceil
@@ -203,10 +207,20 @@ internal fun ProgressiveBlurBands(
     val currentOffscreen by rememberUpdatedState(offscreen)
     val currentDraw by rememberUpdatedState(draw)
     val low = LocalBlurQuality.current == com.mochyy.mochymusic.constants.BlurQuality.LOW
-    // low quality only ever uses one band with no internal band clip, so skip allocating the extra frame layer too
-    val layer0 = rememberGraphicsLayer()
-    val layers = if (low) arrayOf(layer0) else arrayOf(layer0, rememberGraphicsLayer(), rememberGraphicsLayer())
-    val frames = if (low) null else arrayOf(rememberGraphicsLayer(), rememberGraphicsLayer(), rememberGraphicsLayer())
+    val graphicsContext = LocalGraphicsContext.current
+    // allocate band and frame layers lazily on first blur pass so zero-blur or single-band bars allocate nothing extra
+    val layers = remember(graphicsContext) { arrayOfNulls<GraphicsLayer>(MaxBands) }
+    val frames = remember(graphicsContext) { arrayOfNulls<GraphicsLayer>(MaxBands) }
+    DisposableEffect(graphicsContext) {
+        onDispose {
+            for (i in 0 until MaxBands) {
+                layers[i]?.let(graphicsContext::releaseGraphicsLayer)
+                layers[i] = null
+                frames[i]?.let(graphicsContext::releaseGraphicsLayer)
+                frames[i] = null
+            }
+        }
+    }
     val plan = remember { BandPlan() }
     val effects = remember { Array(MaxBands) { BandEffect() } }
 
@@ -219,9 +233,23 @@ internal fun ProgressiveBlurBands(
                     val length = if (across) full.width else full.height
                     if (length <= 0f || full.minDimension <= 0f) return@drawBehind
                     val r = currentRadius()
+                    if (r <= 0.5f) {
+                        if (mask == null) {
+                            currentDraw(full)
+                        } else {
+                            val native = drawContext.canvas.nativeCanvas
+                            val saveCount = native.saveLayer(0f, 0f, full.width, full.height, null)
+                            try {
+                                currentDraw(full)
+                                drawRect(brush = mask, blendMode = BlendMode.DstIn)
+                            } finally {
+                                native.restoreToCount(saveCount)
+                            }
+                        }
+                        return@drawBehind
+                    }
                     // coarse quantization on animating progressive bars avoids rebuilding chained AGSL effects 30+ times during one scroll
                     val maxRadius = when {
-                        r <= 0.5f -> 0f
                         r <= 12f -> (r / 2f).roundToInt().coerceAtLeast(1) * 2f
                         else -> (r / 4f).roundToInt().coerceAtLeast(3) * 4f
                     }
@@ -245,7 +273,7 @@ internal fun ProgressiveBlurBands(
                             ceil(height / k).toInt().coerceAtLeast(1),
                         )
 
-                        val layer = layers[i]
+                        val layer = layers[i] ?: graphicsContext.createGraphicsLayer().also { layers[i] = it }
                         layer.record(layerSize) {
                             scale(1f / k, 1f / k, pivot = Offset.Zero) {
                                 translate(-left, -top) { currentDraw(full) }
@@ -258,7 +286,7 @@ internal fun ProgressiveBlurBands(
                         layer.compositingStrategy = if (isOffscreen) LayerCompositing.Offscreen else LayerCompositing.Auto
 
                         // a single band covering the whole box has no inner seam clip, so drawing it scaled directly saves an entire offscreen fbo pass every frame
-                        val singleFullBand = frames == null ||
+                        val singleFullBand = low ||
                             (plan.count == 1 && band.captureStart <= 0f && band.captureEnd >= length && band.start <= 0f && band.end >= length)
                         if (singleFullBand) {
                             layer.pivotOffset = Offset.Zero
@@ -270,7 +298,7 @@ internal fun ProgressiveBlurBands(
                             layer.scaleX = 1f
                             layer.scaleY = 1f
                             layer.topLeft = IntOffset.Zero
-                            val frame = frames[i]
+                            val frame = frames[i] ?: graphicsContext.createGraphicsLayer().also { frames[i] = it }
                             frame.record(layerSize) { drawLayer(layer) }
                             frame.compositingStrategy = LayerCompositing.Offscreen
                             frame.pivotOffset = Offset.Zero

@@ -665,7 +665,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 val glassState = remember { GlassState().also { rootGlassState = it } }
                 val hideAppChrome = remember { mutableStateOf(false) }
-                val detailAccentColor = remember { mutableStateOf<Color?>(null) }
+                val detailAccentState = remember { com.mochyy.mochymusic.ui.theme.DetailAccentState() }
                 val focusManager = LocalFocusManager.current
                 val density = LocalDensity.current
                 val cutoutInsets = WindowInsets.displayCutout
@@ -977,7 +977,7 @@ class MainActivity : ComponentActivity() {
                     LocalPlayerConnection provides playerConnection,
                     LocalGlassState provides glassState,
                     LocalHideAppChrome provides hideAppChrome,
-                    LocalDetailAccentColor provides detailAccentColor,
+                    com.mochyy.mochymusic.ui.theme.LocalDetailAccentState provides detailAccentState,
                     LocalArtworkColor provides themeColor,
                     LocalPlayerAwareWindowInsets provides playerAwareWindowInsets,
                     LocalDownloadUtil provides downloadUtil,
@@ -1133,14 +1133,9 @@ class MainActivity : ComponentActivity() {
                                     Box {
 
                                         if (!hideAppChrome.value) {
-                                        // keep the detail-accent colour fade in its own scope so opening a coloured page never recomposes BottomSheetPlayer or the nav bar
+                                        // Read the active destination's colour during drawing so a transition does not recompose the chrome.
                                         com.mochyy.mochymusic.ui.utils.OwnScope {
-                                            val detailAccent = if (com.mochyy.mochymusic.ui.theme.LookTheme.noCoverTint) null else LocalDetailAccentColor.current.value
-                                            val navScrimTint by androidx.compose.animation.animateColorAsState(
-                                                targetValue = detailAccent ?: com.mochyy.mochymusic.ui.theme.LookTheme.background ?: Color.Black,
-                                                animationSpec = tween(500),
-                                                label = "navScrimTint"
-                                            )
+                                            val detailAccent = com.mochyy.mochymusic.ui.theme.LocalDetailAccentState.current
                                             Box(
                                                 modifier = Modifier
                                                     .align(Alignment.BottomCenter)
@@ -1148,16 +1143,25 @@ class MainActivity : ComponentActivity() {
                                                     .fillMaxWidth()
                                                     .height(bottomInset + navPadding + 40.dp)
                                                     .drawWithCache {
-                                                        val tint = navScrimTint
-                                                        val brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                        detailAccent.scrimHeightPx = size.height
+                                                        val mask = androidx.compose.ui.graphics.Brush.verticalGradient(
                                                             colors = listOf(
                                                                 Color.Transparent,
-                                                                tint.copy(alpha = 0.5f),
-                                                                tint.copy(alpha = 0.9f),
-                                                                tint
+                                                                Color.White.copy(alpha = 0.5f),
+                                                                Color.White.copy(alpha = 0.9f),
+                                                                Color.White
                                                             )
                                                         )
-                                                        onDrawBehind { drawRect(brush) }
+                                                        onDrawBehind {
+                                                            val baseTint = com.mochyy.mochymusic.ui.theme.LookTheme.background ?: Color.Black
+                                                            drawRect(
+                                                                brush = mask,
+                                                                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                                                    detailAccent.scrimColor(baseTint),
+                                                                    androidx.compose.ui.graphics.BlendMode.Modulate,
+                                                                ),
+                                                            )
+                                                        }
                                                     }
                                                     .graphicsLayer {
                                                         val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
@@ -1289,12 +1293,23 @@ class MainActivity : ComponentActivity() {
                                     val settingsPane = isWideLayout() &&
                                         com.mochyy.mochymusic.ui.screens.settings.showsSettingsPane(backStack, currentRoute)
                                     // one glass capture for both panes so the bar frosts what's under it (including any app-wide module background)
+                                    LaunchedEffect(glassState, currentRoute) {
+                                        androidx.compose.runtime.snapshotFlow {
+                                            com.mochyy.mochymusic.ui.theme.LookTheme.noBlur || hideAppChrome.value ||
+                                                currentRoute == "wrapped" || currentRoute == "update"
+                                        }.distinctUntilChanged().collect { hidden ->
+                                            if (hidden) glassState.discard()
+                                        }
+                                    }
                                     Box(
                                         Modifier
                                             .fillMaxSize()
                                             .windowInsetsPadding(WindowInsets.stableSystemBars.only(WindowInsetsSides.Horizontal))
                                             // stop capturing the app behind the sheet once the nav bar hits alpha 0 at 0.6
-                                            .glassRoot(glassState, isActive = { playerBottomSheetState.progress < 0.6f })
+                                            .glassRoot(glassState, isActive = {
+                                                !com.mochyy.mochymusic.ui.theme.LookTheme.noBlur &&
+                                                    !hideAppChrome.value && playerBottomSheetState.progress < 0.6f
+                                            })
                                     ) {
                                     com.mochyy.mochymusic.ui.screens.settings.modules.ModuleAppBackground(
                                         currentRoute = currentRoute,

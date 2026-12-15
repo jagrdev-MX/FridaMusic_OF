@@ -15,6 +15,7 @@ import com.mochyy.mochymusic.backup.CloudKind
 import com.mochyy.mochymusic.backup.CloudLogin
 import com.mochyy.mochymusic.backup.CloudProblem
 import com.mochyy.mochymusic.backup.CloudSignIn
+import com.mochyy.mochymusic.backup.DropboxFailure
 import com.mochyy.mochymusic.constants.CloudBackupAutoKey
 import com.mochyy.mochymusic.constants.CloudBackupEveryMinutesKey
 import com.mochyy.mochymusic.importer.transfer.TransferRestore
@@ -50,6 +51,7 @@ class CloudBackupViewModel @Inject constructor(
 ) : ViewModel() {
     val account: StateFlow<CloudAccount?> = manager.account
     val step: StateFlow<CloudBackupStep> = manager.step
+    val diagnostic: StateFlow<String?> = manager.diagnostic
     val login: StateFlow<CloudLogin> = signIn.login
 
     private val _backups = MutableStateFlow<CloudBackupList>(CloudBackupList.Loading)
@@ -90,7 +92,7 @@ class CloudBackupViewModel @Inject constructor(
 
     // a scheduled backup already running shows its own progress here, so a tap meanwhile does nothing
     fun backUpNow() {
-        if (step.value != CloudBackupStep.Idle) return
+        if (step.value != CloudBackupStep.Idle && step.value !is CloudBackupStep.Failed) return
         viewModelScope.launch { manager.backUpNow() }
     }
 
@@ -101,7 +103,13 @@ class CloudBackupViewModel @Inject constructor(
         viewModelScope.launch {
             _backups.value = manager.backups().fold(
                 onSuccess = { CloudBackupList.Found(it) },
-                onFailure = { CloudBackupList.Failed(manager.messageOf(it)) },
+                onFailure = {
+                    val message = manager.messageOf(it)
+                    CloudBackupList.Failed(
+                        if (it is DropboxFailure) message
+                        else message + "\n" + manager.diagnosticOf(it, context.getString(com.mochyy.mochymusic.R.string.backup_phase_listing)),
+                    )
+                },
             )
         }
     }

@@ -63,6 +63,7 @@ fun BackupScreen(
     val account by viewModel.account.collectAsState()
     val login by viewModel.login.collectAsState()
     val step by viewModel.step.collectAsState()
+    val diagnostic by viewModel.diagnostic.collectAsState()
 
     LaunchedEffect(login) {
         (login as? CloudLogin.Failed)?.let {
@@ -76,10 +77,7 @@ fun BackupScreen(
                 Toast.makeText(context, context.getString(R.string.backup_done_toast, account?.kind?.label.orEmpty()), Toast.LENGTH_SHORT).show()
                 viewModel.acknowledge()
             }
-            is CloudBackupStep.Failed -> {
-                Toast.makeText(context, now.message, Toast.LENGTH_LONG).show()
-                viewModel.acknowledge()
-            }
+            is CloudBackupStep.Failed -> Unit // The full error remains visible below the backup controls.
             else -> Unit
         }
     }
@@ -141,10 +139,24 @@ fun BackupScreen(
         )
         Spacer(Modifier.height(16.dp))
         BackupsGroup(account = account, step = step, onBackUp = viewModel::backUpNow, onRestore = ::openRestore)
+        (step as? CloudBackupStep.Failed)?.let { failure ->
+            Text(
+                failure.message,
+                style = storageText(13f, FontWeight.Medium, StorageDanger, -0.2f),
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
+            )
+        }
         account?.lastProblem?.takeIf { step == CloudBackupStep.Idle }?.let { problem ->
             Text(
                 stringResource(R.string.backup_last_failed, viewModel.messageOf(problem)),
                 style = storageText(13f, FontWeight.Medium, StorageDanger, -0.2f),
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
+            )
+        }
+        diagnostic?.takeIf { step !is CloudBackupStep.Failed }?.let { detail ->
+            Text(
+                detail,
+                style = storageText(12f, FontWeight.Medium, StorageMuted, -0.2f),
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
             )
         }
@@ -221,7 +233,7 @@ private fun BackupsGroup(
     onBackUp: () -> Unit,
     onRestore: () -> Unit,
 ) {
-    val resting = step == CloudBackupStep.Idle
+    val resting = step == CloudBackupStep.Idle || step is CloudBackupStep.Failed
     val status = stepText(step) ?: when {
         account == null -> stringResource(R.string.backup_connect_first)
         account.lastBackupAt > 0 -> stringResource(

@@ -54,7 +54,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Runnable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.snapshots.Snapshot
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
@@ -72,7 +74,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import java.time.LocalDateTime
-import java.util.concurrent.Executor
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -114,6 +115,7 @@ constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val downloads = MutableStateFlow<Map<String, Download>>(emptyMap())
+    val downloadStates = mutableStateMapOf<String, Int>()
 
     private val _batch = MutableStateFlow(TransferBatch())
 
@@ -248,7 +250,7 @@ constructor(
             databaseProvider,
             downloadCache,
             dataSourceFactory,
-            Executor(Runnable::run)
+            Dispatchers.IO.asExecutor()
         ).apply {
             maxParallelDownloads = 3
             addListener(
@@ -258,10 +260,15 @@ constructor(
                         download: Download,
                         finalException: Exception?,
                     ) {
+                        val id = download.request.id
+                        val state = download.state
                         downloads.update { map ->
                             map.toMutableMap().apply {
-                                set(download.request.id, download)
+                                set(id, download)
                             }
+                        }
+                        Snapshot.withMutableSnapshot {
+                            if (downloadStates[id] != state) downloadStates[id] = state
                         }
 
                         scope.launch {
@@ -303,6 +310,7 @@ constructor(
                         downloads.update { map ->
                             if (id in map) map.toMutableMap().apply { remove(id) } else map
                         }
+                        Snapshot.withMutableSnapshot { downloadStates.remove(id) }
                         clearRetryState(id)
                     }
                 }
@@ -311,13 +319,17 @@ constructor(
 
     init {
         val result = mutableMapOf<String, Download>()
+        val initialStates = mutableMapOf<String, Int>()
         // close the sqlite cursor once the initial download map is loaded
         downloadManager.downloadIndex.getDownloads().use { cursor ->
             while (cursor.moveToNext()) {
-                result[cursor.download.request.id] = cursor.download
+                val download = cursor.download
+                result[download.request.id] = download
+                initialStates[download.request.id] = download.state
             }
         }
         downloads.value = result
+        Snapshot.withMutableSnapshot { downloadStates.putAll(initialStates) }
 
         // drop expired stream urls and stale retry state when the ui hides and nothing is downloading
         com.mochyy.mochymusic.utils.AppMemory.register { level ->

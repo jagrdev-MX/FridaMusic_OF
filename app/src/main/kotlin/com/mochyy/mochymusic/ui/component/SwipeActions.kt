@@ -531,10 +531,13 @@ fun downloadSwipeAction(mediaItem: (() -> MediaItem)?): SwipeAction {
     val database = LocalDatabase.current
     val downloadUtil = LocalDownloadUtil.current
     val item = remember(mediaItem) { mediaItem?.invoke() }
-    val download by remember(downloadUtil, item?.mediaId) {
-        if (item != null) downloadUtil.getDownload(item.mediaId) else kotlinx.coroutines.flow.flowOf(null)
-    }.collectAsState(initial = null)
-    val isDownloaded = download?.state == Download.STATE_COMPLETED || download?.state == Download.STATE_DOWNLOADING
+    val mediaId = item?.mediaId
+    val isDownloaded by remember(mediaId, downloadUtil) {
+        derivedStateOf {
+            val state = mediaId?.let { downloadUtil.downloadStates[it] }
+            state == Download.STATE_COMPLETED || state == Download.STATE_DOWNLOADING
+        }
+    }
     return SwipeAction(
         icon = if (isDownloaded) R.drawable.offline else SongSwipeAction.Download.icon,
         color = SongSwipeAction.Download.color,

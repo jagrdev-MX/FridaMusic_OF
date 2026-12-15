@@ -253,6 +253,9 @@ fun ArtistScreen(
         )
     }
     val glassState = remember { GlassState() }
+    // The outgoing artist may have a recorded banner for its frosted top bar. Release that
+    // display list when this nav entry actually leaves; a cancelled back keeps the entry alive.
+    DisposableEffect(glassState) { onDispose { glassState.discard() } }
 
     // the loop is only built once the page has finished opening and only runs while the banner is at rest and on screen, since it repaints the banner and both blur bands every frame it plays
     var opened by remember { mutableStateOf(false) }

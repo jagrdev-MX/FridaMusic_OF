@@ -54,6 +54,7 @@ class CloudSignIn @Inject constructor(
             pendingFile.writeText(
                 JSONObject()
                     .put("kind", kind.name)
+                    .put("clientId", app.clientId)
                     .put("state", state)
                     .put("verifier", verifier)
                     .put("createdAt", System.currentTimeMillis())
@@ -90,7 +91,9 @@ class CloudSignIn @Inject constructor(
         val expired = createdAt > 0L && System.currentTimeMillis() - createdAt > OAuthStateTtlMs
         val givenState = redirect.getQueryParameter("state")
         // a link that doesn't belong to the login we started is ignored without aborting an active sign-in
-        if (app == null || verifier.isEmpty() || expectedState.isEmpty() || expired || givenState == null ||
+        if (app == null || !app.isConfigured || pending?.optString("clientId") != app.clientId ||
+            redirect.scheme != Uri.parse(app.redirectUri).scheme || redirect.host != Uri.parse(app.redirectUri).host ||
+            verifier.isEmpty() || expectedState.isEmpty() || expired || givenState == null ||
             !MessageDigest.isEqual(expectedState.toByteArray(Charsets.UTF_8), givenState.toByteArray(Charsets.UTF_8))
         ) {
             if (expired) pendingFile.delete()
@@ -116,6 +119,7 @@ class CloudSignIn @Inject constructor(
                     name = name,
                     accessToken = tokens.access,
                     refreshToken = tokens.refresh.orEmpty(),
+                    oauthClientId = app.clientId,
                     expiresAt = tokens.expiresAt,
                 ),
             )

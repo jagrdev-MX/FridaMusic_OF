@@ -119,6 +119,7 @@ import java.util.UUID
 private val CoverRoutes = listOf("album/", "local_playlist/", "online_playlist/", "auto_playlist/", "module_store/")
 
 private fun String?.opensFromCover(): Boolean = this != null && CoverRoutes.any { startsWith(it) }
+private fun String?.isArtistPage(): Boolean = this == "artist/{artistId}"
 
 // home moves on the card's clocks, the open spring going out and the close ease coming back, the tiny threshold keeps the spring from snapping the last 1% of the scale at the end
 private val HomeRecedeSpring = spring(
@@ -152,11 +153,26 @@ private fun NavGraphBuilder.coverSourceComposable(
 ) = composable(
     route = route,
     arguments = arguments,
-    exitTransition = { libraryExitTo(targetState.destination.route) },
-    popEnterTransition = { coverReturnFrom(initialState.destination.route) },
+    // Two artist entries have the same route but different full-screen banners. Keep their
+    // transition on the NavHost clock without sliding a captured outgoing banner over the next one.
+    enterTransition = {
+        if (route.isArtistPage() && initialState.destination.route.isArtistPage()) fadeIn(tween(200)) else null
+    },
+    exitTransition = {
+        if (route.isArtistPage() && targetState.destination.route.isArtistPage()) fadeOut(tween(200))
+        else libraryExitTo(targetState.destination.route)
+    },
+    popEnterTransition = {
+        if (route.isArtistPage() && initialState.destination.route.isArtistPage()) fadeIn(tween(200))
+        else coverReturnFrom(initialState.destination.route)
+    },
+    popExitTransition = {
+        if (route.isArtistPage() && targetState.destination.route.isArtistPage()) fadeOut(tween(200)) else null
+    },
 ) { entry ->
     CompositionLocalProvider(LocalNavAnimatedContentScope provides this) {
-        content(entry)
+        if (route.isArtistPage()) androidx.compose.runtime.key(entry.id) { content(entry) }
+        else content(entry)
     }
 }
 
@@ -191,7 +207,9 @@ private fun NavGraphBuilder.composable(
     // a module's page can stand in for any page here, every route at once (ModuleTakeover)
     content = { entry ->
         val scope = this
-        com.mochyy.mochymusic.ui.screens.settings.modules.ModuleTakeover(route, entry) { scope.content(entry) }
+        com.mochyy.mochymusic.ui.theme.DetailAccentHost(entry, scope) {
+            com.mochyy.mochymusic.ui.screens.settings.modules.ModuleTakeover(route, entry) { scope.content(entry) }
+        }
     },
 )
 

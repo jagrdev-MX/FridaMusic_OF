@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.scale
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -41,6 +43,7 @@ class GlassState {
     var rootPosition by mutableStateOf(Offset.Zero)
     // bumped whenever glassRoot records a fresh display list so fallback gl surfaces skip idle captures
     @Volatile internal var drawGeneration: Long = 0L
+    internal var hasBackdropContent by mutableStateOf(false)
     // count of active fallback glass readers; api 29-30 skips recording when zero
     internal val fallbackReaders = mutableIntStateOf(0)
     // notified whenever glassRoot records a fresh frame so api 29-32 fallback glass updates live instead of freezing on mount
@@ -66,8 +69,10 @@ class GlassState {
 
     // drops the recorded screen display list when the window hides so gpu textures can be reclaimed
     fun discard() {
+        if (hasBackdropContent) hasBackdropContent = false
         val node = renderNode ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) glassNodeDiscard(node)
+        drawGeneration++
     }
 }
 
@@ -182,13 +187,16 @@ fun Modifier.glassRoot(state: GlassState, isActive: () -> Boolean = { true }): M
                     drawContext.canvas = drawContextCanvas
                     glassNodeEndRecording(node)
                 }
+                val ready = glassNodeHasContent(node)
+                if (state.hasBackdropContent != ready) state.hasBackdropContent = ready
                 state.drawGeneration++
                 if (state.fallbackReaders.intValue > 0) state.notifyFallbackReaders()
 
-                if (glassNodeHasContent(node)) {
+                if (ready) {
                     drawIntoCanvas { it.nativeCanvas.drawGlassNode(node) }
                 }
             } else {
+                if (node == null && state.hasBackdropContent) state.hasBackdropContent = false
                 drawContent()
             }
         }
@@ -206,21 +214,8 @@ private const val ChromeAccentWash = 0.55f
 // the open page's accent as a wash for the nav pill and mini player, it eases by itself and is only read while drawing so a page change repaints the chrome and never recomposes it
 @Composable
 fun rememberChromeAccentWash(): () -> Color {
-    val accent = com.mochyy.mochymusic.LocalDetailAccentColor.current
-    val wash = remember { androidx.compose.animation.Animatable(Color.Transparent) }
-    LaunchedEffect(accent) {
-        // fading out keeps the page's hue instead of greying through transparent black
-        var hue = Color.Black
-        androidx.compose.runtime.snapshotFlow { accent.value }.collect { color ->
-            if (color != null) hue = color
-            if (wash.value.alpha == 0f) wash.snapTo(hue.copy(alpha = 0f))
-            wash.animateTo(
-                hue.copy(alpha = if (color != null) ChromeAccentWash else 0f),
-                androidx.compose.animation.core.tween(500),
-            )
-        }
-    }
-    return remember(wash) { { wash.value } }
+    val detailAccent = com.mochyy.mochymusic.ui.theme.LocalDetailAccentState.current
+    return remember(detailAccent) { { detailAccent.chromeWashColor(ChromeAccentWash) } }
 }
 
 // how far below full resolution a glass surface draws what's under it before blurring, a wide blur hides the lost detail so half or quarter size gives the same glass for less work, small radii keep full resolution
@@ -429,9 +424,24 @@ fun GlassPillBackground(
         Box(modifier = flatMod)
         return
     }
+    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
+    if (disableBlur && progressive == null) {
+        val clipped = if (shape != null) modifier.clip(shape) else modifier.clipToBounds()
+        Spacer(
+            modifier = clipped
+                .then(if (mask != null) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
+                .drawBehind {
+                    if (foundationColor != null) drawRect(color = foundationColor)
+                    if (tint != Color.Transparent) drawRect(color = tint)
+                    val wash = accentWash?.invoke()
+                    if (wash != null && wash.alpha > 0f) drawRect(color = wash)
+                    if (mask != null) drawRect(brush = mask, blendMode = BlendMode.DstIn)
+                },
+        )
+        return
+    }
     var position by remember { mutableStateOf(Offset.Zero) }
 
-    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
     val (blurStrengthPx) = rememberPreference(com.mochyy.mochymusic.constants.BlurStrengthPxKey, defaultValue = 25f)
 
     val currentBlurRadius by rememberUpdatedState(blurRadius)

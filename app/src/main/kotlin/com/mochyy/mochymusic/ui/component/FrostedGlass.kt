@@ -87,33 +87,42 @@ fun FrostedChromeGlass(
         return
     }
     val moduleGlass = rememberChromeModuleGlass()
+    // if the captured backdrop was discarded, keep mochy's own frosted chrome until a fresh capture lands
     if (moduleGlass != null) {
         if (moduleGlass.isNative && moduleGlass.shader != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ModuleChromeGlass(state, moduleGlass, pureBlack, accentWash, surface, modifier, pill)
-            return
-        }
-        val transpiled = moduleGlass.shader as? TranspiledAgsl
-        if (!moduleGlass.isNative && transpiled != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            var glFailed by remember(moduleGlass) { mutableStateOf(false) }
-            if (!glFailed) {
-                FallbackModuleChromeGlass(
-                    state = state,
-                    glass = moduleGlass,
-                    transpiled = transpiled,
-                    pureBlack = pureBlack,
-                    accentWash = accentWash,
-                    surface = surface,
-                    onFailed = { glFailed = true },
-                    modifier = modifier,
-                    pill = pill,
-                    obscuredOverride = obscured,
-                )
+            if (state.hasBackdropContent) {
+                ModuleChromeGlass(state, moduleGlass, pureBlack, accentWash, surface, modifier, pill)
                 return
             }
-        }
-        moduleGlass.fallback?.let { staticFallback ->
-            StaticFallbackChromeGlass(staticFallback, pureBlack, accentWash, modifier)
-            return
+        } else {
+            val transpiled = moduleGlass.shader as? TranspiledAgsl
+            var showStaticFallback = true
+            if (!moduleGlass.isNative && transpiled != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                var glFailed by remember(moduleGlass) { mutableStateOf(false) }
+                if (!glFailed) {
+                    showStaticFallback = false
+                    // mount directly on api 29-30 so FallbackModuleChromeGlass registers its own fallback reader instead of thrashing through GlassPillBackground first
+                    FallbackModuleChromeGlass(
+                        state = state,
+                        glass = moduleGlass,
+                        transpiled = transpiled,
+                        pureBlack = pureBlack,
+                        accentWash = accentWash,
+                        surface = surface,
+                        onFailed = { glFailed = true },
+                        modifier = modifier,
+                        pill = pill,
+                        obscuredOverride = obscured,
+                    )
+                    return
+                }
+            }
+            if (showStaticFallback) {
+                moduleGlass.fallback?.let { staticFallback ->
+                    StaticFallbackChromeGlass(staticFallback, pureBlack, accentWash, modifier)
+                    return
+                }
+            }
         }
     }
     val color = if (pureBlack) Color.Black else GlassChromeColor

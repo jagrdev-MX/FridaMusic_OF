@@ -11,6 +11,7 @@ import okhttp3.RequestBody
 import okhttp3.Response
 import okio.BufferedSink
 import java.io.File
+import java.io.EOFException
 import java.io.RandomAccessFile
 import java.util.concurrent.TimeUnit
 
@@ -30,14 +31,19 @@ internal object CloudHttp {
             .build()
     }
 
-    class Reply(val code: Int, val body: String) {
+    class Reply(val code: Int, val body: String, val requestId: String? = null, val retryAfterSeconds: Long? = null) {
         val ok: Boolean get() = code in 200..299
     }
 
     /** the caller closes the response, so a download can stream straight into a file */
     suspend fun send(request: Request): Response = client.newCall(request).await()
 
-    suspend fun text(request: Request): Reply = send(request).use { Reply(it.code, it.body.string()) }
+    suspend fun text(request: Request): Reply = send(request).use { replyOf(it) }
+
+    fun replyOf(response: Response): Reply = Reply(
+        response.code, response.body.string(), response.header("X-Dropbox-Request-Id"),
+        response.header("Retry-After")?.toLongOrNull()?.takeIf { it > 0 },
+    )
 
     /** the codes every cloud shares; anything else means the cloud itself is having a bad moment */
     fun problemOf(code: Int): CloudProblem = when (code) {
@@ -69,7 +75,7 @@ internal class FileSliceBody(
             var sent = 0L
             while (sent < length) {
                 val read = input.read(buffer, 0, minOf(buffer.size.toLong(), length - sent).toInt())
-                if (read < 0) break
+                if (read < 0) throw EOFException("Backup file ended during upload")
                 sink.write(buffer, 0, read)
                 sent += read
                 onSent(offset + sent)
@@ -94,4 +100,5 @@ internal fun Response.saveTo(into: File, expected: Long, onProgress: (Float) -> 
             }
         }
     }
+    if (expected > 0 && copied != expected) throw EOFException("Cloud backup size differs from its listing")
 }

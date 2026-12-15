@@ -34,9 +34,9 @@ interface BackupCloud {
 }
 
 /** the kinds of trouble a cloud can run into, each with its own message on screen */
-enum class CloudProblem { Offline, SignedOut, WrongLogin, BadAddress, NotFound, NotWebDav, Full, NoRoom, Busy, Denied, Expired }
+enum class CloudProblem { Offline, SignedOut, WrongLogin, BadAddress, NotFound, NotWebDav, Full, NoRoom, Busy, Denied, Expired, BadRequest, Forbidden, Conflict, RateLimited, ServerError, Unexpected }
 
-class CloudException(val problem: CloudProblem, cause: Throwable? = null) : Exception(problem.name, cause)
+open class CloudException(val problem: CloudProblem, cause: Throwable? = null) : Exception(problem.name, cause)
 
 /** how backups are named: mochy-backup-<phone>-<date>-<time>.zip, so each phone keeps and trims only its own */
 object BackupNames {

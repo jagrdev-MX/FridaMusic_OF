@@ -11,9 +11,12 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONObject
+import java.io.IOException
 
 /** what a cloud's token endpoint sent back */
 internal class OAuthTokens(val access: String, val refresh: String?, val expiresAt: Long)
+
+internal class OAuthTransportFailure(cause: IOException) : CloudException(CloudProblem.Offline, cause)
 
 /** a cloud mochy signs in to on the cloud's own page in the browser, with pkce, so no secret ships inside mochy */
 internal enum class OAuthApp(
@@ -148,20 +151,29 @@ internal class OAuthSession(private val app: OAuthApp, private val store: CloudA
     }
 
     suspend fun text(build: (token: String) -> Request): CloudHttp.Reply =
-        send(build).use { CloudHttp.Reply(it.code, it.body.string()) }
+        send(build).use { CloudHttp.replyOf(it) }
 
     private suspend fun token(): String {
         val account = store.current() ?: throw CloudException(CloudProblem.SignedOut)
+        if (account.kind != app.kind || (app == OAuthApp.Dropbox && account.oauthClientId != app.clientId))
+            throw CloudException(CloudProblem.SignedOut)
         if (account.expiresAt == 0L || System.currentTimeMillis() < account.expiresAt - RenewEarlyMs) return account.accessToken
         return renew(account.accessToken)
     }
 
     private suspend fun renew(rejected: String): String = Renewing.withLock {
         val account = store.current() ?: throw CloudException(CloudProblem.SignedOut)
+        if (account.kind != app.kind || (app == OAuthApp.Dropbox && account.oauthClientId != app.clientId))
+            throw CloudException(CloudProblem.SignedOut)
         // another backup renewed it while this one waited
         if (account.accessToken != rejected) return@withLock account.accessToken
         val refresh = account.refreshToken.ifEmpty { throw CloudException(CloudProblem.SignedOut) }
-        val tokens = app.refresh(refresh)
+        val tokens = try {
+            app.refresh(refresh)
+        } catch (e: IOException) {
+            if (app == OAuthApp.Dropbox) throw OAuthTransportFailure(e)
+            throw e
+        }
         store.update {
             it.copy(accessToken = tokens.access, refreshToken = tokens.refresh ?: it.refreshToken, expiresAt = tokens.expiresAt)
         }

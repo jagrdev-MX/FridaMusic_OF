@@ -59,6 +59,8 @@ class CloudBackupManager @Inject constructor(
 
     private val _step = MutableStateFlow<CloudBackupStep>(CloudBackupStep.Idle)
     val step: StateFlow<CloudBackupStep> = _step.asStateFlow()
+    private val _diagnostic = MutableStateFlow<String?>(null)
+    val diagnostic: StateFlow<String?> = _diagnostic.asStateFlow()
 
     val account: StateFlow<CloudAccount?> get() = accounts.account
 
@@ -72,7 +74,8 @@ class CloudBackupManager @Inject constructor(
     suspend fun backups(): Result<List<CloudBackupFile>> = runCatching {
         val account = accounts.current() ?: throw CloudException(CloudProblem.SignedOut)
         cloudFor(account).list().filter { BackupNames.isBackup(it.name) }.sortedByDescending { it.modifiedAt }
-    }
+    }.onSuccess { _diagnostic.value = null }
+        .onFailure { _diagnostic.value = diagnosticOf(it, context.getString(R.string.backup_phase_listing)) }
 
     /** each away computer's uploads this phone hasn't taken yet, oldest first, since each one only holds what changed after the one before */
     suspend fun takeComputerDrops(away: List<String>, apply: (computerId: String, changes: JSONObject) -> Unit) {
@@ -116,6 +119,7 @@ class CloudBackupManager @Inject constructor(
         if (!busy.tryLock()) return false
         val zip = File(workDir(), "restore.zip")
         try {
+            _diagnostic.value = null
             val account = accounts.current() ?: throw CloudException(CloudProblem.SignedOut)
             _step.value = CloudBackupStep.Downloading(0f)
             cloudFor(account).download(backup, zip) { _step.value = CloudBackupStep.Downloading(whole(it)) }
@@ -128,7 +132,10 @@ class CloudBackupManager @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.tag(Tag).w(e, "Restore from the cloud failed")
-            _step.value = CloudBackupStep.Failed(messageOf(e))
+            val phase = if (_step.value is CloudBackupStep.Downloading) R.string.backup_phase_download else R.string.backup_phase_restore
+            val detail = diagnosticOf(e, context.getString(phase))
+            _diagnostic.value = detail
+            _step.value = CloudBackupStep.Failed(messageOf(e).let { if (e is DropboxFailure) it else "$it\n$detail" })
             return false
         } finally {
             zip.delete()
@@ -165,12 +172,20 @@ class CloudBackupManager @Inject constructor(
     }
 
     fun messageOf(error: Throwable): String = when (error) {
+        is DropboxFailure -> buildString {
+            append(messageOf(error.problem))
+            error.retryAfterSeconds?.let { append(" ").append(context.getString(R.string.backup_retry_after, it)) }
+            append("\n").append(error.diagnostic)
+        }
         is CloudException -> messageOf(error.problem)
         // the importer's own messages already say what to do, like updating mochy first
-        is TransferException -> error.message ?: messageOf(CloudProblem.Busy)
+        is TransferException -> error.message ?: messageOf(CloudProblem.NoRoom)
         is IOException -> messageOf(CloudProblem.Offline)
-        else -> messageOf(CloudProblem.Busy)
+        else -> context.getString(R.string.backup_unexpected_failure)
     }
+
+    fun diagnosticOf(error: Throwable, phase: String): String =
+        (error as? DropboxFailure)?.diagnostic ?: "$phase · ${context.getString(R.string.backup_no_http_response)} · ${error.javaClass.simpleName}"
 
     fun messageOf(problem: CloudProblem): String = context.getString(
         when (problem) {
@@ -185,6 +200,12 @@ class CloudBackupManager @Inject constructor(
             CloudProblem.Busy -> R.string.cloud_problem_busy
             CloudProblem.Denied -> R.string.cloud_problem_denied
             CloudProblem.Expired -> R.string.cloud_problem_expired
+            CloudProblem.BadRequest -> R.string.cloud_problem_bad_request
+            CloudProblem.Forbidden -> R.string.cloud_problem_forbidden
+            CloudProblem.Conflict -> R.string.cloud_problem_conflict
+            CloudProblem.RateLimited -> R.string.cloud_problem_rate_limited
+            CloudProblem.ServerError -> R.string.cloud_problem_server_error
+            CloudProblem.Unexpected -> R.string.backup_unexpected_failure
         },
     )
 
@@ -193,6 +214,13 @@ class CloudBackupManager @Inject constructor(
         val zip = File(workDir(), BackupNames.newName(device, LocalDateTime.now().format(StampFormat)))
         try {
             val account = accounts.current() ?: return BackupOutcome.Stopped
+            if (account.kind == CloudKind.Dropbox && System.currentTimeMillis() < account.retryAfterAt) {
+                if (!automatic) _step.value = CloudBackupStep.Failed(
+                    context.getString(R.string.backup_retry_after, (account.retryAfterAt - System.currentTimeMillis() + 999) / 1000),
+                )
+                return BackupOutcome.Stopped
+            }
+            _diagnostic.value = null
             if (automatic && withContext(Dispatchers.IO) { lastChangeAt() } < account.lastBackupAt) return BackupOutcome.Skipped
             // stamped with when packing began, so a song played during a long upload still counts as new next time
             val packedAt = System.currentTimeMillis()
@@ -201,7 +229,7 @@ class CloudBackupManager @Inject constructor(
             val cloud = cloudFor(account)
             _step.value = CloudBackupStep.Uploading(0f)
             cloud.upload(zip, zip.name) { _step.value = CloudBackupStep.Uploading(whole(it)) }
-            accounts.update { it.copy(lastBackupAt = packedAt, lastBackupBytes = zip.length(), lastProblem = null) }
+            accounts.update { it.copy(lastBackupAt = packedAt, lastBackupBytes = zip.length(), lastProblem = null, retryAfterAt = 0L) }
             trimOld(cloud, keep = context.dataStore.data.first()[CloudBackupKeepKey] ?: CloudBackupSchedule.DefaultKeep)
             _step.value = if (automatic) CloudBackupStep.Idle else CloudBackupStep.BackedUp
             return BackupOutcome.Done
@@ -210,16 +238,31 @@ class CloudBackupManager @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.tag(Tag).w(e, "Backup to the cloud failed")
+            val phase = when {
+                e is OAuthTransportFailure || e is CloudException && (e.problem == CloudProblem.SignedOut || e.problem == CloudProblem.Expired) -> R.string.backup_phase_auth
+                _step.value is CloudBackupStep.Packing -> R.string.backup_phase_zip
+                else -> R.string.backup_phase_upload
+            }
+            val detail = diagnosticOf(e, context.getString(phase))
+            _diagnostic.value = detail
+            (e as? DropboxFailure)?.takeIf { it.problem == CloudProblem.RateLimited }?.let { failure ->
+                val now = System.currentTimeMillis()
+                val waitSeconds = (failure.retryAfterSeconds ?: 30L).coerceIn(1L, (Long.MAX_VALUE - now) / 1000)
+                accounts.update { it.copy(retryAfterAt = now + waitSeconds * 1000) }
+            }
             val problem = when (e) {
                 is CloudException -> e.problem
                 is TransferException -> CloudProblem.NoRoom
                 is IOException -> CloudProblem.Offline
-                else -> CloudProblem.Busy
+                else -> CloudProblem.Unexpected
             }
             // a scheduled run fails quietly, so the page tells about it the next time it opens instead
             if (automatic) accounts.update { it.copy(lastProblem = problem) }
-            _step.value = if (automatic) CloudBackupStep.Idle else CloudBackupStep.Failed(messageOf(e))
-            return if (problem == CloudProblem.SignedOut || problem == CloudProblem.WrongLogin) BackupOutcome.Stopped else BackupOutcome.Retry
+            _step.value = if (automatic) CloudBackupStep.Idle else CloudBackupStep.Failed(
+                messageOf(e).let { if (e is DropboxFailure) it else "$it\n$detail" },
+            )
+            return if (accounts.current()?.kind == CloudKind.Dropbox || problem == CloudProblem.SignedOut || problem == CloudProblem.WrongLogin)
+                BackupOutcome.Stopped else BackupOutcome.Retry
         } finally {
             zip.delete()
             busy.unlock()

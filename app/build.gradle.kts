@@ -134,7 +134,7 @@ extensions.configure<ApplicationExtension> {
         applicationId = officialApplicationId
         minSdk = 24
         targetSdk = 37
-        versionCode = 29
+        versionCode = 30
         versionName = "3.0.0"
         buildConfigField("String", "FRIDA_DISTRIBUTION", "\"$fridaDistribution\"")
 
@@ -223,12 +223,14 @@ extensions.configure<ApplicationExtension> {
         manifestPlaceholders["discordRedirectScheme"] =
             if (discordClientId.isNotBlank()) "discord-$discordClientId" else "fridamusic-discord-unset"
 
-        // Keep active legacy callbacks until provider registrations and receiving activities are migrated together.
+        // OneDrive keeps its registered callback; Dropbox uses its own official app callback.
         val backupRedirectScheme = "mochy-backup"
+        val dropboxRedirectScheme = "fridamusic-backup"
         val modulesRedirectScheme = "mochy-modules"
         manifestPlaceholders["backupRedirectScheme"] = backupRedirectScheme
+        manifestPlaceholders["dropboxRedirectScheme"] = dropboxRedirectScheme
         manifestPlaceholders["modulesRedirectScheme"] = modulesRedirectScheme
-        buildConfigField("String", "DROPBOX_REDIRECT_URI", "\"$backupRedirectScheme://dropbox\"")
+        buildConfigField("String", "DROPBOX_REDIRECT_URI", "\"$dropboxRedirectScheme://dropbox\"")
         buildConfigField("String", "ONEDRIVE_REDIRECT_URI", "\"$backupRedirectScheme://onedrive\"")
         buildConfigField("String", "MODULES_REDIRECT_SCHEME", "\"$modulesRedirectScheme\"")
 

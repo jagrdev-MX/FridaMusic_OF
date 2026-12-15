@@ -89,4 +89,18 @@
     <string name="cloud_problem_busy">The cloud is having a moment. Try again in a bit.</string>
     <string name="cloud_problem_denied">You said no on the sign-in page, so nothing\'s connected.</string>
     <string name="cloud_problem_expired">That sign-in link had expired. Try signing in again.</string>
+    <string name="cloud_problem_bad_request">Dropbox rejected this backup request. Please share the diagnostic below so the request can be corrected.</string>
+    <string name="cloud_problem_forbidden">Dropbox blocked this operation. Check the app permissions and access to its folder.</string>
+    <string name="cloud_problem_conflict">Dropbox reported a conflict with this upload or file. Check existing backups before trying again.</string>
+    <string name="cloud_problem_rate_limited">Dropbox is limiting requests right now. Try again later.</string>
+    <string name="cloud_problem_server_error">Dropbox had a server error. Try again later.</string>
+    <string name="backup_retry_after">Wait at least %1$d seconds before trying again.</string>
+    <string name="backup_unexpected_failure">The backup failed unexpectedly. See the diagnostic below.</string>
+    <string name="backup_no_http_response">no HTTP response</string>
+    <string name="backup_phase_zip">ZIP preparation</string>
+    <string name="backup_phase_auth">authentication</string>
+    <string name="backup_phase_upload">upload</string>
+    <string name="backup_phase_listing">backup listing</string>
+    <string name="backup_phase_download">download</string>
+    <string name="backup_phase_restore">restore preparation</string>
 </resources>

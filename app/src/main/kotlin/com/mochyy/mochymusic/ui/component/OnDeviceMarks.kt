@@ -12,6 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,9 +42,9 @@ fun rememberOnDevice(songId: String?): Boolean {
     if (songId == null) return false
     if (isImportedFile(songId)) return true
     val downloadUtil = LocalDownloadUtil.current
-    val downloaded by remember(songId) {
-        downloadUtil.downloads.map { it[songId]?.state == Download.STATE_COMPLETED }
-    }.collectAsState(initial = downloadUtil.downloads.value[songId]?.state == Download.STATE_COMPLETED)
+    val downloaded by remember(downloadUtil, songId) {
+        derivedStateOf { downloadUtil.downloadStates[songId] == Download.STATE_COMPLETED }
+    }
     return downloaded
 }
 
