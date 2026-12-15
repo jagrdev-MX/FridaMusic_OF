@@ -15,6 +15,7 @@ const PUBLIC_ENTRIES = [
   "styles.css",
   "logo1.png",
   "app-ads.txt",
+  "google4c32168c954efe94.html",
   "assets",
   "capturas web",
 ];
