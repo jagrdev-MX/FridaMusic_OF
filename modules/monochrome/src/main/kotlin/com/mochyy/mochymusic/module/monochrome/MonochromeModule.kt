@@ -20,6 +20,7 @@ import com.mochyy.mochymusic.module.SourceStream
 import com.mochyy.mochymusic.module.StreamFormat
 import com.mochyy.mochymusic.module.TrackMatcher
 import com.mochyy.mochymusic.module.TrackQuery
+import com.mochyy.mochymusic.module.WebCheck
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -27,12 +28,16 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.net.URI
 import java.net.URLEncoder
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 // lossless flac from monochrome's own track streamer, and from any server people add off a monochrome site (docs/notes/modules.md)
 class MonochromeModule : SourceModule, ServerListModule {
@@ -40,9 +45,9 @@ class MonochromeModule : SourceModule, ServerListModule {
     override val info = ModuleInfo(
         id = Id,
         name = "Monochrome",
-        version = "2.1",
+        version = "2.2",
         description = "Lossless FLAC for every song Monochrome has, no account needed, with every Audio Lab effect",
-        sourceUrl = "https://github.com/monochrome-music/monochrome",
+        sourceUrl = "https://github.com/monochrome-music/mobile",
     )
 
     // the two kinds of server monochrome sites play from: its own track streamer, and the audio relay some forks run
@@ -64,12 +69,36 @@ class MonochromeModule : SourceModule, ServerListModule {
 
     private val all: List<Server> get() = added + DefaultServer
 
+    private val headers: Map<String, String> get() = mapOf("Accept" to "application/json", "User-Agent" to userAgent)
+    private val streamHeaders: Map<String, String> get() = mapOf("User-Agent" to userAgent)
+    private val pageHeaders: Map<String, String> get() = streamHeaders
+    private val relayHeaders: Map<String, String> get() = headers + ("X-Relay-Client" to "relay/2")
+    private val userAgent: String get() = host.providerUserAgent ?: "FridaMusic/unknown (Android; unknown)"
+
+    // what monochrome's api handed out after its quick check: the value streams carry as s (blank when it says none is needed) and when it runs out, in unix seconds
+    private class Session(val value: String, val expiresAt: Long)
+
+    @Volatile
+    private var session: Session? = null
+    private val checkLock = Any()
+    private var checking: CompletableFuture<Session?>? = null
+    // a check that didn't pass rests longer each time, so a phone nobody's looking at doesn't open a browser for every song
+    private var failedChecks = 0
+    private var lastFailedAt = 0L
+    @Volatile private var retryAfterCheckAt = 0L
+
     override fun attach(host: ModuleHost) {
         this.host = host
         added = readServers()
+        session = readSession()
     }
 
     override val signIn: SignInSpec? = null
+
+    /** Start the official check as soon as the user enables this built-in provider. */
+    fun prepareSession() {
+        if (liveSession() == null) startCheck(force = true)
+    }
 
     override val choices: List<ModuleChoice> = emptyList()
 
@@ -89,22 +118,24 @@ class MonochromeModule : SourceModule, ServerListModule {
         val reachable = all.count { reachable(it) }
         return when {
             reachable == 0 -> accountState()
-            all.size == 1 -> AccountState.SignedIn("$NO_ACCOUNT_LABEL · server reachable")
-            else -> AccountState.SignedIn("$NO_ACCOUNT_LABEL · $reachable of ${all.size} servers reachable")
+            all.size == 1 -> AccountState.SignedIn("$NO_ACCOUNT_LABEL ┬╖ server reachable")
+            else -> AccountState.SignedIn("$NO_ACCOUNT_LABEL ┬╖ $reachable of ${all.size} servers reachable")
         }
     }
 
     override fun signOut() {
         matches.clear()
         misses.clear()
+        forgetSession()
     }
 
     override suspend fun resolve(track: TrackQuery, picks: Map<String, String>): ResolveResult =
-        diagnose(track, picks) {}
+        diagnose(track, picks, Quiet)
 
     override suspend fun diagnose(track: TrackQuery, picks: Map<String, String>, report: (DiagnosticStep) -> Unit): ResolveResult {
         // a server that just failed waits its turn, unless every one of them did
-        val usable = all.filter { downReason(it) == null }.ifEmpty { all }
+        val usable = all.filter { downReason(it) == null }
+        if (usable.isEmpty()) return ResolveResult.Unavailable("Monochrome is temporarily unavailable")
         var result: ResolveResult = ResolveResult.NotFound("Not on Monochrome")
         for (server in usable) {
             result = resolveOn(server, track, report)
@@ -121,7 +152,7 @@ class MonochromeModule : SourceModule, ServerListModule {
             return ResolveResult.NotFound("Not on Monochrome")
         }
 
-        report(DiagnosticStep("Find the song", null, "Searching ${server.name}…"))
+        report(DiagnosticStep("Find the song", null, "Searching ${server.name}ΓÇª"))
         val found = matches[key] ?: run {
             val query = "${track.artists.firstOrNull().orEmpty()} ${TrackMatcher.core(track.title)}".trim()
             val response = runCatching { host.http(searchRequest(server, query, SearchLimit)) }.getOrElse {
@@ -131,6 +162,7 @@ class MonochromeModule : SourceModule, ServerListModule {
                 return ResolveResult.Unavailable(reason)
             }
             if (!response.ok) {
+                if (response.code == 429) markDown(server.url, "${server.name} is busy", retryAfterMs(response))
                 report(DiagnosticStep("Find the song", false, "${server.name} answered ${response.code}"))
                 return ResolveResult.Unavailable("${server.name} answered ${response.code}")
             }
@@ -138,20 +170,21 @@ class MonochromeModule : SourceModule, ServerListModule {
             val best = TrackMatcher.ranked(track, tracksIn(server.kind, response.text)).firstOrNull()
             if (best == null) {
                 misses[key] = System.currentTimeMillis()
-                report(DiagnosticStep("Find the song", false, "No matching recording of “${track.title}”"))
+                report(DiagnosticStep("Find the song", false, "No matching recording of ΓÇ£${track.title}ΓÇ¥"))
                 return ResolveResult.NotFound("No matching recording on Monochrome")
             }
             matches[key] = best.track
             best.track
         }
-        report(DiagnosticStep("Find the song", true, "${found.title} · ${found.artist}"))
+        report(DiagnosticStep("Find the song", true, "${found.title} ┬╖ ${found.artist}"))
 
         // the head of the file: it should open as flac, and its streaminfo says how fine it is
-        report(DiagnosticStep("Stream", null, "Opening the stream…"))
-        val opened = open(server, found.id)
+        report(DiagnosticStep("Stream", null, "Opening the streamΓÇª"))
+        val opened = open(server, found.id, report)
         if (opened == null) {
-            report(DiagnosticStep("Stream", false, "${server.name} gave no stream"))
-            return ResolveResult.Unavailable("${server.name} gave no stream")
+            val reason = if (needsSession(server) && liveSession() == null) "Monochrome's quick check hasn't passed yet" else "${server.name} gave no stream"
+            report(DiagnosticStep("Stream", false, reason))
+            return ResolveResult.Unavailable(reason)
         }
         val info = flacInfo(opened.head)
         if (info == null) {
@@ -181,17 +214,31 @@ class MonochromeModule : SourceModule, ServerListModule {
         )
     }
 
-    private fun open(server: Server, id: String): Opened? = when (server.kind) {
-        Kind.Streamer -> {
-            val url = "${server.url}/track/$id"
-            host.httpOrNull(HttpRequest(url, headers = streamHeaders + HeadRange))?.takeIf { it.ok }?.let { Opened(url, it.body) }
-        }
+    private fun open(server: Server, id: String, report: (DiagnosticStep) -> Unit): Opened? = when (server.kind) {
+        Kind.Streamer -> openStreamer(server, id, report)
         // the relay finds the file on the first ask and hands back a link of its own, which plays without the relay's header
         Kind.Relay -> {
             val response = host.httpOrNull(HttpRequest("${server.url}/s/${enc(id)}?q=flac", headers = relayHeaders + HeadRange))?.takeIf { it.ok }
             val link = response?.header("X-Relay-Stream")?.takeIf { it.startsWith("${originOf(server.url)}/") }
             if (response != null && link != null) Opened(link, response.body) else null
         }
+    }
+
+    // monochrome's own servers only stream to a session from its quick check, one they turn down is dropped and the check runs once more
+    private fun openStreamer(server: Server, id: String, report: (DiagnosticStep) -> Unit): Opened? {
+        val base = "${server.url}/track/$id"
+        val gated = needsSession(server)
+        var held = if (gated) sessionFor(report) ?: return null else null
+        repeat(2) { attempt ->
+            val url = withSession(base, held)
+            val response = host.httpOrNull(HttpRequest(url, headers = streamHeaders + HeadRange))
+            if (response?.ok == true) return Opened(url, response.body)
+            if (response?.code == 429) markDown(server.url, "${server.name} is busy", retryAfterMs(response))
+            if (!gated || response?.code != 401 || attempt == 1) return null
+            forgetSession()
+            held = sessionFor(report) ?: return null
+        }
+        return null
     }
 
     private fun searchRequest(server: Server, query: String, limit: Int): HttpRequest = when (server.kind) {
@@ -241,6 +288,91 @@ class MonochromeModule : SourceModule, ServerListModule {
             )
         }
     }
+
+    // ---- monochrome's quick check ---------------------------------------------------------------
+
+    // a session with time left plays straight away and one near its end is renewed alongside, with none the song waits a few seconds for the check
+    private fun sessionFor(report: (DiagnosticStep) -> Unit): String? {
+        val testing = report !== Quiet
+        val held = liveSession()
+        if (held != null && held.expiresAt - RenewAheadS > nowSeconds()) return held.value
+        val running = startCheck(force = testing)
+        if (held != null) return held.value
+        if (running == null) return null
+        report(DiagnosticStep("Quick check", null, "Running Monochrome's quick checkΓÇª"))
+        val fresh = runCatching { running.get(if (testing) TestCheckWaitMs else CheckWaitMs, TimeUnit.MILLISECONDS) }.getOrNull()
+        report(DiagnosticStep("Quick check", fresh != null, if (fresh != null) "Passed" else "Not passed yet, Mochy shows it at the top when it needs a tap"))
+        return fresh?.value
+    }
+
+    // one check for every song that asks at once, and none while a failed one rests unless someone's testing the module
+    private fun startCheck(force: Boolean): CompletableFuture<Session?>? = synchronized(checkLock) {
+        checking?.let { return it }
+        if (System.currentTimeMillis() < retryAfterCheckAt) return null
+        val rest = CheckRestMs[failedChecks.coerceAtMost(CheckRestMs.lastIndex)]
+        if (!force && System.currentTimeMillis() - lastFailedAt < rest) return null
+        val future = CompletableFuture<Session?>()
+        checking = future
+        thread(name = "MonochromeCheck", isDaemon = true) {
+            val fresh = runCatching { newSession() }.getOrNull()
+            synchronized(checkLock) {
+                checking = null
+                if (fresh != null) {
+                    failedChecks = 0
+                } else {
+                    failedChecks++
+                    lastFailedAt = System.currentTimeMillis()
+                }
+            }
+            future.complete(fresh)
+        }
+        future
+    }
+
+    // cloudflare's check runs on monochrome's own page in mochy's browser, and its token is traded for a session at monochrome's api
+    private fun newSession(): Session? {
+        val token = host.webCheck(WebCheck(CheckUrl, TurnstileField, "Monochrome")) ?: return null
+        val body = buildJsonObject { put("token", token) }.toString().encodeToByteArray()
+        val response = host.httpOrNull(HttpRequest(SessionUrl, method = "POST", headers = headers, body = body, contentType = "application/json"))
+        if (response?.ok != true) {
+            if (response?.code == 429) retryAfterCheckAt = System.currentTimeMillis() + (response?.let(::retryAfterMs) ?: UnreachableRetryMs)
+            host.log("Monochrome turned the quick check down (${response?.code ?: "offline"})")
+            return null
+        }
+        val root = runCatching { json.parseToJsonElement(response.text) as? JsonObject }.getOrNull() ?: return null
+        val value = root.string("session").orEmpty()
+        val now = nowSeconds()
+        // Never persist a nonempty session without a valid expiry.
+        val expiresAt = if (value.isEmpty()) now + NoSessionS else
+            (root["expires"] as? JsonPrimitive)?.longOrNull?.takeIf { it > now } ?: return null
+        val fresh = Session(value, expiresAt)
+        session = fresh
+        host.storage.set(SessionKey, value)
+        host.storage.set(SessionExpiresKey, expiresAt.toString())
+        return fresh
+    }
+
+    private fun liveSession(): Session? = session?.takeIf { it.expiresAt > nowSeconds() }
+
+    private fun readSession(): Session? {
+        val value = host.storage.get(SessionKey) ?: return null
+        val expiresAt = host.storage.get(SessionExpiresKey)?.toLongOrNull() ?: return null
+        return Session(value, expiresAt)
+    }
+
+    private fun forgetSession() {
+        session = null
+        host.storage.set(SessionKey, null)
+        host.storage.set(SessionExpiresKey, null)
+    }
+
+    // only monochrome's own servers ask for it, ones people add from other sites don't
+    private fun needsSession(server: Server): Boolean = hostOf(server.url) in SessionHosts
+
+    private fun withSession(url: String, value: String?): String =
+        if (value.isNullOrEmpty()) url else "$url${if ('?' in url) '&' else '?'}s=${enc(value)}"
+
+    private fun nowSeconds(): Long = System.currentTimeMillis() / 1000
 
     // ---- servers people add ---------------------------------------------------------------------
 
@@ -332,14 +464,25 @@ class MonochromeModule : SourceModule, ServerListModule {
             clearDown(server.url)
             return true
         }
-        markDown(server.url, "${server.name} didn't answer (${response?.code ?: "offline"})")
+        markDown(server.url, "${server.name} didn't answer (${response?.code ?: "offline"})",
+            if (response?.code == 429) response?.let(::retryAfterMs) ?: UnreachableRetryMs else UnreachableRetryMs)
         return false
     }
 
     // kept in storage so a restart remembers, and set by a song's lookup too, so a dead server costs one song a timeout, not every song
-    private fun markDown(url: String, reason: String) {
+    private fun markDown(url: String, reason: String, restMs: Long = UnreachableRetryMs) {
         host.storage.set("$DownKey$url", reason)
-        host.storage.set("$DownAtKey$url", System.currentTimeMillis().toString())
+        host.storage.set("$DownAtKey$url", (System.currentTimeMillis() + restMs - UnreachableRetryMs).toString())
+    }
+
+    private fun retryAfterMs(response: HttpResponse): Long {
+        val value = response.header("Retry-After") ?: return UnreachableRetryMs
+        val seconds = value.toLongOrNull()?.coerceIn(1L, 3600L)?.times(1000L)
+        val date = runCatching {
+            java.time.ZonedDateTime.parse(value, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)
+                .toInstant().toEpochMilli() - System.currentTimeMillis()
+        }.getOrNull()
+        return (seconds ?: date ?: UnreachableRetryMs).coerceIn(1_000L, 3_600_000L)
     }
 
     private fun clearDown(url: String) = host.storage.set("$DownKey$url", null)
@@ -356,7 +499,7 @@ class MonochromeModule : SourceModule, ServerListModule {
         val hiRes: Boolean get() = bitsPerSample > 16 || sampleRate > 48_000
         private val rate: String get() = if (sampleRate % 1000 == 0) "${sampleRate / 1000}" else String.format("%.1f", sampleRate / 1000.0)
         val shortLabel: String get() = if (hiRes) "Hi-Res FLAC" else "FLAC"
-        val label: String get() = "$shortLabel · $bitsPerSample-bit / $rate kHz"
+        val label: String get() = "$shortLabel ┬╖ $bitsPerSample-bit / $rate kHz"
     }
 
     // the flac marker then the streaminfo block, 4 bytes of header then after the block and frame sizes 20 bits of sample rate, 3 of channels minus 1 and 5 of bits per sample minus 1
@@ -381,6 +524,23 @@ class MonochromeModule : SourceModule, ServerListModule {
 
     companion object {
         const val Id = "monochrome"
+        // playback's resolve, told apart from someone testing the module, who's there to tap the check and waits for it
+        private val Quiet: (DiagnosticStep) -> Unit = {}
+        private const val CheckUrl = "https://monochrome.st/challenge"
+        private const val TurnstileField = "cf-turnstile-response"
+        private const val SessionUrl = "https://apiv2.monochrome.st/session"
+        private const val SessionKey = "session"
+        private const val SessionExpiresKey = "session_expires"
+        // the hosts monochrome's own site adds the session to
+        private val SessionHosts = setOf("apiv2.monochrome.st", "apiv2n2.monochrome.st", "search-api.monochrome.st", "tracks.monochrome.st", "senl.monochrome.st")
+        // renewed this long before it runs out, the same as monochrome's site, so a song never starts on one about to end
+        private const val RenewAheadS = 30L * 60
+        private const val NoSessionS = 40L * 60
+        // a song waits this long for a first check inside mochy's 12 s for a module, the test page as long as someone needs to tap
+        private const val CheckWaitMs = 8_000L
+        private const val TestCheckWaitMs = 60_000L
+        // how long a check that didn't pass rests before the next, by how many in a row didn't
+        private val CheckRestMs = longArrayOf(0L, 60_000L, 5 * 60_000L, 15 * 60_000L)
         private val DefaultServer = Server("https://tracks.monochrome.st", Kind.Streamer, "tracks.monochrome.st")
         private const val ServersKey = "servers"
         private const val DownKey = "unreachable@"
@@ -392,13 +552,6 @@ class MonochromeModule : SourceModule, ServerListModule {
         // a site has a script or two of its own, and only a handful of its links look like servers
         private const val MaxScripts = 4
         private const val MaxCandidates = 8
-        private const val UserAgent =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
-        private val headers = mapOf("Accept" to "application/json", "User-Agent" to UserAgent)
-        private val streamHeaders = mapOf("User-Agent" to UserAgent)
-        private val pageHeaders = mapOf("User-Agent" to UserAgent)
-        // the relay only answers clients that say which version of its api they speak
-        private val relayHeaders = headers + ("X-Relay-Client" to "relay/2")
         private val HeadRange = "Range" to "bytes=0-41"
         // a bare & between artists, so a name like Simon & Garfunkel keeps its spaced one
         private val RelayArtistJoin = Regex("""(?<! )&(?! )""")

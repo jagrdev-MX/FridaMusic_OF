@@ -49,4 +49,5 @@
     <string name="profile_your_playlists">내 재생목록</string>
     <string name="profile_top_artists">자주 듣는 아티스트</string>
     <string name="profile_top_artists_empty">가장 많이 재생한 아티스트가 여기에 표시됩니다.</string>
+    <string name="profiles_frida_page">프리다 페이지</string>
 </resources>

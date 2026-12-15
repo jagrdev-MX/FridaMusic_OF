@@ -112,7 +112,10 @@ class CloudSignIn @Inject constructor(
             val tokens = app.exchange(code, verifier)
             val name = app.accountName(tokens.access)
             // the login being replaced is told to forget its token, so it doesn't linger on dropbox's side
-            accounts.current()?.let { old -> OAuthApp.of(old.kind)?.revoke(old.accessToken) }
+            accounts.current()?.let { old ->
+                if (old.kind == CloudKind.GoogleDrive && GoogleDriveSignIn.available(context)) GoogleDriveSignIn.revoke(context, old.name)
+                else OAuthApp.of(old.kind)?.revoke(old.accessToken)
+            }
             accounts.save(
                 CloudAccount(
                     kind = app.kind,

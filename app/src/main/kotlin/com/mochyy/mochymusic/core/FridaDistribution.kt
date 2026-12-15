@@ -6,6 +6,6 @@ import com.mochyy.mochymusic.BuildConfig
 object FridaDistribution {
     val isPlay: Boolean = BuildConfig.FRIDA_DISTRIBUTION == "play"
     val externalUpdates: Boolean get() = !isPlay
-    // Add genuinely developer-only tools here as they are identified.
-    val developerTools: Boolean get() = !isPlay
+    // Developer tools remain available in every build type and distribution.
+    val developerTools: Boolean get() = true
 }

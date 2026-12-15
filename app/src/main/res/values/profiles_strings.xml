@@ -62,4 +62,15 @@
     <string name="profiles_backup_question_hint">A question only you can answer</string>
     <string name="profiles_backup_saved">Backup question saved</string>
     <string name="profiles_save">Save</string>
+    <string name="profiles_edit_home">Edit Home</string>
+    <string name="profiles_switch_to">Switch profile</string>
+    <string name="profiles_frida_page">Frida Page</string>
+    <string name="edit_home_subtitle">Arrange the sections on your Home screen.</string>
+    <string name="edit_home_reset">Reset layout</string>
+    <string name="edit_home_hidden">Hidden sections</string>
+    <string name="edit_home_remove_cd">Hide section</string>
+    <string name="edit_home_reorder_cd">Move section</string>
+    <string name="edit_home_add_cd">Restore section</string>
+    <string name="home_section_recommendations">Recommendations</string>
+    <string name="home_section_discover_feed">Discover feed</string>
 </resources>

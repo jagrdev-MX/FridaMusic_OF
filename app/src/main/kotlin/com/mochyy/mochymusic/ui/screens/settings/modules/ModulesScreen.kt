@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.module.monochrome.MonochromeModule
 import com.mochyy.mochymusic.modules.ModuleEntry
 import com.mochyy.mochymusic.modules.ModuleOrigin
 import com.mochyy.mochymusic.ui.component.ActionPromptDialog
@@ -160,6 +161,10 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
             sources, onOpen = open, onRemove = { removing = it }, onReorder = { viewModel.reorder(it, looks = false) },
             updating = updating, onUpdate = update, sorting = sortingSources, onStartSorting = { sortingSources = true },
         )
+        if (sources.any { it.id == MonochromeModule.Id && it.origin == ModuleOrigin.BuiltIn }) {
+            Spacer(Modifier.height(12.dp))
+            MonochromeSupportCard()
+        }
         Spacer(Modifier.height(12.dp))
         DashedSlot(stringResource(R.string.modules_add_more), onClick = findMore, compact = true)
         Spacer(Modifier.height(120.dp))

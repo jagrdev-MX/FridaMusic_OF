@@ -40,7 +40,7 @@ import com.mochyy.mochymusic.ui.component.rememberRevealSeenState
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
 // the clouds a backup can come back from, the same ones the backup page offers
-internal val OnboardingClouds = listOf(CloudKind.Dropbox, CloudKind.WebDav)
+internal val OnboardingClouds = listOf(CloudKind.Dropbox, CloudKind.GoogleDrive, CloudKind.WebDav)
 
 // each card lands a beat after the one above it
 private const val CardStaggerMillis = 70
@@ -96,6 +96,10 @@ internal fun WelcomeBackPage(
     onBack: () -> Unit,
 ) {
     val seen = rememberRevealSeenState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val availableClouds = OnboardingClouds.filter {
+        it != CloudKind.GoogleDrive || com.mochyy.mochymusic.backup.GoogleDriveSignIn.available(context)
+    }
     OnboardingPage(
         badge = {
             Icon(painterResource(R.drawable.ic_mochy_mark), contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
@@ -105,7 +109,7 @@ internal fun WelcomeBackPage(
         footer = { OnbButton(stringResource(R.string.onb_go_back), onClick = onBack, style = OnbButtonStyle.Secondary) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OnboardingClouds.forEachIndexed { index, kind ->
+            availableClouds.forEachIndexed { index, kind ->
                 BackRow(
                     icon = painterResource(if (kind == CloudKind.WebDav) R.drawable.storage else R.drawable.cloud),
                     label = stringResource(R.string.onb_log_in_to),
@@ -123,7 +127,7 @@ internal fun WelcomeBackPage(
                 description = stringResource(R.string.onb_import_local_desc),
                 busy = false,
                 onClick = onLocal,
-                modifier = Modifier.revealOnAppear("local", seen, delayMillis = OnboardingClouds.size * CardStaggerMillis),
+                modifier = Modifier.revealOnAppear("local", seen, delayMillis = availableClouds.size * CardStaggerMillis),
             )
             AnimatedContent(
                 targetState = message,

@@ -153,6 +153,9 @@ fun OnlineSearchResult(
     val coroutineScope = rememberCoroutineScope()
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
     val profilePicStr by rememberPreference(ProfilePicUriKey, defaultValue = "")
+    val (resultAvatar, openResultProfile) = com.mochyy.mochymusic.ui.screens.profiles.rememberProfilePopupAnchor(
+        "search_result", navController, menuState, showEditHome = false,
+    )
 
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
@@ -627,7 +630,7 @@ fun OnlineSearchResult(
             pureBlack = pureBlack,
             title = stringResource(R.string.search),
             trailing = {
-                SearchAvatar(imageUrl = profilePicStr.ifBlank { null }, onClick = { navController.navigateToTab("settings") })
+                SearchAvatar(imageUrl = profilePicStr.ifBlank { null }, onClick = openResultProfile, modifier = resultAvatar)
             },
             below = {
                 SearchCategoryRow(

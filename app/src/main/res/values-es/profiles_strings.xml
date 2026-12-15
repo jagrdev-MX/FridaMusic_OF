@@ -55,4 +55,15 @@
     <string name="profiles_backup_question_hint">Una pregunta que solo tú puedas responder</string>
     <string name="profiles_backup_saved">Pregunta de recuperación guardada</string>
     <string name="profiles_save">Guardar</string>
+    <string name="profiles_edit_home">Editar inicio</string>
+    <string name="profiles_switch_to">Cambiar perfil</string>
+    <string name="profiles_frida_page">Página Frida</string>
+    <string name="edit_home_subtitle">Organiza las secciones de Inicio.</string>
+    <string name="edit_home_reset">Restablecer distribución</string>
+    <string name="edit_home_hidden">Secciones ocultas</string>
+    <string name="edit_home_remove_cd">Ocultar sección</string>
+    <string name="edit_home_reorder_cd">Mover sección</string>
+    <string name="edit_home_add_cd">Recuperar sección</string>
+    <string name="home_section_recommendations">Recomendaciones</string>
+    <string name="home_section_discover_feed">Descubrir</string>
 </resources>

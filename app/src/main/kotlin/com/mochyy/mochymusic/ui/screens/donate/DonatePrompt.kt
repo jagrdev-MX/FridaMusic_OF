@@ -1,10 +1,13 @@
-// opens the support sheet on its own: once after a new user's first 5 minutes of listening, then 4 times a week
+// Shares the existing support schedule between FridaMusic and Monochrome.
 
 package com.mochyy.mochymusic.ui.screens.donate
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
@@ -15,6 +18,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mochyy.mochymusic.LocalPlayerConnection
+import com.mochyy.mochymusic.core.MonochromeAccess
 import com.mochyy.mochymusic.constants.DonateFirstPromptShownKey
 import com.mochyy.mochymusic.constants.DonateOpenPromptAtKey
 import com.mochyy.mochymusic.constants.DonatePlaytimeMsKey
@@ -23,8 +27,13 @@ import com.mochyy.mochymusic.constants.DonatePromptWindowStartKey
 import com.mochyy.mochymusic.constants.LastDonateShownTimeKey
 import com.mochyy.mochymusic.ui.component.LocalBottomSheetPageState
 import com.mochyy.mochymusic.ui.component.LocalMenuState
+import com.mochyy.mochymusic.ui.component.LocalPlayerBottomSheetState
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.component.PopupSheetState
+import com.mochyy.mochymusic.modules.browser.WebCheckRunner
+import com.mochyy.mochymusic.ui.screens.Screens
+import com.mochyy.mochymusic.ui.screens.settings.modules.ModulesRoute
+import com.mochyy.mochymusic.ui.screens.settings.modules.showMonochromeSupportSheet
 import com.mochyy.mochymusic.utils.dataStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -33,6 +42,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.random.Random
 
 // a new user gets asked once they've listened this long in total
@@ -44,7 +55,7 @@ private const val PlaytimeStepMs = 10_000L
 // a song only counts as listened to after this much straight play, so skipping through a queue doesn't
 private const val ListenThresholdMs = 30_000L
 
-// each week asks once when the app is opened and 3 more times at random, 4 in all
+// each week has one app-open slot and 3 random slots, 4 in all
 private const val WindowMs = 7L * 24 * 60 * 60 * 1000
 private const val RandomPromptsPerWindow = 3
 
@@ -52,38 +63,52 @@ private const val RandomPromptsPerWindow = 3
 private const val WindowLeadInMs = 6L * 60 * 60 * 1000
 
 // two asks never land closer than this, whatever came due
-private const val MinGapMs = 12L * 60 * 60 * 1000
+private const val MinGapMs = MonochromeAccess.supportMinGapMs
 
 // let home draw its first frames before a sheet slides over it
 private const val AppOpenSettleMs = 2_000L
+private val SupportRoutes = setOf(Screens.Home.route, Screens.Library.route, Screens.Search.route, Screens.Settings.route, ModulesRoute)
+private val promptMutex = Mutex()
 
 /** place once inside PopupSheetHost's content, enabled = false (setup wizard still up) holds everything */
 @Composable
-fun DonatePromptScheduler(enabled: Boolean) {
+fun DonatePromptScheduler(enabled: Boolean, currentRoute: String?) {
     val context = LocalContext.current
     val playerConnection = LocalPlayerConnection.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val sheet = LocalZoomOutOverlayState.current
     val otherSheets = listOf(LocalMenuState.current, LocalBottomSheetPageState.current)
-    val isEnabled by rememberUpdatedState(enabled)
+    val isEnabled = rememberUpdatedState(enabled)
+    val route = rememberUpdatedState(currentRoute)
+    val webCheck = WebCheckRunner.running.collectAsState()
+    val playerSheet = LocalPlayerBottomSheetState.current
+    val isPlaying = playerConnection?.isPlaying?.collectAsState()
+    val scope = rememberCoroutineScope()
+    val ask = { scope.launch {
+        showWhenFree(context, lifecycle, sheet, otherSheets, route, isEnabled, webCheck, playerSheet, isPlaying)
+    } }
 
     // every time the app comes to the front counts as an open, leaving within the settle time cancels it
     LaunchedEffect(lifecycle) {
-        // the ask is already used up once decided, so it waits out here where a pause or leaving can't cancel it
-        val ask = { launch { showWhenFree(lifecycle, sheet, otherSheets) } }
         lifecycle.currentStateFlow
             .map { it.isAtLeast(Lifecycle.State.RESUMED) }
             .distinctUntilChanged()
             .collectLatest { onScreen ->
                 if (!onScreen) return@collectLatest
                 delay(AppOpenSettleMs)
-                if (isEnabled && onAppOpened(context.dataStore, System.currentTimeMillis())) ask()
+                if (isEnabled.value && consumeDueOnNavigation(context.dataStore, System.currentTimeMillis())) ask()
             }
+    }
+
+    LaunchedEffect(currentRoute) {
+        if (currentRoute !in SupportRoutes) return@LaunchedEffect
+        delay(400)
+        if (isEnabled.value && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+            consumeDueOnNavigation(context.dataStore, System.currentTimeMillis())) ask()
     }
 
     if (playerConnection == null) return
     LaunchedEffect(playerConnection) {
-        val ask = { launch { showWhenFree(lifecycle, sheet, otherSheets) } }
         val dataStore = context.dataStore
         var newUserDone = dataStore.data.first()[DonateFirstPromptShownKey] == true
         var lastCountedId: String? = null
@@ -97,7 +122,7 @@ fun DonatePromptScheduler(enabled: Boolean) {
             while (!newUserDone || playingId != lastCountedId) {
                 delay(PlaytimeStepMs)
                 playedMs += PlaytimeStepMs
-                if (!isEnabled) continue
+                if (!isEnabled.value) continue
                 val now = System.currentTimeMillis()
 
                 if (!newUserDone) {
@@ -119,11 +144,35 @@ fun DonatePromptScheduler(enabled: Boolean) {
 }
 
 // waits until the app is on screen and no other sheet is up, then asks
-private suspend fun showWhenFree(lifecycle: Lifecycle, sheet: PopupSheetState, otherSheets: List<PopupSheetState>) {
+private suspend fun showWhenFree(
+    context: android.content.Context,
+    lifecycle: Lifecycle,
+    sheet: PopupSheetState,
+    otherSheets: List<PopupSheetState>,
+    route: State<String?>,
+    enabled: State<Boolean>,
+    webCheck: State<WebCheckRunner.Running?>,
+    playerSheet: com.mochyy.mochymusic.ui.component.BottomSheetState?,
+    isPlaying: State<Boolean>?,
+) = promptMutex.withLock {
     lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
-    snapshotFlow { !sheet.isVisible && otherSheets.none { it.isVisible } }.first { it }
-    sheet.showSupportSheet()
+    snapshotFlow {
+        enabled.value && route.value in SupportRoutes && !sheet.isVisible &&
+            otherSheets.none { it.isVisible } && webCheck.value == null &&
+            playerSheet?.isExpanded != true && isPlaying?.value != true
+    }.first { it }
+    if (MonochromeAccess.recentlyShown(context)) return@withLock
+    if (MonochromeAccess.shouldRemind(context)) {
+        MonochromeAccess.noteShown(context)
+        sheet.showMonochromeSupportSheet()
+    } else {
+        MonochromeAccess.noteFridaPromptShown(context)
+        sheet.showSupportSheet()
+    }
 }
+
+private suspend fun consumeDueOnNavigation(dataStore: DataStore<Preferences>, now: Long): Boolean =
+    onAppOpened(dataStore, now) || onSongListened(dataStore, now)
 
 /** adds listening time for a new user, true once they've reached the first ask */
 private suspend fun addPlaytime(dataStore: DataStore<Preferences>, now: Long, stepMs: Long): Boolean {
@@ -155,7 +204,7 @@ private suspend fun onAppOpened(dataStore: DataStore<Preferences>, now: Long): B
     return show
 }
 
-/** true if one of this week's random asks has come due on this listened-to song */
+/** true if one of this week's random slots has come due on a song or suitable navigation */
 private suspend fun onSongListened(dataStore: DataStore<Preferences>, now: Long): Boolean {
     var show = false
     dataStore.edit { prefs ->

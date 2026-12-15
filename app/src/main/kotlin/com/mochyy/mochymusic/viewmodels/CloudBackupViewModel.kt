@@ -23,6 +23,7 @@ import com.mochyy.mochymusic.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -56,6 +57,7 @@ class CloudBackupViewModel @Inject constructor(
 
     private val _backups = MutableStateFlow<CloudBackupList>(CloudBackupList.Loading)
     val backups: StateFlow<CloudBackupList> = _backups.asStateFlow()
+    private var operation: Job? = null
 
     init {
         // the switch, the slider and the account all decide the schedule; a drag along the slider settles first
@@ -72,7 +74,11 @@ class CloudBackupViewModel @Inject constructor(
         }
     }
 
-    fun isConfigured(kind: CloudKind): Boolean = kind == CloudKind.WebDav || signIn.isConfigured(kind)
+    fun isConfigured(kind: CloudKind): Boolean =
+        if (kind == CloudKind.GoogleDrive) com.mochyy.mochymusic.backup.GoogleDriveSignIn.available(context)
+        else kind == CloudKind.WebDav || signIn.isConfigured(kind)
+
+    suspend fun connectGoogleDrive(email: String) = manager.connectGoogleDrive(email)
 
     suspend fun loginUri(kind: CloudKind): Uri = signIn.loginUri(kind)
 
@@ -93,7 +99,12 @@ class CloudBackupViewModel @Inject constructor(
     // a scheduled backup already running shows its own progress here, so a tap meanwhile does nothing
     fun backUpNow() {
         if (step.value != CloudBackupStep.Idle && step.value !is CloudBackupStep.Failed) return
-        viewModelScope.launch { manager.backUpNow() }
+        operation = viewModelScope.launch { manager.backUpNow() }
+    }
+
+    fun cancelOperation() {
+        operation?.cancel()
+        operation = null
     }
 
     fun acknowledge() = manager.acknowledge()
@@ -114,9 +125,18 @@ class CloudBackupViewModel @Inject constructor(
         }
     }
 
+    fun deleteBackup(backup: CloudBackupFile) {
+        viewModelScope.launch {
+            manager.deleteBackup(backup).fold(
+                onSuccess = { loadBackups() },
+                onFailure = { _backups.value = CloudBackupList.Failed(manager.messageOf(it)) },
+            )
+        }
+    }
+
     /** downloads and unpacks backup, then restarts mochy so the next start swaps it in */
     fun restore(backup: CloudBackupFile) {
-        viewModelScope.launch {
+        operation = viewModelScope.launch {
             if (!manager.restore(backup)) return@launch
             // a beat on the finished state, so the restart doesn't look like a crash
             delay(1_200)

@@ -52,6 +52,9 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.core.MonochromeAccess
+import com.mochyy.mochymusic.module.monochrome.MonochromeModule
+import com.mochyy.mochymusic.modules.ModuleOrigin
 import com.mochyy.mochymusic.module.AccountState
 import com.mochyy.mochymusic.module.ItemListModule
 import com.mochyy.mochymusic.module.ModuleFeature
@@ -76,8 +79,10 @@ fun ModuleScreen(navController: NavController, id: String, viewModel: ModulesVie
     val entry = entries.firstOrNull { it.id == id }
     val context = LocalContext.current
     val overlay = LocalZoomOutOverlayState.current
+    val menuModal = com.mochyy.mochymusic.ui.component.LocalMenuState.current
     val bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
     val scope = rememberCoroutineScope()
+    val nativeMonochrome = id == MonochromeModule.Id && entry?.origin == ModuleOrigin.BuiltIn
 
     fun signIn() {
         val module = entry?.module ?: return
@@ -110,7 +115,9 @@ fun ModuleScreen(navController: NavController, id: String, viewModel: ModulesVie
                 Spacer(Modifier.height(20.dp))
                 Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(1.dp).background(Color.White.copy(alpha = 0.3f)))
                 Spacer(Modifier.height(20.dp))
-                EnableCard(entry) { turningOn ->
+                if (nativeMonochrome && !MonochromeAccess.available) {
+                    PageCard { Text(stringResource(R.string.monochrome_play_unavailable), color = PageSoftText) }
+                } else EnableCard(entry) { turningOn ->
                     val needsWarn = turningOn &&
                         (entry.origin is com.mochyy.mochymusic.modules.ModuleOrigin.Code || entry.module is ItemListModule) &&
                         !viewModel.hasAcknowledgedScriptWarning(id)
@@ -125,10 +132,22 @@ fun ModuleScreen(navController: NavController, id: String, viewModel: ModulesVie
                         )
                     } else {
                         viewModel.setEnabled(id, turningOn)
+                        if (turningOn && nativeMonochrome) {
+                            MonochromeAccess.noteShown(context)
+                            menuModal.showMonochromeSupportSheet()
+                        }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 InfoCard(entry, onRaise = { viewModel.raise(id) })
+                if (nativeMonochrome) {
+                    Spacer(Modifier.height(12.dp))
+                    MonochromeSupportCard()
+                }
+                if (nativeMonochrome && !MonochromeAccess.available) {
+                    Spacer(Modifier.height(bottom + 40.dp))
+                    return@Column
+                }
                 UpdateCard(
                     entry = entry,
                     updating = viewModel.updating.collectAsState().value == id,
@@ -247,6 +266,16 @@ private fun ModuleHeader(entry: ModuleEntry) {
             builtInModuleDescription(entry), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
             lineHeight = 20.sp, color = Color.White.copy(alpha = 0.92f),
         )
+        if (entry.id == MonochromeModule.Id && entry.origin == ModuleOrigin.BuiltIn) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.monochrome_check_wait),
+                fontFamily = InterFontFamily,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = Color.White.copy(alpha = 0.72f),
+            )
+        }
         Spacer(Modifier.height(8.dp))
         FeatureChips(entry.module.adds)
     }

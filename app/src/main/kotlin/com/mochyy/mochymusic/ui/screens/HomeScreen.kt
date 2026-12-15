@@ -119,6 +119,8 @@ import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.constants.HomeStyle
 import com.mochyy.mochymusic.constants.HomeStyleKey
+import com.mochyy.mochymusic.constants.HomeSectionOrderKey
+import com.mochyy.mochymusic.constants.HomeHiddenSectionsKey
 import com.mochyy.mochymusic.constants.ProfilePicUriKey
 import com.mochyy.mochymusic.constants.ThumbnailCornerRadius
 import com.mochyy.mochymusic.db.entities.Album
@@ -195,6 +197,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.mochyy.mochymusic.ui.component.navigateToTab
+import com.mochyy.mochymusic.ui.screens.profiles.rememberProfilePopupAnchor
 
 sealed class HomeSection(val id: String) {
     data object RecentlyPlayed : HomeSection("recently_played")
@@ -594,6 +597,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val menuState = LocalMenuState.current
+    val (homeAvatarModifier, openHomeProfile) = rememberProfilePopupAnchor("home", navController, menuState, showEditHome = true)
     val bottomSheetPageState = LocalBottomSheetPageState.current
     val playerBottomSheetState = com.mochyy.mochymusic.ui.component.LocalPlayerBottomSheetState.current
     // the player service comes up a beat after the first frame; Home's skeleton doesn't wait for it
@@ -1168,7 +1172,9 @@ fun HomeScreen(
         )
     }
 
-    val homeSections by remember {
+    val (homeOrder) = rememberPreference(HomeSectionOrderKey, "")
+    val (homeHidden) = rememberPreference(HomeHiddenSectionsKey, "")
+    val homeSections by remember(homeOrder, homeHidden) {
         derivedStateOf {
             val list = mutableListOf<HomeSection>()
 
@@ -1214,7 +1220,7 @@ fun HomeScreen(
                 list.add(HomeSection.HomePageSection(index, section.title))
             }
 
-            list
+            applyHomeLayout(list, homeOrder, homeHidden)
         }
     }
 
@@ -1915,14 +1921,14 @@ fun HomeScreen(
                             }
                             .height(44.dp)
                             .clip(RoundedCornerShape(50))
-                            .clickable { navController.navigateToTab("settings") },
+                            .clickable(onClick = openHomeProfile),
                         contentAlignment = Alignment.CenterEnd
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(vertical = 4.dp)
                         ) {
-            val avatarBoundsModifier = Modifier
+            val avatarBoundsModifier = homeAvatarModifier
                             if (profileImageUrl != null) {
                                 AsyncImage(
                                     model = profileImageRequest,

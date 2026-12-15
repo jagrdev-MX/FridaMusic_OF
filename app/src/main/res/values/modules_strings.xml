@@ -335,4 +335,13 @@
     <string name="skin_surface_btn_slot">S%1$d</string>
     <string name="skin_surface_fullscreen">Fullscreen</string>
     <string name="skin_surface_fullscreen_exit">Exit fullscreen</string>
+    <string name="web_check_title">Verify %1$s</string>
+    <string name="web_check_body">Complete the official verification to continue playback.</string>
+    <string name="monochrome_support_title">Support Monochrome</string>
+    <string name="monochrome_support_body">FridaMusic keeps FLAC free. Monochrome pays for the servers that deliver it; a contribution is entirely optional.</string>
+    <string name="monochrome_support_button">Support Monochrome</string>
+    <string name="monochrome_support_later">Not now</string>
+    <string name="monochrome_star_repo">Star Monochrome on GitHub</string>
+    <string name="monochrome_check_wait">When enabled, the official verification starts. If Cloudflare needs your input, its prompt may take a few seconds to appear. You have up to 90 seconds to complete it.</string>
+    <string name="monochrome_play_unavailable">Monochrome is not available in this distribution yet.</string>
 </resources>

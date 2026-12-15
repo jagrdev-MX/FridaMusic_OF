@@ -75,7 +75,15 @@ interface ModuleHost {
 
     /** optional android application context handed to user-trusted .mochypck code modules (for webview/potoken/cookies); null for untrusted/jvm hosts */
     val platformContext: Any? get() = null
+
+    /** An interactive verification on the provider's official page; unavailable to external modules. */
+    fun webCheck(check: WebCheck): String? = null
+
+    /** Application identity for requests owned by this provider. */
+    val providerUserAgent: String? get() = null
 }
+
+data class WebCheck(val url: String, val tokenField: String, val site: String)
 
 interface ModuleStorage {
     fun get(key: String): String?

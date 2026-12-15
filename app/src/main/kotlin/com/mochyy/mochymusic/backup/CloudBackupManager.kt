@@ -77,6 +77,17 @@ class CloudBackupManager @Inject constructor(
     }.onSuccess { _diagnostic.value = null }
         .onFailure { _diagnostic.value = diagnosticOf(it, context.getString(R.string.backup_phase_listing)) }
 
+    suspend fun deleteBackup(backup: CloudBackupFile): Result<Unit> = runCatching {
+        if (!busy.tryLock()) throw CloudException(CloudProblem.Busy)
+        try {
+            val account = accounts.current() ?: throw CloudException(CloudProblem.SignedOut)
+            require(BackupNames.isBackup(backup.name))
+            cloudFor(account).delete(backup)
+        } finally {
+            busy.unlock()
+        }
+    }
+
     /** each away computer's uploads this phone hasn't taken yet, oldest first, since each one only holds what changed after the one before */
     suspend fun takeComputerDrops(away: List<String>, apply: (computerId: String, changes: JSONObject) -> Unit) {
         if (away.isEmpty()) return
@@ -159,6 +170,12 @@ class CloudBackupManager @Inject constructor(
         return null
     }
 
+    suspend fun connectGoogleDrive(email: String) {
+        if (accounts.current()?.let { it.kind == CloudKind.GoogleDrive && it.name == email } == true) return
+        forgetOldLogin()
+        accounts.save(CloudAccount(kind = CloudKind.GoogleDrive, name = email))
+    }
+
     /** signs out of the backup cloud here; the backups already up there stay */
     suspend fun disconnect() {
         forgetOldLogin()
@@ -185,7 +202,7 @@ class CloudBackupManager @Inject constructor(
     }
 
     fun diagnosticOf(error: Throwable, phase: String): String =
-        (error as? DropboxFailure)?.diagnostic ?: "$phase · ${context.getString(R.string.backup_no_http_response)} · ${error.javaClass.simpleName}"
+        (error as? DropboxFailure)?.diagnostic ?: (error as? GoogleDriveFailure)?.diagnostic ?: "$phase · ${context.getString(R.string.backup_no_http_response)} · ${error.javaClass.simpleName}"
 
     fun messageOf(problem: CloudProblem): String = context.getString(
         when (problem) {
@@ -292,6 +309,7 @@ class CloudBackupManager @Inject constructor(
 
     private fun cloudFor(account: CloudAccount): BackupCloud = when (account.kind) {
         CloudKind.Dropbox -> DropboxCloud(OAuthSession(OAuthApp.Dropbox, accounts))
+        CloudKind.GoogleDrive -> GoogleDriveCloud(context, account.name)
         CloudKind.OneDrive -> OneDriveCloud(OAuthSession(OAuthApp.OneDrive, accounts))
         CloudKind.WebDav -> WebDavCloud(account)
     }
@@ -299,6 +317,9 @@ class CloudBackupManager @Inject constructor(
     // a browser login being replaced is told to forget its token, so it doesn't linger on dropbox's side
     private suspend fun forgetOldLogin() {
         val old = accounts.current() ?: return
+        if (old.kind == CloudKind.GoogleDrive && GoogleDriveSignIn.available(context)) {
+            GoogleDriveSignIn.revoke(context, old.name)
+        }
         OAuthApp.of(old.kind)?.revoke(old.accessToken)
     }
 

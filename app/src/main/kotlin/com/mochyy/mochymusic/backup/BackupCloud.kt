@@ -7,6 +7,7 @@ import java.io.File
 /** the clouds a backup can go to, by the name saved with the account */
 enum class CloudKind(val label: String) {
     Dropbox("Dropbox"),
+    GoogleDrive("Google Drive"),
     OneDrive("OneDrive"),
     WebDav("WebDAV"),
 }

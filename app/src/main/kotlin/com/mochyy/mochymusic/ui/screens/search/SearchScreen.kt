@@ -151,6 +151,9 @@ fun SearchScreen(
     }
     val localOnlySearch = offlineMode || (!catalogAvailable && activeServiceName == null)
     val profilePicStr by rememberPreference(ProfilePicUriKey, defaultValue = "")
+    val (searchAvatar, openSearchProfile) = com.mochyy.mochymusic.ui.screens.profiles.rememberProfilePopupAnchor(
+        "search", navController, com.mochyy.mochymusic.ui.component.LocalMenuState.current, showEditHome = false,
+    )
 
     var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue())
@@ -314,7 +317,7 @@ fun SearchScreen(
             pureBlack = pureBlack,
             title = stringResource(R.string.search),
             trailing = {
-                SearchAvatar(imageUrl = profilePicStr.ifBlank { null }, onClick = { navController.navigateToTab("settings") })
+                SearchAvatar(imageUrl = profilePicStr.ifBlank { null }, onClick = openSearchProfile, modifier = searchAvatar)
             },
         ) {
             SearchField(

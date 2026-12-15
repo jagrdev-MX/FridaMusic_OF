@@ -107,6 +107,9 @@ fun LibraryHomeScreen(
     }
 
     val profilePicStr by rememberPreference(ProfilePicUriKey, defaultValue = "")
+    val (libraryAvatar, openLibraryProfile) = com.mochyy.mochymusic.ui.screens.profiles.rememberProfilePopupAnchor(
+        "library", navController, menuState, showEditHome = false,
+    )
     val (hideImportBanner, onHideImportBannerChange) = rememberPreference(HideLibraryImportBannerKey, defaultValue = false)
 
     var query by remember { mutableStateOf(TextFieldValue()) }
@@ -166,7 +169,8 @@ fun LibraryHomeScreen(
             trailing = {
                 SearchAvatar(
                     imageUrl = profilePicStr.ifBlank { null },
-                    onClick = { navController.navigateToTab("settings") },
+                    onClick = openLibraryProfile,
+                    modifier = libraryAvatar,
                 )
             },
             bottomInset = bottomInset,

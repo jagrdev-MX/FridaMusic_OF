@@ -81,6 +81,9 @@ fun SearchSidePane(
     val catalogAvailable by com.mochyy.mochymusic.backend.CatalogBackend.isAvailable.collectAsState()
     val localOnlySearch = offlineMode || !catalogAvailable
     val profilePicStr by rememberPreference(ProfilePicUriKey, defaultValue = "")
+    val (sideAvatar, openSideProfile) = com.mochyy.mochymusic.ui.screens.profiles.rememberProfilePopupAnchor(
+        "search_side", navController, com.mochyy.mochymusic.ui.component.LocalMenuState.current, showEditHome = false,
+    )
 
     val suggestionViewModel: OnlineSearchSuggestionViewModel = hiltViewModel()
     val suggestionState by suggestionViewModel.viewState.collectAsState()
@@ -161,7 +164,7 @@ fun SearchSidePane(
             pureBlack = pureBlack,
             title = stringResource(R.string.search),
             trailing = {
-                SearchAvatar(imageUrl = profilePicStr.ifBlank { null }, onClick = { navController.navigateToTab("settings") })
+                SearchAvatar(imageUrl = profilePicStr.ifBlank { null }, onClick = openSideProfile, modifier = sideAvatar)
             },
         ) {
             SearchField(

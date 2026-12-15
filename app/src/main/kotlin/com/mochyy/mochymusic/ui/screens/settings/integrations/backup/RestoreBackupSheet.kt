@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,7 +54,26 @@ internal fun RestoreBackupContent(viewModel: CloudBackupViewModel) {
     val list by viewModel.backups.collectAsState()
     val step by viewModel.step.collectAsState()
     var picked by remember { mutableStateOf<CloudBackupFile?>(null) }
+    var deleteRequested by remember { mutableStateOf<CloudBackupFile?>(null) }
     val progress = stepText(step)
+
+    deleteRequested?.let { backup ->
+        AlertDialog(
+            onDismissRequest = { deleteRequested = null },
+            title = { Text(stringResource(R.string.backup_delete_title)) },
+            text = { Text(stringResource(R.string.backup_delete_message, backup.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteRequested = null
+                    picked = null
+                    viewModel.deleteBackup(backup)
+                }) { Text(stringResource(R.string.backup_delete_title)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteRequested = null }) { Text(stringResource(R.string.backup_delete_cancel)) }
+            },
+        )
+    }
 
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Text(stringResource(R.string.backup_restore_title), color = SearchColors.Primary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -63,7 +84,10 @@ internal fun RestoreBackupContent(viewModel: CloudBackupViewModel) {
         val current = list
         when {
             // a restore that's running owns the sheet until mochy restarts
-            progress != null -> Notice(progress)
+            progress != null -> {
+                Notice(progress)
+                SheetPillButton(text = stringResource(R.string.backup_cancel_operation), onClick = viewModel::cancelOperation)
+            }
             current is CloudBackupList.Loading -> Notice(stringResource(R.string.backup_restore_loading))
             current is CloudBackupList.Failed -> {
                 Notice(current.message, color = ProblemColor)
@@ -84,6 +108,12 @@ internal fun RestoreBackupContent(viewModel: CloudBackupViewModel) {
                 SheetPillButton(
                     text = stringResource(R.string.backup_restore_this),
                     onClick = { picked?.let(viewModel::restore) },
+                    enabled = picked != null,
+                )
+                Spacer(Modifier.height(8.dp))
+                SheetPillButton(
+                    text = stringResource(R.string.backup_delete_title),
+                    onClick = { deleteRequested = picked },
                     enabled = picked != null,
                 )
             }

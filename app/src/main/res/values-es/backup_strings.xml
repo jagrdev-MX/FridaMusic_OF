@@ -113,4 +113,8 @@
     <string name="backup_phase_listing">listado de copias</string>
     <string name="backup_phase_download">descarga</string>
     <string name="backup_phase_restore">preparación de la restauración</string>
+    <string name="backup_delete_title">Eliminar respaldo</string>
+    <string name="backup_delete_message">¿Eliminar permanentemente %1$s del almacenamiento en la nube?</string>
+    <string name="backup_delete_cancel">Cancelar</string>
+    <string name="backup_cancel_operation">Cancelar operación</string>
 </resources>

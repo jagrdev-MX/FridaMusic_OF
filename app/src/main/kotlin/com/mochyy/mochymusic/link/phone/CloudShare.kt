@@ -25,7 +25,7 @@ internal object CloudShare {
     // null with no cloud, or one a computer can't sign in to without its own microsoft app
     suspend fun payload(context: Context): JSONObject? {
         val account = manager(context).account.value ?: return null
-        if (account.kind == CloudKind.OneDrive) return null
+        if (account.kind == CloudKind.OneDrive || account.kind == CloudKind.GoogleDrive) return null
         val prefs = context.dataStore.data.first()
         return JSONObject()
             .put("kind", account.kind.name)

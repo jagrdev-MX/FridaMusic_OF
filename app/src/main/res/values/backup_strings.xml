@@ -103,4 +103,8 @@
     <string name="backup_phase_listing">backup listing</string>
     <string name="backup_phase_download">download</string>
     <string name="backup_phase_restore">restore preparation</string>
+    <string name="backup_delete_title">Delete backup</string>
+    <string name="backup_delete_message">Permanently delete %1$s from cloud storage?</string>
+    <string name="backup_delete_cancel">Cancel</string>
+    <string name="backup_cancel_operation">Cancel operation</string>
 </resources>

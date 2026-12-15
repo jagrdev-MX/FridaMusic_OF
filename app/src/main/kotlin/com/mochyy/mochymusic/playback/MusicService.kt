@@ -2260,8 +2260,10 @@ class MusicService :
         }
         val reason = when {
             // a file on the phone failing has nothing to do with the connection
-            (!isNetworkConnected.value && player.currentMediaItem?.let(::playsOffline) != true) ||
-                (e != null && isNetworkRelatedError(e)) -> "no internet connection"
+            !isNetworkConnected.value && player.currentMediaItem?.let(::playsOffline) != true -> "no internet connection"
+            e != null && isNetworkRelatedError(e) -> "network connection interrupted"
+            e != null && getHttpResponseCode(e) == 429 -> "provider is busy; try again later"
+            e != null && getHttpResponseCode(e) in listOf(401, 403) -> "provider authorization failed"
             e != null && getHttpResponseCode(e) != null -> "server error ${getHttpResponseCode(e)}"
             e != null -> plainReason(e)
             else -> "unknown error"
@@ -3488,6 +3490,13 @@ class MusicService :
         if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
             scrobbleTimer.onSongStop()
             playReporter.onSongStop()
+        }
+    }
+
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (isPlaying && player.currentMediaItem?.mediaId?.let { resolvedSourceIds[it] } ==
+            com.mochyy.mochymusic.module.monochrome.MonochromeModule.Id) {
+            scope.launch(Dispatchers.IO) { com.mochyy.mochymusic.core.MonochromeAccess.notePlayback(this@MusicService) }
         }
     }
 

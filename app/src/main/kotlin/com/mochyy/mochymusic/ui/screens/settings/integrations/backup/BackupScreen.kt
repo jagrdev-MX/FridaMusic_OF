@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 const val BackupRoute = "integrations_settings/backup"
 
 // onedrive stays off the page until its microsoft app is registered, the code behind it is ready
-private val ShownClouds = listOf(CloudKind.Dropbox, CloudKind.WebDav)
+private val ShownClouds = listOf(CloudKind.Dropbox, CloudKind.GoogleDrive, CloudKind.WebDav)
 
 @Composable
 fun BackupScreen(
@@ -64,6 +64,10 @@ fun BackupScreen(
     val login by viewModel.login.collectAsState()
     val step by viewModel.step.collectAsState()
     val diagnostic by viewModel.diagnostic.collectAsState()
+    val googleDriveLogin = rememberGoogleDriveLogin(
+        onAuthorized = viewModel::connectGoogleDrive,
+        onProblem = { Toast.makeText(context, viewModel.messageOf(it), Toast.LENGTH_LONG).show() },
+    )
 
     LaunchedEffect(login) {
         (login as? CloudLogin.Failed)?.let {
@@ -104,6 +108,10 @@ fun BackupScreen(
     }
 
     fun signIn(kind: CloudKind) {
+        if (kind == CloudKind.GoogleDrive) {
+            googleDriveLogin()
+            return
+        }
         if (kind == CloudKind.WebDav) {
             openWebDav()
             return
@@ -138,7 +146,7 @@ fun BackupScreen(
             onDisconnect = viewModel::disconnect,
         )
         Spacer(Modifier.height(16.dp))
-        BackupsGroup(account = account, step = step, onBackUp = viewModel::backUpNow, onRestore = ::openRestore)
+        BackupsGroup(account = account, step = step, onBackUp = viewModel::backUpNow, onRestore = ::openRestore, onCancel = viewModel::cancelOperation)
         (step as? CloudBackupStep.Failed)?.let { failure ->
             Text(
                 failure.message,
@@ -175,7 +183,7 @@ private fun CloudGroup(
     onSignIn: (CloudKind) -> Unit,
     onDisconnect: () -> Unit,
 ) {
-    val clouds = ShownClouds.map { kind ->
+    val clouds = ShownClouds.filter { it != CloudKind.GoogleDrive || isConfigured(it) }.map { kind ->
         val connected = account?.kind == kind
         val configured = isConfigured(kind)
         SettingsItem(
@@ -232,6 +240,7 @@ private fun BackupsGroup(
     step: CloudBackupStep,
     onBackUp: () -> Unit,
     onRestore: () -> Unit,
+    onCancel: () -> Unit,
 ) {
     val resting = step == CloudBackupStep.Idle || step is CloudBackupStep.Failed
     val status = stepText(step) ?: when {
@@ -264,7 +273,14 @@ private fun BackupsGroup(
                 enabled = account != null && resting,
                 onClick = onRestore,
             ),
-        ),
+        ) + if (!resting) listOf(
+            SettingsItem(
+                title = { Text(stringResource(R.string.backup_cancel_operation)) },
+                icon = painterResource(R.drawable.logout),
+                iconShape = CircleShape,
+                onClick = onCancel,
+            ),
+        ) else emptyList(),
     )
 }
 

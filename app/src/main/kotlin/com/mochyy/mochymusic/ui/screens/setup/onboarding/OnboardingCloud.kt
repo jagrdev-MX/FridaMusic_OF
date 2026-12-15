@@ -24,6 +24,7 @@ import com.mochyy.mochymusic.backup.CloudLogin
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.component.PopupSheetHandle
 import com.mochyy.mochymusic.ui.screens.settings.integrations.backup.RestoreBackupContent
+import com.mochyy.mochymusic.ui.screens.settings.integrations.backup.rememberGoogleDriveLogin
 import com.mochyy.mochymusic.ui.screens.settings.integrations.backup.WebDavSignInContent
 import com.mochyy.mochymusic.viewmodels.CloudBackupViewModel
 import kotlinx.coroutines.delay
@@ -51,6 +52,10 @@ internal fun rememberOnboardingCloud(onRestored: () -> Unit): OnboardingCloud {
     // the cloud picked here and sent to the browser, so its account showing up opens its backups
     var wanted by remember { mutableStateOf<CloudKind?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
+    val googleDriveLogin = rememberGoogleDriveLogin(
+        onAuthorized = cloud::connectGoogleDrive,
+        onProblem = { problem = cloud.messageOf(it); wanted = null },
+    )
 
     fun openRestore() {
         cloud.loadBackups()
@@ -95,6 +100,11 @@ internal fun rememberOnboardingCloud(onRestored: () -> Unit): OnboardingCloud {
         }
         if (account?.kind == kind) {
             openRestore()
+            return
+        }
+        if (kind == CloudKind.GoogleDrive) {
+            wanted = kind
+            googleDriveLogin()
             return
         }
         if (kind == CloudKind.WebDav) {

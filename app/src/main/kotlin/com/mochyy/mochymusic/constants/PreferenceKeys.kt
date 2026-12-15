@@ -63,6 +63,8 @@ enum class HomeStyle(val displayName: String) {
 }
 
 val HomeStyleKey = stringPreferencesKey("homeStyle")
+val HomeSectionOrderKey = stringPreferencesKey("homeSectionOrder")
+val HomeHiddenSectionsKey = stringPreferencesKey("homeHiddenSections")
 
 // how playlist and album headers are laid out at the top of the page
 enum class PlaylistStyle(val displayName: String) {

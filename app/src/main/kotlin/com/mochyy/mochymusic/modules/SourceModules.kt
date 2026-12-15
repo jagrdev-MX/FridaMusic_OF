@@ -164,6 +164,8 @@ class SourceModules @Inject constructor(
         // every module ahead of youtube is asked at once, so a slow one up front no longer holds up the rest; answers are still taken in order
         val startedAt = System.currentTimeMillis()
         val answers = if (track == null) emptyMap() else asked.mapNotNull { id ->
+            // FLAC lookup can open a stream for inspection: only ask when its priority is reached.
+            if (id == MonochromeModule.Id) return@mapNotNull null
             val module = module(id) ?: return@mapNotNull null
             id to resolveScope.async {
                 runCatching { module.resolve(track, picksFor(id, module)) }
@@ -171,11 +173,16 @@ class SourceModules @Inject constructor(
                     .getOrNull()
             }
         }.toMap()
+        var monochromeAnswer: kotlinx.coroutines.Deferred<ResolveResult?>? = null
         try {
             for (id in asked) {
                 if (id == YouTubeId) return@withContext Route.YouTube
                 val module = module(id) ?: continue
-                val answer = answers[id] ?: continue
+                val answer = answers[id] ?: if (id == MonochromeModule.Id && track != null) {
+                    resolveScope.async {
+                        runCatching { module.resolve(track, picksFor(id, module)) }.getOrNull()
+                    }.also { monochromeAnswer = it }
+                } else continue
                 // timed on the waiting side, so a module stuck in a call that ignores cancelling can't hold the song either
                 val left = ModuleTimeoutMs - (System.currentTimeMillis() - startedAt)
                 val result = withTimeoutOrNull(left.coerceAtLeast(1L)) { answer.await() }
@@ -196,6 +203,7 @@ class SourceModules @Inject constructor(
         } finally {
             // the ones further down the order aren't needed once one has the song
             answers.values.forEach { it.cancel() }
+            monochromeAnswer?.cancel()
         }
     }
 

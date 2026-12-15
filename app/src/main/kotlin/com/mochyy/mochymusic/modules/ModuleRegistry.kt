@@ -38,6 +38,7 @@ import com.mochyy.mochymusic.module.ModuleField
 import com.mochyy.mochymusic.module.ModuleFields
 import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.ModuleStorage
+import com.mochyy.mochymusic.module.WebCheck
 import com.mochyy.mochymusic.module.MultiLyricsModule
 import com.mochyy.mochymusic.module.ServiceIntegrationModule
 import com.mochyy.mochymusic.module.bridge.BridgedModule
@@ -280,7 +281,9 @@ class ModuleRegistry @Inject constructor(
 
     fun all(): List<MochyModule> = modules.map { it.first }
 
-    fun isEnabled(id: String): Boolean = prefs.getBoolean("enabled_$id", id == SourceModules.YouTubeId)
+    fun isEnabled(id: String): Boolean =
+        !(id == MonochromeModule.Id && !com.mochyy.mochymusic.core.MonochromeAccess.available) &&
+            prefs.getBoolean("enabled_$id", id == SourceModules.YouTubeId)
 
     fun hasAcknowledgedScriptWarning(id: String): Boolean = prefs.getBoolean("script_warn_ack_$id", false)
 
@@ -289,8 +292,12 @@ class ModuleRegistry @Inject constructor(
     }
 
     fun setEnabled(id: String, on: Boolean) {
+        if (id == MonochromeModule.Id && !com.mochyy.mochymusic.core.MonochromeAccess.available && on) return
         val module = module(id)
+        val wasEnabled = isEnabled(id)
         prefs.edit { putBoolean("enabled_$id", on) }
+        if (on && !wasEnabled && module is MonochromeModule) module.prepareSession()
+        if (!on && module is MonochromeModule) com.mochyy.mochymusic.modules.browser.WebCheckRunner.cancel()
         // a look turned on goes to the top of the looks, so what it brings shows over the others straight away, its first player included
         if (on && module != null && (module as? SkinSource)?.skin?.players?.isNotEmpty() == true) ActiveSkin.pick("$id/")
         if (on && module != null && restyles(module)) raise(id) else refresh()
@@ -1001,6 +1008,15 @@ class ModuleRegistry @Inject constructor(
 
         // the app context opens every file, database and key mochy has, so a community pack never gets it
         override val platformContext: Any? = if (official) context.applicationContext else null
+
+        override fun webCheck(check: WebCheck): String? =
+            if (origin == ModuleOrigin.BuiltIn && id == MonochromeModule.Id &&
+                com.mochyy.mochymusic.core.MonochromeAccess.available
+            ) com.mochyy.mochymusic.modules.browser.WebCheckRunner.run(context, check) else null
+
+        override val providerUserAgent: String? =
+            if (origin == ModuleOrigin.BuiltIn && id == MonochromeModule.Id)
+                com.mochyy.mochymusic.core.MonochromeAccess.userAgent else null
 
         override val storage = object : ModuleStorage {
             override fun get(key: String): String? {
