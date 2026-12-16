@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.core.MonochromeAccess
 import com.mochyy.mochymusic.constants.DonateFirstPromptShownKey
+import com.mochyy.mochymusic.constants.DonateFirstPromptPendingKey
 import com.mochyy.mochymusic.constants.DonateOpenPromptAtKey
 import com.mochyy.mochymusic.constants.DonatePlaytimeMsKey
 import com.mochyy.mochymusic.constants.DonatePromptSlotsKey
@@ -96,7 +97,7 @@ fun DonatePromptScheduler(enabled: Boolean, currentRoute: String?) {
             .collectLatest { onScreen ->
                 if (!onScreen) return@collectLatest
                 delay(AppOpenSettleMs)
-                if (isEnabled.value && consumeDueOnNavigation(context.dataStore, System.currentTimeMillis())) ask()
+                if (isEnabled.value && dueOnNavigation(context, System.currentTimeMillis())) ask()
             }
     }
 
@@ -104,13 +105,14 @@ fun DonatePromptScheduler(enabled: Boolean, currentRoute: String?) {
         if (currentRoute !in SupportRoutes) return@LaunchedEffect
         delay(400)
         if (isEnabled.value && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-            consumeDueOnNavigation(context.dataStore, System.currentTimeMillis())) ask()
+            dueOnNavigation(context, System.currentTimeMillis())) ask()
     }
 
     if (playerConnection == null) return
     LaunchedEffect(playerConnection) {
         val dataStore = context.dataStore
-        var newUserDone = dataStore.data.first()[DonateFirstPromptShownKey] == true
+        val initial = dataStore.data.first()
+        var newUserDone = initial[DonateFirstPromptShownKey] == true || initial[DonateFirstPromptPendingKey] == true
         var lastCountedId: String? = null
 
         combine(playerConnection.mediaMetadata, playerConnection.isPlaying) { metadata, playing ->
@@ -161,30 +163,62 @@ private suspend fun showWhenFree(
             otherSheets.none { it.isVisible } && webCheck.value == null &&
             playerSheet?.isExpanded != true && isPlaying?.value != true
     }.first { it }
-    if (MonochromeAccess.recentlyShown(context)) return@withLock
-    if (MonochromeAccess.shouldRemind(context)) {
-        MonochromeAccess.noteShown(context)
-        sheet.showMonochromeSupportSheet()
-    } else {
-        MonochromeAccess.noteFridaPromptShown(context)
+    if (MonochromeAccess.recentlyShown(context) || !MonochromeAccess.canShowAutomatic(context)) return@withLock
+    val now = System.currentTimeMillis()
+    if (MonochromeAccess.canShowFrida(context) && fridaDue(context.dataStore, now)) {
         sheet.showSupportSheet()
+        consumeFridaDue(context.dataStore, now)
+        MonochromeAccess.noteFridaPromptShown(context)
+    } else if (MonochromeAccess.shouldRemind(context)) {
+        sheet.showMonochromeSupportSheet()
+        MonochromeAccess.noteShown(context)
     }
 }
 
-private suspend fun consumeDueOnNavigation(dataStore: DataStore<Preferences>, now: Long): Boolean =
-    onAppOpened(dataStore, now) || onSongListened(dataStore, now)
+private suspend fun dueOnNavigation(context: android.content.Context, now: Long): Boolean =
+    onAppOpened(context.dataStore, now) || onSongListened(context.dataStore, now) ||
+        fridaDue(context.dataStore, now) || MonochromeAccess.shouldRemind(context)
+
+private suspend fun fridaDue(dataStore: DataStore<Preferences>, now: Long): Boolean =
+    dataStore.data.first().let { prefs ->
+        if (prefs[DonateFirstPromptPendingKey] == true) return@let true
+        if (prefs[DonateFirstPromptShownKey] != true || tooSoon(prefs, now)) return@let false
+        val start = prefs[DonatePromptWindowStartKey] ?: return@let false
+        if (now >= start + WindowMs) return@let false
+        (prefs[DonateOpenPromptAtKey]?.takeIf { it > 0 } ?: Long.MAX_VALUE) <= now ||
+            prefs[DonatePromptSlotsKey].orEmpty().split(',').mapNotNull { it.toLongOrNull() }.any { it <= now }
+    }
+
+/** Consume a scheduled turn only after the sheet has actually been requested. */
+private suspend fun consumeFridaDue(dataStore: DataStore<Preferences>, now: Long) {
+    dataStore.edit { prefs ->
+        if (prefs[DonateFirstPromptPendingKey] == true) {
+            prefs[DonateFirstPromptPendingKey] = false
+            prefs[DonateFirstPromptShownKey] = true
+            startWindow(prefs, now)
+        } else {
+            if (!weekIsRunning(prefs, now)) return@edit
+            val due = prefs[DonateOpenPromptAtKey]?.takeIf { it > 0 } ?: Long.MAX_VALUE
+            if (due <= now) prefs[DonateOpenPromptAtKey] = 0L
+            else {
+                val slots = prefs[DonatePromptSlotsKey].orEmpty().split(',').mapNotNull { it.toLongOrNull() }
+                val firstDue = slots.indexOfFirst { it <= now }
+                if (firstDue >= 0) prefs[DonatePromptSlotsKey] = slots.filterIndexed { index, _ -> index != firstDue }.joinToString(",")
+            }
+        }
+        prefs[LastDonateShownTimeKey] = now
+    }
+}
 
 /** adds listening time for a new user, true once they've reached the first ask */
 private suspend fun addPlaytime(dataStore: DataStore<Preferences>, now: Long, stepMs: Long): Boolean {
     var show = false
     dataStore.edit { prefs ->
-        if (prefs[DonateFirstPromptShownKey] == true) return@edit
+        if (prefs[DonateFirstPromptShownKey] == true || prefs[DonateFirstPromptPendingKey] == true) return@edit
         val played = (prefs[DonatePlaytimeMsKey] ?: 0L) + stepMs
         prefs[DonatePlaytimeMsKey] = played
         if (played < NewUserPlaytimeMs) return@edit
-        prefs[DonateFirstPromptShownKey] = true
-        startWindow(prefs, now)
-        prefs[LastDonateShownTimeKey] = now
+        prefs[DonateFirstPromptPendingKey] = true
         show = true
     }
     return show
@@ -197,8 +231,6 @@ private suspend fun onAppOpened(dataStore: DataStore<Preferences>, now: Long): B
         if (!weekIsRunning(prefs, now)) return@edit
         val due = prefs[DonateOpenPromptAtKey] ?: 0L
         if (due == 0L || now < due || tooSoon(prefs, now)) return@edit
-        prefs[DonateOpenPromptAtKey] = 0L
-        prefs[LastDonateShownTimeKey] = now
         show = true
     }
     return show
@@ -210,11 +242,9 @@ private suspend fun onSongListened(dataStore: DataStore<Preferences>, now: Long)
     dataStore.edit { prefs ->
         if (!weekIsRunning(prefs, now)) return@edit
         val slots = prefs[DonatePromptSlotsKey].orEmpty().split(',').mapNotNull { it.toLongOrNull() }
-        val (due, pending) = slots.partition { it <= now }
+        val (due, _) = slots.partition { it <= now }
         if (due.isEmpty() || tooSoon(prefs, now)) return@edit
         // several overdue at once (app unused for days) still means one ask, not a burst
-        prefs[DonatePromptSlotsKey] = pending.joinToString(",")
-        prefs[LastDonateShownTimeKey] = now
         show = true
     }
     return show

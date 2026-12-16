@@ -838,7 +838,7 @@ private fun LazyListScope.videoShelf(
             modifier = Modifier.revealOnAppear(key = "${key}_row", seenState = revealSeen),
         ) {
             items(items = videos.distinctBy { it.id }, key = { it.id }) { video ->
-                val tidy = remember(video.id, artistName) { ArtistVideos.homeVideo(video, artistName) }
+                val tidy = remember(video) { ArtistVideos.homeVideo(video) }
                 HomeVideoCard(
                     title = tidy.title,
                     subtitle = listOfNotNull(tidy.subtitle.ifBlank { null }, video.duration?.let { makeTimeString(it * 1000L) })

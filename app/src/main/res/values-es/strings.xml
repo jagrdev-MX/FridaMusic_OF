@@ -460,4 +460,16 @@
     <string name="playback_hold_previous">Mantener flecha anterior</string>
     <string name="playback_hold_next">Mantener flecha siguiente</string>
     <string name="playback_hold_description">Multiplica temporalmente la velocidad actual al mantener pulsada. Configura cada flecha por separado.</string>
+    <string name="preload_section">Precarga inteligente</string>
+    <string name="preload_next">Precargar siguientes canciones</string>
+    <string name="preload_next_desc">Prepara una pequeña parte de la siguiente pista cuando sea compatible.</string>
+    <string name="preload_count_desc">Cantidad de canciones siguientes</string>
+    <string name="preload_wifi">Solo con Wi-Fi</string>
+    <string name="preload_wifi_desc">Evita la precarga en redes medidas.</string>
+    <string name="preload_lyrics">Precargar letras</string>
+    <string name="preload_lyrics_desc">Busca la letra de la siguiente canción cuando esté disponible.</string>
+    <string name="editorial_projects_section">Colaboraciones y proyectos</string>
+    <string name="editorial_integration">Integración autorizada</string>
+    <string name="editorial_monochrome_title">FridaMusic × Monochrome</string>
+    <string name="editorial_monochrome_description">Conoce el módulo musical opcional de Monochrome.</string>
 </resources>

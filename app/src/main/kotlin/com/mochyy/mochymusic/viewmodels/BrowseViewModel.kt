@@ -19,22 +19,27 @@ class BrowseViewModel @Inject constructor(
 ) : ViewModel() {
     private val browseId: String? = savedStateHandle.get<String>("browseId")
 
-    val items = MutableStateFlow<List<CatalogItem>?>(emptyList())
+    val items = MutableStateFlow<List<CatalogItem>?>(null)
     val title = MutableStateFlow<String?>("")
+    val failed = MutableStateFlow(false)
 
-    init {
+    init { reload() }
+
+    fun reload() {
         viewModelScope.launch {
-            browseId?.let {
-                CatalogBackend.browse(browseId, null).onSuccess { result ->
+            failed.value = false
+            val id = browseId?.takeIf { it.isNotBlank() && it != "null" }
+                ?: run { failed.value = true; return@launch }
+                CatalogBackend.browse(id, null).onSuccess { result ->
 
                     title.value = result.title
 
                     val allItems = result.items.flatMap { it.items }
                     items.value = allItems
                 }.onFailure {
+                    failed.value = true
                     reportException(it)
                 }
-            }
         }
     }
 }

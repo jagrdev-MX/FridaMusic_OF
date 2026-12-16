@@ -454,7 +454,8 @@ private fun RecapStory(
                         shareSheet.setLocked(true)
                         exportState.job = scope.launch {
                             try {
-                                val saved = exportRecapPhoto(context, captureLayer, data.monthName)
+                                val range = data.stats.range
+                                val saved = exportRecapPhoto(context, captureLayer, range.exportLabel())
                                 exportState.statusRes = if (saved) R.string.rc_new_export_saved else null
                             } catch (e: CancellationException) {
                                 throw e

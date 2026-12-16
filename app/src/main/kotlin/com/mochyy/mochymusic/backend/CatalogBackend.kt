@@ -56,6 +56,8 @@ class OfflineModeException(
     message: String = "Offline mode is enabled",
 ) : IOException(message)
 
+class NoPackAnswerException : IOException("No answer from source pack")
+
 /** single runtime gateway for catalog, search, browse, radio, audio/video streams, and sync */
 object CatalogBackend {
 
@@ -183,7 +185,7 @@ object CatalogBackend {
     }
 
     private inline fun <T> withBackendNonNull(block: (CatalogModule) -> T?): Result<T> =
-        withBackend(block).mapCatching { it ?: throw IOException("No answer from source pack") }
+        withBackend(block).mapCatching { it ?: throw NoPackAnswerException() }
 
     fun clearGuestSession() {
         visitorData = null

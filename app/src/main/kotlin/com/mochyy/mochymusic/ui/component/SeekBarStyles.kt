@@ -249,17 +249,19 @@ private fun DrawScope.drawPlainTrack(fraction: Float, open: Float, activeColor: 
     val y = size.height / 2f
     val stroke = heldStroke(open).toPx()
     val thumbRadius = (7f + 1f * open).dp.toPx()
+    val inset = 8.dp.toPx().coerceAtMost(size.width * 0.5f)
+    val endX = (size.width - inset).coerceAtLeast(inset)
+    val x = inset + (endX - inset) * fraction
     drawLine(
         color = inactiveColor,
-        start = Offset(0f, y),
-        end = Offset(size.width, y),
+        start = Offset(inset, y),
+        end = Offset(endX, y),
         strokeWidth = stroke,
         cap = StrokeCap.Round,
     )
-    val x = size.width * fraction
     drawLine(
         color = activeColor,
-        start = Offset(0f, y),
+        start = Offset(inset, y),
         end = Offset(x, y),
         strokeWidth = stroke,
         cap = StrokeCap.Round,

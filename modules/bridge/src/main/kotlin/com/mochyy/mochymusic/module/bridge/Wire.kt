@@ -86,12 +86,21 @@ internal object Wire {
 
     inline fun <reified T> decodeOrNull(element: JsonElement?): T? {
         if (element == null || element is JsonNull) return null
-        return runCatching { json.decodeFromString<T>(element.toString()) }.getOrNull()
+        return runCatching { json.decodeFromString<T>(element.toString()) }
+            .onFailure { error ->
+                // Only the model and exception type: the payload may contain cookies or signed URLs.
+                java.util.logging.Logger.getLogger("ModuleWire")
+                    .warning("Could not decode ${T::class.java.simpleName}: ${error.javaClass.simpleName}")
+            }.getOrNull()
     }
 
     inline fun <reified T> decodeOrDefault(element: JsonElement?, default: T): T = decodeOrNull<T>(element) ?: default
 
-    fun parse(text: String): JsonElement = runCatching { json.parseToJsonElement(text) }.getOrDefault(JsonNull)
+    fun parse(text: String): JsonElement = runCatching { json.parseToJsonElement(text) }
+        .onFailure { error ->
+            // Never log the response: it may contain account data or a signed stream URL.
+            java.util.logging.Logger.getLogger("ModuleWire").warning("Invalid pack JSON: ${error.javaClass.simpleName}")
+        }.getOrDefault(JsonNull)
 
     fun objectOf(text: String): JsonObject = parse(text) as? JsonObject ?: Empty
 

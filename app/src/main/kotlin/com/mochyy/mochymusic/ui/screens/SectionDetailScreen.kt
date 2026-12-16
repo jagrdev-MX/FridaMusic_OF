@@ -61,6 +61,7 @@ import com.mochyy.mochymusic.ui.screens.playlist.generatedStats
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.utils.backToMain
 import com.mochyy.mochymusic.utils.makeTimeString
+import com.mochyy.mochymusic.utils.playlistSubtitle
 import com.mochyy.mochymusic.viewmodels.HomeViewModel
 import com.mochyy.mochymusic.module.catalog.AlbumItem
 import com.mochyy.mochymusic.module.catalog.ArtistItem
@@ -228,7 +229,7 @@ fun SectionDetailScreen(
         onShuffleClick = { playAll(shuffled = true) },
         query = query,
         onQueryChange = { query = it },
-        searchPlaceholder = "Search in $title",
+        searchPlaceholder = stringResource(R.string.search_in_section, title),
         onBackClick = { navController.navigateUp() },
         onBackLongClick = { navController.backToMain() },
         creator = accountName,
@@ -344,7 +345,7 @@ private fun rowText(item: Any): Pair<String, String> = when (item) {
     is Song -> item.song.title to "${item.artists.joinToString { it.name }} • ${makeTimeString(item.song.duration * 1000L)}"
     is SongItem -> item.title to listOfNotNull(
         item.artists.joinToString { it.name }.ifBlank { null },
-        item.duration?.let { makeTimeString(it * 1000L) },
+        item.duration?.takeIf { it > 0 }?.let { makeTimeString(it * 1000L) },
     ).joinToString(" • ")
     is Album -> item.album.title to listOfNotNull(
         item.artists.joinToString { it.name }.ifBlank { null },
@@ -357,7 +358,7 @@ private fun rowText(item: Any): Pair<String, String> = when (item) {
         item.year?.toString(),
     ).joinToString(" • ")
     is ArtistItem -> item.title to "Artist"
-    is PlaylistItem -> item.title to listOfNotNull(item.author?.name, item.songCountText).joinToString(" • ")
+    is PlaylistItem -> item.title to playlistSubtitle(item.author?.name, item.songCountText)
     else -> "" to ""
 }
 

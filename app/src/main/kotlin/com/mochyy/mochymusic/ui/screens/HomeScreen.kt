@@ -186,6 +186,7 @@ import com.mochyy.mochymusic.ui.menu.YouTubeSongMenu
 import com.mochyy.mochymusic.ui.utils.SnapLayoutInfoProvider
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.utils.joinByBullet
+import com.mochyy.mochymusic.utils.playlistSubtitle
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.viewmodels.CommunityPlaylistItem
 import com.mochyy.mochymusic.viewmodels.HomeViewModel
@@ -200,6 +201,7 @@ import com.mochyy.mochymusic.ui.component.navigateToTab
 import com.mochyy.mochymusic.ui.screens.profiles.rememberProfilePopupAnchor
 
 sealed class HomeSection(val id: String) {
+    data object EditorialProjects : HomeSection("editorial_projects")
     data object RecentlyPlayed : HomeSection("recently_played")
     data object MostPlayed : HomeSection("most_played")
     data object History : HomeSection("history")
@@ -994,7 +996,7 @@ fun HomeScreen(
     val speedDialCovers = remember(speedDialItems) {
         speedDialItems.mapNotNull { it.thumbnail?.takeIf(String::isNotEmpty) }.distinct().take(16)
     }
-    val speedDialOwner = accountName.takeUnless { it.isBlank() || it == "Guest" }
+    val speedDialOwner = accountName.takeUnless { it.isBlank() || it == stringResource(R.string.home_guest) }
     val openSpeedDial: () -> Unit = {
         menuState.show(fullBleed = true) {
             SpeedDialSheet(
@@ -1019,7 +1021,7 @@ fun HomeScreen(
                 is SongItem -> item.artists.joinToString(", ") { it.name }
                 is AlbumItem -> joinByBullet(item.artists?.joinToString(", ") { it.name }, item.year?.toString())
                 is ArtistItem -> null
-                is PlaylistItem -> joinByBullet(item.author?.name, item.songCountText)
+                is PlaylistItem -> playlistSubtitle(item.author?.name, item.songCountText)
             },
             thumbnailUrl = item.thumbnail,
             circular = item is ArtistItem,
@@ -1057,7 +1059,7 @@ fun HomeScreen(
     val videoCard: @Composable (HomeVideo, Dp) -> Unit = { video, width ->
         HomeVideoCard(
             title = video.title,
-            subtitle = video.subtitle,
+            subtitle = video.subtitle.ifBlank { stringResource(R.string.unknown_artist) },
             videoId = video.item.id,
             fallbackThumbnailUrl = video.item.thumbnail,
             width = width,
@@ -1219,6 +1221,7 @@ fun HomeScreen(
             homePageSections.drop(1).forEach { (index, section) ->
                 list.add(HomeSection.HomePageSection(index, section.title))
             }
+            if (EditorialProjects.active.isNotEmpty()) list.add(HomeSection.EditorialProjects)
 
             applyHomeLayout(list, homeOrder, homeHidden)
         }
@@ -1474,6 +1477,37 @@ fun HomeScreen(
                 // nothing but bones while the launch intro plays; the rows reveal once it lands
                 if (!launchHold) homeSections.forEach { section ->
                     when (section) {
+                        HomeSection.EditorialProjects -> {
+                            homeItem("editorial_projects_title", revealSeen, "title") {
+                                HomeSectionTitle(title = stringResource(R.string.editorial_projects_section))
+                            }
+                            homeItem("editorial_projects_list", revealSeen, "cardRow") {
+                                LazyRow(contentPadding = PaddingValues(horizontal = HomeContentInset), horizontalArrangement = Arrangement.spacedBy(HomeCardSpacing)) {
+                                    items(EditorialProjects.active, key = { it.id }) { project ->
+                                        Column(
+                                            modifier = Modifier.width(280.dp)
+                                                .clip(RoundedCornerShape(18.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                .clickable { navController.navigate(com.mochyy.mochymusic.ui.screens.settings.modules.moduleRoute(project.moduleId)) }
+                                                .padding(12.dp),
+                                        ) {
+                                            androidx.compose.foundation.Image(
+                                                painter = painterResource(project.banner), contentDescription = null,
+                                                contentScale = ContentScale.Fit,
+                                                modifier = Modifier.fillMaxWidth().height(112.dp),
+                                            )
+                                            Text(stringResource(R.string.editorial_integration), style = MaterialTheme.typography.labelSmall)
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                androidx.compose.foundation.Image(painterResource(project.logo), null, modifier = Modifier.size(24.dp))
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(stringResource(project.title), style = MaterialTheme.typography.titleMedium)
+                                            }
+                                            Text(stringResource(project.description), style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         HomeSection.Pinned -> {
                             pinnedItems.takeIf { it.isNotEmpty() }?.let { items ->
                                 homeItem("pinned_title", revealSeen, "title") {
@@ -1740,10 +1774,10 @@ fun HomeScreen(
                                                 when {
                                                     endpoint.browseId == "FEmusic_moods_and_genres" ->
                                                         navController.navigate("mood_and_genres")
-                                                    endpoint.params != null ->
-                                                        navController.navigate("youtube_browse/${endpoint.browseId}?params=${endpoint.params}")
-                                                    else ->
-                                                        navController.navigate("browse/${endpoint.browseId}")
+                                                    !endpoint.browseId.isNullOrBlank() && endpoint.params != null ->
+                                                        navController.navigate("youtube_browse/${android.net.Uri.encode(endpoint.browseId)}?params=${android.net.Uri.encode(endpoint.params)}")
+                                                    !endpoint.browseId.isNullOrBlank() ->
+                                                        navController.navigate("browse/${android.net.Uri.encode(endpoint.browseId)}")
                                                 }
                                             }
                                         },

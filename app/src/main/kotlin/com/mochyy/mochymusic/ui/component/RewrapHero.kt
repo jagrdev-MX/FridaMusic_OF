@@ -40,6 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.mochyy.mochymusic.LocalDatabase
@@ -57,6 +60,7 @@ import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.resize
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.time.LocalDate
 import kotlin.math.sin
@@ -86,7 +90,15 @@ data class RewrapHeroItem(val card: RewrapHeroCard) : HeroCarouselItem {
 @Composable
 fun rememberRewrapHero(): RewrapHeroCard? {
     val database = LocalDatabase.current
-    val today = remember { LocalDate.now() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val today by produceState(LocalDate.now(), lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (isActive) {
+                value = LocalDate.now()
+                delay(60_000L)
+            }
+        }
+    }
     val card by produceState<RewrapHeroCard?>(null, database, today) {
         if (rewrapYearFor(today) == null) return@produceState
         val (stats, plays) = loadRewarpYear(database, today) ?: return@produceState

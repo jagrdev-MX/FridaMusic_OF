@@ -1245,7 +1245,7 @@ class MainActivity : ComponentActivity() {
                                                     if (playerBottomSheetState.isExpanded) playerBottomSheetState.collapseSoft()
                                                     navController.navigateToTab(route)
                                                 },
-                                                obscured = { playerBottomSheetState.progress > 0.001f },
+                                                obscured = chromeObscured,
                                                 modifier = barMotion,
                                             )
                                         }

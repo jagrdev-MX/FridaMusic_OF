@@ -27,24 +27,30 @@ constructor(
     @ApplicationContext val context: Context,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private val browseId = savedStateHandle.get<String>("browseId")!!
+    private val browseId = savedStateHandle.get<String>("browseId")?.takeIf { it.isNotBlank() && it != "null" }
     private val params = savedStateHandle.get<String>("params")
 
     val result = MutableStateFlow<BrowseResult?>(null)
+    val failed = MutableStateFlow(false)
 
-    init {
+    init { reload() }
+
+    fun reload() {
         viewModelScope.launch {
+            failed.value = false
+            val id = browseId ?: run { failed.value = true; return@launch }
             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
             val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, true)
             CatalogBackend
-                .browse(browseId, params)
+                .browse(id, params)
                 .onSuccess {
                     result.value = it
                         .filterExplicit(hideExplicit)
                         .filterVideoSongs(hideVideoSongs)
                         .filterYoutubeShorts(hideYoutubeShorts)
                 }.onFailure {
+                    failed.value = true
                     reportException(it)
                 }
         }

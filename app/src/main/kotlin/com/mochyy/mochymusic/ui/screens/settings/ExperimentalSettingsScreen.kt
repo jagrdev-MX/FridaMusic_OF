@@ -43,6 +43,11 @@ import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.constants.SimulateForkKey
+import com.mochyy.mochymusic.BuildConfig
+import com.mochyy.mochymusic.core.MonochromeAccess
+import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
+import com.mochyy.mochymusic.ui.screens.donate.showSupportSheet
+import com.mochyy.mochymusic.ui.screens.settings.modules.showMonochromeSupportSheet
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,6 +90,14 @@ fun ExperimentalSettingsScreen(navController: NavController) {
     val unlockLandscapeTitle = stringResource(R.string.experimental_unlock_landscape)
 
     val context = LocalContext.current
+    val diagnosticOverlay = LocalZoomOutOverlayState.current
+    val localDevelopment = BuildConfig.FRIDA_DISTRIBUTION == "local" && (BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "fast")
+    val diagnosticIcon = if (localDevelopment) painterResource(R.drawable.info) else null
+    var simulatedSongs by remember { mutableStateOf(0) }
+    var simulatedDownloads by remember { mutableStateOf(0) }
+    var simulatedBatch by remember { mutableStateOf(false) }
+    var simulatedBoth by remember { mutableStateOf(false) }
+    var supportSnapshot by remember { mutableStateOf(MonochromeAccess.diagnosticSnapshot(context)) }
     val coroutineScope = rememberCoroutineScope()
     var showRewarp by remember { mutableStateOf(false) }
 
@@ -132,6 +145,34 @@ fun ExperimentalSettingsScreen(navController: NavController) {
                         )
                     )
                     crossmixTools.forEach { add(it.copy(isSubOption = true)) }
+                    if (localDevelopment) {
+                        fun tool(label: String, action: () -> Unit) {
+                            add(SettingsItem(
+                                title = { Text(label) }, highlightKey = label,
+                                icon = diagnosticIcon,
+                                iconShape = com.mochyy.mochymusic.ui.theme.CircleShape,
+                                onClick = action,
+                            ))
+                        }
+                        tool("Vista previa: Frida Compras") { diagnosticOverlay.showSupportSheet() }
+                        tool("Vista previa: Monochrome") { diagnosticOverlay.showMonochromeSupportSheet() }
+                        tool("Simular 10 canciones") { simulatedSongs = 10 }
+                        tool("Simular 2 descargas individuales") { simulatedDownloads = 2 }
+                        tool("Simular lote de descargas") { simulatedBatch = true }
+                        tool("Simular ambos avisos (prioridad Frida)") {
+                            simulatedBoth = true
+                            diagnosticOverlay.showSupportSheet()
+                        }
+                        tool("Estado de avisos (actualizar)") { supportSnapshot = MonochromeAccess.diagnosticSnapshot(context) }
+                        add(SettingsItem(
+                            title = { Text("Diagnóstico aislado de avisos") },
+                            highlightKey = "Diagnóstico aislado de avisos",
+                            description = {
+                                Text("Real: $supportSnapshot\nSimulado: canciones=$simulatedSongs, individuales=$simulatedDownloads, lote=$simulatedBatch, ambos=$simulatedBoth. No modifica el programador.")
+                            },
+                            icon = diagnosticIcon,
+                        ))
+                    }
                     add(
                         SettingsItem(
                             title = { Text(stringResource(R.string.experimental_show_stream_source_title)) },

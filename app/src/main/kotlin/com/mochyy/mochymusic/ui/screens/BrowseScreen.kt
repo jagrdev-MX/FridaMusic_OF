@@ -11,6 +11,7 @@ package com.mochyy.mochymusic.ui.screens
  import androidx.compose.material3.ExperimentalMaterial3Api
  import androidx.compose.material3.Icon
  import androidx.compose.material3.Text
+ import androidx.compose.material3.TextButton
  import androidx.compose.material3.TopAppBar
  import androidx.compose.material3.TopAppBarScrollBehavior
  import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ package com.mochyy.mochymusic.ui.screens
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.res.painterResource
  import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.res.stringResource
  import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
  import androidx.navigation.NavController
 import com.mochyy.mochymusic.module.catalog.AlbumItem
@@ -58,6 +60,7 @@ import com.mochyy.mochymusic.module.catalog.PlaylistItem
 
      val title by viewModel.title.collectAsState()
      val items by viewModel.items.collectAsState()
+     val failed by viewModel.failed.collectAsState()
 
      val coroutineScope = rememberCoroutineScope()
      val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
@@ -68,6 +71,12 @@ import com.mochyy.mochymusic.module.catalog.PlaylistItem
          columns = GridCells.Adaptive(minSize = GridThumbnailHeight + if (gridItemSize == GridItemSize.BIG) 24.dp else (-24).dp),
          contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
      ) {
+         if (failed) {
+             item {
+                 Text(stringResource(R.string.error_unknown))
+                 TextButton(onClick = viewModel::reload) { Text(stringResource(R.string.retry)) }
+             }
+         }
          distinctItems?.let { items ->
              items(
                  items = items,
@@ -128,13 +137,16 @@ import com.mochyy.mochymusic.module.catalog.PlaylistItem
                  )
              }
 
-             if (items.isEmpty()) {
+             if (items.isEmpty() && !failed) {
+                 item { Text(stringResource(R.string.no_results_found)) }
+             }
+         }
+         if (items == null && !failed) {
                  items(8) {
                      ShimmerHost {
                          GridItemPlaceHolder(fillMaxWidth = true)
                      }
                  }
-             }
          }
      }
 

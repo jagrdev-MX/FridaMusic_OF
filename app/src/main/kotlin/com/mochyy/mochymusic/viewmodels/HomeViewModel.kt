@@ -315,7 +315,7 @@ class HomeViewModel @Inject constructor(
             filled
         }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
-    val accountName = MutableStateFlow("Guest")
+    val accountName = MutableStateFlow(context.getString(R.string.home_guest))
     val accountImageUrl = MutableStateFlow<String?>(null)
 
     fun togglePin(item: CatalogItem) {
@@ -594,7 +594,7 @@ class HomeViewModel @Inject constructor(
                     // a few of each artist's six most popular, so a refresh doesn't show the same three
                     fun pick(videos: List<SongItem>) = videos.filterExplicit(hideExplicit)
                         .take(6).shuffled().take(3)
-                        .map { ArtistVideos.homeVideo(it, artist.artist.name) }
+                        .map { ArtistVideos.homeVideo(it) }
                     pick(shelves.liveShows) to pick(shelves.musicVideos)
                 }
             }.awaitAll()
@@ -607,14 +607,26 @@ class HomeViewModel @Inject constructor(
             limit = 12,
         ).distinctBy { it.item.id }
 
-        // nothing back (offline mid-load, a hiccup) keeps what's already on screen
-        if (live.isNotEmpty()) {
-            liveShows.value = live
-            homeFeedCache.saveLiveShows(live)
+        // Artist shelves are recommendation seeds. A bounded queue lookup supplies the
+        // video's own credits; when it cannot, leave the artist unknown.
+        val canonical = (live + official).map { it.item.id }.distinct().chunked(12)
+            .flatMap { ids -> CatalogBackend.queue(videoIds = ids).getOrNull().orEmpty() }
+            .filter { it.artists.isNotEmpty() }.associateBy { it.id }
+        fun credits(rows: List<com.mochyy.mochymusic.utils.HomeVideo>) = rows.map { video ->
+            val own = canonical[video.item.id]
+            val item = video.item.copy(artists = own?.artists.orEmpty())
+            ArtistVideos.feedVideo(item)
         }
-        if (official.isNotEmpty()) {
-            musicVideos.value = official
-            homeFeedCache.saveMusicVideos(official)
+        val liveWithCredits = credits(live)
+        val officialWithCredits = credits(official)
+        // nothing back (offline mid-load, a hiccup) keeps what's already on screen
+        if (liveWithCredits.isNotEmpty()) {
+            liveShows.value = liveWithCredits
+            homeFeedCache.saveLiveShows(liveWithCredits)
+        }
+        if (officialWithCredits.isNotEmpty()) {
+            musicVideos.value = officialWithCredits
+            homeFeedCache.saveMusicVideos(officialWithCredits)
         }
     }
 
@@ -1313,7 +1325,7 @@ class HomeViewModel @Inject constructor(
                         // the first load() fetches these itself, a later sign-in has to do it here
                         if (signedInLater) loadAccountPlaylists()
                     } else {
-                        accountName.value = "Guest"
+                        accountName.value = context.getString(R.string.home_guest)
                         accountImageUrl.value = null
                         accountPlaylists.value = null
                     }

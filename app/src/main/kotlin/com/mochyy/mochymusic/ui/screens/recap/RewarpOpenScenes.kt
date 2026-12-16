@@ -183,7 +183,7 @@ private fun RewarpIntroScene(bundle: RewarpBundle, m: Mock, seconds: () -> Float
 @Composable
 private fun HeroMark(m: Mock, density: Density, seconds: () -> Float, enterAt: Float, leaveAt: Float) {
     Icon(
-        painter = painterResource(R.drawable.ic_mochy_mark),
+        painter = painterResource(R.drawable.frida_mark),
         contentDescription = null,
         tint = Color.White.copy(alpha = 0.62f),
         modifier = Modifier

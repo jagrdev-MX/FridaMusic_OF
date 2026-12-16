@@ -32,6 +32,12 @@ fun joinByBullet(vararg str: String?) =
             it.isNullOrEmpty()
         }.joinToString(separator = " • ")
 
+/** Keep distinct playlist facts while ignoring a repeated label supplied in both fields. */
+fun playlistSubtitle(author: String?, count: String?): String =
+    listOfNotNull(author?.trim()?.takeIf { it.isNotEmpty() }, count?.trim()?.takeIf { it.isNotEmpty() })
+        .distinctBy { it.replace(Regex("\\s+"), " ").lowercase() }
+        .joinToString(" • ")
+
 // the id as a youtube video id (11 letters, digits, - or _), null for local files and anything else
 fun youtubeIdOrNull(id: String?): String? = id?.takeIf { YouTubeIdPattern.matches(it) }
 

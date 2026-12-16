@@ -400,6 +400,13 @@ data class PlaylistContinuationPage(
 )
 
 @Serializable
+data class QueueChip(
+    val title: String,
+    val endpoint: WatchEndpoint? = null,
+    val isSelected: Boolean = false,
+)
+
+@Serializable
 data class NextResult(
     val title: String? = null,
     val items: List<SongItem> = emptyList(),
@@ -408,6 +415,7 @@ data class NextResult(
     val relatedEndpoint: BrowseEndpoint? = null,
     val continuation: String? = null,
     val endpoint: WatchEndpoint = WatchEndpoint(),
+    val chips: List<QueueChip> = emptyList(),
 )
 
 @Serializable

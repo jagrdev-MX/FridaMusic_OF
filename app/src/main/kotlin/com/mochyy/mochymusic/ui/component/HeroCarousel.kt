@@ -1649,6 +1649,16 @@ private fun drawGachaMesh(
 
 private enum class GachaPhase { Idle, Rolling, Landed }
 
+// Home can leave composition while another destination is open. Keep the last drawn field
+// instead of showing the default palette for a frame on every return.
+private object GachaAppearance {
+    var light = GachaDefaultTint.light
+    var deep = GachaDefaultTint.deep
+    var above = GachaDefaultTint.light
+    var below = GachaDefaultTint.deep
+    var clock = 0f
+}
+
 @Stable
 private class GachaState {
     var candidates by mutableStateOf<List<MediaMetadata>>(emptyList())
@@ -1765,17 +1775,39 @@ private fun GachaPage(
     }
 
     // read only while drawing, so a new frame redraws the card without recomposing it
-    val light = remember { mutableStateOf(GachaDefaultTint.light) }
-    val deep = remember { mutableStateOf(GachaDefaultTint.deep) }
+    val light = remember { mutableStateOf(GachaAppearance.light) }
+    val deep = remember { mutableStateOf(GachaAppearance.deep) }
     // the covers just above and below the pointer, their colours drift through the field too so it shifts as the reel turns
-    val above = remember { mutableStateOf(GachaDefaultTint.light) }
-    val below = remember { mutableStateOf(GachaDefaultTint.deep) }
-    val clock = remember { mutableFloatStateOf(0f) }
+    val above = remember { mutableStateOf(GachaAppearance.above) }
+    val below = remember { mutableStateOf(GachaAppearance.below) }
+    val clock = remember { mutableFloatStateOf(GachaAppearance.clock) }
     val speed = remember { mutableFloatStateOf(0f) }
 
     // nor does one hidden under the player or behind a page that's opening
     val currentHeld by androidx.compose.runtime.rememberUpdatedState(held)
-    LaunchedEffect(state) {
+    val gachaLifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(state, state.phase, candidates, state.tints.size, gachaLifecycle, com.mochyy.mochymusic.ui.utils.AppMotion.enabled) {
+        if (!com.mochyy.mochymusic.ui.utils.AppMotion.enabled) {
+            val count = candidates.size
+            val base = floor(state.reel.value).toInt()
+            val tint = if (count > 0) state.tints[candidates[base.mod(count)].id] else null
+            if (tint != null) {
+            light.value = tint.light
+            deep.value = tint.deep
+            above.value = tint.light
+            below.value = tint.deep
+            GachaAppearance.light = tint.light
+            GachaAppearance.deep = tint.deep
+            GachaAppearance.above = tint.light
+            GachaAppearance.below = tint.deep
+            }
+            speed.floatValue = 0f
+            return@LaunchedEffect
+        }
+        if (state.phase == GachaPhase.Landed) {
+            snapshotFlow { state.burst.value }.first { it > 0f }
+        }
+        gachaLifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
         var lastNanos = 0L
         var lastReel = state.reel.value
         var idleTime = 0f
@@ -1798,15 +1830,15 @@ private fun GachaPage(
                 lastReel = reel
 
                 // the colours under the pointer blended between the two covers either side, the background trails them a little so a fast spin washes rather than flashes
-                var aboveTarget = GachaDefaultTint.light
-                var belowTarget = GachaDefaultTint.deep
+                var aboveTarget = above.value
+                var belowTarget = below.value
                 val target = if (count == 0) {
-                    GachaDefaultTint
+                    GachaTint(light.value, deep.value)
                 } else {
                     val base = floor(reel).toInt()
                     val between = reel - base
                     fun tintAt(offset: Int) = state.tints[state.candidates[(base + offset).mod(count)].id]
-                    val from = tintAt(0) ?: GachaDefaultTint
+                    val from = tintAt(0) ?: GachaTint(light.value, deep.value)
                     val to = tintAt(1) ?: from
                     aboveTarget = lerp((tintAt(-1) ?: from).light, from.light, between)
                     belowTarget = lerp(to.deep, (tintAt(2) ?: to).deep, between)
@@ -1824,11 +1856,18 @@ private fun GachaPage(
                     above.value = settle(above.value, aboveTarget, follow)
                     below.value = settle(below.value, belowTarget, follow)
                     clock.floatValue += step
+                    GachaAppearance.light = light.value
+                    GachaAppearance.deep = deep.value
+                    GachaAppearance.above = above.value
+                    GachaAppearance.below = below.value
+                    GachaAppearance.clock = clock.floatValue
                 }
                 wasBusy = busy
             }
+            if (state.phase == GachaPhase.Landed && state.burst.value <= 0f) break
             // idle, there's no need to wake on every vsync just to wait out the step
             if (!wasBusy) delay(IdleWakeMillis)
+        }
         }
     }
 

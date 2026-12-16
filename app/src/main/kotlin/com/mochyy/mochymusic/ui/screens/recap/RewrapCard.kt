@@ -6,6 +6,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -13,14 +15,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -68,6 +68,7 @@ import com.mochyy.mochymusic.ui.component.SheetPillButton
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.utils.rememberPreference
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 // the concept's card is 494 x 816; everything on it is placed on that frame and scaled to the card's real width
@@ -143,15 +144,19 @@ internal fun RewrapShareCard(bundle: RewarpBundle, modifier: Modifier = Modifier
             style = heading.copy(fontSize = sp(minutesSize), letterSpacing = (-0.05).em),
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.offset(dp(241f), dp(158f - 0.97f * minutesSize)),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.offset(dp(241f), dp(158f - 0.97f * minutesSize)).width(dp(MinutesWidth)),
         )
         Text(
             text = stringResource(R.string.rw_card_minutes_listened),
             style = line.copy(fontSize = sp(15f), color = Color.White.copy(alpha = 0.7f)),
-            modifier = Modifier.offset(dp(243f), dp(164f)),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.offset(dp(243f), dp(164f)).width(dp(MinutesWidth)),
         )
 
-        Text(stringResource(R.string.rw_card_top_songs), style = heading, modifier = Modifier.offset(dp(42f), dp(236f)))
+        Text(stringResource(R.string.rw_card_top_songs), style = heading.copy(fontSize = sp(25f)), maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(dp(42f), dp(236f)).width(dp(210f)))
         songs.forEachIndexed { i, song ->
             CardRow(
                 picture = song.thumbnailUrl, round = false, text = "${i + 1}. ${song.title}", style = line,
@@ -159,7 +164,8 @@ internal fun RewrapShareCard(bundle: RewarpBundle, modifier: Modifier = Modifier
             )
         }
 
-        Text(stringResource(R.string.rw_card_top_artists), style = heading, modifier = Modifier.offset(dp(280f), dp(240f)))
+        Text(stringResource(R.string.rw_card_top_artists), style = heading.copy(fontSize = sp(25f)), maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(dp(280f), dp(240f)).width(dp(180f)))
         artists.forEachIndexed { i, artist ->
             CardRow(
                 picture = artist.thumbnailUrl, round = true, text = "${i + 1}. ${artist.name}", style = line,
@@ -168,10 +174,11 @@ internal fun RewrapShareCard(bundle: RewarpBundle, modifier: Modifier = Modifier
         }
 
         if (albums.isNotEmpty()) {
-            Text(stringResource(R.string.rw_card_top_albums), style = heading, modifier = Modifier.offset(dp(38f), dp(462f)))
-            albums.forEachIndexed { i, album ->
-                Column(Modifier.offset(dp(38f + i * 122f), dp(509f)).width(dp(104f))) {
-                    RecapArtwork(url = album.coverUrl, decodePx = ArtSmall, shape = RoundedCornerShape(dp(14f)), modifier = Modifier.size(dp(104f)))
+            Text(stringResource(R.string.rw_card_top_albums), style = heading.copy(fontSize = sp(25f)), maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(dp(38f), dp(462f)).width(dp(420f)))
+            albums.take(4).forEachIndexed { i, album ->
+                Column(Modifier.offset(dp(38f + i * 107f), dp(509f)).width(dp(94f))) {
+                    RecapArtwork(url = album.coverUrl, decodePx = ArtSmall, shape = RoundedCornerShape(dp(14f)), modifier = Modifier.size(dp(94f)))
                     Spacer(Modifier.height(dp(8f)))
                     Text(album.title, style = line.copy(fontSize = sp(15f), fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     album.artist?.let {
@@ -182,7 +189,7 @@ internal fun RewrapShareCard(bundle: RewarpBundle, modifier: Modifier = Modifier
         }
 
         Icon(
-            painter = painterResource(R.drawable.ic_mochy_mark),
+            painter = painterResource(R.drawable.frida_mark),
             contentDescription = null,
             tint = Color.White.copy(alpha = 0.85f),
             modifier = Modifier.offset(dp(40f), dp(732f)).size(dp(34f), dp(37f)),
@@ -272,12 +279,34 @@ private fun RewrapCardSheet(bundle: RewarpBundle) {
     val capture = rememberGraphicsLayer()
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<Int?>(null) }
-    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth(0.78f).widthIn(max = 320.dp).clip(RoundedCornerShape(26.dp))) {
+    var exportJob by remember { mutableStateOf<Job?>(null) }
+    fun export(share: Boolean) {
+        if (busy) return
+        busy = true
+        status = null
+        exportJob = scope.launch {
+            try {
+                val done = exportRecapPhoto(context, capture, "rewrap-${bundle.year}-card",
+                    saveImage = !share, shareImage = share)
+                status = if (!done) R.string.rc_new_export_failed else if (share) R.string.rw_card_ready_to_share else R.string.rc_new_export_saved
+            } catch (_: CancellationException) {
+                status = null
+            } catch (_: Throwable) {
+                status = R.string.rc_new_export_failed
+            } finally {
+                busy = false
+                exportJob = null
+            }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cardWidth = minOf(maxWidth * 0.78f, 320.dp, maxHeight * 0.65f * (CardW / CardH))
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.width(cardWidth).aspectRatio(CardW / CardH).clip(RoundedCornerShape(26.dp))) {
             RewrapShareCard(
                 bundle,
                 Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     // recorded inside the rounding, so the shared picture keeps its square corners
                     .drawWithContent {
                         capture.record { this@drawWithContent.drawContent() }
@@ -289,26 +318,19 @@ private fun RewrapCardSheet(bundle: RewarpBundle) {
         SheetPillButton(
             text = stringResource(if (busy) R.string.rw_card_sharing else R.string.rw_card_share),
             enabled = !busy,
-            onClick = {
-                busy = true
-                status = null
-                scope.launch {
-                    val saved = try {
-                        exportRecapPhoto(context, capture, "rewrap-${bundle.year}-card")
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Throwable) {
-                        status = R.string.rc_new_export_failed
-                        false
-                    }
-                    if (saved) status = R.string.rc_new_export_saved
-                    busy = false
-                }
-            },
+            onClick = { export(share = true) },
         )
+        Spacer(Modifier.height(10.dp))
+        SheetPillButton(text = stringResource(R.string.rw_card_save), enabled = !busy,
+            onClick = { export(share = false) })
+        if (busy) {
+            Spacer(Modifier.height(10.dp))
+            SheetPillButton(text = stringResource(R.string.rc_new_export_cancel), onClick = { exportJob?.cancel() })
+        }
         status?.let {
             Spacer(Modifier.height(10.dp))
             Text(stringResource(it), color = Color.White.copy(alpha = 0.6f), fontFamily = InterFontFamily, fontSize = 13.sp)
+        }
         }
     }
 }

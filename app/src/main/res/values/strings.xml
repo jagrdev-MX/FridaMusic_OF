@@ -514,4 +514,16 @@
     <string name="playback_hold_previous">Hold previous arrow</string>
     <string name="playback_hold_next">Hold next arrow</string>
     <string name="playback_hold_description">Temporary multiplier of the current speed while holding. Set each arrow independently.</string>
+    <string name="preload_section">Smart preloading</string>
+    <string name="preload_next">Preload upcoming songs</string>
+    <string name="preload_next_desc">Prepare a small start of the next track when supported.</string>
+    <string name="preload_count_desc">Number of upcoming songs</string>
+    <string name="preload_wifi">Wi-Fi only</string>
+    <string name="preload_wifi_desc">Avoid preloading on metered networks.</string>
+    <string name="preload_lyrics">Preload lyrics</string>
+    <string name="preload_lyrics_desc">Fetch the next song’s lyrics when available.</string>
+    <string name="editorial_projects_section">Collaborations and projects</string>
+    <string name="editorial_integration">Authorized integration</string>
+    <string name="editorial_monochrome_title">FridaMusic × Monochrome</string>
+    <string name="editorial_monochrome_description">Explore the optional Monochrome music module.</string>
 </resources>

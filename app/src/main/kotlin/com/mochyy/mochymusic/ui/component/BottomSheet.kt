@@ -828,13 +828,19 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectSh
         }
     }
     val distance = total.getDistance()
-    onDragStart(started.position)
-    onDrag(started, if (distance > 0f) total * ((distance - slop) / distance) else Offset.Zero)
-    val finished = drag(started.id) {
-        onDrag(it, it.positionChange())
-        it.consume()
+    onDragStart(down.position)
+    var ended = false
+    try {
+        onDrag(started, if (distance > 0f) total * ((distance - slop) / distance) else Offset.Zero)
+        val finished = drag(started.id) {
+            onDrag(it, it.positionChange())
+            it.consume()
+        }
+        ended = true
+        if (finished) onDragEnd() else onDragCancel()
+    } finally {
+        if (!ended) onDragCancel()
     }
-    if (finished) onDragEnd() else onDragCancel()
 }
 
 // its own function, so the sheet leaving collapsed or dismissed doesn't recompose the whole sheet

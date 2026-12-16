@@ -59,6 +59,7 @@ import com.mochyy.mochymusic.constants.AudioQualityKey
 import com.mochyy.mochymusic.eq.audio.AudioTap
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.utils.rememberEnumPreference
+import com.mochyy.mochymusic.utils.rememberPreference
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -82,6 +83,10 @@ private class Effective(val quality: AudioQuality, val title: String, val format
 
 @Composable
 fun AudioQualityScreen(navController: NavController, modules: ModulesViewModel = hiltViewModel()) {
+    val (preloadEnabled, setPreloadEnabled) = rememberPreference(com.mochyy.mochymusic.constants.PreloadNextSongEnabledKey, true)
+    val (preloadLimit, setPreloadLimit) = rememberPreference(com.mochyy.mochymusic.constants.PreloadNextSongLimitKey, 1)
+    val (preloadWifi, setPreloadWifi) = rememberPreference(com.mochyy.mochymusic.constants.PreloadWifiOnlyKey, false)
+    val (preloadLyrics, setPreloadLyrics) = rememberPreference(com.mochyy.mochymusic.constants.PreloadLyricsEnabledKey, false)
     val (stored, onQuality) = rememberEnumPreference(AudioQualityKey, defaultValue = AudioQuality.AUTO)
     val (downloadQuality, onDownloadQuality) = rememberEnumPreference(
         com.mochyy.mochymusic.constants.DownloadQualityKey,
@@ -121,7 +126,7 @@ fun AudioQualityScreen(navController: NavController, modules: ModulesViewModel =
     val first = order.firstOrNull(usable)
     val effective = when (first) {
         null -> Effective(AudioQuality.LOW, stringResource(R.string.aq_nothing_on), stringResource(R.string.aq_turn_provider_on))
-        MonochromeModule.Id -> Effective(AudioQuality.LOSSLESS, "Monochrome", "FLAC · lossless")
+        MonochromeModule.Id -> Effective(AudioQuality.LOSSLESS, "Monochrome", stringResource(R.string.aq_monochrome_requested))
         ServiceIds.APPLE_MUSIC -> {
             val pick = entries.firstOrNull { it.module.info.id == first }?.picks?.get("quality")
             if (pick == "he64") Effective(AudioQuality.MEDIUM, "Apple Music", "HE-AAC 64")
@@ -193,6 +198,17 @@ fun AudioQualityScreen(navController: NavController, modules: ModulesViewModel =
                     navController.navigate(com.mochyy.mochymusic.ui.screens.settings.modules.moduleRoute(id))
                 }
             }
+        }
+
+        Spacer(Modifier.height(24.dp))
+        LabSheetTitle(stringResource(R.string.preload_section))
+        LabGroup {
+            QualityRow(stringResource(R.string.preload_next), stringResource(R.string.preload_next_desc), preloadEnabled, true) { setPreloadEnabled(!preloadEnabled) }
+            listOf(1, 2, 3, 5).forEach { count ->
+                QualityRow("$count", stringResource(R.string.preload_count_desc), preloadLimit == count, preloadEnabled) { setPreloadLimit(count) }
+            }
+            QualityRow(stringResource(R.string.preload_wifi), stringResource(R.string.preload_wifi_desc), preloadWifi, preloadEnabled) { setPreloadWifi(!preloadWifi) }
+            QualityRow(stringResource(R.string.preload_lyrics), stringResource(R.string.preload_lyrics_desc), preloadLyrics, preloadEnabled) { setPreloadLyrics(!preloadLyrics) }
         }
 
         // what a download from youtube is saved as; the download order below picks where each download comes from

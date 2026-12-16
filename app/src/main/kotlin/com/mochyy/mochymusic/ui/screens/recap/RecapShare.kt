@@ -376,7 +376,10 @@ private fun ShareWideTile(
 // photo and full receipt
 
 /** the story as it stands on screen, without the progress bar or the guide, as a png */
-internal suspend fun exportRecapPhoto(context: Context, captureLayer: GraphicsLayer, monthLabel: String): Boolean {
+internal suspend fun exportRecapPhoto(
+    context: Context, captureLayer: GraphicsLayer, monthLabel: String,
+    saveImage: Boolean = true, shareImage: Boolean = true,
+): Boolean {
     val imageBitmap = captureLayer.toImageBitmap()
     val file = withContext(Dispatchers.Default) {
         val raw = imageBitmap.asAndroidBitmap()
@@ -386,9 +389,9 @@ internal suspend fun exportRecapPhoto(context: Context, captureLayer: GraphicsLa
             newExportFile(context, "png", monthLabel).also { out -> out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         }
     }
-    val saved = saveToGallery(context, file, "image/png")
-    shareFile(context, file, "image/png")
-    return saved
+    val saved = saveImage && saveToGallery(context, file, "image/png")
+    if (shareImage) shareFile(context, file, "image/png")
+    return saved || shareImage
 }
 
 internal class RecapReceiptExportRequest(
@@ -446,7 +449,7 @@ internal suspend fun exportRecapReceipt(
         frames.warmUp(6)
         val frame = frames.capture()
         val file = withContext(Dispatchers.IO) {
-            newExportFile(context, "png", "${request.bundle.story.monthName}-receipt").also { out ->
+            newExportFile(context, "png", "${request.bundle.story.stats.range.exportLabel()}-Receipt").also { out ->
                 out.outputStream().use { frame.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         }
@@ -506,7 +509,8 @@ internal suspend fun exportRecapVideo(context: Context, host: ViewGroup, request
         val song = request.bundle.snippetFor(chapter)?.let { id ->
             request.songSource?.let { source -> songAudio(request.database, id, source, clipMs) }
         }
-        val out = newExportFile(context, "mp4", request.bundle.story.monthName)
+        val range = request.bundle.story.stats.range
+        val out = newExportFile(context, "mp4", range.exportLabel())
         try {
             renderVideo(context, frames, playhead, work, totalFrames, width, height, fps, clipMs, song, out)
         } catch (e: ExportException) {
@@ -790,6 +794,9 @@ internal fun RecapBundle.snippetFor(chapter: RecapChapter): String? = when (chap
 
 // files
 
+internal fun StatsRange.exportLabel(): String =
+    if (kind == StatsRange.Kind.Month) "$year-${month.toString().padStart(2, '0')}" else "$year"
+
 private fun exportDir(context: Context): File = File(context.cacheDir, ExportDir).apply { mkdirs() }
 
 private fun carrierImage(context: Context): File {
@@ -806,8 +813,9 @@ private fun carrierImage(context: Context): File {
 private fun newExportFile(context: Context, ext: String, monthLabel: String): File {
     val dir = exportDir(context)
     dir.listFiles()?.filter { it.name != "carrier.png" && System.currentTimeMillis() - it.lastModified() > 60_000L }?.forEach { it.delete() }
-    val slug = monthLabel.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "recap" }
-    return File(dir, "mochy-$slug-${System.currentTimeMillis()}.$ext")
+    val annual = monthLabel.startsWith("rewrap-", ignoreCase = true)
+    val label = if (annual) monthLabel.substringAfter('-') else monthLabel
+    return com.mochyy.mochymusic.ui.player.share.FridaExportIdentity.file(dir, if (annual) "Chirp" else "Recap", label, ext)
 }
 
 // the shared folders only take files without a permission from android 10 on
@@ -817,8 +825,9 @@ private suspend fun saveToGallery(context: Context, file: File, mimeType: String
         val isVideo = mimeType.startsWith("video")
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+            put(MediaStore.MediaColumns.TITLE, file.nameWithoutExtension)
             put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, (if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/Mochy")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, com.mochyy.mochymusic.ui.player.share.FridaExportIdentity.galleryPath(isVideo))
         }
         val collection = if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val uri = context.contentResolver.insert(collection, values) ?: return@runCatching false
@@ -832,6 +841,8 @@ private fun shareFile(context: Context, file: File, mimeType: String) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = mimeType
         putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, "FridaMusic")
+        putExtra(Intent.EXTRA_TITLE, file.name)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(Intent.createChooser(send, context.getString(R.string.rc_new_share_chooser)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

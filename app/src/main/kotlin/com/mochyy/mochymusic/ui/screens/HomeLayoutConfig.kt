@@ -25,6 +25,7 @@ enum class HomeCategorySlot(
     MusicVideos("music_videos", R.string.music_videos_for_you, R.drawable.slow_motion_video),
     AllTimeHits("all_time_hits", R.string.all_time_hits, R.drawable.ic_np_star_filled),
     DiscoverFeed("feed", R.string.home_section_discover_feed, R.drawable.discover_tune),
+    EditorialProjects("editorial_projects", R.string.editorial_projects_section, R.drawable.explore_outlined),
     ;
 
     companion object {
@@ -65,6 +66,7 @@ fun HomeSection.toSlot(): HomeCategorySlot = when (this) {
     HomeSection.DontForgetTheseSongs -> HomeCategorySlot.DontForgetTheseSongs
     HomeSection.MusicVideos -> HomeCategorySlot.MusicVideos
     HomeSection.AllTimeHits -> HomeCategorySlot.AllTimeHits
+    HomeSection.EditorialProjects -> HomeCategorySlot.EditorialProjects
     is HomeSection.Category -> HomeCategorySlot.Recommendations
     is HomeSection.HomePageSection -> HomeCategorySlot.DiscoverFeed
 }

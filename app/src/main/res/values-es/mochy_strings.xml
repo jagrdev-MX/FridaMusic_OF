@@ -7,6 +7,8 @@
     <string name="back_button_desc">Atrás</string>
     <string name="no_title">Sin título</string>
     <string name="unknown_artist">Artista desconocido</string>
+    <string name="home_guest">Invitado</string>
+    <string name="search_in_section">Buscar en %1$s</string>
     <string name="unknown_item_type">Tipo de elemento desconocido</string>
     <string name="loading_charts">Cargando listas de éxitos…</string>
     <string name="retry_button">Reintentar</string>

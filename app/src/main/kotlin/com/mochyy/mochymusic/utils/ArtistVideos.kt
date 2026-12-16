@@ -83,7 +83,7 @@ object ArtistVideos {
 
     /** a video from YouTube's feed, which can be by anyone, so it carries its own artist line */
     fun feedVideo(item: SongItem): HomeVideo {
-        val artists = item.artists.joinToString(", ") { it.name }
+        val artists = item.artists.map { it.name }.filter { it.isNotBlank() }.distinct().joinToString(", ")
         return HomeVideo(
             item = item,
             title = item.artists.firstOrNull()?.let { cleanTitle(item.title, it.name) } ?: item.title,
@@ -98,10 +98,10 @@ object ArtistVideos {
             .take(limit)
             .ifEmpty { null }
 
-    fun homeVideo(item: SongItem, artist: String) = HomeVideo(
+    fun homeVideo(item: SongItem) = HomeVideo(
         item = item,
-        title = cleanTitle(item.title, artist),
-        subtitle = artist,
+        title = item.artists.firstOrNull()?.let { cleanTitle(item.title, it.name) } ?: item.title,
+        subtitle = item.artists.map { it.name }.filter { it.isNotBlank() }.distinct().joinToString(", "),
     )
 
     /** one from each artist in turn, so a single artist can't fill the whole row */

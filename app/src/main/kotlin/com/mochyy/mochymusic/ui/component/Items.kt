@@ -105,6 +105,7 @@ import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.utils.joinByBullet
+import com.mochyy.mochymusic.utils.playlistSubtitle
 import com.mochyy.mochymusic.utils.makeTimeString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -958,7 +959,7 @@ fun YouTubeListItem(
                     joinByBullet(item.artists.joinToString { it.name }, makeTimeString(item.duration?.times(1000L)))
                 is AlbumItem -> joinByBullet(item.artists?.joinToString { it.name }, item.year?.toString())
                 is ArtistItem -> null
-                is PlaylistItem -> joinByBullet(item.author?.name, item.songCountText)
+                is PlaylistItem -> playlistSubtitle(item.author?.name, item.songCountText)
             },
             badges = badges,
             thumbnailContent = {
@@ -1031,7 +1032,7 @@ fun YouTubeGridItem(
             is SongItem -> joinByBullet(item.artists.joinToString { it.name }, makeTimeString(item.duration?.times(1000L)))
             is AlbumItem -> joinByBullet(item.artists?.joinToString { it.name }, item.year?.toString())
             is ArtistItem -> null
-            is PlaylistItem -> joinByBullet(item.author?.name, item.songCountText)
+            is PlaylistItem -> playlistSubtitle(item.author?.name, item.songCountText)
         }
         if (subtitle != null) {
             Text(

@@ -103,7 +103,8 @@ class SourceModules @Inject constructor(
         ((id == YouTubeId && CatalogBackend.isAvailable.value) || module(id)?.accountState() is AccountState.SignedIn)
 
     /** whether [id] can give a download: active catalog pack when available, or a module when on and signed in */
-    fun isUsableForDownload(id: String): Boolean = (id == YouTubeId && CatalogBackend.isAvailable.value) || isUsable(id)
+    fun isUsableForDownload(id: String): Boolean = id != com.mochyy.mochymusic.module.monochrome.MonochromeModule.Id &&
+        ((id == YouTubeId && CatalogBackend.isAvailable.value) || isUsable(id))
 
     fun nameOf(id: String): String = if (id == YouTubeId) {
         CatalogBackend.activeProviderName.value ?: "Catalog source"

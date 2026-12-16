@@ -19,6 +19,7 @@ object MonochromeAccess {
 
     // The shared support scheduler limits both prompts to four slots per week and this gap.
     const val supportMinGapMs = 12L * 60 * 60 * 1000
+    private const val supportWeekMs = 7L * 24 * 60 * 60 * 1000
     private val lock = Any()
     private fun file(context: Context): AtomicFile {
         val root = Profiles.root(context).apply { mkdirs() }
@@ -39,9 +40,13 @@ object MonochromeAccess {
         }
     }
 
-    fun notePlayback(context: Context) {
+    fun noteValidPlayback(context: Context) {
         if (available) synchronized(lock) {
-            save(context, read(context).put("last_use", System.currentTimeMillis()))
+            val state = read(context)
+            val count = state.optInt("valid_plays") + 1
+            state.put("valid_plays", count)
+            if (count >= 10) state.put("pending", true)
+            save(context, state)
         }
     }
 
@@ -50,8 +55,8 @@ object MonochromeAccess {
         return synchronized(lock) {
             val state = read(context)
             val shown = state.optLong("last_shown")
-            val used = state.optLong("last_use")
-            used > shown && state.optString("last_prompt") != "monochrome" &&
+            state.optBoolean("pending") && state.optLong("mono_week") < System.currentTimeMillis() - supportWeekMs &&
+                countThisWeek(state, System.currentTimeMillis()) < 4 &&
                 System.currentTimeMillis() - shown >= supportMinGapMs
         }
     }
@@ -59,16 +64,54 @@ object MonochromeAccess {
     fun noteShown(context: Context) {
         synchronized(lock) {
             val now = System.currentTimeMillis()
-            save(context, read(context).put("last_shown", now).put("last_prompt", "monochrome")
-                .put("last_support_prompt_shown", now))
+            val state = read(context)
+            recordSharedSlot(state, now)
+            save(context, state.put("last_shown", now).put("last_prompt", "monochrome")
+                .put("last_support_prompt_shown", now).put("mono_week", now)
+                .put("pending", false).put("valid_plays", 0))
         }
     }
 
     fun noteFridaPromptShown(context: Context) {
         synchronized(lock) {
-            save(context, read(context).put("last_prompt", "frida")
-                .put("last_support_prompt_shown", System.currentTimeMillis()))
+            val now = System.currentTimeMillis()
+            val state = read(context)
+            recordSharedSlot(state, now)
+            state.put("frida_week_count", state.optInt("frida_week_count") + 1)
+            save(context, state.put("last_prompt", "frida").put("last_support_prompt_shown", now))
         }
+    }
+
+    fun canShowAutomatic(context: Context): Boolean = synchronized(lock) {
+        countThisWeek(read(context), System.currentTimeMillis()) < 4
+    }
+
+    fun canShowFrida(context: Context): Boolean = synchronized(lock) {
+        val state = read(context)
+        val now = System.currentTimeMillis()
+        countThisWeek(state, now) < 4 &&
+            !(countThisWeek(state, now) > 0 && state.optBoolean("pending") && state.optLong("mono_week") < now - supportWeekMs &&
+                state.optInt("frida_week_count") >= 3)
+    }
+
+    fun diagnosticSnapshot(context: Context): String = synchronized(lock) {
+        val state = read(context)
+        "plays=${state.optInt("valid_plays")}, pending=${state.optBoolean("pending")}, " +
+            "shared=${countThisWeek(state, System.currentTimeMillis())}/4, " +
+            "next=${java.time.Instant.ofEpochMilli((state.optLong("last_support_prompt_shown") + supportMinGapMs).coerceAtLeast(System.currentTimeMillis()))}"
+    }
+
+    private fun countThisWeek(state: JSONObject, now: Long): Int =
+        state.optLong("support_week_start").takeIf { it > 0 && now - it < supportWeekMs }
+            ?.let { state.optInt("support_week_count") } ?: 0
+
+    private fun recordSharedSlot(state: JSONObject, now: Long) {
+        val count = countThisWeek(state, now)
+        if (count == 0) {
+            state.put("support_week_start", now)
+            state.put("frida_week_count", 0)
+        }
+        state.put("support_week_count", count + 1)
     }
 
     fun recentlyShown(context: Context): Boolean = synchronized(lock) {

@@ -43,6 +43,7 @@ private const val GlowPeakAlpha = 0.9f
 private const val GlowReachFraction = 0.95f
 private const val GlowStopCount = 12
 private val GlowStopPositions = FloatArray(GlowStopCount + 1) { it / GlowStopCount.toFloat() }
+private var lastGlowPair: Pair<Color, Color>? = null
 
 // the soft wash at the top of the listen now and hop in homes: the first cover tints the left corner, the second the right
 @Composable
@@ -55,8 +56,13 @@ fun HomeTopGlow(
     if (LookTheme.noCoverTint) return
     val context = LocalContext.current
     // seeded from the cache so coming back to home shows the glow straight away instead of fading it in again
-    val colors = remember { mutableStateOf(cachedGlowPair(coverUrls)) }
-    LaunchedEffect(coverUrls) { colors.value = loadGlowPair(context, coverUrls) }
+    val colors = remember { mutableStateOf(cachedGlowPair(coverUrls) ?: lastGlowPair) }
+    LaunchedEffect(coverUrls) {
+        loadGlowPair(context, coverUrls)?.let {
+            colors.value = it
+            lastGlowPair = it
+        }
+    }
 
     // starts from clear, so the wash fades in once the covers are sampled and blends over when they change
     val left = animateColorAsState(colors.value?.first ?: Color.Transparent, tween(700), label = "homeGlowLeft")

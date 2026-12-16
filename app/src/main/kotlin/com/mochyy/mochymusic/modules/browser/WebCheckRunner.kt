@@ -15,6 +15,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.mochyy.mochymusic.core.MonochromeAccess
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -118,6 +120,20 @@ object WebCheckRunner {
         view.layout(0, 0, width, height)
 
         val running = Running(check, view)
+        // The official mobile client receives Turnstile's own callback at document start.
+        // The widget remains on the provider's page and is completed by the user.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
+            WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            val origins = setOf("https://monochrome.st")
+            WebViewCompat.addWebMessageListener(view, "MonoNative", origins) { _, message, _, isMainFrame, _ ->
+                if (isMainFrame) when (message.data?.substringBefore(':')) {
+                    "token" -> message.data?.substringAfter(':')?.takeIf { it.isNotBlank() }?.let(token::complete)
+                    "state" -> running.needsTap = message.data?.substringAfter(':') == "interactive"
+                    "error" -> token.complete(null)
+                }
+            }
+            WebViewCompat.addDocumentStartJavaScript(view, ChallengeHook, origins)
+        }
         current.value = running
         view.loadUrl(check.url)
         poll(running, token, SystemClock.elapsedRealtime())
@@ -174,4 +190,30 @@ object WebCheckRunner {
     }
 
     private const val Tag = "WebCheck"
+    private val ChallengeHook = """
+        (function () {
+          var notify = function (type, value) { try { MonoNative.postMessage(type + ':' + (value == null ? '' : String(value))); } catch (e) {} };
+          var wrap = function (ts) {
+            if (!ts || ts.__fridaMono || typeof ts.render !== 'function') return ts;
+            var render = ts.render;
+            ts.render = function (element, options) {
+              var o = Object.assign({}, options || {});
+              var callback = o.callback, before = o['before-interactive-callback'], after = o['after-interactive-callback'], error = o['error-callback'];
+              o.callback = function (value) { notify('token', value); if (callback) return callback(value); };
+              o['before-interactive-callback'] = function () { notify('state', 'interactive'); if (before) return before(); };
+              o['after-interactive-callback'] = function () { notify('state', 'idle'); if (after) return after(); };
+              o['error-callback'] = function (code) { notify('error', code); if (error) return error(code); };
+              return render.call(this, element, o);
+            };
+            ts.__fridaMono = true;
+            return ts;
+          };
+          var onload;
+          try { Object.defineProperty(window, 'onTurnstile', {
+            configurable: true,
+            get: function () { return onload; },
+            set: function (fn) { onload = function () { wrap(window.turnstile); return fn.apply(this, arguments); }; }
+          }); } catch (e) {}
+        })();
+    """.trimIndent()
 }

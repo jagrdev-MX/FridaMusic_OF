@@ -63,6 +63,7 @@ import com.mochyy.mochymusic.ui.player.share.song.SongBackground
 import com.mochyy.mochymusic.ui.player.share.song.SongShareCardOnly
 import com.mochyy.mochymusic.ui.player.share.song.SongSharePicture
 import com.mochyy.mochymusic.ui.player.share.song.SongShareSession
+import com.mochyy.mochymusic.ui.player.share.song.SongShareKind
 import com.mochyy.mochymusic.ui.player.share.song.cardCornerOf
 import com.mochyy.mochymusic.ui.player.share.song.cardWidthOf
 import com.mochyy.mochymusic.ui.player.share.song.clippedItem
@@ -201,7 +202,7 @@ internal suspend fun exportStill(
         }
         // written before the frames are let go: android hands back the frame itself when the crop is the whole of it, and letting go recycles it
         return withContext(Dispatchers.IO) {
-            newExportFile(context, "png").also { file -> file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            newExportFile(context, session, "png").also { file -> file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         }
     } finally {
         frames.release()
@@ -299,7 +300,7 @@ internal suspend fun exportVideo(
             }
             .build()
 
-        val out = newExportFile(context, "mp4")
+        val out = newExportFile(context, session, "mp4")
         val sources = ShareMediaSources(
             songId = session.song.id,
             song = DefaultMediaSourceFactory(songSource),
@@ -401,10 +402,11 @@ private fun carrierImage(context: Context): File {
 private fun exportDir(context: Context): File = File(context.cacheDir, ExportDir).apply { mkdirs() }
 
 // a fresh file for this export; earlier exports are cleared so the cache never fills up with old videos
-private fun newExportFile(context: Context, extension: String): File {
+private fun newExportFile(context: Context, session: SongShareSession, extension: String): File {
     val dir = exportDir(context)
     dir.listFiles()?.filter { it.name != "carrier.png" && System.currentTimeMillis() - it.lastModified() > 60_000L }?.forEach { it.delete() }
-    return File(dir, "mochy-${System.currentTimeMillis()}.$extension")
+    val kind = if (session.kind == SongShareKind.Lyrics) "Lyrics" else "Song"
+    return com.mochyy.mochymusic.ui.player.share.FridaExportIdentity.file(dir, kind, session.share.title, extension)
 }
 
 private fun webSources(context: Context, headers: Map<String, String>): MediaSource.Factory {

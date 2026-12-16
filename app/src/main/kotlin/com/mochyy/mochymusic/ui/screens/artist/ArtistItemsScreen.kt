@@ -310,7 +310,7 @@ fun ArtistItemsScreen(
 
             kind == ItemsKind.Videos && !gridMode -> items(rows, key = { it.id }, contentType = { "video_card" }) { item ->
                 val video = item as SongItem
-                val tidy = remember(video.id, artistName) { ArtistVideos.homeVideo(video, artistName) }
+                val tidy = remember(video) { ArtistVideos.homeVideo(video) }
                 val active = video.id == mediaMetadata?.id
                 HomeVideoCard(
                     title = tidy.title,
@@ -346,7 +346,7 @@ fun ArtistItemsScreen(
                 ) { item ->
                     when (item) {
                         is SongItem -> {
-                            val tidy = remember(item.id, artistName) { ArtistVideos.homeVideo(item, artistName) }
+                            val tidy = remember(item) { ArtistVideos.homeVideo(item) }
                             val active = item.id == mediaMetadata?.id
                             SubpageVideoCell(
                                 title = tidy.title,

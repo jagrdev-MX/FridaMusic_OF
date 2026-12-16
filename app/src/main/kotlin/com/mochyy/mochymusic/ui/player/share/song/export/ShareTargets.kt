@@ -16,6 +16,7 @@ import androidx.annotation.StringRes
 import androidx.core.content.FileProvider
 import androidx.media3.datasource.DataSource
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.ui.player.share.FridaExportIdentity
 import com.mochyy.mochymusic.ui.player.share.song.ShareLayers
 import com.mochyy.mochymusic.ui.player.share.song.SongShareKind
 import com.mochyy.mochymusic.ui.player.share.song.SongShareSession
@@ -72,6 +73,8 @@ internal suspend fun ShareRequest.sendTo(app: ShareApp) {
         type = baked.mimeType
         putExtra(Intent.EXTRA_STREAM, uriOf(context, baked.file))
         putExtra(Intent.EXTRA_TEXT, caption(context, session))
+        putExtra(Intent.EXTRA_SUBJECT, "FridaMusic · ${session.share.title}")
+        putExtra(Intent.EXTRA_TITLE, baked.file.name)
         setPackage(target)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     }
@@ -111,6 +114,8 @@ internal suspend fun ShareRequest.exportAndShare(): Boolean {
         type = baked.mimeType
         putExtra(Intent.EXTRA_STREAM, uriOf(context, baked.file))
         putExtra(Intent.EXTRA_TEXT, caption(context, session))
+        putExtra(Intent.EXTRA_SUBJECT, "FridaMusic · ${session.share.title}")
+        putExtra(Intent.EXTRA_TITLE, baked.file.name)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(
@@ -140,8 +145,9 @@ private suspend fun saveToGallery(context: Context, file: ShareFile): Boolean = 
         val video = file.mimeType.startsWith("video")
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, file.file.name)
+            put(MediaStore.MediaColumns.TITLE, file.file.nameWithoutExtension)
             put(MediaStore.MediaColumns.MIME_TYPE, file.mimeType)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, (if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/Mochy")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, FridaExportIdentity.galleryPath(video))
         }
         val collection = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val uri = context.contentResolver.insert(collection, values) ?: return@runCatching false

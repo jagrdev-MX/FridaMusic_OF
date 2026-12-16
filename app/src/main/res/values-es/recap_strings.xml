@@ -271,11 +271,13 @@
     <string name="rw_card_user_yearly">%1$s | Anual</string>
     <string name="rw_card_yearly">Anual</string>
     <string name="rw_card_minutes_listened">minutos escuchados</string>
-    <string name="rw_card_top_songs">CANCIONES MÁS ESCUCHADAS</string>
-    <string name="rw_card_top_artists">ARTISTAS MÁS ESCUCHADOS</string>
-    <string name="rw_card_top_albums">ÁLBUMES MÁS ESCUCHADOS</string>
+    <string name="rw_card_top_songs">TOP CANCIONES</string>
+    <string name="rw_card_top_artists">TOP ARTISTAS</string>
+    <string name="rw_card_top_albums">TOP ÁLBUMES</string>
     <string name="rw_card_brand">Frida Chirp</string>
     <string name="rw_card_share">Compartir</string>
+    <string name="rw_card_save">Guardar imagen</string>
+    <string name="rw_card_ready_to_share">Lista para compartir</string>
     <string name="rw_card_sharing">Compartiendo…</string>
     <string name="rw_hero_title">Tu año en\nFrida Chirp</string>
     <string name="rw_hero_share">Compartir</string>

@@ -12,6 +12,8 @@
     <string name="back_button_desc">Back</string>
     <string name="no_title">No title</string>
     <string name="unknown_artist">Unknown artist</string>
+    <string name="home_guest">Guest</string>
+    <string name="search_in_section">Search in %1$s</string>
     <string name="unknown_item_type">Unknown item type</string>
     <string name="loading_charts">Loading charts…</string>
     <string name="retry_button">Retry</string>

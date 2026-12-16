@@ -250,6 +250,8 @@
     <string name="rw_card_top_albums">TOP ALBUMS</string>
     <string name="rw_card_brand">Frida Chirp</string>
     <string name="rw_card_share">Share</string>
+    <string name="rw_card_save">Save image</string>
+    <string name="rw_card_ready_to_share">Ready to share</string>
     <string name="rw_card_sharing">Sharing…</string>
     <string name="rw_hero_title">Your year in\nFrida Chirp</string>
     <string name="rw_hero_share">Share</string>
