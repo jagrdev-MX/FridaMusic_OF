@@ -39,9 +39,12 @@
     <string name="pc_mode_actions">선택한 곡 작업</string>
     <string name="pc_mode_stop">선택 종료</string>
     <string name="pc_mode_select">선택</string>
-    <string name="pc_mode_n_selected">%1$d개 선택됨</string>
+    <string name="pc_mode_n_selected">%1$d개 선택</string>
+    <string name="pc_mode_n_selected_a11y">%1$d개 선택됨</string>
     <string name="pc_mode_deselect_all">전체 선택 해제</string>
     <string name="pc_mode_select_all">전체 선택</string>
+    <string name="pc_mode_select_all_a11y">전체 선택</string>
+    <string name="pc_mode_deselect_all_a11y">전체 선택 해제</string>
     <string name="pc_mode_edit_order">순서 편집</string>
     <string name="pc_mode_selected">선택됨</string>
     <string name="pc_mode_not_selected">선택 안 됨</string>

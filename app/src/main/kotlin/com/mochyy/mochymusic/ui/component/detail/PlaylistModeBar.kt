@@ -17,14 +17,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,9 +45,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -99,9 +106,13 @@ internal fun PlaylistModeBarRow(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         when (mode) {
             is PlaylistModeBar.Select -> {
-                SelectTitle(count = mode.count, modifier = Modifier.padding(start = 10.dp))
-                Spacer(Modifier.weight(1f))
-                SelectAllPill(allSelected = mode.allSelected, onClick = mode.onToggleAll)
+                BoxWithConstraints(Modifier.weight(1f)) {
+                    val compact = maxWidth < 170.dp || LocalDensity.current.fontScale > 1.3f
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        SelectTitle(count = mode.count, modifier = Modifier.weight(1f).padding(start = 10.dp))
+                        SelectAllPill(allSelected = mode.allSelected, compact = compact, onClick = mode.onToggleAll)
+                    }
+                }
                 Spacer(Modifier.width(8.dp))
                 ModeCircleButton(
                     icon = R.drawable.more_horiz,
@@ -182,39 +193,52 @@ private fun SelectTitle(count: Int, modifier: Modifier = Modifier) {
             val up = targetState > initialState
             (slideInVertically(spring(dampingRatio = 0.75f, stiffness = 600f)) { if (up) it / 2 else -it / 2 } + fadeIn(tween(140)))
                 .togetherWith(slideOutVertically(tween(120)) { if (up) -it / 2 else it / 2 } + fadeOut(tween(100)))
-                .using(SizeTransform(clip = false))
+                .using(SizeTransform(clip = true))
         },
         label = "selectTitle",
         modifier = modifier,
     ) { shown ->
+        val fullLabel = if (shown == 0) stringResource(R.string.pc_mode_select) else stringResource(R.string.pc_mode_n_selected_a11y, shown)
         Text(
             text = if (shown == 0) stringResource(R.string.pc_mode_select) else stringResource(R.string.pc_mode_n_selected, shown),
             style = PlaylistTitleStyle,
             color = Color.White,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = fullLabel },
         )
     }
 }
 
 @Composable
-private fun SelectAllPill(allSelected: Boolean, onClick: () -> Unit) {
+private fun SelectAllPill(allSelected: Boolean, compact: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
+    val actionLabel = stringResource(if (allSelected) R.string.pc_mode_deselect_all_a11y else R.string.pc_mode_select_all_a11y)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .pressBounce(interaction)
             .height(30.dp)
+            .widthIn(max = if (compact) 42.dp else 108.dp)
             .clip(CircleShape)
             .background(ModeButtonFill)
+            .semantics { contentDescription = actionLabel }
             .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = if (compact) 9.dp else 10.dp),
     ) {
-        AnimatedContent(
+        if (compact) {
+            Icon(
+                painter = painterResource(if (allSelected) R.drawable.close else R.drawable.check),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+        } else AnimatedContent(
             targetState = allSelected,
             transitionSpec = {
                 (slideInVertically(spring(dampingRatio = 0.75f, stiffness = 600f)) { it / 2 } + fadeIn(tween(140)))
                     .togetherWith(slideOutVertically(tween(120)) { -it / 2 } + fadeOut(tween(100)))
-                    .using(SizeTransform(clip = false))
+                    .using(SizeTransform(clip = true))
             },
             label = "selectAllLabel",
         ) { all ->
@@ -223,6 +247,7 @@ private fun SelectAllPill(allSelected: Boolean, onClick: () -> Unit) {
                 style = PillLabelStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                 color = Color.White,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

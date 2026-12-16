@@ -3,18 +3,17 @@
 package com.mochyy.mochymusic.ui.screens.recap
 
 import android.content.Context
-import android.net.ConnectivityManager
+import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
-import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.extensions.toMediaItem
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +34,9 @@ internal class RecapSnippetPlayer(
     private var playingId: String? = null
     private var job: Job? = null
     private var released = false
+    private var generation = 0L
+    private var retries = 0
+    private val retiring = mutableSetOf<ExoPlayer>()
     // a double tap holds the song where it is, and a song that starts while held waits too
     private var paused = false
 
@@ -45,21 +47,36 @@ internal class RecapSnippetPlayer(
     }
 
     // starts songId at startMs, fading in; anything already playing fades out first
-    fun play(songId: String, startMs: Long = 0L, fadeInMs: Long = 1400L) {
+    fun play(songId: String, startMs: Long = 0L, fadeInMs: Long = 1400L, retry: Boolean = false) {
         if (released || songId == playingId) return
+        if (!retry) retries = 0
+        val request = ++generation
         playingId = songId
         val previous = player
         player = null
         job?.cancel()
         previous?.let { retire(it, 450L) }
         job = scope.launch {
-            val (item, sources) = sourceFor(songId) ?: return@launch
+            val source = try {
+                sourceFor(songId)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("RecapSnippet", "Source lookup failed: ${e.javaClass.simpleName}")
+                null
+            }
+            if (source == null) {
+                Log.w("RecapSnippet", "No authorized audio source available yet")
+                failed(songId, request, startMs, fadeInMs)
+                return@launch
+            }
+            val (item, sources) = source
             if (released || playingId != songId) return@launch
             val loadControl = DefaultLoadControl.Builder()
                 .setBufferDurationsMs(4_000, 10_000, 500, 1_000)
                 .setTargetBufferBytes(2 * 1024 * 1024)
                 .build()
-            val exo = ExoPlayer.Builder(context)
+            val exo = try { ExoPlayer.Builder(context)
                 .setLoadControl(loadControl)
                 .setMediaSourceFactory(sources)
                 .build()
@@ -74,17 +91,46 @@ internal class RecapSnippetPlayer(
                     prepare()
                     playWhenReady = !paused
                 }
-            player = exo
-            // however long the stream takes, a pause in between included; giving up early left it silent at volume 0
-            while (!exo.isPlaying) {
-                if (exo.playerError != null) return@launch
-                delay(40L)
+            } catch (e: Exception) {
+                Log.w("RecapSnippet", "Audio setup failed: ${e.javaClass.simpleName}")
+                failed(songId, request, startMs, fadeInMs)
+                return@launch
             }
-            fade(exo, to = 1f, durationMs = fadeInMs)
+            player = exo
+            try {
+                // Count only active preparation time; pausing the story may last indefinitely.
+                var activeWaitMs = 0L
+                while (!exo.isPlaying) {
+                    exo.playerError?.let { throw it }
+                    if (!paused && activeWaitMs >= 20_000L) throw java.io.IOException("Recap audio preparation timed out")
+                    delay(40L)
+                    if (!paused) activeWaitMs += 40L
+                }
+                fade(exo, to = 1f, durationMs = fadeInMs)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("RecapSnippet", "Audio failed: ${e.javaClass.simpleName}")
+                if (player === exo) {
+                    player = null
+                    exo.release()
+                }
+                failed(songId, request, startMs, fadeInMs)
+            }
+        }
+    }
+
+    private fun failed(songId: String, request: Long, startMs: Long, fadeInMs: Long) {
+        if (generation != request || playingId != songId) return
+        playingId = null
+        if (retries++ == 0) scope.launch {
+            delay(1_200L)
+            if (!released && generation == request && playingId == null) play(songId, startMs, fadeInMs, retry = true)
         }
     }
 
     fun stop(fadeOutMs: Long = 900L) {
+        generation++
         playingId = null
         job?.cancel()
         val current = player ?: return
@@ -94,35 +140,36 @@ internal class RecapSnippetPlayer(
 
     fun release() {
         released = true
+        generation++
         job?.cancel()
         player?.release()
         player = null
+        retiring.forEach { it.release() }
+        retiring.clear()
     }
 
-    // the song the way the main player would play it, so local files and module songs work too; the catalog pack straight when the service is down
+    // The service owns provider selection and quality. Without it only local files are safe to open.
     private suspend fun sourceFor(songId: String): Pair<MediaItem, MediaSource.Factory>? {
+        val song = withContext(Dispatchers.IO) { runCatching { database.getSongById(songId) }.getOrNull() }
         songSource?.let { source ->
-            val song = withContext(Dispatchers.IO) { runCatching { database.getSongById(songId) }.getOrNull() }
-            val item = song?.toMediaItem() ?: MediaItem.Builder().setMediaId(songId).setUri(songId).setCustomCacheKey(songId).build()
+            val item = song?.toMediaItem() ?: com.mochyy.mochymusic.utils.youtubeIdOrNull(songId)?.let {
+                MediaItem.Builder().setMediaId(songId).setUri(songId).setCustomCacheKey(songId).build()
+            } ?: return null
             return item to DefaultMediaSourceFactory(source)
         }
-        val data = withContext(Dispatchers.IO) {
-            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            CatalogBackend.resolveAudioStream(videoId = songId, quality = "AUTO", networkMetered = cm.isActiveNetworkMetered).getOrNull()
-        } ?: return null
-        val http = DefaultHttpDataSource.Factory()
-            .setDefaultRequestProperties(data.headers)
-            .setAllowCrossProtocolRedirects(true)
-        data.headers["User-Agent"]?.let { http.setUserAgent(it) }
-        return MediaItem.fromUri(data.streamUrl) to DefaultMediaSourceFactory(http)
+        return song?.takeIf { it.song.isLocal }?.toMediaItem()?.let {
+            it to DefaultMediaSourceFactory(DefaultDataSource.Factory(context))
+        }
     }
 
     // its own coroutine, so a play() right after can't cancel the fade and leak the player
     private fun retire(p: ExoPlayer, fadeOutMs: Long) {
+        retiring += p
         scope.launch {
             try {
                 fade(p, to = 0f, durationMs = fadeOutMs)
             } finally {
+                retiring -= p
                 p.release()
             }
         }

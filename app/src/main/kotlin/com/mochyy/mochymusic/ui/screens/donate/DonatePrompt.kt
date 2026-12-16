@@ -163,21 +163,28 @@ private suspend fun showWhenFree(
             otherSheets.none { it.isVisible } && webCheck.value == null &&
             playerSheet?.isExpanded != true && isPlaying?.value != true
     }.first { it }
-    if (MonochromeAccess.recentlyShown(context) || !MonochromeAccess.canShowAutomatic(context)) return@withLock
     val now = System.currentTimeMillis()
-    if (MonochromeAccess.canShowFrida(context) && fridaDue(context.dataStore, now)) {
-        sheet.showSupportSheet()
-        consumeFridaDue(context.dataStore, now)
-        MonochromeAccess.noteFridaPromptShown(context)
-    } else if (MonochromeAccess.shouldRemind(context)) {
-        sheet.showMonochromeSupportSheet()
-        MonochromeAccess.noteShown(context)
+    when (MonochromeAccess.nextAutomatic(context, fridaDue(context.dataStore, now)).choice) {
+        MonochromeAccess.SupportChoice.Frida -> {
+            sheet.showSupportSheet()
+            consumeFridaDue(context.dataStore, now)
+            MonochromeAccess.noteFridaPromptShown(context)
+        }
+        MonochromeAccess.SupportChoice.Monochrome -> {
+            sheet.showMonochromeSupportSheet()
+            MonochromeAccess.noteShown(context)
+        }
+        MonochromeAccess.SupportChoice.None -> Unit
     }
 }
 
 private suspend fun dueOnNavigation(context: android.content.Context, now: Long): Boolean =
     onAppOpened(context.dataStore, now) || onSongListened(context.dataStore, now) ||
         fridaDue(context.dataStore, now) || MonochromeAccess.shouldRemind(context)
+
+/** Read-only view of the real shared schedule for local diagnostics. */
+suspend fun supportDiagnostic(context: android.content.Context): String =
+    MonochromeAccess.diagnosticSnapshot(context, fridaDue(context.dataStore, System.currentTimeMillis()))
 
 private suspend fun fridaDue(dataStore: DataStore<Preferences>, now: Long): Boolean =
     dataStore.data.first().let { prefs ->

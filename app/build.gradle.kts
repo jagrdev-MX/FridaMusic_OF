@@ -114,17 +114,9 @@ val playMainManifest = if (fridaDistribution == "play") playManifestWithoutInsta
     "<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\" tools:node=\"remove\" />",
     layout.buildDirectory.file("generated/play-manifest/main/AndroidManifest.xml").get().asFile,
 ) else null
-val playDebugManifest = if (fridaDistribution == "play") playManifestWithoutInstallPermission(
-    file("src/debug/AndroidManifest.xml"),
-    "tools:node=\"replace\" />",
-    "tools:node=\"remove\" />",
-    layout.buildDirectory.file("generated/play-manifest/debug/AndroidManifest.xml").get().asFile,
-) else null
-
 extensions.configure<ApplicationExtension> {
     if (fridaDistribution == "play") {
         sourceSets.getByName("main").manifest.srcFile(playMainManifest!!)
-        sourceSets.getByName("debug").manifest.srcFile(playDebugManifest!!)
     }
     namespace = "com.mochyy.mochymusic"
     compileSdk = 37
@@ -356,6 +348,7 @@ extensions.configure<ApplicationExtension> {
             applicationIdSuffix = ".debug"
             isDebuggable = true
             signingConfig = signingConfigs.getByName("debug")
+            if (fridaDistribution == "play") buildConfigField("String", "FRIDA_DISTRIBUTION", "\"local\"")
         }
 
         // release identical performance with the profiler still attachable, not debuggable is what makes release fast but it locks out studio's profiler and perfetto's app level tracks, so profileable re-opens exactly those and frame timings measured here are the ones users really get, and it installs alongside debug and release under its own application id
@@ -364,6 +357,7 @@ extensions.configure<ApplicationExtension> {
             applicationIdSuffix = ".profileable"
             isProfileable = true
             signingConfig = signingConfigs.getByName("debug")
+            if (fridaDistribution == "play") buildConfigField("String", "FRIDA_DISTRIBUTION", "\"local\"")
             // signed with the debug key, so the release-only store guard check would lock it out of the module store
             externalNativeBuild { cmake { arguments -= "-DSTORE_GUARD_SIGNED=ON" } }
             // the provider modules only publish debug and release variants, without this resolving a profileable variant of the providers fails
@@ -379,9 +373,17 @@ extensions.configure<ApplicationExtension> {
             isProfileable = true
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
+            if (fridaDistribution == "play") buildConfigField("String", "FRIDA_DISTRIBUTION", "\"local\"")
             // the provider modules only publish debug and release variants
             matchingFallbacks += listOf("debug")
         }
+    }
+
+    if (fridaDistribution == "play") {
+        // The Play removal in main applies to release only. Local APK build types
+        // restore their installer permission using the existing debug manifest.
+        sourceSets.getByName("fast").manifest.srcFile(file("src/debug/AndroidManifest.xml"))
+        sourceSets.getByName("profileable").manifest.srcFile(file("src/debug/AndroidManifest.xml"))
     }
 
     // audio pass's direct usb driver and aaudio exclusive output (app/src/main/cpp)

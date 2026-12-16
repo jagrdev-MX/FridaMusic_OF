@@ -36,9 +36,12 @@
     <string name="pc_mode_actions">Thao tác với các bài đã chọn</string>
     <string name="pc_mode_stop">Dừng chọn</string>
     <string name="pc_mode_select">Chọn</string>
-    <string name="pc_mode_n_selected">Đã chọn %1$d</string>
+    <string name="pc_mode_n_selected">%1$d đã chọn</string>
+    <string name="pc_mode_n_selected_a11y">Đã chọn %1$d bài hát</string>
     <string name="pc_mode_deselect_all">Bỏ chọn tất cả</string>
     <string name="pc_mode_select_all">Chọn tất cả</string>
+    <string name="pc_mode_select_all_a11y">Chọn tất cả bài hát</string>
+    <string name="pc_mode_deselect_all_a11y">Bỏ chọn tất cả bài hát</string>
     <string name="pc_mode_edit_order">Sắp xếp lại</string>
     <string name="pc_mode_selected">Đã chọn</string>
     <string name="pc_mode_not_selected">Chưa chọn</string>

@@ -36,7 +36,7 @@
 
     <!-- Edit Profile Sheet -->
     <string name="profile_edit_title">Edit profile</string>
-    <string name="profile_data_privacy_hint">Mochy will never store your data online!</string>
+    <string name="profile_data_privacy_hint">FridaMusic will never store your profile data online!</string>
     <string name="profile_done">Done</string>
     <string name="profile_username_label">username</string>
     <string name="profile_username_placeholder">username</string>

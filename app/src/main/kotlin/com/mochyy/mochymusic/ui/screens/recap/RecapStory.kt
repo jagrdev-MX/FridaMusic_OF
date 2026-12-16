@@ -364,8 +364,9 @@ private fun RecapStory(
         val timeline = remember { RecapTimeline(bundle.chapters) }
         LaunchedEffect(bundle.chapters) { timeline.syncChapters(bundle.chapters) }
 
-        val songSource = remember(playerConnection) { playerConnection?.service?.shareDataSourceFactory() }
-        val snippet = remember { RecapSnippetPlayer(context, scope, database, songSource) }
+        val songSource = remember(playerConnection) { playerConnection?.service?.recapDataSourceFactory() }
+        val exportSongSource = remember(playerConnection) { playerConnection?.service?.recapDataSourceFactory(forExport = true) }
+        val snippet = remember(songSource) { RecapSnippetPlayer(context, scope, database, songSource) }
         DisposableEffect(snippet) { onDispose { snippet.release() } }
 
         val exportState = remember { RecapExportState() }
@@ -484,7 +485,7 @@ private fun RecapStory(
                             screenWidthDp = w / density.density,
                             cardLeftFraction = headerCard.left / w,
                             cardWidthFraction = startCard.width / w,
-                            songSource = songSource,
+                            songSource = exportSongSource,
                             database = database,
                         )
                         exportState.job = scope.launch {
@@ -529,7 +530,7 @@ private fun RecapStory(
         }
 
         // the song follows the story: the artist's as their circles come in, then your top song, quiet again by the receipt
-        LaunchedEffect(timeline) {
+        LaunchedEffect(timeline, snippet) {
             snapshotFlow {
                 val chapter = timeline.currentChapter
                 val early = chapter == RecapChapter.MONTH_MINUTES && timeline.progress >= 0.7f && bundle.story.heroArtist != null

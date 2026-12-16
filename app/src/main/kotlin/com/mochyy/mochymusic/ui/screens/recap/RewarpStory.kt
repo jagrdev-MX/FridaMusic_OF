@@ -233,8 +233,9 @@ private fun RewarpStory(
         }
     }
 
-    val songSource = remember(playerConnection) { playerConnection?.service?.shareDataSourceFactory() }
-    val snippet = remember { RecapSnippetPlayer(context, scope, database, songSource) }
+    val songSource = remember(playerConnection) { playerConnection?.service?.recapDataSourceFactory() }
+    val exportSongSource = remember(playerConnection) { playerConnection?.service?.recapDataSourceFactory(forExport = true) }
+    val snippet = remember(songSource) { RecapSnippetPlayer(context, scope, database, songSource) }
     DisposableEffect(snippet) { onDispose { snippet.release() } }
 
     // where each song starts: part way in straight away, then youtube's most replayed part once it answers, long before the song's page comes
@@ -282,7 +283,7 @@ private fun RewarpStory(
     }
 
     // the snippet follows whichever page is on screen
-    LaunchedEffect(timeline) {
+    LaunchedEffect(timeline, snippet) {
         snapshotFlow {
             val song = bundle.snippetFor(timeline.currentChapter)
             RewarpSnippetCue(song, timeline.effectivelyPaused, ready && !exiting)
@@ -386,7 +387,7 @@ private fun RewarpStory(
                             colors = colorScheme,
                             typography = typography,
                             screenWidthDp = w / density.density,
-                            songSource = songSource,
+                            songSource = exportSongSource,
                             database = database,
                             songStarts = songStarts.toMap(),
                         )

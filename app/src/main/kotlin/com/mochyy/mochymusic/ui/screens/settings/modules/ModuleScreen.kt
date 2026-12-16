@@ -133,7 +133,7 @@ fun ModuleScreen(navController: NavController, id: String, viewModel: ModulesVie
                     } else {
                         viewModel.setEnabled(id, turningOn)
                         if (turningOn && nativeMonochrome) {
-                            MonochromeAccess.noteShown(context)
+                            // This voluntary introduction is not an automatic support reminder.
                             menuModal.showMonochromeSupportSheet()
                         }
                     }

@@ -36,7 +36,7 @@
 
     <!-- Edit Profile Sheet -->
     <string name="profile_edit_title">Editar perfil</string>
-    <string name="profile_data_privacy_hint">O Mochy nunca armazenará seus dados on-line!</string>
+    <string name="profile_data_privacy_hint">O FridaMusic nunca armazenará seus dados de perfil on-line!</string>
     <string name="profile_done">Concluir</string>
     <string name="profile_username_label">nome de usuário</string>
     <string name="profile_username_placeholder">nome de usuário</string>

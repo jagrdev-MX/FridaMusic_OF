@@ -36,7 +36,7 @@
 
     <!-- Editar perfil -->
     <string name="profile_edit_title">Editar perfil</string>
-    <string name="profile_data_privacy_hint">¡Mochy nunca guardará tus datos en línea!</string>
+    <string name="profile_data_privacy_hint">FridaMusic nunca utilizará tu información en línea</string>
     <string name="profile_done">Listo</string>
     <string name="profile_username_label">nombre de usuario</string>
     <string name="profile_username_placeholder">usuario</string>

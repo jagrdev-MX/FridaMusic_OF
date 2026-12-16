@@ -4426,6 +4426,54 @@ class MusicService :
     // the song share's preview and video read the song through this, so they hit the same cache and get the same links playback does
     fun shareDataSourceFactory(): DataSource.Factory = createDataSourceFactory()
 
+    /** Recap fragments use the same provider order as playback, without touching the main queue. */
+    fun recapDataSourceFactory(forExport: Boolean = false): DataSource.Factory =
+        ResolvingDataSource.Factory(createDataSourceFactory()) { dataSpec ->
+            val mediaId = dataSpec.key ?: return@Factory dataSpec
+            val scheme = dataSpec.uri.scheme
+            if (scheme == "content" || scheme == "file" || isResolvedUrlCacheKey(mediaId) ||
+                mediaId.startsWith(ModuleCacheKeyPrefix)) return@Factory dataSpec
+            if (holdsWhole(downloadCache, mediaId, dataSpec) || holdsWhole(playerCache, mediaId, dataSpec))
+                return@Factory dataSpec
+            if (com.mochyy.mochymusic.utils.OfflineMode.isOn)
+                throw com.mochyy.mochymusic.backend.OfflineModeException()
+            val route = runBlocking(Dispatchers.IO) {
+                val track = trackQueryOf(mediaId)
+                val skipped = mutableSetOf<String>()
+                var answer = if (forExport) sourceModules.downloadRoute(track, skipped)
+                else sourceModules.route(track, skipped)
+                while (answer is com.mochyy.mochymusic.modules.SourceModules.Route.Module &&
+                    (answer.stream.format != com.mochyy.mochymusic.module.StreamFormat.Progressive || answer.stream.drm != null)
+                ) {
+                    if (!skipped.add(answer.module.info.id)) break
+                    answer = if (forExport) sourceModules.downloadRoute(track, skipped)
+                    else sourceModules.route(track, skipped)
+                }
+                answer
+            }
+            when (route) {
+                is com.mochyy.mochymusic.modules.SourceModules.Route.Module -> {
+                    val stream = route.stream
+                    if (stream.format != com.mochyy.mochymusic.module.StreamFormat.Progressive || stream.drm != null)
+                        throw java.io.IOException("Recap audio requires an authorized progressive stream")
+                    // Key by this resolved URL, never by the song ID: a signed URL must be
+                    // obtained again for every independent fragment playback.
+                    dataSpec.buildUpon()
+                        .setUri(stream.url.toUri())
+                        .setKey(stream.url)
+                        .setHttpRequestHeaders(dataSpec.httpRequestHeaders + stream.headers)
+                        .build()
+                }
+                com.mochyy.mochymusic.modules.SourceModules.Route.YouTube -> {
+                    if (com.mochyy.mochymusic.utils.youtubeIdOrNull(mediaId) == null)
+                        throw java.io.IOException("Recap item is not a YouTube video ID")
+                    dataSpec
+                }
+                com.mochyy.mochymusic.modules.SourceModules.Route.Exhausted ->
+                    throw java.io.IOException("No enabled provider can play this Recap audio")
+            }
+        }
+
     private fun createDataSourceFactory(): DataSource.Factory {
         // songs already on the phone are read straight from their file; only what comes over the network goes through the caches
         val upstream = LocalBypassDataSource.Factory(DefaultDataSource.Factory(this), createCacheDataSource())

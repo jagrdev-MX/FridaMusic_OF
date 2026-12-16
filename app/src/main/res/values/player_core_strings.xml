@@ -40,8 +40,11 @@
     <string name="pc_mode_stop">Stop selecting</string>
     <string name="pc_mode_select">Select</string>
     <string name="pc_mode_n_selected">%1$d selected</string>
+    <string name="pc_mode_n_selected_a11y">%1$d songs selected</string>
     <string name="pc_mode_deselect_all">Deselect all</string>
     <string name="pc_mode_select_all">Select all</string>
+    <string name="pc_mode_select_all_a11y">Select all songs</string>
+    <string name="pc_mode_deselect_all_a11y">Deselect all songs</string>
     <string name="pc_mode_edit_order">Edit order</string>
     <string name="pc_mode_selected">Selected</string>
     <string name="pc_mode_not_selected">Not selected</string>

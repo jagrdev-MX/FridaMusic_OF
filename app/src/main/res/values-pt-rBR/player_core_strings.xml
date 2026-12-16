@@ -39,9 +39,12 @@
     <string name="pc_mode_actions">Ações para as músicas selecionadas</string>
     <string name="pc_mode_stop">Parar seleção</string>
     <string name="pc_mode_select">Selecionar</string>
-    <string name="pc_mode_n_selected">%1$d selecionados</string>
-    <string name="pc_mode_deselect_all">Desmarcar tudo</string>
-    <string name="pc_mode_select_all">Selecionar tudo</string>
+    <string name="pc_mode_n_selected">%1$d sel.</string>
+    <string name="pc_mode_n_selected_a11y">%1$d músicas selecionadas</string>
+    <string name="pc_mode_deselect_all">Desmarcar</string>
+    <string name="pc_mode_select_all">Selecionar</string>
+    <string name="pc_mode_select_all_a11y">Selecionar todas as músicas</string>
+    <string name="pc_mode_deselect_all_a11y">Desmarcar todas as músicas</string>
     <string name="pc_mode_edit_order">Editar ordem</string>
     <string name="pc_mode_selected">Selecionado</string>
     <string name="pc_mode_not_selected">Não selecionado</string>

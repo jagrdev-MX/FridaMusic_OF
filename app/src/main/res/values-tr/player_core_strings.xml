@@ -39,9 +39,12 @@
     <string name="pc_mode_actions">Seçilen şarkılar için eylemler</string>
     <string name="pc_mode_stop">Seçimi durdur</string>
     <string name="pc_mode_select">Seç</string>
-    <string name="pc_mode_n_selected">%1$d seçili</string>
+    <string name="pc_mode_n_selected">%1$d seç.</string>
+    <string name="pc_mode_n_selected_a11y">%1$d şarkı seçildi</string>
     <string name="pc_mode_deselect_all">Seçimi kaldır</string>
     <string name="pc_mode_select_all">Tümünü seç</string>
+    <string name="pc_mode_select_all_a11y">Tüm şarkıları seç</string>
+    <string name="pc_mode_deselect_all_a11y">Tüm şarkıların seçimini kaldır</string>
     <string name="pc_mode_edit_order">Sırayı düzenle</string>
     <string name="pc_mode_selected">Seçili</string>
     <string name="pc_mode_not_selected">Seçili değil</string>
