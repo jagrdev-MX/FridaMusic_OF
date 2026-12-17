@@ -77,8 +77,6 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -187,28 +185,11 @@ class HomeViewModel @Inject constructor(
     // youtube's live performances and music videos for you fold into home's rows of the same name so each shows once
     val liveRow: StateFlow<List<HomeVideo>?> = combine(liveShows, homePage, feedVideoKinds) { own, page, kinds ->
         ArtistVideos.merge(own, feedVideos(page, kinds, FeedVideoKind.Live))
-    }.flatMapLatest(::verifiedVideoCredits).flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val musicVideoRow: StateFlow<List<HomeVideo>?> = combine(musicVideos, homePage, feedVideoKinds) { own, page, kinds ->
         ArtistVideos.merge(own, feedVideos(page, kinds, FeedVideoKind.MusicVideos))
-    }.flatMapLatest(::verifiedVideoCredits).flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    // The detail sheet reads the exact played song. Observe those same credits here;
-    // neither the artist recommendation seed nor a queue response proves video credits.
-    private fun verifiedVideoCredits(rows: List<HomeVideo>?): kotlinx.coroutines.flow.Flow<List<HomeVideo>?> {
-        if (rows.isNullOrEmpty()) return flowOf(rows)
-        val ids = rows.map { it.item.id }.distinct()
-        val artistFlows: List<kotlinx.coroutines.flow.Flow<Pair<String, List<Artist>>>> = ids.map { id ->
-            database.song(id).map { song ->
-                val artists: List<Artist> = song?.artists?.map { Artist(it.name, it.id) }.orEmpty()
-                Pair(id, artists)
-            }
-        }
-        return combine(artistFlows) { pairs: Array<Pair<String, List<Artist>>> ->
-            val credits: Map<String, List<Artist>> = pairs.associate { it.first to it.second }
-            rows.map { video -> ArtistVideos.feedVideo(video.item.copy(artists = credits[video.item.id].orEmpty())) }
-        }
-    }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private fun feedVideos(page: HomePage?, kinds: Map<Int, FeedVideoKind>, kind: FeedVideoKind): List<HomeVideo> =
         page?.sections.orEmpty().flatMapIndexed { index, section ->
@@ -626,9 +607,18 @@ class HomeViewModel @Inject constructor(
             limit = 12,
         ).distinctBy { it.item.id }
 
-        // The observed rows resolve credits from the exact song in the library as it arrives.
-        val liveWithCredits = live
-        val officialWithCredits = official
+        // Artist shelves are recommendation seeds. A bounded queue lookup supplies the
+        // video's own credits; if it cannot answer, retain the catalog item's names.
+        val canonical = (live + official).map { it.item.id }.distinct().chunked(12)
+            .flatMap { ids -> CatalogBackend.queue(videoIds = ids).getOrNull().orEmpty() }
+            .filter { it.artists.isNotEmpty() }.associateBy { it.id }
+        fun credits(rows: List<com.mochyy.mochymusic.utils.HomeVideo>) = rows.map { video ->
+            val own = canonical[video.item.id]
+            val item = video.item.copy(artists = own?.artists?.takeIf { it.isNotEmpty() } ?: video.item.artists)
+            ArtistVideos.feedVideo(item)
+        }
+        val liveWithCredits = credits(live)
+        val officialWithCredits = credits(official)
         // nothing back (offline mid-load, a hiccup) keeps what's already on screen
         if (liveWithCredits.isNotEmpty()) {
             liveShows.value = liveWithCredits

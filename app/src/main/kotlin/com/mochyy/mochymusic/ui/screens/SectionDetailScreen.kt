@@ -251,9 +251,7 @@ fun SectionDetailScreen(
                     thumbnailUrl = rowThumbnail(item),
                     songId = id.takeIf { item is Song || item is SongItem },
                     title = name,
-                    subtitle = if (sectionId in setOf("live_shows", "music_videos") &&
-                        item is SongItem && item.artists.isEmpty()
-                    ) stringResource(R.string.unknown_artist) else sub,
+                    subtitle = sub,
                     isActive = active,
                     isPlaying = active && isPlaying,
                     coverShape = if (item is ArtistItem || item is Artist) CircleShape else com.mochyy.mochymusic.ui.component.detail.TrackShape,
