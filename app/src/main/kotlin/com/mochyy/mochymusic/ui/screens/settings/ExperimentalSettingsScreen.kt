@@ -13,7 +13,6 @@ import com.mochyy.mochymusic.ui.component.AppSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,11 +43,6 @@ import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.constants.SimulateForkKey
-import com.mochyy.mochymusic.BuildConfig
-import com.mochyy.mochymusic.core.MonochromeAccess
-import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
-import com.mochyy.mochymusic.ui.screens.donate.showSupportSheet
-import com.mochyy.mochymusic.ui.screens.settings.modules.showMonochromeSupportSheet
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,17 +85,7 @@ fun ExperimentalSettingsScreen(navController: NavController) {
     val unlockLandscapeTitle = stringResource(R.string.experimental_unlock_landscape)
 
     val context = LocalContext.current
-    val diagnosticOverlay = LocalZoomOutOverlayState.current
-    val localDevelopment = BuildConfig.FRIDA_DISTRIBUTION == "local"
-    val diagnosticIcon = if (localDevelopment) painterResource(R.drawable.info) else null
-    val supportSimulation = remember { MonochromeAccess.SupportSimulation() }
-    var simulationRevision by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val simulationText = remember(simulationRevision) { supportSimulation.snapshot() }
-    var supportSnapshot by remember { mutableStateOf(MonochromeAccess.diagnosticSnapshot(context)) }
     val coroutineScope = rememberCoroutineScope()
-    LaunchedEffect(localDevelopment) {
-        if (localDevelopment) supportSnapshot = com.mochyy.mochymusic.ui.screens.donate.supportDiagnostic(context)
-    }
     var showRewarp by remember { mutableStateOf(false) }
 
     SubSettingsScaffold(
@@ -148,44 +132,6 @@ fun ExperimentalSettingsScreen(navController: NavController) {
                         )
                     )
                     crossmixTools.forEach { add(it.copy(isSubOption = true)) }
-                    if (localDevelopment) {
-                        add(SettingsItem(
-                            title = { Text("Pruebas de avisos") },
-                            highlightKey = "Pruebas de avisos",
-                            icon = diagnosticIcon,
-                            iconShape = com.mochyy.mochymusic.ui.theme.CircleShape,
-                        ))
-                        fun tool(label: String, action: () -> Unit) {
-                            add(SettingsItem(
-                                title = { Text(label) }, highlightKey = label,
-                                icon = diagnosticIcon,
-                                iconShape = com.mochyy.mochymusic.ui.theme.CircleShape,
-                                onClick = action,
-                                isSubOption = true,
-                            ))
-                        }
-                        tool("Mostrar popup de Frida Compras") { diagnosticOverlay.showSupportSheet() }
-                        tool("Mostrar popup de Monochrome") { diagnosticOverlay.showMonochromeSupportSheet() }
-                        tool("Simular 10 canciones") { supportSimulation.tenPlays(); simulationRevision++ }
-                        tool("Simular 2 descargas individuales") { supportSimulation.twoDownloads(); simulationRevision++ }
-                        tool("Simular lote de descargas") { supportSimulation.downloadBatch(); simulationRevision++ }
-                        tool("Simular ambos avisos (prioridad Frida)") { supportSimulation.bothPending(); simulationRevision++ }
-                        tool("Estado de avisos (actualizar)") {
-                            coroutineScope.launch {
-                                supportSnapshot = com.mochyy.mochymusic.ui.screens.donate.supportDiagnostic(context)
-                            }
-                        }
-                        tool("Restablecer simulación") { supportSimulation.reset(); simulationRevision++ }
-                        add(SettingsItem(
-                            title = { Text("Diagnóstico aislado de avisos") },
-                            highlightKey = "Diagnóstico aislado de avisos",
-                            description = {
-                                Text("Real: $supportSnapshot\nSimulación: $simulationText. No modifica el programador.")
-                            },
-                            icon = diagnosticIcon,
-                            isSubOption = true,
-                        ))
-                    }
                     add(
                         SettingsItem(
                             title = { Text(stringResource(R.string.experimental_show_stream_source_title)) },

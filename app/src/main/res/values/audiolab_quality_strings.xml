@@ -35,4 +35,21 @@
     <string name="aq_status_off_tap">Off, tap to turn on</string>
     <string name="aq_status_not_installed">Not installed</string>
     <string name="aq_monochrome_requested">Lossless requested</string>
+    <string name="aq_stream_options">Streaming options</string>
+    <string name="aq_studio_only">Use only the studio version</string>
+    <string name="aq_order_hint">Drag to reorder, swipe to remove from the order</string>
+    <string name="aq_download_hint">Order to try when unavailable</string>
+    <string name="aq_remove_from_order">Remove from order</string>
+    <string name="aq_add_provider">Add provider</string>
+    <string name="aq_fast_start">Play at lower quality while lossless audio loads</string>
+    <string name="aq_fast_start_desc">Start immediately, then move to a matching lossless stream when it is ready.</string>
+    <string name="aq_upgrading">Improving from %1$s to %2$s with %3$s…</string>
+    <string name="aq_upgraded">Improved to %1$s with %2$s</string>
+    <string name="aq_studio_only_desc">When a music video has a matching studio recording, use its audio.</string>
+    <string name="aq_provider_wait">Provider wait: %1$d seconds</string>
+    <string name="aq_provider_wait_desc">How long an audio source may take to answer before trying the next one.</string>
+    <string name="aq_preload_short">Load content early</string>
+    <string name="aq_wifi_data">Wi-Fi and mobile data</string>
+    <string name="aq_streaming_order_label">Streaming order</string>
+    <string name="aq_download_order_label">Download order</string>
 </resources>

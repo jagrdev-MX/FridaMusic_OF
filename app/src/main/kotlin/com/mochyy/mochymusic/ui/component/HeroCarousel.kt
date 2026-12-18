@@ -136,6 +136,7 @@ import com.mochyy.mochymusic.module.catalog.SongItem
 import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 import com.mochyy.mochymusic.module.catalog.CatalogItem
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -693,8 +694,12 @@ private fun HeroPager(
                     haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                 }
                 launch {
-                    gacha.pointerKick.snapTo(1f)
-                    gacha.pointerKick.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = 900f))
+                    try {
+                        gacha.pointerKick.snapTo(1f)
+                        gacha.pointerKick.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = 900f))
+                    } finally {
+                        withContext(NonCancellable) { gacha.pointerKick.snapTo(0f) }
+                    }
                 }
             }
     }
@@ -724,18 +729,28 @@ private fun HeroPager(
                 sounds.win()
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 launch {
-                    gacha.landPop.snapTo(1f)
-                    gacha.landPop.animateTo(1.1f, tween(120))
-                    gacha.landPop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 320f))
+                    try {
+                        gacha.landPop.snapTo(1f)
+                        gacha.landPop.animateTo(1.1f, tween(120))
+                        gacha.landPop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 320f))
+                    } finally {
+                        withContext(NonCancellable) { gacha.landPop.snapTo(1f) }
+                    }
                 }
                 launch {
-                    gacha.burst.snapTo(0.001f)
-                    gacha.burst.animateTo(1f, tween(1100, easing = CubicBezierEasing(0.2f, 0.7f, 0.3f, 1f)))
-                    gacha.burst.snapTo(0f)
+                    try {
+                        gacha.burst.snapTo(0.001f)
+                        gacha.burst.animateTo(1f, tween(1100, easing = CubicBezierEasing(0.2f, 0.7f, 0.3f, 1f)))
+                    } finally {
+                        withContext(NonCancellable) { gacha.burst.snapTo(0f) }
+                    }
                 }
                 playerConnection.playQueue(YouTubeQueue.radio(won))
             } finally {
-                if (gacha.phase == GachaPhase.Rolling) gacha.phase = GachaPhase.Idle
+                if (gacha.phase == GachaPhase.Rolling) {
+                    withContext(NonCancellable) { gacha.reel.snapTo(gacha.reel.value.roundToInt().toFloat()) }
+                    gacha.phase = GachaPhase.Idle
+                }
             }
         }
     }

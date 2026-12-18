@@ -62,7 +62,6 @@ class MonochromeModule : SourceModule, ServerListModule {
     private lateinit var host: ModuleHost
     private val json = Json { ignoreUnknownKeys = true }
     private val matches = ConcurrentHashMap<String, CatalogTrack>()
-    private val misses = ConcurrentHashMap<String, Long>()
 
     // the servers people added, tried before the built-in one since they were added for a reason
     @Volatile
@@ -130,7 +129,6 @@ class MonochromeModule : SourceModule, ServerListModule {
 
     override fun signOut() {
         matches.clear()
-        misses.clear()
         forgetSession()
     }
 
@@ -152,19 +150,13 @@ class MonochromeModule : SourceModule, ServerListModule {
 
     private fun resolveOn(server: Server, track: TrackQuery, report: (DiagnosticStep) -> Unit): ResolveResult {
         val key = "${server.url}|${track.title}|${track.artists.joinToString(",")}"
-        val missedAt = misses[key]
-        if (missedAt != null && System.currentTimeMillis() - missedAt < MissMemoryMs) {
-            report(DiagnosticStep("Find the song", false, "Not on ${server.name}"))
-            return ResolveResult.NotFound("Not on Monochrome")
-        }
-
         report(DiagnosticStep("Find the song", null, "Searching ${server.name}ΓÇª"))
         val found = matches[key] ?: run {
             val query = "${track.artists.firstOrNull().orEmpty()} ${TrackMatcher.core(track.title)}".trim()
             val response = runCatching { host.http(searchRequest(server, query, SearchLimit)) }.getOrElse {
                 val reason = "${server.name} didn't answer"
                 report(DiagnosticStep("Find the song", false, reason))
-                markDown(server.url, reason)
+                markDown(server.url, reason, 30_000L)
                 return ResolveResult.Unavailable(reason)
             }
             if (!response.ok) {
@@ -176,7 +168,6 @@ class MonochromeModule : SourceModule, ServerListModule {
             clearDown(server.url)
             val best = TrackMatcher.ranked(track, tracksIn(server.kind, response.text)).firstOrNull()
             if (best == null) {
-                misses[key] = System.currentTimeMillis()
                 report(DiagnosticStep("Find the song", false, "No matching recording of ΓÇ£${track.title}ΓÇ¥"))
                 return ResolveResult.NotFound("No matching recording on Monochrome")
             }
@@ -495,7 +486,6 @@ class MonochromeModule : SourceModule, ServerListModule {
         saveServers()
         clearDown(url)
         matches.keys.removeIf { it.startsWith("$url|") }
-        misses.keys.removeIf { it.startsWith("$url|") }
     }
 
     // which kind of server answers a search at this link, if either does
@@ -563,7 +553,7 @@ class MonochromeModule : SourceModule, ServerListModule {
             return true
         }
         markDown(server.url, "${server.name} didn't answer (${response?.code ?: "offline"})",
-            if (response?.code == 429) response?.let(::retryAfterMs) ?: UnreachableRetryMs else UnreachableRetryMs)
+            if (response?.code == 429) response?.let(::retryAfterMs) ?: UnreachableRetryMs else 30_000L)
         return false
     }
 
@@ -645,7 +635,6 @@ class MonochromeModule : SourceModule, ServerListModule {
         private const val DownKey = "unreachable@"
         private const val DownAtKey = "unreachable_at@"
         private const val SearchLimit = 8
-        private const val MissMemoryMs = 30L * 60 * 1000
         // how long a server that didn't answer is left alone before it's tried again
         private const val UnreachableRetryMs = 10L * 60 * 1000
         // a site has a script or two of its own, and only a handful of its links look like servers

@@ -1013,7 +1013,6 @@ class MainActivity : ComponentActivity() {
                     )
                     com.mochyy.mochymusic.ui.screens.donate.DonatePromptScheduler(
                         enabled = setupCompleted && onboardedHere && !forceShowSetup && !finishingSetup && !showModulePackPrompt,
-                        currentRoute = currentRoute,
                     )
                         SetupWizardContainer(
                             isVisible = !setupCompleted || !onboardedHere || forceShowSetup || finishingSetup || showModulePackPrompt,

@@ -97,6 +97,7 @@ class PopupSheetState {
     internal val frames: SnapshotStateList<Frame> = mutableStateListOf()
 
     val isVisible: Boolean get() = frames.isNotEmpty()
+    val hasPresentedFrame: Boolean get() = frames.any { !it.closing && it.heightPx > 0f && it.presence > 0f }
 
     // how far the app behind has receded from 0 to 1, the most open frame wins so pushing or dragging a sheet in front of anohter never un-zooms the app
     internal val presence: Float

@@ -35,4 +35,21 @@
     <string name="aq_status_off_tap">Desactivado, toca para activar</string>
     <string name="aq_status_not_installed">No instalado</string>
     <string name="aq_monochrome_requested">Sin pérdida solicitada</string>
+    <string name="aq_stream_options">Opciones de streaming</string>
+    <string name="aq_studio_only">Usar solo la versión de estudio</string>
+    <string name="aq_order_hint">Arrastra para reordenar, desliza para quitar del orden</string>
+    <string name="aq_download_hint">Orden si no está disponible</string>
+    <string name="aq_remove_from_order">Quitar del orden</string>
+    <string name="aq_add_provider">Agregar proveedor</string>
+    <string name="aq_fast_start">Reproducir primero en baja calidad mientras carga el archivo sin pérdida</string>
+    <string name="aq_fast_start_desc">Comienza de inmediato y cambia a un stream sin pérdida de la misma canción cuando esté listo.</string>
+    <string name="aq_upgrading">Mejorando de %1$s a %2$s con %3$s…</string>
+    <string name="aq_upgraded">Calidad mejorada a %1$s con %2$s</string>
+    <string name="aq_studio_only_desc">Usa el audio de estudio cuando un video musical tenga una grabación equivalente.</string>
+    <string name="aq_provider_wait">Espera del proveedor: %1$d segundos</string>
+    <string name="aq_provider_wait_desc">Tiempo máximo de respuesta antes de probar el siguiente proveedor.</string>
+    <string name="aq_preload_short">Carga contenido temprano</string>
+    <string name="aq_wifi_data">Wi-Fi y datos</string>
+    <string name="aq_streaming_order_label">Orden de streaming</string>
+    <string name="aq_download_order_label">Orden de descarga</string>
 </resources>

@@ -41,7 +41,6 @@ class JioSaavnModule : SourceModule {
     private lateinit var host: ModuleHost
     private val json = Json { ignoreUnknownKeys = true }
     private val matches = ConcurrentHashMap<String, SaavnSong>()
-    private val misses = ConcurrentHashMap<String, Long>()
     private val verifiedRenditions = ConcurrentHashMap<String, Long>()
 
     override fun attach(host: ModuleHost) {
@@ -64,7 +63,8 @@ class JioSaavnModule : SourceModule {
     override fun accountState(): AccountState {
         val reason = host.storage.get("unreachable") ?: return AccountState.SignedIn(NO_ACCOUNT_LABEL)
         val markedAt = host.storage.get("unreachable_at")?.toLongOrNull() ?: 0L
-        return if (System.currentTimeMillis() - markedAt < UnreachableRetryMs) AccountState.Expired(reason) else AccountState.SignedIn(NO_ACCOUNT_LABEL)
+        val retryAt = host.storage.get("unreachable_until")?.toLongOrNull() ?: markedAt + UnreachableRetryMs
+        return if (System.currentTimeMillis() < retryAt) AccountState.Expired(reason) else AccountState.SignedIn(NO_ACCOUNT_LABEL)
     }
 
     override suspend fun verifyAccount(): AccountState {
@@ -74,36 +74,28 @@ class JioSaavnModule : SourceModule {
             AccountState.SignedIn("$NO_ACCOUNT_LABEL · server reachable")
         } else {
             val reason = "JioSaavn didn't answer (${response?.code ?: "offline"})"
-            markUnreachable(reason)
+            markUnreachable(reason, if (response?.code == 429) retryAfterMs(response) else 30_000L)
             AccountState.Expired(reason)
         }
     }
 
     override fun signOut() {
         matches.clear()
-        misses.clear()
         verifiedRenditions.clear()
     }
 
     override suspend fun resolve(track: TrackQuery, picks: Map<String, String>): ResolveResult =
-        resolveInternal(track, picks, {}, useNegativeCache = true)
+        resolveInternal(track, picks, {})
 
     override suspend fun diagnose(track: TrackQuery, picks: Map<String, String>, report: (DiagnosticStep) -> Unit): ResolveResult =
-        resolveInternal(track, picks, report, useNegativeCache = false)
+        resolveInternal(track, picks, report)
 
     private fun resolveInternal(
         track: TrackQuery,
         picks: Map<String, String>,
         report: (DiagnosticStep) -> Unit,
-        useNegativeCache: Boolean,
     ): ResolveResult {
         val key = "${track.title}|${track.artists.joinToString(",")}"
-        val missedAt = misses[key]
-        if (useNegativeCache && missedAt != null && System.currentTimeMillis() - missedAt < MissMemoryMs) {
-            report(DiagnosticStep("Find the song", false, "Previous search found no match; retry from module diagnostics"))
-            return ResolveResult.NotFound("Previous JioSaavn search found no match")
-        }
-        if (!useNegativeCache) misses.remove(key)
 
         report(DiagnosticStep("Find the song", null, "Searching JioSaavn…"))
         val started = System.nanoTime()
@@ -126,7 +118,7 @@ class JioSaavnModule : SourceModule {
             if (!response.ok) {
                 temporaryFailure = true
                 report(DiagnosticStep(queryStep, false, "$query: HTTP ${response.code}"))
-                if (response.code == 429) markUnreachable("JioSaavn answered ${response.code}")
+                if (response.code == 429) markUnreachable("JioSaavn answered ${response.code}", retryAfterMs(response))
                 break
             }
             val songs = parseSearch(response.text)
@@ -175,13 +167,11 @@ class JioSaavnModule : SourceModule {
             break
         }
         if (song == null || given == null) {
-            if (validSearches > 0 && !temporaryFailure && elapsedMs(started) < ResolutionBudgetMs) misses[key] = System.currentTimeMillis()
             val reason = if (temporaryFailure || validSearches == 0) "JioSaavn temporarily unavailable" else "No matching recording in JioSaavn search results"
             report(DiagnosticStep("Find the song", false, reason))
             return if (temporaryFailure || validSearches == 0) ResolveResult.Unavailable(reason) else ResolveResult.NotFound(reason)
         }
         matches[key] = song
-        misses.remove(key)
         report(DiagnosticStep("Find the song", true, "${song.catalog.title} · ${song.catalog.artist}"))
 
         report(DiagnosticStep("Stream", null, "Opening the stream…"))
@@ -310,10 +300,15 @@ class JioSaavnModule : SourceModule {
         return if (there) SaavnStream(url, kbps) else SaavnStream(given, offered)
     }
 
-    private fun markUnreachable(reason: String) {
+    private fun markUnreachable(reason: String, retryMs: Long = 30_000L) {
         host.storage.set("unreachable", reason)
-        host.storage.set("unreachable_at", System.currentTimeMillis().toString())
+        val now = System.currentTimeMillis()
+        host.storage.set("unreachable_at", now.toString())
+        host.storage.set("unreachable_until", (now + retryMs).toString())
     }
+
+    private fun retryAfterMs(response: com.mochyy.mochymusic.module.HttpResponse?): Long =
+        response?.header("Retry-After")?.toLongOrNull()?.coerceIn(1L, 3600L)?.times(1000L) ?: 60_000L
 
     private fun searchUrl(query: String, count: Int) =
         "$Api?__call=search.getResults&_format=json&_marker=0&api_version=4&ctx=android&p=1&n=$count&q=${enc(query)}"
@@ -345,7 +340,6 @@ class JioSaavnModule : SourceModule {
         const val Option96 = "96"
         private const val Api = "https://www.jiosaavn.com/api.php"
         private const val MediaKey = "38346591"
-        private const val MissMemoryMs = 30L * 60 * 1000
         private const val SearchBudgetMs = 7_000L
         private const val ResolutionBudgetMs = 11_000L
         private const val MaxDetails = 3

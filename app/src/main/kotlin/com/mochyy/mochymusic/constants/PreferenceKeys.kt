@@ -64,6 +64,7 @@ enum class HomeStyle(val displayName: String) {
 
 val HomeStyleKey = stringPreferencesKey("homeStyle")
 val HomeSectionOrderKey = stringPreferencesKey("homeSectionOrder")
+val HomeProjectsFirstMigrationKey = booleanPreferencesKey("homeProjectsFirstMigration")
 val HomeHiddenSectionsKey = stringPreferencesKey("homeHiddenSections")
 
 // how playlist and album headers are laid out at the top of the page
@@ -368,6 +369,11 @@ const val SkipBlendAheadMax = 4
 
 // a music video plays its song's studio upload when there is one, without the video's skits and sound effects
 val StudioForVideosKey = booleanPreferencesKey("studioForVideos")
+val FastStartUpgradeKey = booleanPreferencesKey("fastStartUpgrade")
+val ProviderWaitKey = intPreferencesKey("providerWaitSeconds")
+const val ProviderWaitDefaultSeconds = 15
+const val ProviderWaitMinSeconds = 5
+const val ProviderWaitMaxSeconds = 60
 
 const val TransportFadeDefaultSeconds = 2f
 const val TransportFadeMinSeconds = 0.5f

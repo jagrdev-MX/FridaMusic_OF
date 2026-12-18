@@ -604,7 +604,12 @@ class PlayerConnection(
 
         playbackState.value = newPlayer.playbackState
         playWhenReady.value = newPlayer.playWhenReady
-        showMetadata(newPlayer.currentMetadata)
+        // A quality swap rebinds the same song to a prepared player. Its metadata can briefly
+        // be null while the player changes hands; keep the existing cover for that same ID.
+        val incomingMetadata = newPlayer.currentMetadata
+        if (incomingMetadata != null || mediaMetadata.value?.id != newPlayer.currentMediaItem?.mediaId) {
+            showMetadata(incomingMetadata)
+        }
         queueTitle.value = service.queueTitle
         queueWindows.value = newPlayer.getQueueWindows()
         currentWindowIndex.value = newPlayer.getCurrentQueueIndex()

@@ -29,13 +29,10 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.HomeStyle
@@ -76,7 +72,6 @@ import com.mochyy.mochymusic.ui.component.SheetIcon
 import com.mochyy.mochymusic.ui.component.SheetOptionRow
 import com.mochyy.mochymusic.ui.component.SongSwipeAction
 import com.mochyy.mochymusic.ui.component.bleedHorizontally
-import com.mochyy.mochymusic.ui.screens.audiolab.LabBackButton
 import com.mochyy.mochymusic.ui.screens.audiolab.LabCard
 import com.mochyy.mochymusic.ui.screens.audiolab.LabColors
 import com.mochyy.mochymusic.ui.theme.CircleShape
@@ -87,7 +82,6 @@ import com.mochyy.mochymusic.ui.screens.audiolab.LabToggleRow
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
-import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -103,9 +97,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import com.mochyy.mochymusic.ui.component.LocalSettingsScroll
 import com.mochyy.mochymusic.ui.component.SettingsHighlight
 import com.mochyy.mochymusic.ui.component.SettingsPlacement
-import com.mochyy.mochymusic.ui.component.SettingsScroll
 import com.mochyy.mochymusic.ui.component.reveal
 import com.mochyy.mochymusic.ui.component.SubSettingsSearchBar
+import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
 import com.mochyy.mochymusic.ui.screens.settings.BottomBarHighlightKey
 import com.mochyy.mochymusic.ui.screens.settings.TopBarHighlightKey
 import kotlinx.coroutines.delay
@@ -116,11 +110,6 @@ private val CardPadding = 20.dp
 // past this the page stops widening, so a tablet reads like a wide phone; landscape spreads into two columns
 private val PageMaxWidth = 680.dp
 private val LandscapePageMaxWidth = 1080.dp
-
-private val PageTitleStyleCache = com.mochyy.mochymusic.ui.theme.headingTextStyle(
-    TextStyle(fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-0.04).em),
-)
-private val PageTitleStyle: TextStyle get() = PageTitleStyleCache.current()
 
 @Composable
 fun GestureScreen(navController: NavController) = CustomisationScreen(navController)
@@ -159,107 +148,64 @@ private enum class CustomiseSection(@StringRes val titleRes: Int, val keys: List
 fun CustomisationScreen(navController: NavController) {
     var query by rememberSaveable { mutableStateOf("") }
     val fontSectionState = rememberFontSectionState()
-    val statusTop = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding()
-    val bottomInset = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
     val direction = LocalLayoutDirection.current
     val sideInsets = WindowInsets.navigationBarsIgnoringVisibility.union(WindowInsets.displayCutout).asPaddingValues()
     val startInset = sideInsets.calculateStartPadding(direction)
     val endInset = sideInsets.calculateEndPadding(direction)
     val titles = CustomiseSection.entries.associateWith { stringResource(it.titleRes) }
     val shown = CustomiseSection.entries.filter { it.available && it.matches(query, titles.getValue(it)) }
-    val scroll = rememberScrollState()
-    val settingsScroll = remember(scroll, statusTop) { SettingsScroll(scroll, statusTop + 16.dp) }
-
-    CompositionLocalProvider(LocalSettingsScroll provides settingsScroll) {
-        BoxWithConstraints(
-            contentAlignment = Alignment.TopCenter,
+    BoxWithConstraints(
+        contentAlignment = Alignment.TopCenter,
+        modifier = Modifier.fillMaxSize().background(Color.Black),
+    ) {
+        val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
+        SubSettingsScaffold(
+            title = stringResource(R.string.customise_title),
+            onBack = { navController.navigateUp() },
+            searchBar = { SubSettingsSearchBar(query = query, onQueryChange = { query = it }) },
             modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-                .verticalScroll(scroll),
+                .widthIn(max = if (landscape) LandscapePageMaxWidth else PageMaxWidth)
+                .fillMaxWidth()
+                .padding(start = startInset, end = endInset),
         ) {
-            val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
-            Column(
-                modifier = Modifier
-                    .widthIn(max = if (landscape) LandscapePageMaxWidth else PageMaxWidth)
-                    .fillMaxWidth()
-                    .padding(
-                        start = startInset + CustomisePageMargin,
-                        end = endInset + CustomisePageMargin,
-                        top = statusTop + if (landscape) 12.dp else 18.dp,
-                        bottom = bottomInset + 32.dp,
-                    ),
-            ) {
-                if (landscape) {
-                    // compact top bar in landscape so the search box sits beside the title instead of eating vertical space
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        LabBackButton(onBack = { navController.navigateUp() })
-                        Text(
-                            text = stringResource(R.string.customise_title),
-                            style = PageTitleStyle.copy(fontSize = 26.sp, lineHeight = 30.sp),
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.weight(1f))
-                        Box(Modifier.widthIn(max = 320.dp).fillMaxWidth()) {
-                            SubSettingsSearchBar(query = query, onQueryChange = { query = it })
+            if (shown.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.customise_nothing_matches, query),
+                    fontFamily = InterFontFamily,
+                    fontSize = 15.sp,
+                    color = Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                )
+            } else if (landscape && shown.size > 1) {
+                val left = shown.filterIndexed { index, _ -> index % 2 == 0 }
+                val right = shown.filterIndexed { index, _ -> index % 2 == 1 }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        left.forEachIndexed { index, section ->
+                            if (index > 0) SectionRule()
+                            Box(Modifier.highlightTarget(section.keys)) {
+                                CustomiseSectionContent(section, fontSectionState, bleedPager = false)
+                            }
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
-                } else {
-                    LabBackButton(onBack = { navController.navigateUp() })
-                    Spacer(Modifier.height(14.dp))
-                    Text(text = stringResource(R.string.customise_title), style = PageTitleStyle, color = Color.White)
-                    Spacer(Modifier.height(16.dp))
-                    SubSettingsSearchBar(query = query, onQueryChange = { query = it })
-                    Spacer(Modifier.height(18.dp))
+                    Column(Modifier.weight(1f)) {
+                        right.forEachIndexed { index, section ->
+                            if (index > 0) SectionRule()
+                            Box(Modifier.highlightTarget(section.keys)) {
+                                CustomiseSectionContent(section, fontSectionState, bleedPager = false)
+                            }
+                        }
+                    }
                 }
-
-                if (shown.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.customise_nothing_matches, query),
-                        fontFamily = InterFontFamily,
-                        fontSize = 15.sp,
-                        color = Color.White.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
-                    )
-                } else if (landscape && shown.size > 1) {
-                    // two balanced columns in landscape so cards use the wide screen cleanly without crowding
-                    val left = shown.filterIndexed { index, _ -> index % 2 == 0 }
-                    val right = shown.filterIndexed { index, _ -> index % 2 == 1 }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(20.dp),
-                        verticalAlignment = Alignment.Top,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            left.forEachIndexed { index, section ->
-                                if (index > 0) SectionRule()
-                                Box(Modifier.highlightTarget(section.keys)) {
-                                    CustomiseSectionContent(section, fontSectionState, bleedPager = false)
-                                }
-                            }
-                        }
-                        Column(Modifier.weight(1f)) {
-                            right.forEachIndexed { index, section ->
-                                if (index > 0) SectionRule()
-                                Box(Modifier.highlightTarget(section.keys)) {
-                                    CustomiseSectionContent(section, fontSectionState, bleedPager = false)
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    shown.forEachIndexed { index, section ->
-                        if (index > 0) SectionRule()
-                        Box(Modifier.highlightTarget(section.keys)) {
-                            CustomiseSectionContent(section, fontSectionState, bleedPager = !landscape)
-                        }
+            } else {
+                shown.forEachIndexed { index, section ->
+                    if (index > 0) SectionRule()
+                    Box(Modifier.highlightTarget(section.keys)) {
+                        CustomiseSectionContent(section, fontSectionState, bleedPager = !landscape)
                     }
                 }
             }

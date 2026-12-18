@@ -14,6 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,16 +60,18 @@ internal fun MonochromeSupportCard() {
 }
 
 /** The same bottom sheet style as FridaMusic's existing support prompt. */
-internal fun PopupSheetState.showMonochromeSupportSheet() {
+internal fun PopupSheetState.showMonochromeSupportSheet(): com.mochyy.mochymusic.ui.component.PopupSheetHandle {
     val popup = this
-    show(
+    return showWithHandle(
         fullBleed = true,
         buttonBar = {
             val context = LocalContext.current
+            val haptic = LocalHapticFeedback.current
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DonatePillButton(
                     text = stringResource(R.string.monochrome_support_button),
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         popup.dismiss()
                         context.openMonochromeLink(MonochromeAccess.donationUrl)
                     },
@@ -74,18 +79,26 @@ internal fun PopupSheetState.showMonochromeSupportSheet() {
                 DonatePillButton(
                     text = stringResource(R.string.monochrome_star_repo),
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         popup.dismiss()
                         context.openMonochromeLink(MonochromeAccess.repositoryUrl)
                     },
                 )
                 DonatePillButton(
                     text = stringResource(R.string.monochrome_support_later),
-                    onClick = popup::dismiss,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        popup.dismiss()
+                    },
                     quiet = true,
                 )
             }
         },
     ) {
+        val haptic = LocalHapticFeedback.current
+        DisposableEffect(haptic) {
+            onDispose { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),

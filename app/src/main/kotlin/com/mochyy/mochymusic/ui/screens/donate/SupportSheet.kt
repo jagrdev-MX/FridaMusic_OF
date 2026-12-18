@@ -13,6 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,21 +29,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.component.PopupSheetHandleHeight
+import com.mochyy.mochymusic.ui.component.PopupSheetHandle
 import com.mochyy.mochymusic.ui.component.PopupSheetState
 
 // the band ends around her chest, above where her fade starts (56%), or the letters show through her
 private const val BandEndsOnCharacter = 0.53f
 
 /** shows the support sheet, donate us! pushes the donate sheet on top of it */
-fun PopupSheetState.showSupportSheet() {
+fun PopupSheetState.showSupportSheet(onLater: () -> Unit = {}): PopupSheetHandle {
     val popup = this
-    show(fullBleed = true, topFade = false, buttonBar = { SupportButtons(popup) }) {
+    return showWithHandle(fullBleed = true, topFade = false, buttonBar = { SupportButtons(popup, onLater) }) {
         SupportSheetContent()
     }
 }
 
 @Composable
 private fun SupportSheetContent() {
+    val haptic = LocalHapticFeedback.current
+    DisposableEffect(haptic) {
+        onDispose { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    }
     val scroll = rememberScrollState()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val characterWidth = characterWidth(maxWidth, maxHeight)
@@ -98,15 +106,16 @@ private fun SupportSheetContent() {
 }
 
 @Composable
-private fun SupportButtons(popup: PopupSheetState) {
+private fun SupportButtons(popup: PopupSheetState, onLater: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DonatePillButton(
             text = stringResource(R.string.frida_soon_title),
-            onClick = { popup.showDonateSheet() },
+            onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); popup.showDonateSheet() },
         )
         DonatePillButton(
-            text = stringResource(R.string.frida_soon_close),
-            onClick = popup::dismiss,
+            text = stringResource(R.string.monochrome_support_later),
+            onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onLater(); popup.dismiss() },
             quiet = true,
         )
     }

@@ -68,10 +68,10 @@ class CrossmixClockSink(
 
     private fun trackNormalizationFactor(): Float {
         val fx = audioFx ?: return 1f
-        if (!fx.normalize) return 1f
+        if (!fx.normalize) return trackLevel?.match ?: 1f
         // a file with its own ReplayGain tags uses those instead of YouTube's loudness metadata
-        if (replayGain?.present == true) return 1f
-        return trackLevel?.linear?.coerceIn(0.03f, 1f) ?: 1f
+        if (replayGain?.present == true) return trackLevel?.match ?: 1f
+        return (trackLevel?.linear?.coerceIn(0.03f, 1f) ?: 1f) * (trackLevel?.match ?: 1f)
     }
 
     override fun configure(inputFormat: androidx.media3.common.Format, specifiedBufferSize: Int, outputChannels: IntArray?) {

@@ -915,6 +915,14 @@ fun NavGraphBuilder.navigationBuilder(
         YouTubeBrowseScreen(navController)
     }
 
+    composable("recaps/{sectionIndex}?browseId={browseId}", arguments = listOf(
+        navArgument("sectionIndex") { type = NavType.IntType },
+        navArgument("browseId") { type = NavType.StringType; nullable = true },
+    )) { entry ->
+        RecapsScreen(navController, entry.arguments?.getInt("sectionIndex") ?: -1,
+            entry.arguments?.getString("browseId"))
+    }
+
     coverSourceComposable("library/albums") {
         com.mochyy.mochymusic.ui.screens.library.LibraryAlbumsScreen(navController = navController)
     }

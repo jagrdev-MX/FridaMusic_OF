@@ -423,6 +423,7 @@ fun LikedLabel(
     modifier: Modifier = Modifier,
     /** Crossmix is mixing into the next song: "Mixing…" holds the spot meanwhile. */
     mixing: Boolean = false,
+    upgradeNote: String? = null,
 ) {
     var likeVisible by remember { mutableStateOf(false) }
     LaunchedEffect(likeCount) {
@@ -438,7 +439,10 @@ fun LikedLabel(
         label = "likedLabel",
     )
     // a like says its piece first: the mixing note steps aside for it, then comes back
-    val mixVisible = mixing && !likeVisible
+    val liveNote = if (mixing) stringResource(R.string.crossmix_mixing_note) else upgradeNote
+    val lastNote = remember { arrayOfNulls<String>(1) }
+    if (liveNote != null) lastNote[0] = liveNote
+    val mixVisible = liveNote != null && !likeVisible
     val mixShown by animateFloatAsState(
         targetValue = if (mixVisible) 1f else 0f,
         animationSpec = tween(durationMillis = if (mixVisible) 320 else 460),
@@ -464,7 +468,7 @@ fun LikedLabel(
         },
     ) {
         if (likeShown > 0.001f) NoteText(stringResource(R.string.pc_like_added), likeShown)
-        if (mixShown > 0.001f) MixingNote(stringResource(R.string.crossmix_mixing_note), mixShown, active = { sheetProgressProvider() > 0.9f })
+        if (mixShown > 0.001f) MixingNote(lastNote[0].orEmpty(), mixShown, active = { sheetProgressProvider() > 0.9f })
     }
 }
 

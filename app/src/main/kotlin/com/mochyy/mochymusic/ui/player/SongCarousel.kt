@@ -153,6 +153,7 @@ class SongCarousel internal constructor(private val scope: CoroutineScope) {
         lastTrack = track
         val items = queue.items
         val index = queue.currentIndex
+        if (index !in items.indices && playing?.mediaId == track.mediaId) return
         val now = if (index in items.indices) {
             songOf(items[index], step, track, current = true)
         } else {
@@ -161,7 +162,9 @@ class SongCarousel internal constructor(private val scope: CoroutineScope) {
             CarouselSong(track.mediaId.hashCode(), track.mediaId, track.title, track.artist, track.album, track.thumbnailUrl, step)
         }
         val last = playing
-        if (last != null && last.uid != now.uid) {
+        // Replacing the player to improve the stream rebuilds queue window UIDs.
+        // The song and queue position have not changed, so keep the cover in place.
+        if (last != null && (last.mediaId != now.mediaId || index != queueIndex)) {
             // the song changed: a swipe's skip still waiting would be a second one, and a skip that was waiting on this is confirmed
             pendingSkip = null
             expectedStep = null

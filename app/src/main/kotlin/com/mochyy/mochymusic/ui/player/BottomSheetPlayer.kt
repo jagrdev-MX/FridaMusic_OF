@@ -1339,9 +1339,13 @@ private fun PlayerSheet(
             )
             // above the title after a like and moving with it into the header, the crossmix flag is read here so a flip recomposes the label, not the player
             com.mochyy.mochymusic.ui.utils.OwnScope {
+            val upgrading by playerConnection.service.qualityUpgrade.collectAsState()
             LikedLabel(
                 likeCount = likeBurst.likeCount,
                 mixing = playerConnection.isCrossmixing.collectAsState().value,
+                upgradeNote = upgrading?.takeIf { it.mediaId == trackInfo.mediaId }?.let {
+                    stringResource(R.string.aq_upgrading, it.fromCodec, it.toCodec, it.providerName)
+                },
                 sourceRectProvider = { songInfoSourceRect },
                 headerTitleX = LyricsHeaderArtX + LyricsHeaderArtSize + 18.dp,
                 headerTitleY = statusBarTopInset + 38.dp,

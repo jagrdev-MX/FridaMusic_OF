@@ -12,6 +12,7 @@ enum class HomeCategorySlot(
     @param:StringRes val titleRes: Int,
     @param:DrawableRes val iconRes: Int,
 ) {
+    EditorialProjects("editorial_projects", R.string.editorial_projects_section, R.drawable.explore_outlined),
     RecentlyPlayed("recently_played", R.string.recently_played, R.drawable.history),
     Pinned("pinned", R.string.library_pinned, R.drawable.ic_push_pin),
     MostPlayed("most_played", R.string.home_most_played, R.drawable.star),
@@ -25,7 +26,6 @@ enum class HomeCategorySlot(
     MusicVideos("music_videos", R.string.music_videos_for_you, R.drawable.slow_motion_video),
     AllTimeHits("all_time_hits", R.string.all_time_hits, R.drawable.ic_np_star_filled),
     DiscoverFeed("feed", R.string.home_section_discover_feed, R.drawable.discover_tune),
-    EditorialProjects("editorial_projects", R.string.editorial_projects_section, R.drawable.explore_outlined),
     ;
 
     companion object {

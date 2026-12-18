@@ -45,6 +45,26 @@ class SourceModules @Inject constructor(
     private val _order = MutableStateFlow(readOrder())
 
     val order: StateFlow<List<String>> = _order.asStateFlow()
+    private val _removedStream = MutableStateFlow(prefs.getStringSet("removed_stream", emptySet())?.toSet().orEmpty())
+    val removedStream: StateFlow<Set<String>> = _removedStream.asStateFlow()
+    private val _removedDownload = MutableStateFlow(prefs.getStringSet("removed_download", emptySet())?.toSet().orEmpty())
+    val removedDownload: StateFlow<Set<String>> = _removedDownload.asStateFlow()
+
+    fun setStreamIncluded(id: String, included: Boolean) {
+        val next = if (included) _removedStream.value - id else _removedStream.value + id
+        if (!included && _order.value.count { it !in next && isUsable(it) } == 0) return
+        prefs.edit { putStringSet("removed_stream", next) }
+        _removedStream.value = next
+    }
+
+    fun setDownloadIncluded(id: String, included: Boolean) {
+        val next = if (included) _removedDownload.value - id else _removedDownload.value + id
+        if (!included && _downloadOrder.value.count { it !in next && isUsableForDownload(it) } == 0) return
+        prefs.edit { putStringSet("removed_download", next) }
+        _removedDownload.value = next
+    }
+
+    fun isUsableForStream(id: String): Boolean = id !in _removedStream.value && isUsable(id)
 
     private fun readOrder(): List<String> {
         var saved = prefs.getString("provider_order", null)?.split(',')?.filter { it.isNotBlank() }.orEmpty()
@@ -103,7 +123,7 @@ class SourceModules @Inject constructor(
         ((id == YouTubeId && CatalogBackend.isAvailable.value) || module(id)?.accountState() is AccountState.SignedIn)
 
     /** whether [id] can give a download: active catalog pack when available, or a module when on and signed in */
-    fun isUsableForDownload(id: String): Boolean = id != com.mochyy.mochymusic.module.monochrome.MonochromeModule.Id &&
+    fun isUsableForDownload(id: String): Boolean = id !in _removedDownload.value &&
         ((id == YouTubeId && CatalogBackend.isAvailable.value) || isUsable(id))
 
     fun nameOf(id: String): String = if (id == YouTubeId) {
@@ -125,20 +145,21 @@ class SourceModules @Inject constructor(
     suspend fun route(
         track: TrackQuery?,
         skip: Set<String>,
+        acceptStream: (id: String, stream: SourceStream) -> Boolean = { _, _ -> true },
         onUndecodable: (id: String, stream: SourceStream) -> Unit = { _, _ -> },
-    ): Route = walk(_order.value, track, skip, ::isUsable, ::playbackPicks) { id, stream ->
+    ): Route = walk(_order.value.filter { it !in _removedStream.value }, track, skip, ::isUsableForStream, ::playbackPicks) { id, stream ->
         // a stream this phone has no decoder for would play in silence: the next provider has it
         DeviceDecoders.canPlay(stream).also { playable ->
             if (!playable) {
                 android.util.Log.i(Tag, "$id: ${track?.title}: this phone can't decode ${stream.codec} at ${stream.sampleRateHz} Hz, passing over")
                 onUndecodable(id, stream)
             }
-        }
+        } && acceptStream(id, stream)
     }
 
     /** the download order's walk: the first provider that gives one whole file this phone can play, else youtube */
     suspend fun downloadRoute(track: TrackQuery?, skip: Set<String>): Route =
-        walk(_downloadOrder.value, track, skip, ::isUsableForDownload, { id, _ -> picks(id) }) { id, stream ->
+        walk(_downloadOrder.value.filter { it !in _removedDownload.value }, track, skip, ::isUsableForDownload, { id, _ -> downloadPicks(id) }) { id, stream ->
             // a download is saved as one file, so a stream in pieces or one only a cdm can open can't be kept
             (stream.format == StreamFormat.Progressive && stream.drm == null && DeviceDecoders.canPlay(stream)).also { savable ->
                 if (!savable) android.util.Log.i(Tag, "$id: ${track?.title}: can't download a ${stream.format} ${stream.codec} stream, passing over")
@@ -163,10 +184,7 @@ class SourceModules @Inject constructor(
             if (id == YouTubeId) break
         }
         // every module ahead of youtube is asked at once, so a slow one up front no longer holds up the rest; answers are still taken in order
-        val startedAt = System.currentTimeMillis()
         val answers = if (track == null) emptyMap() else asked.mapNotNull { id ->
-            // FLAC lookup can open a stream for inspection: only ask when its priority is reached.
-            if (id == MonochromeModule.Id) return@mapNotNull null
             val module = module(id) ?: return@mapNotNull null
             id to resolveScope.async {
                 runCatching { module.resolve(track, picksFor(id, module)) }
@@ -174,20 +192,15 @@ class SourceModules @Inject constructor(
                     .getOrNull()
             }
         }.toMap()
-        var monochromeAnswer: kotlinx.coroutines.Deferred<ResolveResult?>? = null
         try {
             for (id in asked) {
                 if (id == YouTubeId) return@withContext Route.YouTube
                 val module = module(id) ?: continue
-                val answer = answers[id] ?: if (id == MonochromeModule.Id && track != null) {
-                    resolveScope.async {
-                        runCatching { module.resolve(track, picksFor(id, module)) }.getOrNull()
-                    }.also { monochromeAnswer = it }
-                } else continue
-                // timed on the waiting side, so a module stuck in a call that ignores cancelling can't hold the song either
-                val left = ModuleTimeoutMs - (System.currentTimeMillis() - startedAt)
-                val result = withTimeoutOrNull(left.coerceAtLeast(1L)) { answer.await() }
-                if (result == null && answer.isActive) android.util.Log.i(Tag, "$id took longer than ${ModuleTimeoutMs / 1000} s for ${track?.title}, moving on")
+                val answer = answers[id] ?: continue
+                // The providers start together, but each pending answer gets its own configured
+                // wait. A slow Monochrome check must not leave JioSaavn only a one-millisecond turn.
+                val result = withTimeoutOrNull(ProviderWait.ms) { answer.await() }
+                if (result == null && answer.isActive) android.util.Log.i(Tag, "$id took longer than ${ProviderWait.ms / 1000} s for ${track?.title}, moving on")
                 when (result) {
                     is ResolveResult.Found -> {
                         val safe = ModuleUrlGuard.sanitizeStream(result.stream, registry.reachOf(id)) ?: continue
@@ -204,7 +217,6 @@ class SourceModules @Inject constructor(
         } finally {
             // the ones further down the order aren't needed once one has the song
             answers.values.forEach { it.cancel() }
-            monochromeAnswer?.cancel()
         }
     }
 
@@ -231,6 +243,15 @@ class SourceModules @Inject constructor(
     }
 
     fun picks(id: String): Map<String, String> = registry.picks(id)
+    private val _downloadPicksChanged = MutableStateFlow(0)
+    val downloadPicksChanged: StateFlow<Int> = _downloadPicksChanged.asStateFlow()
+    fun downloadQualityPick(id: String): String? = prefs.getString("download_quality_$id", null)
+    fun setDownloadQualityPick(id: String, optionId: String) {
+        prefs.edit { putString("download_quality_$id", optionId) }
+        _downloadPicksChanged.value++
+    }
+    private fun downloadPicks(id: String): Map<String, String> =
+        downloadQualityPick(id)?.let { picks(id) + (QualityChoice to it) } ?: picks(id)
 
     // the picks a song plays with, with data saver on a module's stream quality steps down to its high option or one below its best when it has none, and a lighter pick stays as it is
     fun playbackPicks(id: String, module: SourceModule): Map<String, String> {
@@ -263,7 +284,6 @@ class SourceModules @Inject constructor(
     companion object {
         private const val Tag = "SourceModules"
         // how long a module may take to find a song before the next provider in the order plays it
-        private const val ModuleTimeoutMs = 12_000L
         // the choice every module names its stream quality with, and the option data saver steps down to
         const val QualityChoice = "quality"
         private const val SaverOption = "high"

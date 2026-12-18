@@ -159,6 +159,8 @@ constructor(
                     .setHttpRequestHeaders(dataSpec.httpRequestHeaders + found.headers)
                     .build()
             }
+            if (!sourceModules.isUsableForDownload(SourceModules.YouTubeId))
+                throw java.io.IOException("No available provider remains in the download order")
 
             // only while it still works, this used to keep the url's lifetime instead of wehn it ends and compared the wrong way round so a dead url was reused for every retry
             songUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }?.let {

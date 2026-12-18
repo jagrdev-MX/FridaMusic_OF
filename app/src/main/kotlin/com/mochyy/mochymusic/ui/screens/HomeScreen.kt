@@ -118,8 +118,12 @@ import com.mochyy.mochymusic.module.catalog.SongItem
 import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.constants.HomeStyle
+import com.mochyy.mochymusic.ui.screens.donate.showSupportSheet
 import com.mochyy.mochymusic.constants.HomeStyleKey
 import com.mochyy.mochymusic.constants.HomeSectionOrderKey
+import com.mochyy.mochymusic.constants.HomeProjectsFirstMigrationKey
+import com.mochyy.mochymusic.utils.dataStore
+import androidx.datastore.preferences.core.edit
 import com.mochyy.mochymusic.constants.HomeHiddenSectionsKey
 import com.mochyy.mochymusic.constants.ProfilePicUriKey
 import com.mochyy.mochymusic.constants.ThumbnailCornerRadius
@@ -599,6 +603,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val menuState = LocalMenuState.current
+    val supportOverlay = com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState.current
     val (homeAvatarModifier, openHomeProfile) = rememberProfilePopupAnchor("home", navController, menuState, showEditHome = true)
     val bottomSheetPageState = LocalBottomSheetPageState.current
     val playerBottomSheetState = com.mochyy.mochymusic.ui.component.LocalPlayerBottomSheetState.current
@@ -1175,10 +1180,25 @@ fun HomeScreen(
     }
 
     val (homeOrder) = rememberPreference(HomeSectionOrderKey, "")
+    LaunchedEffect(context) {
+        context.dataStore.edit { prefs ->
+            if (prefs[HomeProjectsFirstMigrationKey] != true) {
+                val raw = prefs[HomeSectionOrderKey].orEmpty()
+                if (raw.isNotBlank()) {
+                    val ordered = HomeCategorySlot.parseOrder(raw)
+                    prefs[HomeSectionOrderKey] = HomeCategorySlot.encode(
+                        listOf(HomeCategorySlot.EditorialProjects) + ordered.filterNot { it == HomeCategorySlot.EditorialProjects }
+                    )
+                }
+                prefs[HomeProjectsFirstMigrationKey] = true
+            }
+        }
+    }
     val (homeHidden) = rememberPreference(HomeHiddenSectionsKey, "")
     val homeSections by remember(homeOrder, homeHidden) {
         derivedStateOf {
             val list = mutableListOf<HomeSection>()
+            if (EditorialProjects.active.isNotEmpty()) list.add(HomeSection.EditorialProjects)
 
             // the recommendation rows are dealt out between home's own rows the way apple music and spotify mix because you like shelves in with your history
             val categories = homeCategories.orEmpty()
@@ -1221,7 +1241,6 @@ fun HomeScreen(
             homePageSections.drop(1).forEach { (index, section) ->
                 list.add(HomeSection.HomePageSection(index, section.title))
             }
-            if (EditorialProjects.active.isNotEmpty()) list.add(HomeSection.EditorialProjects)
 
             applyHomeLayout(list, homeOrder, homeHidden)
         }
@@ -1482,13 +1501,22 @@ fun HomeScreen(
                                 HomeSectionTitle(title = stringResource(R.string.editorial_projects_section))
                             }
                             homeItem("editorial_projects_list", revealSeen, "cardRow") {
-                                LazyRow(contentPadding = PaddingValues(horizontal = HomeContentInset), horizontalArrangement = Arrangement.spacedBy(HomeCardSpacing)) {
+                                val projectCardHeight = 260.dp + 108.dp *
+                                    (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
+                                LazyRow(contentPadding = PaddingValues(horizontal = HomeContentInset),
+                                    horizontalArrangement = Arrangement.spacedBy(HomeCardSpacing)) {
                                     items(EditorialProjects.active, key = { it.id }) { project ->
                                         Column(
-                                            modifier = Modifier.width(280.dp)
+                                            modifier = Modifier.width(280.dp).height(projectCardHeight)
                                                 .clip(RoundedCornerShape(18.dp))
                                                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                                                .clickable { navController.navigate(com.mochyy.mochymusic.ui.screens.settings.modules.moduleRoute(project.moduleId)) }
+                                                .clickable {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    if (project.id == "frida_purchases") supportOverlay.showSupportSheet()
+                                                    else project.moduleId?.let { id ->
+                                                        navController.navigate(com.mochyy.mochymusic.ui.screens.settings.modules.moduleRoute(id))
+                                                    }
+                                                }
                                                 .padding(12.dp),
                                         ) {
                                             androidx.compose.foundation.Image(
@@ -1496,13 +1524,20 @@ fun HomeScreen(
                                                 contentScale = ContentScale.Fit,
                                                 modifier = Modifier.fillMaxWidth().height(112.dp),
                                             )
-                                            Text(stringResource(R.string.editorial_integration), style = MaterialTheme.typography.labelSmall)
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(stringResource(R.string.editorial_integration),
+                                                style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                            Spacer(Modifier.height(4.dp))
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 androidx.compose.foundation.Image(painterResource(project.logo), null, modifier = Modifier.size(24.dp))
                                                 Spacer(Modifier.width(8.dp))
-                                                Text(stringResource(project.title), style = MaterialTheme.typography.titleMedium)
+                                                Text(stringResource(project.title), style = MaterialTheme.typography.titleMedium,
+                                                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                             }
-                                            Text(stringResource(project.description), style = MaterialTheme.typography.bodySmall)
+                                            Spacer(Modifier.height(4.dp))
+                                            Spacer(Modifier.weight(1f))
+                                            Text(stringResource(project.description), style = MaterialTheme.typography.bodySmall,
+                                                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                         }
                                     }
                                 }
@@ -1772,6 +1807,11 @@ fun HomeScreen(
                                         onClick = sectionData.endpoint?.let { endpoint ->
                                             {
                                                 when {
+                                                    sectionData.items.isNotEmpty() &&
+                                                        sectionData.items.all { it is PlaylistItem } &&
+                                                        sectionData.items.any { it.title.contains("recap", ignoreCase = true) } &&
+                                                        sectionData.title.contains("recap", ignoreCase = true) ->
+                                                        navController.navigate("recaps/${section.index}?browseId=${android.net.Uri.encode(endpoint.browseId)}")
                                                     endpoint.browseId == "FEmusic_moods_and_genres" ->
                                                         navController.navigate("mood_and_genres")
                                                     !endpoint.browseId.isNullOrBlank() && endpoint.params != null ->

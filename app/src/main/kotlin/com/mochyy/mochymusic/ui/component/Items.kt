@@ -1051,6 +1051,7 @@ fun YouTubeGridItem(
             isActive = isActive,
             isPlaying = isPlaying,
             shape = if (item is ArtistItem) CircleShape else GridThumbnailShape,
+            thumbnailRatio = thumbnailRatio,
             modifier = Modifier.homeSharedElement(
                 if (item is AlbumItem || item is PlaylistItem) sharedElementKey else null,
                 com.mochyy.mochymusic.constants.GridThumbnailCornerRadius,

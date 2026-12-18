@@ -1098,6 +1098,7 @@ class HomeViewModel @Inject constructor(
                     if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
                 }
             )
+            homePage.value?.let(homeFeedCache::saveHomePage)
             _isLoadingMore.value = false
         }
     }

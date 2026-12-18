@@ -4,6 +4,7 @@ import kotlin.math.abs
 
 /** one player's "even out songs" level for its own song, so a mix's two songs never share one */
 class TrackLevel {
+    @Volatile var match: Float = 1f
     /** how far the sink turns a loud song down (1 or less) */
     @Volatile var linear: Float = 1f
         private set

@@ -160,6 +160,17 @@ class AudioSpectrum {
         }
     }
 
+    fun listen() {
+        lastAskedNs = System.nanoTime()
+    }
+
+    fun frames(fromMs: Long, toMs: Long): List<Pair<Long, FloatArray>> = synchronized(lock) {
+        (0 until History)
+            .filter { times[it] != Long.MIN_VALUE && times[it] in fromMs..toMs }
+            .sortedBy { times[it] }
+            .map { times[it] to frames[it].copyOf() }
+    }
+
     private fun clear() {
         java.util.Arrays.fill(times, Long.MIN_VALUE)
         head = 0
@@ -264,5 +275,6 @@ class AudioSpectrum {
         private const val HighHz = 15_000f
         private const val FloorDb = -62f
         private const val CeilingDb = -6f
+        const val BandRangeDb = CeilingDb - FloorDb
     }
 }

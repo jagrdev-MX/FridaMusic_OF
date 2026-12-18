@@ -13,13 +13,22 @@ internal data class EditorialProject(
     @StringRes val description: Int,
     @DrawableRes val logo: Int,
     @DrawableRes val banner: Int,
-    val moduleId: String,
+    val moduleId: String?,
     val active: Boolean,
 )
 
 internal object EditorialProjects {
     val active: List<EditorialProject>
         get() = listOf(
+            EditorialProject(
+                id = "frida_purchases",
+                title = R.string.frida_purchases_title,
+                description = R.string.frida_soon_title,
+                logo = R.drawable.frida_mark,
+                banner = R.drawable.frida_box,
+                moduleId = null,
+                active = true,
+            ),
             EditorialProject(
                 id = "fridamusic_monochrome",
                 title = R.string.editorial_monochrome_title,

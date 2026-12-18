@@ -62,12 +62,19 @@ class ModulesViewModel @Inject constructor(
 
     /** the provider order: module ids and "youtube" */
     val order = modules.order
+    val removedStream = modules.removedStream
+    fun setStreamIncluded(id: String, included: Boolean) = modules.setStreamIncluded(id, included)
 
     /** reorders only the providers a page shows, the switched-off modules it hides keep their places */
     fun setVisibleOrder(ids: List<String>) = modules.setVisibleOrder(ids)
 
     /** the order downloads are looked for in, apart from the one songs play in */
     val downloadOrder = modules.downloadOrder
+    val removedDownload = modules.removedDownload
+    val downloadPicksChanged = modules.downloadPicksChanged
+    fun downloadQualityPick(id: String): String? = modules.downloadQualityPick(id)
+    fun setDownloadQualityPick(id: String, optionId: String) = modules.setDownloadQualityPick(id, optionId)
+    fun setDownloadIncluded(id: String, included: Boolean) = modules.setDownloadIncluded(id, included)
 
     fun setVisibleDownloadOrder(ids: List<String>) = modules.setVisibleDownloadOrder(ids)
 
