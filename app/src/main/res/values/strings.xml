@@ -524,6 +524,7 @@
     <string name="preload_lyrics_desc">Fetch the next song’s lyrics when available.</string>
     <string name="editorial_projects_section">Collaborations and projects</string>
     <string name="editorial_integration">Authorized integration</string>
-    <string name="editorial_monochrome_title">FridaMusic × Monochrome</string>
+    <string name="editorial_frida_support_title">Support FridaMusic</string>
+    <string name="editorial_monochrome_title">Monochrome</string>
     <string name="editorial_monochrome_description">Explore the optional Monochrome music module.</string>
 </resources>

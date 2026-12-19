@@ -22,7 +22,7 @@ internal object EditorialProjects {
         get() = listOf(
             EditorialProject(
                 id = "frida_purchases",
-                title = R.string.frida_purchases_title,
+                title = R.string.editorial_frida_support_title,
                 description = R.string.frida_soon_title,
                 logo = R.drawable.frida_mark,
                 banner = R.drawable.frida_box,

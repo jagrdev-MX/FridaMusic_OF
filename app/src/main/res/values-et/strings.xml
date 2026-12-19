@@ -62,7 +62,7 @@
     <string name="edit">Muuda</string>
     <string name="start_radio">Pane raadio tööle</string>
     <string name="play">Esita</string>
-    <string name="play_next">Esita järgmisena</string>
+    <string name="play_next">Esita järgmine</string>
     <string name="add_to_queue">Lisa esitusjärjekorda</string>
     <string name="add_to_library">Lisa muusikakogusse</string>
     <string name="add_all_to_library">Lisa kõik muusikakogusse</string>

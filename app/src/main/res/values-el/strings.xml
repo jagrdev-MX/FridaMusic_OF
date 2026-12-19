@@ -62,7 +62,7 @@
     <string name="edit">Επεξεργασία</string>
     <string name="start_radio">Έναρξη ραδιοφώνου</string>
     <string name="play">Αναπαραγωγή</string>
-    <string name="play_next">Αναπαραγωγή επόμενου</string>
+    <string name="play_next">Παίξε επόμενο</string>
     <string name="add_to_queue">Προσθήκη στην ουρά</string>
     <string name="add_to_library">Προσθήκη στη βιβλιοθήκη</string>
     <string name="add_all_to_library">Προσθήκη όλων στη βιβλιοθήκη</string>

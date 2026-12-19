@@ -281,6 +281,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -581,10 +582,14 @@ class MusicService :
     val providerSwitch by lazy { ProviderSwitch({ scope }, ProviderSwitchHost()) }
     private val qualityUpgrader by lazy { QualityUpgradeDirector({ scope }, QualityUpgradeHost()) }
     val qualityUpgrade: kotlinx.coroutines.flow.StateFlow<QualityUpgradeNotice?> get() = qualityUpgrader.notice
+    private var qualityCheckJob: Job? = null
     private class UpgradedStream(val providerId: String, val stream: com.mochyy.mochymusic.module.SourceStream, val at: Long = System.currentTimeMillis())
     private val upgradedStreams = java.util.concurrent.ConcurrentHashMap<String, UpgradedStream>()
     @Volatile private var fastStartUpgrade = true
     private val upgradeMissedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val upgradeRejectedProviders = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
+    private var qualityRetryJob: Job? = null
+    private var qualityRetryCount = 0
     private var upgradedSource: Pair<String, String>? = null
     private var pendingUpgradeNotice: QualityUpgradeDirector.Found? = null
     private var nextQualityUpgradeReservation = 0L
@@ -963,6 +968,14 @@ class MusicService :
         val cameBack = visible && !appInForegroundFlow.value
         appInForegroundFlow.value = visible
         updateFinePositionWake()
+        if (!visible) {
+            com.mochyy.mochymusic.utils.PlaybackLogManager.log(
+                com.mochyy.mochymusic.utils.PlaybackLogLevel.INFO,
+                "Playback service entered background",
+                player.currentMediaItem?.mediaId,
+            )
+            scheduleQualityUpgradeCheck()
+        }
         // the discord preview in settings skipped updates while hidden, so catch it up on the way back
         if (cameBack) publishPresence()
     }
@@ -992,6 +1005,7 @@ class MusicService :
         val crossmixActive = crossmixDirectorInit && crossmixDirector.isArmingOrRunning
         needsFinePositionWake = appInForegroundFlow.value ||
             isCrossfading ||
+            qualityUpgradeReserved ||
             crossmixMixing.value ||
             crossmixActive ||
             (screenInteractive && widgetManager.hasTickingWidgets)
@@ -1275,9 +1289,19 @@ class MusicService :
 
         scope.launch {
             connectivityObserver.networkStatus.collect { isConnected ->
+                val reconnected = isConnected && !isNetworkConnected.value
                 isNetworkConnected.value = isConnected
                 if (isConnected && waitingForNetworkConnection.value) {
                     triggerRetry()
+                }
+                if (reconnected) player.currentMediaItem?.mediaId?.let { id ->
+                    if (qualityRetryJob?.isActive == true || upgradeMissedRecently(id)) {
+                        qualityRetryJob?.cancel()
+                        qualityRetryCount = 0
+                        upgradeRejectedProviders.remove(id)
+                        upgradeMissedAt.remove(id)
+                        scheduleQualityUpgradeCheck()
+                    }
                 }
 
                 // a status that didn't go through while offline goes now, not at the next song
@@ -1609,13 +1633,48 @@ class MusicService :
                 if (!enabled) qualityUpgrader.cancel()
                 else player.currentMediaItem?.mediaId?.let(::maybeStartQualityUpgrade)
             }
-        sourceModules.order.collect(scope) { qualityUpgrader.cancel() }
-        sourceModules.removedStream.collect(scope) { qualityUpgrader.cancel() }
+        sourceModules.order.drop(1).collect(scope) {
+            qualityUpgrader.cancel()
+            qualityRetryJob?.cancel()
+            qualityRetryCount = 0
+            upgradeRejectedProviders.clear()
+            upgradeMissedAt.clear()
+            scheduleQualityUpgradeCheck()
+        }
+        sourceModules.removedStream.drop(1).collect(scope) {
+            qualityUpgrader.cancel()
+            qualityRetryJob?.cancel()
+            qualityRetryCount = 0
+            upgradeRejectedProviders.clear()
+            upgradeMissedAt.clear()
+            scheduleQualityUpgradeCheck()
+        }
         // Gapless and mixed transitions can resolve their source after the player callbacks.
         // Observe the service's source directly so the lookup never depends on player UI state.
         _playingFrom.collect(scope) { sources ->
             player.currentMediaItem?.mediaId?.takeIf { sources[it]?.providerId == com.mochyy.mochymusic.modules.SourceModules.YouTubeId }
                 ?.let(::maybeStartQualityUpgrade)
+        }
+        // A gapless or mixed song can keep the player in READY/isPlaying without another
+        // callback. Follow the audible source from the service, even with no Activity or
+        // screen, and let the director/cooled-down retry own the actual network request.
+        scope.launch {
+            while (isActive) {
+                val mediaId = player.currentMediaItem?.mediaId
+                if (mediaId != null && player.isPlaying &&
+                    (resolvedSourceIds[mediaId] == com.mochyy.mochymusic.modules.SourceModules.YouTubeId ||
+                        (resolvedSourceIds[mediaId] == null &&
+                            _playingFrom.value[mediaId]?.providerId == com.mochyy.mochymusic.modules.SourceModules.YouTubeId)) &&
+                    !withContext(Dispatchers.IO) { onThePhone(mediaId) } &&
+                    player.currentMediaItem?.mediaId == mediaId
+                ) {
+                    if (_playingFrom.value[mediaId]?.providerId != com.mochyy.mochymusic.modules.SourceModules.YouTubeId) {
+                        notePlayingFrom(mediaId, PlayingFrom(com.mochyy.mochymusic.modules.SourceModules.YouTubeId, "YouTube Music"))
+                    }
+                    maybeStartQualityUpgrade(mediaId)
+                }
+                delay(3_000L)
+            }
         }
 
         if (dataStore.get(PersistentQueueKey, true)) {
@@ -1813,8 +1872,8 @@ class MusicService :
             .setMediaSourceFactory(mediaSourceFactory)
             .setRenderersFactory(createRenderersFactory(chainProcessor, crossmixProcessor, replayGain, trackLevel, spectrum, inspector, mixerProcessor))
             .setHandleAudioBecomingNoisy(true)
-            // local wake lock keeps background audio smooth without locking the wifi radio out of power-save mode
-            .setWakeMode(C.WAKE_MODE_LOCAL)
+            // Keep the network available while the service resolves a better stream in background.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .setAudioAttributes(musicAttributes(), false)
             .setSeekBackIncrementMs(5000)
             .setSeekForwardIncrementMs(5000)
@@ -3455,6 +3514,9 @@ class MusicService :
             }
         }
         qualityUpgrader.cancel()
+        qualityRetryJob?.cancel()
+        qualityRetryCount = 0
+        upgradeRejectedProviders.clear()
         upgradedSource = null
         // A controller or Cast can start a new queue without going through playQueue().
         // An obsolete callback after dismiss cannot revive the queue once it is empty.
@@ -3684,6 +3746,14 @@ class MusicService :
                 saveQueueToDisk()
             }
         }
+
+        if (player === this.player && events.containsAny(
+                Player.EVENT_MEDIA_ITEM_TRANSITION,
+                Player.EVENT_PLAYBACK_STATE_CHANGED,
+                Player.EVENT_IS_PLAYING_CHANGED,
+                Player.EVENT_POSITION_DISCONTINUITY,
+            )
+        ) scheduleQualityUpgradeCheck()
 
     }
 
@@ -6374,36 +6444,68 @@ class MusicService :
     }
 
     private fun maybeStartQualityUpgrade(mediaId: String) {
-        // A route can be announced while the next song is still buffering. An early miss
-        // otherwise suppresses the real attempt for this visit even when it becomes audible.
+        // Start finding while the song buffers. The director itself waits until the source
+        // is audible and a second player can be prepared before touching playback.
         if (!fastStartAllowed() || player.currentMediaItem?.mediaId != mediaId ||
-            player.playbackState != Player.STATE_READY || !player.isPlaying ||
-            _playingFrom.value[mediaId]?.providerId != com.mochyy.mochymusic.modules.SourceModules.YouTubeId ||
+            !player.playWhenReady ||
+            (resolvedSourceIds[mediaId] ?: _playingFrom.value[mediaId]?.providerId) !=
+                com.mochyy.mochymusic.modules.SourceModules.YouTubeId ||
             forcedRoutes.containsKey(mediaId) ||
             upgradeMissedRecently(mediaId)
         ) return
         qualityUpgrader.start(mediaId)
     }
 
+    // Media3 may keep isPlaying true across a gapless transition and resolve the new
+    // source after its item callback. This belongs to the service, including in background.
+    private fun scheduleQualityUpgradeCheck() {
+        qualityCheckJob?.cancel()
+        val mediaId = player.currentMediaItem?.mediaId ?: return
+        qualityCheckJob = scope.launch {
+            delay(250L)
+            maybeStartQualityUpgrade(mediaId)
+        }
+    }
+
     private suspend fun findBetterCopy(mediaId: String): QualityUpgradeDirector.Found? {
-        val skip = recentFailures(mediaId)
-        if (!canFastStart(skip)) return null
-        val track = trackQueryOf(mediaId) ?: return null
+        val skip = recentFailures(mediaId) + upgradeRejectedProviders[mediaId].orEmpty()
+        val youTube = com.mochyy.mochymusic.modules.SourceModules.YouTubeId
+        if (sourceModules.order.value.takeWhile { it != youTube }.none { id ->
+                id !in skip && sourceModules.isUsableForStream(id) && sourceModules.module(id) != null
+            }) {
+            com.mochyy.mochymusic.utils.PlaybackLogManager.log(
+                com.mochyy.mochymusic.utils.PlaybackLogLevel.INFO, "No enabled provider ahead of YouTube", mediaId,
+            )
+            return null
+        }
+        val track = trackQueryOf(mediaId) ?: run {
+            com.mochyy.mochymusic.utils.PlaybackLogManager.log(
+                com.mochyy.mochymusic.utils.PlaybackLogLevel.INFO, "No song metadata for provider search", mediaId,
+            )
+            return null
+        }
         val from = streamFacts.value[mediaId]?.codec ?: "OPUS"
         val audibleBitrate = withContext(Dispatchers.Main) {
             player.audioFormat?.bitrate?.takeIf { player.currentMediaItem?.mediaId == mediaId && it > 0 }
         }
         val route = sourceModules.route(track, skip, acceptStream = { id, stream ->
             val codec = QualityAutoUpgrade.codecOf(stream)
+            val sameRecording = stream.matched.confidence >= 0.68f &&
+                QualityAutoUpgrade.durationMatches(track.durationMs ?: 0L, stream.matched.durationMs ?: 0L)
             // Conductor can return a playable lossy fallback. Keep looking for JioSaavn or
             // the next installed module instead of presenting that copy as lossless.
             val jioBetterAac = id == com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule.Id &&
                 codec == "AAC" && from.equals("AAC", ignoreCase = true) &&
                 (stream.qualityLabel.filter(Char::isDigit).toIntOrNull() ?: 0) * 1000 > (audibleBitrate ?: Int.MAX_VALUE)
-            (codec != from.uppercase() || jioBetterAac) &&
+            sameRecording && (codec != from.uppercase() || jioBetterAac) &&
                 (id != com.mochyy.mochymusic.module.monochrome.MonochromeModule.Id ||
                     codec in setOf("FLAC", "ALAC", "PCM"))
-        }) as? com.mochyy.mochymusic.modules.SourceModules.Route.Module ?: return null
+        }) as? com.mochyy.mochymusic.modules.SourceModules.Route.Module ?: run {
+            com.mochyy.mochymusic.utils.PlaybackLogManager.log(
+                com.mochyy.mochymusic.utils.PlaybackLogLevel.INFO, "Providers did not return a compatible copy", mediaId,
+            )
+            return null
+        }
         val to = QualityAutoUpgrade.codecOf(route.stream)
         if (to.equals(from, ignoreCase = true) && route.module.info.id != com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule.Id) return null
         val sameCodec = to.equals(from, ignoreCase = true)
@@ -6498,10 +6600,7 @@ class MusicService :
         if (crossmixDirectorInit) crossmixDirector.onItemChanged()
         if (!qualityUpgradeReserved) scheduleCrossfade()
         val upgradedId = player.currentMediaItem?.mediaId
-        scope.launch {
-            delay(1_500L)
-            if (player.currentMediaItem?.mediaId == upgradedId && !isCrossfading) prefetchNeighbours()
-        }
+        if (player.currentMediaItem?.mediaId == upgradedId && prefetchJob?.isActive != true) prefetchNeighbours()
         val found = pendingUpgradeNotice
         pendingUpgradeNotice = null
         if (found != null && player.currentMediaItem?.mediaId == found.mediaId &&
@@ -6533,6 +6632,8 @@ class MusicService :
         override fun suspendPlannedTransition(): Long {
             val reservation = ++nextQualityUpgradeReservation
             activeQualityUpgradeReservation = reservation
+            // The alignment player needs the short renderer clock even with the screen off.
+            updateFinePositionWake()
             crossfadeTriggerJob?.cancel()
             crossfadeTriggerJob = null
             if (crossmixDirectorInit && !crossmixDirector.isTransitioning) crossmixDirector.onItemChanged()
@@ -6541,6 +6642,7 @@ class MusicService :
         override fun resumePlannedTransition(reservation: Long) {
             if (activeQualityUpgradeReservation != reservation) return
             activeQualityUpgradeReservation = null
+            updateFinePositionWake()
             if (isRunning && !queueDismissedByUser) scheduleCrossfade()
         }
         override fun canSwap(): Boolean = canPrepare() &&
@@ -6552,11 +6654,35 @@ class MusicService :
             else share.coerceIn(0f, 1f)
         override fun waitMs(): Long = com.mochyy.mochymusic.modules.ProviderWait.ms
         override suspend fun find(mediaId: String): QualityUpgradeDirector.Found? = findBetterCopy(mediaId)
-        override fun onMissed(mediaId: String) {
+        override fun onMissed(mediaId: String, rejectedProviderId: String?) {
+            if (player.currentMediaItem?.mediaId != mediaId) return
             upgradeMissedAt[mediaId] = System.currentTimeMillis()
-            scope.launch {
-                delay(1_500L)
-                if (player.currentMediaItem?.mediaId == mediaId && !isCrossfading) prefetchNeighbours()
+            if (rejectedProviderId != null) {
+                upgradeRejectedProviders[mediaId] = upgradeRejectedProviders[mediaId].orEmpty() + rejectedProviderId
+            }
+            if (prefetchJob?.isActive != true && !isCrossfading) prefetchNeighbours()
+            // Try the next provider promptly; otherwise back off while this same song
+            // keeps playing. No UI or fixed number of failures ends the service loop.
+            val anotherProvider = rejectedProviderId != null &&
+                sourceModules.order.value.takeWhile { it != com.mochyy.mochymusic.modules.SourceModules.YouTubeId }
+                    .any { id -> id !in upgradeRejectedProviders[mediaId].orEmpty() &&
+                        sourceModules.isUsableForStream(id) && sourceModules.module(id) != null }
+            if (!anotherProvider) qualityRetryCount = (qualityRetryCount + 1).coerceAtMost(4)
+            val retryDelay = if (anotherProvider) 750L else
+                (com.mochyy.mochymusic.modules.ProviderWait.ms * (1L shl qualityRetryCount.coerceAtMost(2)))
+                    .coerceIn(5_000L, 30_000L)
+            qualityRetryJob?.cancel()
+            qualityRetryJob = scope.launch {
+                delay(retryDelay)
+                if (player.currentMediaItem?.mediaId != mediaId) return@launch
+                // Connectivity callbacks are only a hint: a missed callback must not
+                // park the provider search indefinitely while cached audio keeps playing.
+                if (!player.playWhenReady && player.currentMediaItem?.mediaId == mediaId) isPlayingFlow.first { it }
+                if (player.currentMediaItem?.mediaId == mediaId && player.playWhenReady && !queueDismissedByUser) {
+                    if (!anotherProvider) upgradeRejectedProviders.remove(mediaId)
+                    upgradeMissedAt.remove(mediaId)
+                    maybeStartQualityUpgrade(mediaId)
+                }
             }
         }
         override fun createStandby(found: QualityUpgradeDirector.Found, positionMs: Long) = createUpgradeStandby(found, positionMs)

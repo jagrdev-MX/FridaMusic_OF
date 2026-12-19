@@ -62,7 +62,7 @@
     <string name="edit">Muokkaa</string>
     <string name="start_radio">Käynnistä radio</string>
     <string name="play">Toista</string>
-    <string name="play_next">Toista seuraavaksi</string>
+    <string name="play_next">Toista seuraava</string>
     <string name="add_to_queue">Lisää jonoon</string>
     <string name="add_to_library">Lisää kirjastoon</string>
     <string name="add_all_to_library">Lisää kaikki kirjastoon</string>

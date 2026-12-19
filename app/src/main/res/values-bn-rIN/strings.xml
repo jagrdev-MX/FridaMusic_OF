@@ -46,7 +46,7 @@
     <string name="edit">সম্পাদনা</string>
     <string name="start_radio">বেতার খুলুন</string>
     <string name="play">গান বাজান</string>
-    <string name="play_next">পরবর্তী গান বাজান</string>
+    <string name="play_next">পরবর্তী গান</string>
     <string name="add_to_queue">পরবর্তী গান যোগ করুন</string>
     <string name="add_to_library">লাইব্রেরি তে যোগ করুন</string>
     <string name="remove_from_library">লাইব্রেরি থেকে সরান</string>

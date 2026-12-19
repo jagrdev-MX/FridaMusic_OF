@@ -62,7 +62,7 @@
     <string name="edit">बदलाव</string>
     <string name="start_radio">आकाशवाणी आरंभ करें</string>
     <string name="play">चलाएं</string>
-    <string name="play_next">अगला इसे बजायें</string>
+    <string name="play_next">अगला चलाएँ</string>
     <string name="add_to_queue">कतार में लगाएं</string>
     <string name="add_to_library">संग्रह में जोड़ें</string>
     <string name="add_all_to_library">सभी को संग्रह में जोड़ें</string>

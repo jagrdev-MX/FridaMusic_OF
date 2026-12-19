@@ -63,7 +63,7 @@
     <string name="edit">Editar</string>
     <string name="start_radio">Iniciar radio</string>
     <string name="play">Reproducir</string>
-    <string name="play_next">Reproducir a continuación</string>
+    <string name="play_next">Reproducir siguiente</string>
     <string name="add_to_queue">Añadir a la cola</string>
     <string name="add_to_library">Añadir a la biblioteca</string>
     <string name="add_all_to_library">Añadir todo a la biblioteca</string>

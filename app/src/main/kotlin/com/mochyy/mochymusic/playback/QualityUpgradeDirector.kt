@@ -47,7 +47,7 @@ internal class QualityUpgradeDirector(private val scope: () -> CoroutineScope, p
         fun waitMs(): Long
         // the better copy, asked of the providers ahead of youtube, off the main thread; null when none has it
         suspend fun find(mediaId: String): Found?
-        fun onMissed(mediaId: String)
+        fun onMissed(mediaId: String, rejectedProviderId: String?)
         // a muted, paused second player on the same queue and song, loading the found copy
         fun createStandby(found: Found, positionMs: Long): ExoPlayer
         // the copy becomes the player everything follows, the old one plays on underneath it for the fade
@@ -86,6 +86,7 @@ internal class QualityUpgradeDirector(private val scope: () -> CoroutineScope, p
         if (target == mediaId && job?.isActive == true) return
         cancel()
         target = mediaId
+        host.note(mediaId, "Looking for a better audio source")
         job = scope().launch {
             // a player call going wrong ends this try, never the app
             try {
@@ -94,6 +95,7 @@ internal class QualityUpgradeDirector(private val scope: () -> CoroutineScope, p
                 throw e
             } catch (e: Exception) {
                 Timber.tag(Tag).w(e, "Quality upgrade for $mediaId stopped")
+                if (host.currentPlayer.currentMediaItem?.mediaId == mediaId) host.onMissed(mediaId, null)
             }
         }
     }
@@ -113,18 +115,28 @@ internal class QualityUpgradeDirector(private val scope: () -> CoroutineScope, p
             null
         }
         if (found == null) {
-            host.onMissed(mediaId)
+            host.onMissed(mediaId, null)
             return
         }
         var why = "it stopped"
         val outgoing = host.currentPlayer
         if (outgoing.currentMediaItem?.mediaId != mediaId) return
-        if (!awaitPreparationRoom(outgoing, mediaId)) return
         val reservation = host.suspendPlannedTransition()
         var copy: ExoPlayer? = null
         var promoted = false
         var interrupted = false
         try {
+            if (!awaitPreparationRoom(outgoing, mediaId)) {
+                interrupted = true
+                val remaining = outgoing.duration - outgoing.currentPosition
+                if (host.currentPlayer === outgoing && outgoing.currentMediaItem?.mediaId == mediaId &&
+                    outgoing.isPlaying && (outgoing.duration <= 0L || remaining > host.tailReservedMs() + MinRoomMs)
+                ) {
+                    host.note(mediaId, "Another transition delayed the quality upgrade; retrying")
+                    host.onMissed(mediaId, null)
+                }
+                return
+            }
             if (!host.canSwap()) {
                 interrupted = true
                 return
@@ -158,22 +170,23 @@ internal class QualityUpgradeDirector(private val scope: () -> CoroutineScope, p
             // a copy that wouldn't load or line up isn't tried again on every seek; a skip isn't a miss
             if (!promoted && !interrupted && currentCoroutineContext().isActive &&
                 host.currentPlayer === outgoing && outgoing.currentMediaItem?.mediaId == mediaId && outgoing.isPlaying) {
-                host.onMissed(mediaId)
+                host.onMissed(mediaId, found.providerId)
                 host.note(mediaId, "Stayed on ${found.fromCodec}: $why")
             }
         }
     }
 
-    private suspend fun awaitPreparationRoom(main: ExoPlayer, mediaId: String): Boolean {
-        while (host.currentPlayer === main && main.currentMediaItem?.mediaId == mediaId) {
-            if (main.playbackState == Player.STATE_ENDED || main.playerError != null) return false
-            val duration = main.duration
-            if (duration > 0L && duration - main.currentPosition <= host.tailReservedMs() + MinRoomMs) return false
-            if (main.isPlaying && host.canPrepare()) return true
-            delay(WaitPollMs)
-        }
-        return false
-    }
+    private suspend fun awaitPreparationRoom(main: ExoPlayer, mediaId: String): Boolean =
+        withTimeoutOrNull(host.waitMs().coerceIn(5_000L, 15_000L)) {
+            while (host.currentPlayer === main && main.currentMediaItem?.mediaId == mediaId) {
+                if (main.playbackState == Player.STATE_ENDED || main.playerError != null) return@withTimeoutOrNull false
+                val duration = main.duration
+                if (duration > 0L && duration - main.currentPosition <= host.tailReservedMs() + MinRoomMs) return@withTimeoutOrNull false
+                if (main.isPlaying && host.canPrepare()) return@withTimeoutOrNull true
+                delay(WaitPollMs)
+            }
+            false
+        } ?: false
 
     // starts the copy, muted, at the moment of music the main player is at: by the two clocks first, then by the music itself, and returns where it sits against the main
     private suspend fun lineUp(copy: ExoPlayer, main: ExoPlayer, mediaId: String): Long? {

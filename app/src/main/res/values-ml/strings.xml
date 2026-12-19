@@ -62,7 +62,7 @@
     <string name="edit">എഡിറ്റ് ചെയ്യുക</string>
     <string name="start_radio">റേഡിയോ ആരംഭിക്കുക</string>
     <string name="play">പ്ലേ ചെയ്യുക</string>
-    <string name="play_next">അടുത്തത് പ്ലേ ചെയ്യുക</string>
+    <string name="play_next">അടുത്തത് പ്ലേ</string>
     <string name="add_to_queue">ക്യൂവിൽ ചേർക്കുക</string>
     <string name="add_to_library">ലൈബ്രറിയിലേക്ക് ചേർക്കുക</string>
     <string name="add_all_to_library">എല്ലാം ലൈബ്രറിയിലേക്ക് ചേർക്കുക</string>

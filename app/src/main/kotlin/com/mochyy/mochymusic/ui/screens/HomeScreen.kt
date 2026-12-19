@@ -1501,13 +1501,11 @@ fun HomeScreen(
                                 HomeSectionTitle(title = stringResource(R.string.editorial_projects_section))
                             }
                             homeItem("editorial_projects_list", revealSeen, "cardRow") {
-                                val projectCardHeight = 260.dp + 108.dp *
-                                    (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
                                 LazyRow(contentPadding = PaddingValues(horizontal = HomeContentInset),
                                     horizontalArrangement = Arrangement.spacedBy(HomeCardSpacing)) {
                                     items(EditorialProjects.active, key = { it.id }) { project ->
                                         Column(
-                                            modifier = Modifier.width(280.dp).height(projectCardHeight)
+                                            modifier = Modifier.width(244.dp)
                                                 .clip(RoundedCornerShape(18.dp))
                                                 .background(MaterialTheme.colorScheme.surfaceVariant)
                                                 .clickable {
@@ -1517,27 +1515,26 @@ fun HomeScreen(
                                                         navController.navigate(com.mochyy.mochymusic.ui.screens.settings.modules.moduleRoute(id))
                                                     }
                                                 }
-                                                .padding(12.dp),
+                                                .padding(14.dp),
                                         ) {
                                             androidx.compose.foundation.Image(
                                                 painter = painterResource(project.banner), contentDescription = null,
                                                 contentScale = ContentScale.Fit,
-                                                modifier = Modifier.fillMaxWidth().height(112.dp),
+                                                modifier = Modifier.fillMaxWidth().height(70.dp),
                                             )
-                                            Spacer(Modifier.height(4.dp))
+                                            Spacer(Modifier.height(6.dp))
                                             Text(stringResource(R.string.editorial_integration),
                                                 style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                                            Spacer(Modifier.height(4.dp))
+                                            Spacer(Modifier.height(8.dp))
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 androidx.compose.foundation.Image(painterResource(project.logo), null, modifier = Modifier.size(24.dp))
                                                 Spacer(Modifier.width(8.dp))
                                                 Text(stringResource(project.title), style = MaterialTheme.typography.titleMedium,
-                                                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                                    minLines = 1, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                             }
-                                            Spacer(Modifier.height(4.dp))
-                                            Spacer(Modifier.weight(1f))
+                                            Spacer(Modifier.height(8.dp))
                                             Text(stringResource(project.description), style = MaterialTheme.typography.bodySmall,
-                                                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                                minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                         }
                                     }
                                 }

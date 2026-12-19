@@ -92,7 +92,7 @@
     <string name="start_radio">Iniciar rádio</string>
     <string name="play">Reproduzir</string>
     <string name="pause">Pausar</string>
-    <string name="play_next">Reproduzir a seguir</string>
+    <string name="play_next">Reproduzir próxima</string>
     <string name="add_to_queue">Adicionar à fila</string>
     <string name="add_to_library">Adicionar à biblioteca</string>
     <string name="add_all_to_library">Adicionar tudo à biblioteca</string>

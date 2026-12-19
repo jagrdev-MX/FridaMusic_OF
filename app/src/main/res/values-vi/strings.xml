@@ -68,7 +68,7 @@
     <string name="start_radio">Bắt đầu đài phát</string>
     <string name="play">Phát</string>
     <string name="pause">Tạm dừng</string>
-    <string name="play_next">Phát bài tiếp theo</string>
+    <string name="play_next">Phát tiếp</string>
     <string name="add_to_queue">Thêm vào hàng chờ</string>
     <string name="add_to_library">Thêm vào thư viện</string>
     <string name="add_all_to_library">Thêm tất cả vào thư viện</string>

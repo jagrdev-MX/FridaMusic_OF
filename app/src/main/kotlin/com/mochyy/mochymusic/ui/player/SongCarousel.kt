@@ -489,7 +489,9 @@ fun CarouselPictures(
             return@Box
         }
         for (slot in slots) {
-            key(slot.uid) {
+            // A quality swap recreates Media3 window UIDs for the same song and position.
+            // Keep only the artwork composition stable; queue actions still use the real UID.
+            key(slot.mediaId, slot.step) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -530,7 +532,7 @@ fun CarouselCrossfade(
             return@Box
         }
         for (slot in slots) {
-            key(slot.uid) {
+            key(slot.mediaId, slot.step) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

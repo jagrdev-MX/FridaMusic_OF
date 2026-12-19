@@ -63,7 +63,7 @@
     <string name="edit">Editar</string>
     <string name="start_radio">Iniciar radio</string>
     <string name="play">Reproducir</string>
-    <string name="play_next">Reproducir a continuación</string>
+    <string name="play_next">Reproducir siguiente</string>
     <string name="add_to_queue">Añadir a la cola</string>
     <string name="add_to_library">Añadir a la biblioteca</string>
     <string name="add_all_to_library">Añadir todo a la biblioteca</string>
@@ -470,6 +470,7 @@
     <string name="preload_lyrics_desc">Busca la letra de la siguiente canción cuando esté disponible.</string>
     <string name="editorial_projects_section">Colaboraciones y proyectos</string>
     <string name="editorial_integration">Integración autorizada</string>
-    <string name="editorial_monochrome_title">FridaMusic × Monochrome</string>
+    <string name="editorial_frida_support_title">Apoya a FridaMusic</string>
+    <string name="editorial_monochrome_title">Monochrome</string>
     <string name="editorial_monochrome_description">Conoce el módulo musical opcional de Monochrome.</string>
 </resources>
