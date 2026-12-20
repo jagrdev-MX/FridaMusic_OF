@@ -34,10 +34,8 @@ import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 
 private val LastDayKey = longPreferencesKey("frida_prompt_last_day")
-private val LastShownKey = longPreferencesKey("frida_prompt_last_shown")
 private val SnoozeUntilKey = longPreferencesKey("frida_prompt_snooze_until")
 private val SongsSinceKey = intPreferencesKey("frida_prompt_songs_since")
-private const val IntervalMs = 5L * 60_000L
 private const val LaterMs = 20L * 60_000L
 private val promptMutex = Mutex()
 
@@ -52,16 +50,16 @@ suspend fun recordSupportSong(context: Context) {
 private suspend fun fridaDue(context: Context, now: Long): Boolean {
     val prefs = context.dataStore.data.first()
     val today = LocalDate.now().toEpochDay()
+    val snoozeUntil = prefs[SnoozeUntilKey] ?: 0L
+    if (now < snoozeUntil) return false
+    if (snoozeUntil > 0L) return true
     if (prefs[LastDayKey] != today) return true
-    if (now < (prefs[SnoozeUntilKey] ?: 0L)) return false
-    return (prefs[SongsSinceKey] ?: 0) >= 5 ||
-        now - (prefs[LastShownKey] ?: now) >= IntervalMs
+    return (prefs[SongsSinceKey] ?: 0) >= 5
 }
 
-private suspend fun noteFridaPresented(context: Context, now: Long) {
+private suspend fun noteFridaPresented(context: Context) {
     context.dataStore.edit { prefs ->
         prefs[LastDayKey] = LocalDate.now().toEpochDay()
-        prefs[LastShownKey] = now
         prefs[SnoozeUntilKey] = 0L
         prefs[SongsSinceKey] = 0
     }
@@ -91,7 +89,7 @@ fun DonatePromptScheduler(enabled: Boolean) {
                 (fridaDue(context, System.currentTimeMillis()) || MonochromeAccess.shouldRemind(context))
             ) {
                 showWhenFree(context, lifecycle, sheet, otherSheets, playerSheet, webCheck, enabledState) {
-                    scope.launch { postponeFrida(context) }
+                    scope.launch { promptMutex.withLock { postponeFrida(context) } }
                 }
                 // A failed first frame must not park the whole reminder loop forever.
                 kotlinx.coroutines.withTimeoutOrNull(10_000L) {
@@ -122,8 +120,10 @@ private suspend fun showWhenFree(
     when {
         fridaDue(context, System.currentTimeMillis()) -> {
             val shown = sheet.showSupportSheet(onLater)
-            if (awaitPresented(sheet)) noteFridaPresented(context, System.currentTimeMillis())
-            else shown.dismiss()
+            if (awaitPresented(sheet)) {
+                noteFridaPresented(context)
+                MonochromeAccess.deferUntilNextPlay(context)
+            } else shown.dismiss()
         }
         MonochromeAccess.shouldRemind(context) -> {
             val shown = sheet.showMonochromeSupportSheet()

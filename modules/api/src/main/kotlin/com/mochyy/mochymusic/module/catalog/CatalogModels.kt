@@ -665,6 +665,24 @@ fun parseCookieString(cookie: String): Map<String, String> =
         }
         .toMap()
 
+/** Normalize YouTube's personal or brand account DATASYNC_ID. */
+fun normalizeDataSyncId(raw: String?): String? {
+    val value = raw?.trim()?.takeIf { it.isNotEmpty() && it != "null" } ?: return null
+    return if ("||" in value) {
+        value.substringBefore("||").ifBlank { value.substringAfter("||") }.trim().ifBlank { null }
+    } else value
+}
+
+/** Use the explicit delegated account ID, or the brand ID from DATASYNC_ID. */
+fun extractBrandPageId(explicitPageId: String?, rawDataSyncId: String?): String? {
+    explicitPageId?.trim()?.takeIf { it.isNotEmpty() && it != "null" }?.let { return it }
+    val value = rawDataSyncId?.trim()?.takeIf { it.isNotEmpty() && it != "null" } ?: return null
+    if ("||" !in value) return null
+    val brand = value.substringBefore("||").trim()
+    val owner = value.substringAfter("||").trim()
+    return brand.takeIf { it.isNotEmpty() && owner.isNotEmpty() }
+}
+
 /** generic link parser that recognizes external media urls passed into search or share intents */
 object MediaUrlParser {
     sealed class ParsedUrl {

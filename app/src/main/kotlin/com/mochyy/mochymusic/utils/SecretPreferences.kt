@@ -4,6 +4,7 @@ package com.mochyy.mochymusic.utils
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import com.mochyy.mochymusic.constants.AuthUserKey
 import com.mochyy.mochymusic.constants.DataSyncIdKey
 import com.mochyy.mochymusic.constants.DeeplApiKey
 import com.mochyy.mochymusic.constants.DiscordAccessTokenKey
@@ -17,6 +18,7 @@ import com.mochyy.mochymusic.constants.ListenBrainzTokenKey
 import com.mochyy.mochymusic.constants.MonochromePlaybackApiTokenKey
 import com.mochyy.mochymusic.constants.MonochromeTurnstileJwtKey
 import com.mochyy.mochymusic.constants.OpenRouterApiKey
+import com.mochyy.mochymusic.constants.PageIdKey
 import com.mochyy.mochymusic.constants.ProxyPasswordKey
 import com.mochyy.mochymusic.constants.TurnstileBypassTokenKey
 import com.mochyy.mochymusic.constants.VisitorDataKey
@@ -58,6 +60,8 @@ class SecretPreferences(private val raw: DataStore<Preferences>) : DataStore<Pre
             InnerTubeCookieKey,
             VisitorDataKey,
             DataSyncIdKey,
+            AuthUserKey,
+            PageIdKey,
             DiscordAccessTokenKey,
             DiscordRefreshTokenKey,
             DiscordLoginStateKey,

@@ -266,6 +266,11 @@ fun NavGraphBuilder.navigationBuilder(
         HistoryScreen(navController = navController)
     }
 
+    coverSourceComposable("new_release") {
+        val homeViewModel: HomeViewModel = hiltViewModel(navController.getBackStackEntry(Screens.Home.route))
+        NewReleaseScreen(navController = navController, homeViewModel = homeViewModel)
+    }
+
     composable(
         route = "coming_soon/{sectionTitle}",
         arguments = listOf(
@@ -643,11 +648,23 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(
-        route = "browse/{browseId}",
+        route = "browse/{browseId}?homeSectionIndex={homeSectionIndex}&newReleases={newReleases}&featuredPlaylists={featuredPlaylists}",
         arguments = listOf(
             navArgument("browseId") {
                 type = NavType.StringType
-            }
+            },
+            navArgument("homeSectionIndex") {
+                type = NavType.IntType
+                defaultValue = -1
+            },
+            navArgument("newReleases") {
+                type = NavType.BoolType
+                defaultValue = false
+            },
+            navArgument("featuredPlaylists") {
+                type = NavType.BoolType
+                defaultValue = false
+            },
         )
     ) {
         BrowseScreen(
@@ -900,7 +917,7 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(
-        route = "youtube_browse/{browseId}?params={params}",
+        route = "youtube_browse/{browseId}?params={params}&homeSectionIndex={homeSectionIndex}&newReleases={newReleases}",
         arguments = listOf(
             navArgument("browseId") {
                 type = NavType.StringType
@@ -909,6 +926,14 @@ fun NavGraphBuilder.navigationBuilder(
             navArgument("params") {
                 type = NavType.StringType
                 nullable = true
+            },
+            navArgument("homeSectionIndex") {
+                type = NavType.IntType
+                defaultValue = -1
+            },
+            navArgument("newReleases") {
+                type = NavType.BoolType
+                defaultValue = false
             },
         ),
     ) {

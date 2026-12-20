@@ -3503,7 +3503,7 @@ class MusicService :
         if (mediaItem != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT && !player.playWhenReady) {
             supportCountedIndex = C.INDEX_UNSET
         }
-        if (mediaItem != null && player.playWhenReady && reason != Player.MEDIA_ITEM_TRANSITION_REASON_SEEK &&
+        if (mediaItem != null && player.playWhenReady &&
             (mediaItem.mediaId != supportCountedMediaId || player.currentMediaItemIndex != supportCountedIndex ||
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
         ) {

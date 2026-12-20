@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -13,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -78,9 +80,11 @@ fun YouTubeBrowseScreen(
         contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
     ) {
         if (failed) {
-            item {
-                Text(stringResource(R.string.error_unknown))
-                TextButton(onClick = viewModel::reload) { Text(stringResource(R.string.retry)) }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    Text(stringResource(R.string.error_unknown))
+                    TextButton(onClick = viewModel::reload) { Text(stringResource(R.string.retry)) }
+                }
             }
         } else if (browseResult == null) {
             items(8) {

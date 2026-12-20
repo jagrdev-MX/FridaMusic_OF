@@ -56,7 +56,12 @@ data class CatalogSessionConfig(
     val ipVersion: IpVersion = IpVersion.AUTO,
     val streamEngine: String = "innertubex",
     val accountIsPremium: Boolean? = null,
-)
+) {
+    // Keep the original nine-argument constructor, its defaults and data-class methods
+    // for modules compiled against the previous API. The bridge serializes these fields.
+    var authUser: String? = null
+    var pageId: String? = null
+}
 
 /** full catalog, search, browse, radio, audio/video stream, and account sync backend provided by a .mochypck */
 interface CatalogModule : MochyModule {

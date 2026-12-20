@@ -102,6 +102,20 @@ object CatalogBackend {
         }
 
     @Volatile
+    var authUser: String? = null
+        set(value) {
+            field = value
+            pushConfig()
+        }
+
+    @Volatile
+    var pageId: String? = null
+        set(value) {
+            field = value
+            pushConfig()
+        }
+
+    @Volatile
     var useLoginForBrowse: Boolean = false
         set(value) {
             field = value
@@ -173,7 +187,10 @@ object CatalogBackend {
                     ipVersion = ipVersion,
                     streamEngine = streamEngine,
                     accountIsPremium = accountIsPremium,
-                ),
+                ).also { config ->
+                    config.authUser = authUser
+                    config.pageId = pageId
+                },
             )
         }
     }

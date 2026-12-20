@@ -24,6 +24,7 @@ object MonochromeAccess {
     private fun recordPlay(state: JSONObject) {
         val count = (state.optInt("valid_plays") + 1).coerceAtMost(10)
         state.put("valid_plays", count).put("pending", count >= 10)
+            .put("waiting_for_next_play", false)
     }
     private fun file(context: Context): AtomicFile {
         val root = Profiles.root(context).apply { mkdirs() }
@@ -55,14 +56,25 @@ object MonochromeAccess {
 
     fun shouldRemind(context: Context): Boolean {
         if (!donationsEnabled) return false
-        return synchronized(lock) { read(context).optInt("valid_plays") >= 10 }
+        return synchronized(lock) {
+            val state = read(context)
+            state.optInt("valid_plays") >= 10 && !state.optBoolean("waiting_for_next_play")
+        }
+    }
+
+    /** If Frida took the same song's slot, wait for another song before showing this notice. */
+    fun deferUntilNextPlay(context: Context) {
+        synchronized(lock) {
+            val state = read(context)
+            if (state.optInt("valid_plays") >= 10) save(context, state.put("waiting_for_next_play", true))
+        }
     }
 
     fun noteShown(context: Context) {
         synchronized(lock) {
             val state = read(context)
             save(context, state.put("last_shown", System.currentTimeMillis())
-                .put("pending", false).put("valid_plays", 0))
+                .put("pending", false).put("valid_plays", 0).put("waiting_for_next_play", false))
         }
     }
 }

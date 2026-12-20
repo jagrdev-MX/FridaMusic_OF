@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -25,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -68,6 +68,7 @@ import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.LastPlayedLikedSongsTimeKey
+import com.mochyy.mochymusic.constants.DisableBlurKey
 import com.mochyy.mochymusic.constants.LikedSongSortDescendingKey
 import com.mochyy.mochymusic.constants.LikedSongSortType
 import com.mochyy.mochymusic.constants.LikedSongSortTypeKey
@@ -81,6 +82,7 @@ import com.mochyy.mochymusic.importer.ImportSource
 import com.mochyy.mochymusic.playback.ExoDownloadService
 import com.mochyy.mochymusic.playback.queues.ListQueue
 import com.mochyy.mochymusic.ui.component.DefaultDialog
+import com.mochyy.mochymusic.ui.component.DepthPullRefreshIndicator
 import com.mochyy.mochymusic.ui.component.DraggableScrollbar
 import com.mochyy.mochymusic.ui.component.EmptyPlaceholder
 import com.mochyy.mochymusic.ui.component.LikedCover
@@ -112,6 +114,7 @@ import com.mochyy.mochymusic.ui.menu.SongMenu
 import com.mochyy.mochymusic.ui.screens.library.ImportSourceIcon
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.SquircleShape
 import com.mochyy.mochymusic.ui.utils.backToMain
+import com.mochyy.mochymusic.ui.utils.stableSystemBars
 import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.makeTimeString
 import com.mochyy.mochymusic.utils.rememberEnumPreference
@@ -282,6 +285,7 @@ fun AutoPlaylistScreen(
     }
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val pullRefreshState = rememberPullToRefreshState()
+    val disableBlurState = rememberPreference(DisableBlurKey, defaultValue = false)
     val canRefresh = playlistType == PlaylistType.LIKE || playlistType == PlaylistType.UPLOADED
     val coverUrl = remember(songs) {
         songs?.firstOrNull { !it.song.thumbnailUrl.isNullOrEmpty() }?.song?.thumbnailUrl
@@ -405,12 +409,13 @@ fun AutoPlaylistScreen(
                 headerItems = if (isSearching) 0 else 1
             )
             if (canRefresh) {
-                Indicator(
+                DepthPullRefreshIndicator(
                     isRefreshing = isRefreshing,
                     state = pullRefreshState,
+                    blurEnabled = !disableBlurState.value,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(LocalPlayerAwareWindowInsets.current.asPaddingValues()),
+                        .padding(top = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding()),
                 )
             }
         },

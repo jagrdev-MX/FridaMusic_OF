@@ -8,8 +8,32 @@ import com.mochyy.mochymusic.utils.HomeVideo
 import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.module.catalog.ExplorePage
 import com.mochyy.mochymusic.module.catalog.HomePage
+import com.mochyy.mochymusic.module.catalog.PlaylistItem
 import kotlinx.serialization.json.Json
 import java.io.File
+
+/** Recognize a real Recaps shelf from catalog playlists and metadata, across UI languages. */
+fun HomePage.Section.isRecapsShelf(): Boolean {
+    val playlists = items.filterIsInstance<PlaylistItem>()
+    if (playlists.isEmpty() || playlists.size != items.size) return false
+    val recapCount = playlists.count { it.title.contains("recap", ignoreCase = true) }
+    return recapCount >= 2 || (recapCount > 0 &&
+        (title.contains("recap", ignoreCase = true) ||
+            endpoint?.browseId?.contains("recap", ignoreCase = true) == true))
+}
+
+fun HomePage.Section.isNewReleasesShelf(): Boolean {
+    val name = title.lowercase()
+    val id = endpoint?.browseId.orEmpty().lowercase()
+    return "lanzam" in name || "new release" in name || "latest releases" in name || "new_releases" in id
+}
+
+fun HomePage.Section.isFeaturedPlaylistsShelf(): Boolean {
+    if (items.size < 2 || items.any { it !is PlaylistItem }) return false
+    val name = title.lowercase()
+    val id = endpoint?.browseId.orEmpty().lowercase()
+    return listOf("destacad", "recomend", "featured", "recommended").any { it in name || it in id }
+}
 
 // stores each feed payload in its own cache file instead of SharedPreferences so megabytes of json aren't pinned in heap forever
 class HomeFeedCache(context: Context) {
@@ -19,7 +43,6 @@ class HomeFeedCache(context: Context) {
 
     fun loadHomePage(): HomePage? = load(KEY_HOME_PAGE)
     fun saveHomePage(value: HomePage) = save(KEY_HOME_PAGE, value)
-
     fun loadCommunityPlaylists(): List<CommunityPlaylistItem>? = load(KEY_COMMUNITY_PLAYLISTS)
     fun saveCommunityPlaylists(value: List<CommunityPlaylistItem>) = save(KEY_COMMUNITY_PLAYLISTS, value)
 

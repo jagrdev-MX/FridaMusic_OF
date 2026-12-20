@@ -424,7 +424,8 @@ open class BridgedModule private constructor(private val bridge: ModuleBridge, a
         Wire.decodeOrDefault(call("home", buildJsonObject { put("continuation", continuation); put("params", params) }), HomePage())
 
     override suspend fun explore(): ExplorePage =
-        Wire.decodeOrDefault(call("explore"), ExplorePage())
+        Wire.decodeOrNull<ExplorePage>(call("explore"))
+            ?: throw IllegalStateException("Invalid explore response from catalog module")
 
     override suspend fun charts(continuation: String?): ChartsPage =
         Wire.decodeOrDefault(call("charts", buildJsonObject { put("continuation", continuation) }), ChartsPage())
@@ -433,7 +434,8 @@ open class BridgedModule private constructor(private val bridge: ModuleBridge, a
         Wire.decodeOrDefault(call("moodAndGenres"), emptyList())
 
     override suspend fun newReleaseAlbums(): List<AlbumItem> =
-        Wire.decodeOrDefault(call("newReleaseAlbums"), emptyList())
+        Wire.decodeOrNull<List<AlbumItem>>(call("newReleaseAlbums"))
+            ?: throw IllegalStateException("Invalid newReleaseAlbums response from catalog module")
 
     override suspend fun browse(browseId: String, params: String?): BrowseResult =
         Wire.decodeOrDefault(call("browse", buildJsonObject { put("browseId", browseId); put("params", params) }), BrowseResult())

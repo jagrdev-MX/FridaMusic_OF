@@ -73,6 +73,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import java.util.concurrent.ConcurrentHashMap
@@ -107,6 +108,16 @@ class HomeViewModel @Inject constructor(
     musicImportService: com.mochyy.mochymusic.importer.MusicImportService,
 ) : ViewModel() {
     private val homeFeedCache = HomeFeedCache(context)
+    enum class ReleaseLoadState { Loading, Ready, Empty, Error, Unavailable }
+    val releaseLoadState = MutableStateFlow(ReleaseLoadState.Loading)
+    val releaseMix = MutableStateFlow<PlaylistItem?>(null)
+
+    private val releaseAlbums: List<AlbumItem>
+        get() = explorePage.value?.newReleaseAlbums.orEmpty()
+
+    private fun publishReleaseAlbums(albums: List<AlbumItem>) {
+        explorePage.value = (explorePage.value ?: ExplorePage()).copy(newReleaseAlbums = albums)
+    }
 
     val isRefreshing = MutableStateFlow(false)
     val isLoading = MutableStateFlow(false)
@@ -928,16 +939,60 @@ class HomeViewModel @Inject constructor(
                         if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
                     }
                     homePage.value = page.copy(sections = songVersionsOf(filteredSections))
+                    filteredSections.flatMap { it.items }.filterIsInstance<PlaylistItem>()
+                        .firstOrNull { it.isNewReleaseMix() }?.let { releaseMix.value = it }
                     homeFeedCache.saveHomePage(homePage.value!!)
+                    page.sections.filter { it.isNewReleasesShelf() }
+                        .flatMap { it.items.filterIsInstance<AlbumItem>() }
+                        .takeIf { it.isNotEmpty() }?.let { candidates ->
+                            val albums = prioritizeReleaseAlbums(
+                                candidates.filterExplicit(hideExplicit).withoutAi(hideAi), database)
+                            if (albums.isNotEmpty()) {
+                                publishReleaseAlbums(prioritizeReleaseAlbums(releaseAlbums + albums, database))
+                            }
+                        }
                 }.onFailure { reportException(it) }
             }
             launchSafely {
-                CatalogBackend.explore().onSuccess { page ->
-                    explorePage.value = page.copy(
-                        newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit)
-                    )
-                    homeFeedCache.saveExplorePage(explorePage.value!!)
-                }.onFailure { reportException(it) }
+                releaseLoadState.value = ReleaseLoadState.Loading
+                try {
+                    val result = CatalogBackend.explore().onFailure { reportException(it) }
+                    val explored = result.getOrNull()
+                    fun eligible(items: List<AlbumItem>) = items.filterExplicit(hideExplicit)
+                        .withoutAi(hideAi).filter { it.id.isNotBlank() && it.id != "null" }.distinctBy { it.id }
+                    val primary = eligible(explored?.newReleaseAlbums.orEmpty())
+                    val fallback = if (primary.isEmpty()) {
+                        CatalogBackend.newReleaseAlbums().onFailure { reportException(it) }
+                    } else null
+                    // The full releases page can include playlists that the album-only API cannot
+                    // represent. Keep all album rows returned by this endpoint as well.
+                    val fullPage = CatalogBackend.browse("FEmusic_new_releases_albums")
+                        .onFailure { reportException(it) }
+                    val fullItems = fullPage.getOrNull()?.items.orEmpty().flatMap { it.items }
+                        .filterExplicit(hideExplicit).withoutAi(hideAi)
+                    fullItems.filterIsInstance<PlaylistItem>().firstOrNull { it.isNewReleaseMix() }
+                        ?.let { releaseMix.value = it }
+                    val homeReleases = homePage.value?.sections.orEmpty().filter { it.isNewReleasesShelf() }
+                        .flatMap { it.items.filterIsInstance<AlbumItem>() }
+                    val fresh = eligible(primary + fallback?.getOrNull().orEmpty() + fullItems.filterIsInstance<AlbumItem>() + homeReleases)
+                    val albums = prioritizeReleaseAlbums(fresh.ifEmpty { eligible(releaseAlbums) }, database)
+                    explorePage.value = (explored ?: explorePage.value ?: ExplorePage()).copy(newReleaseAlbums = albums)
+                    // Do not replace a usable disk cache with an empty/error response.
+                    if (albums.isNotEmpty()) homeFeedCache.saveExplorePage(explorePage.value!!)
+                    releaseLoadState.value = when {
+                        fresh.isEmpty() && (fallback?.isFailure == true || result.isFailure || fullPage.isFailure) -> ReleaseLoadState.Error
+                        albums.isNotEmpty() || releaseMix.value != null -> ReleaseLoadState.Ready
+                        else -> ReleaseLoadState.Empty
+                    }
+                    if (com.mochyy.mochymusic.BuildConfig.FRIDA_DISTRIBUTION == "local") {
+                        android.util.Log.d("HomeReleases", "explore=${if (result.isSuccess) "success" else "error"} received=${explored?.newReleaseAlbums?.size ?: 0} filtered=${primary.size} fallback=${fallback?.let { if (it.isSuccess) "success" else "error" } ?: "skipped"} fallbackCount=${fallback?.getOrNull()?.size ?: 0} visibleAlbums=${albums.size} state=${releaseLoadState.value}")
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    releaseLoadState.value = ReleaseLoadState.Error
+                    reportException(e)
+                }
             }
             launchSafely { loadAllTimeHits() }
             launchSafely { loadArtistVideos() }
@@ -973,13 +1028,17 @@ class HomeViewModel @Inject constructor(
             return
         }
         try {
-            do {
-                reloadRequested = false
-                loadOnce()
-            } while (reloadRequested)
+            runLoadLocked()
         } finally {
             loadMutex.unlock()
         }
+    }
+
+    private suspend fun runLoadLocked() {
+        do {
+            reloadRequested = false
+            loadOnce()
+        } while (reloadRequested)
     }
 
     private suspend fun loadOnce() {
@@ -997,6 +1056,7 @@ class HomeViewModel @Inject constructor(
         val hasCatalog = CatalogBackend.isAvailable.value
         val activeService = ServiceHomeProvider.activeModule(context)
         activeHomeServiceName.value = activeService?.info?.name
+        if (offlineMode || !hasCatalog) releaseLoadState.value = ReleaseLoadState.Unavailable
         try {
             if (!offlineMode && activeService != null) {
                 loadServiceHomePhase()
@@ -1016,6 +1076,8 @@ class HomeViewModel @Inject constructor(
 
     /** Completely replaces Mochy's online Home feed, Hero carousel & algorithm rows with the active service module (Spotify, Apple Music, etc.) */
     private suspend fun loadServiceHomePhase() {
+        releaseMix.value = null
+        releaseLoadState.value = ReleaseLoadState.Unavailable
         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
         val hideAi = hidesAi()
 
@@ -1057,6 +1119,8 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun clearOnlineHomeForProviderSwitch() {
+        releaseMix.value = null
+        releaseLoadState.value = ReleaseLoadState.Loading
         homePage.value = null
         explorePage.value = null
         dailyDiscover.value = null
@@ -1088,16 +1152,27 @@ class HomeViewModel @Inject constructor(
                 return@launch
             }
 
-            val nextPage = songVersionsOf(nextSections.sections)
+            // Only filter new rows. Refiltering old rows can erase a shelf already shown in Home.
+            val nextPage = songVersionsOf(nextSections.sections).mapNotNull { section ->
+                if (isCommunityOrTrendingSection(section.title)) return@mapNotNull null
+                val filteredItems = section.items.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs)
+                    .filterYoutubeShorts(hideYoutubeShorts).withoutAi(hideAi).distinctBy { it.id }
+                if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
+            }
             homePage.value = nextSections.copy(
                 chips = homePage.value?.chips,
-                sections = (homePage.value?.sections.orEmpty() + nextPage).mapNotNull { section ->
-                    if (isCommunityOrTrendingSection(section.title)) return@mapNotNull null
-                    val filteredItems = section.items.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts)
-                        .withoutAi(hideAi).distinctBy { it.id }
-                    if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
-                }
+                sections = homePage.value?.sections.orEmpty() + nextPage,
             )
+            nextPage.flatMap { it.items }.filterIsInstance<PlaylistItem>()
+                .firstOrNull { it.isNewReleaseMix() }?.let { releaseMix.value = it }
+            run {
+                val candidates = nextPage.filter { it.isNewReleasesShelf() }
+                    .flatMap { it.items.filterIsInstance<AlbumItem>() }
+                if (candidates.isNotEmpty()) {
+                    val albums = prioritizeReleaseAlbums(releaseAlbums + candidates, database)
+                    if (albums.isNotEmpty()) publishReleaseAlbums(albums)
+                }
+            }
             homePage.value?.let(homeFeedCache::saveHomePage)
             _isLoadingMore.value = false
         }
@@ -1247,10 +1322,10 @@ class HomeViewModel @Inject constructor(
 
     fun refresh() {
         if (isRefreshing.value) return
+        isRefreshing.value = true
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                isRefreshing.value = true
-                load()
+                loadMutex.withLock { runLoadLocked() }
             } finally {
                 isRefreshing.value = false
             }
@@ -1274,10 +1349,29 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             // Only preload cached YouTube home feed when no external service module is replacing Home
             if (ServiceHomeProvider.isActive(context)) return@launch
-            homeFeedCache.loadHomePage()?.let { homePage.value = it }
+            homeFeedCache.loadHomePage()?.let { cached ->
+                if (homePage.value == null) {
+                    // Older caches may contain shelves appended by the removed retention logic.
+                    // These two editorial shelves come back only from the current Home response.
+                    homePage.value = cached.copy(sections = cached.sections.filterNot { section ->
+                        section.isRecapsShelf() || section.title.contains("recap", ignoreCase = true) ||
+                            section.isFeaturedPlaylistsShelf()
+                    })
+                }
+            }
             homeFeedCache.loadCommunityPlaylists()?.let { communityPlaylists.value = it }
             homeFeedCache.loadAllTimeHits()?.let { allTimeHits.value = it }
-            homeFeedCache.loadExplorePage()?.let { explorePage.value = it }
+            homeFeedCache.loadExplorePage()?.let { cached ->
+                val albums = prioritizeReleaseAlbums(cached.newReleaseAlbums
+                    .filterExplicit(context.dataStore.get(HideExplicitKey, false)).withoutAi(hidesAi()), database)
+                if (!ServiceHomeProvider.isActive(context)) {
+                    if (explorePage.value == null) {
+                        explorePage.value = cached.copy(newReleaseAlbums = albums)
+                    } else if (releaseAlbums.isEmpty() && albums.isNotEmpty()) {
+                        publishReleaseAlbums(albums)
+                    }
+                }
+            }
             if (!context.dataStore.get(HideVideoSongsKey, false)) {
                 homeFeedCache.loadLiveShows()?.let { liveShows.value = it }
                 homeFeedCache.loadMusicVideos()?.let { musicVideos.value = it }
@@ -1344,6 +1438,8 @@ class HomeViewModel @Inject constructor(
                 if (available) {
                     load()
                 } else {
+                    releaseLoadState.value = ReleaseLoadState.Unavailable
+                    releaseMix.value = null
                     homePage.value = null
                     explorePage.value = null
                 }

@@ -21,6 +21,12 @@
     <string name="your_youtube_playlists">Sus listas de reproducción de YouTube</string>
     <string name="similar_to">Similares a</string>
     <string name="new_release_albums">Álbumes recién lanzados</string>
+    <string name="latest_releases">Últimos lanzamientos</string>
+    <string name="albums_and_singles">Álbumes y singles</string>
+    <string name="releases_provider_error">No se pudieron actualizar los lanzamientos del proveedor.</string>
+    <string name="find_more_releases">Buscar más lanzamientos</string>
+    <string name="releases_unavailable">Los lanzamientos no están disponibles sin conexión o sin un catálogo activo.</string>
+    <string name="releases_from_home">Se muestran los lanzamientos ya cargados en Inicio.</string>
     <string name="today">Hoy</string>
     <string name="yesterday">Ayer</string>
     <string name="this_week">Esta semana</string>

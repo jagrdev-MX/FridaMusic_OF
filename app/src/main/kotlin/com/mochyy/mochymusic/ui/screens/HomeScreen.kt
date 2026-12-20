@@ -65,6 +65,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import com.mochyy.mochymusic.ui.component.BlurEffectCache
+import com.mochyy.mochymusic.ui.component.DepthPullRefreshIndicator
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,6 +74,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -125,6 +128,9 @@ import com.mochyy.mochymusic.constants.HomeProjectsFirstMigrationKey
 import com.mochyy.mochymusic.utils.dataStore
 import androidx.datastore.preferences.core.edit
 import com.mochyy.mochymusic.constants.HomeHiddenSectionsKey
+import com.mochyy.mochymusic.viewmodels.isRecapsShelf
+import com.mochyy.mochymusic.viewmodels.isNewReleasesShelf
+import com.mochyy.mochymusic.viewmodels.isFeaturedPlaylistsShelf
 import com.mochyy.mochymusic.constants.ProfilePicUriKey
 import com.mochyy.mochymusic.constants.ThumbnailCornerRadius
 import com.mochyy.mochymusic.db.entities.Album
@@ -217,6 +223,7 @@ sealed class HomeSection(val id: String) {
     data object AllTimeHits : HomeSection("all_time_hits")
     data object LiveShows : HomeSection("live_shows")
     data object MusicVideos : HomeSection("music_videos")
+    data object NewReleases : HomeSection("new_releases")
     data class Category(val categoryId: String) : HomeSection("category_$categoryId")
 
     data class HomePageSection(val index: Int, val title: String) : HomeSection("home_page_section_${index}_$title")
@@ -596,6 +603,7 @@ private fun HomeShell() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     navController: NavController,
@@ -693,6 +701,11 @@ fun HomeScreen(
         }
     }
     val homePage by viewModel.homePage.collectAsState()
+    val explorePage by viewModel.explorePage.collectAsState()
+    val releaseAlbums = explorePage?.newReleaseAlbums.orEmpty()
+    val releaseMix by viewModel.releaseMix.collectAsState()
+    val releaseItems: List<CatalogItem> = listOfNotNull(releaseMix) + releaseAlbums
+    val releaseLoadState by viewModel.releaseLoadState.collectAsState()
     val dailyDiscover by viewModel.dailyDiscover.collectAsState()
     val similarRecommendations by viewModel.similarRecommendations.collectAsState()
     val communityPlaylists by viewModel.communityPlaylists.collectAsState()
@@ -719,6 +732,17 @@ fun HomeScreen(
     ReportLaunchHomeComposed()
     // A refresh can report loading while valid Home content is still present; keep that content visible.
     val isFirstLoad = keepListening == null || launchHold
+    val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val pullRefreshState = rememberPullToRefreshState()
+    LaunchedEffect(pullRefreshState) {
+        snapshotFlow { pullRefreshState.distanceFraction >= 1f }
+            .distinctUntilChanged()
+            .collect { ready ->
+                if (ready && !viewModel.isRefreshing.value) {
+                    haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                }
+            }
+    }
     val revealSeen = rememberRevealSeenState()
 
     // the gacha's reel, songs you play most, favourites you've drifted from, recommendations and recent plays mixed together, only ones with a cover so the reel nevr shows a blank
@@ -851,7 +875,7 @@ fun HomeScreen(
         onReload = viewModel::refresh
     )
 
-    // no pull to refresh, home refreshes itself from what you play, the view model follows the player for skips and decides whether a refresh is due when the player is closed or home comes back
+    // Automatic refresh remains active alongside the user's pull gesture.
     LaunchedEffect(playerConnection) { viewModel.attachPlayer(playerConnection) }
     LaunchedEffect(playerBottomSheetState) {
         val sheet = playerBottomSheetState ?: return@LaunchedEffect
@@ -1195,7 +1219,7 @@ fun HomeScreen(
         }
     }
     val (homeHidden) = rememberPreference(HomeHiddenSectionsKey, "")
-    val homeSections by remember(homeOrder, homeHidden) {
+    val homeSections by remember(homeOrder, homeHidden, releaseAlbums, activeHomeServiceName) {
         derivedStateOf {
             val list = mutableListOf<HomeSection>()
             if (EditorialProjects.active.isNotEmpty()) list.add(HomeSection.EditorialProjects)
@@ -1234,15 +1258,37 @@ fun HomeScreen(
                 .mapIndexed { index, section -> index to section }
                 .filter { (index, section) ->
                     feedVideoKinds[index] != FeedVideoKind.Live && feedVideoKinds[index] != FeedVideoKind.MusicVideos &&
-                        !(section.isSpeedDial && homeStyle == HomeStyle.MOCHYY)
+                        !(section.isSpeedDial && homeStyle == HomeStyle.MOCHYY) &&
+                        (!section.isNewReleasesShelf() || section.items.any { it is AlbumItem })
                 }
-            homePageSections.firstOrNull()?.let { (index, section) -> list.add(HomeSection.HomePageSection(index, section.title)) }
-            if (allTimeHits?.isNotEmpty() == true) list.add(HomeSection.AllTimeHits)
-            homePageSections.drop(1).forEach { (index, section) ->
-                list.add(HomeSection.HomePageSection(index, section.title))
+            val feedSections = buildList<HomeSection> {
+                var releasesAdded = false
+                homePageSections.forEach { (index, section) ->
+                    if (section.isNewReleasesShelf()) {
+                        if (!releasesAdded) {
+                            if (activeHomeServiceName == null) add(HomeSection.NewReleases)
+                            else add(HomeSection.HomePageSection(index, section.title))
+                            releasesAdded = true
+                        }
+                    } else {
+                        add(HomeSection.HomePageSection(index, section.title))
+                    }
+                }
+                if (!releasesAdded && activeHomeServiceName == null) {
+                    add(minOf(1, size), HomeSection.NewReleases)
+                }
             }
+            feedSections.firstOrNull()?.let(list::add)
+            if (allTimeHits?.isNotEmpty() == true) list.add(HomeSection.AllTimeHits)
+            list.addAll(feedSections.drop(1))
 
             applyHomeLayout(list, homeOrder, homeHidden)
+        }
+    }
+
+    LaunchedEffect(homeSections, releaseLoadState, releaseAlbums.size) {
+        if (com.mochyy.mochymusic.BuildConfig.FRIDA_DISTRIBUTION == "local") {
+            android.util.Log.d("HomeReleases", "registered=${HomeSection.NewReleases in homeSections} albums=${releaseAlbums.size} state=$releaseLoadState hidden=${HomeCategorySlot.NewReleases in HomeCategorySlot.parseHidden(homeHidden)}")
         }
     }
 
@@ -1277,7 +1323,19 @@ fun HomeScreen(
         shapes = MaterialTheme.shapes,
         typography = homeTypography,
     ) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier.fillMaxSize().pullToRefresh(
+            state = pullRefreshState,
+            isRefreshing = isRefreshing,
+            enabled = !launchHold && playerBottomSheetState?.isExpanded != true,
+            onRefresh = {
+                if (!viewModel.isRefreshing.value) {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    viewModel.refresh()
+                }
+            },
+        )
+    ) {
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopStart
@@ -1778,6 +1836,38 @@ fun HomeScreen(
                                 }
                             }
                         }
+                        HomeSection.NewReleases -> {
+                            homeItem("new_releases_title", revealSeen, "title") {
+                                HomeSectionTitle(
+                                    title = stringResource(R.string.latest_releases),
+                                    onClick = { navController.navigate("new_release") },
+                                )
+                            }
+                            homeItem("new_releases_list", revealSeen, "cardRow") {
+                                Column {
+                                    if (releaseItems.isNotEmpty()) {
+                                        HomeCardRow("new_releases", releaseItems, revealSeen,
+                                            key = { it.id }, content = ytItemCard)
+                                    }
+                                    if (releaseLoadState == HomeViewModel.ReleaseLoadState.Loading) {
+                                        androidx.compose.material3.LinearProgressIndicator(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = HomeContentInset),
+                                        )
+                                    } else if (releaseItems.isEmpty() || releaseLoadState == HomeViewModel.ReleaseLoadState.Error) {
+                                        Column(Modifier.padding(horizontal = HomeContentInset)) {
+                                            Text(stringResource(when (releaseLoadState) {
+                                                HomeViewModel.ReleaseLoadState.Error -> R.string.releases_provider_error
+                                                HomeViewModel.ReleaseLoadState.Unavailable -> R.string.releases_unavailable
+                                                else -> R.string.no_results_found
+                                            }))
+                                            androidx.compose.material3.TextButton(onClick = viewModel::refresh) {
+                                                Text(stringResource(R.string.retry))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         is HomeSection.HomePageSection -> {
                             val sectionData = homePage?.sections?.getOrNull(section.index)
                             sectionData?.let {
@@ -1801,20 +1891,21 @@ fun HomeScreen(
                                                 )
                                             }
                                         },
-                                        onClick = sectionData.endpoint?.let { endpoint ->
+                                        onClick = if (sectionData.isNewReleasesShelf()) {
+                                            { navController.navigate("new_release") }
+                                        } else sectionData.endpoint?.let { endpoint ->
                                             {
                                                 when {
-                                                    sectionData.items.isNotEmpty() &&
-                                                        sectionData.items.all { it is PlaylistItem } &&
-                                                        sectionData.items.any { it.title.contains("recap", ignoreCase = true) } &&
-                                                        sectionData.title.contains("recap", ignoreCase = true) ->
+                                                    sectionData.isRecapsShelf() ->
                                                         navController.navigate("recaps/${section.index}?browseId=${android.net.Uri.encode(endpoint.browseId)}")
-                                                    endpoint.browseId == "FEmusic_moods_and_genres" ->
-                                                        navController.navigate("mood_and_genres")
+                                                    sectionData.isFeaturedPlaylistsShelf() ->
+                                                        navController.navigate("browse/${android.net.Uri.encode(endpoint.browseId)}?homeSectionIndex=${section.index}&featuredPlaylists=true")
+                                                    endpoint.isArtistEndpoint && endpoint.browseId.isNotBlank() ->
+                                                        navController.navigate("artist/${android.net.Uri.encode(endpoint.browseId)}")
                                                     !endpoint.browseId.isNullOrBlank() && endpoint.params != null ->
-                                                        navController.navigate("youtube_browse/${android.net.Uri.encode(endpoint.browseId)}?params=${android.net.Uri.encode(endpoint.params)}")
+                                                        navController.navigate("youtube_browse/${android.net.Uri.encode(endpoint.browseId)}?params=${android.net.Uri.encode(endpoint.params)}&homeSectionIndex=${section.index}&newReleases=${sectionData.isNewReleasesShelf()}")
                                                     !endpoint.browseId.isNullOrBlank() ->
-                                                        navController.navigate("browse/${android.net.Uri.encode(endpoint.browseId)}")
+                                                        navController.navigate("browse/${android.net.Uri.encode(endpoint.browseId)}?homeSectionIndex=${section.index}&newReleases=${sectionData.isNewReleasesShelf()}")
                                                 }
                                             }
                                         },
@@ -1832,7 +1923,10 @@ fun HomeScreen(
                                             content = videoRowCard,
                                         )
                                     } else {
-                                        HomeCardRow("home_section_${section.id}", sectionData.items, revealSeen, key = { it.id }, content = ytItemCard)
+                                        val items = if (sectionData.isNewReleasesShelf()) {
+                                            sectionData.items.filterIsInstance<AlbumItem>()
+                                        } else sectionData.items
+                                        HomeCardRow("home_section_${section.id}", items, revealSeen, key = { it.id }, content = ytItemCard)
                                     }
                                 }
                             }
@@ -2035,7 +2129,13 @@ fun HomeScreen(
             }
         }
 
-
+        DepthPullRefreshIndicator(
+            isRefreshing = isRefreshing,
+            state = pullRefreshState,
+            blurEnabled = !disableBlurState.value,
+            modifier = Modifier.align(Alignment.TopCenter)
+                .padding(top = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding()),
+        )
         }
     }
     }

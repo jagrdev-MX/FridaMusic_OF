@@ -30,13 +30,35 @@ internal object PreinstalledPacks {
             }
         }
         val current = saved.firstOrNull { it.packId == prepared.index.packId }
-        val wanted = current == null || (current.preinstalled && !current.packSha256.equals(prepared.packSha256, ignoreCase = true))
+        val wanted = when {
+            current == null -> true
+            !current.preinstalled || !current.official -> false
+            else -> {
+                val order = compareVersions(prepared.index.version, current.version)
+                order != null && (order > 0 ||
+                    (order == 0 && !current.packSha256.equals(prepared.packSha256, ignoreCase = true)))
+            }
+        }
         if (!wanted) {
             prepared.stagedFile.delete()
             markChecked(context, prefs)
             return null
         }
         return prepared
+    }
+
+    private fun compareVersions(bundled: String, installed: String): Int? {
+        fun parts(version: String): List<Int>? {
+            val result = version.split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() }
+            return if (result.any { it == null }) null else result.filterNotNull()
+        }
+        val left = parts(bundled) ?: return null
+        val right = parts(installed) ?: return null
+        for (i in 0 until maxOf(left.size, right.size)) {
+            val order = left.getOrElse(i) { 0 }.compareTo(right.getOrElse(i) { 0 })
+            if (order != 0) return order
+        }
+        return 0
     }
 
     /** called once the pack is in, so the next start skips the check */

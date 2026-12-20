@@ -6,6 +6,7 @@ package com.mochyy.mochymusic.ui.screens
  import androidx.compose.foundation.combinedClickable
  import androidx.compose.foundation.layout.asPaddingValues
  import androidx.compose.foundation.lazy.grid.GridCells
+ import androidx.compose.foundation.lazy.grid.GridItemSpan
  import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
  import androidx.compose.foundation.lazy.grid.items
  import androidx.compose.material3.ExperimentalMaterial3Api
@@ -14,6 +15,7 @@ package com.mochyy.mochymusic.ui.screens
  import androidx.compose.material3.TextButton
  import androidx.compose.material3.TopAppBar
  import androidx.compose.material3.TopAppBarScrollBehavior
+ import androidx.compose.foundation.layout.Column
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.collectAsState
  import androidx.compose.runtime.getValue
@@ -72,9 +74,11 @@ import com.mochyy.mochymusic.module.catalog.PlaylistItem
          contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
      ) {
          if (failed) {
-             item {
-                 Text(stringResource(R.string.error_unknown))
-                 TextButton(onClick = viewModel::reload) { Text(stringResource(R.string.retry)) }
+             item(span = { GridItemSpan(maxLineSpan) }) {
+                 Column {
+                     Text(stringResource(R.string.error_unknown))
+                     TextButton(onClick = viewModel::reload) { Text(stringResource(R.string.retry)) }
+                 }
              }
          }
          distinctItems?.let { items ->
