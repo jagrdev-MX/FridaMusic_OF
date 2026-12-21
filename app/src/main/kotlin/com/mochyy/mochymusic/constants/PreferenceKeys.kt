@@ -528,6 +528,19 @@ val ShowAudioQualityBadgeKey = booleanPreferencesKey("show_audio_quality_badge")
 val PreloadNextSongEnabledKey = booleanPreferencesKey("preload_next_song_enabled")
 val PreloadNextSongLimitKey = intPreferencesKey("preload_next_song_limit")
 val PreloadLyricsEnabledKey = booleanPreferencesKey("preload_lyrics_enabled")
+// Upstream #664: 1–4 tracks, 5–60 seconds in five-second steps.
+val PreloadModulesKey = booleanPreferencesKey("preloadModules")
+val PreloadWholeWifiKey = booleanPreferencesKey("preloadWholeWifi")
+val PreloadWholeMobileKey = booleanPreferencesKey("preloadWholeMobile")
+// Keep the existing blend-ahead selector and saved count in sync with the Wi-Fi setting.
+val PreloadAheadWifiKey = SkipBlendAheadKey
+val PreloadAheadMobileKey = intPreferencesKey("preloadAheadMobile")
+val PreloadSecondsWifiKey = intPreferencesKey("preloadSecondsWifi")
+val PreloadSecondsMobileKey = intPreferencesKey("preloadSecondsMobile")
+val PreloadDebugKey = booleanPreferencesKey("preloadDebug")
+const val PreloadAheadMax = 4
+const val PreloadSecondsMin = 5
+const val PreloadSecondsMax = 60
 val PreloadWifiOnlyKey = booleanPreferencesKey("preload_wifi_only")
 val DonateFirstPromptPendingKey = booleanPreferencesKey("donate_first_prompt_pending")
 val ShowCommentButtonKey = booleanPreferencesKey("show_comment_button")

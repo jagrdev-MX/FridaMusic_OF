@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="frida_preload_title">Precarga</string>
+    <string name="frida_preload_enabled">Precargar las próximas canciones</string>
+    <string name="frida_preload_wifi_only">Precargar solo en redes sin límite de datos</string>
+    <string name="frida_preload_modules">Precargar desde módulos de audio</string>
+    <string name="frida_preload_whole_wifi">Precargar la siguiente canción completa por Wi-Fi</string>
+    <string name="frida_preload_whole_mobile">Precarga completa con datos móviles</string>
+    <string name="frida_preload_songs_wifi">Canciones siguientes por Wi-Fi</string>
+    <string name="frida_preload_seconds_wifi">Segundos por canción por Wi-Fi</string>
+    <string name="frida_preload_songs_mobile">Canciones siguientes con datos móviles</string>
+    <string name="frida_preload_seconds_mobile">Segundos por canción con datos móviles</string>
+    <string name="frida_preload_debug">Mostrar diagnóstico de precarga</string>
+    <string name="frida_preload_hide">Ocultar</string>
+    <string name="frida_preload_hint">Una red Wi-Fi de uso medido utiliza los límites de datos móviles. La precarga completa se aplica a la siguiente canción; las posteriores usan el límite de segundos. El ahorro de batería, el ahorro de datos y la reproducción actual tienen prioridad.</string>
+    <string name="frida_preload_idle">Sin canciones pendientes para precargar</string>
+    <string name="frida_preload_resolving">Buscando un stream</string>
+    <string name="frida_preload_downloading">Precargando audio</string>
+    <string name="frida_preload_ready">Preparado</string>
+    <string name="frida_preload_paused">En espera por reproducción, red o restricciones de energía</string>
+    <string name="frida_preload_failed">No se pudo preparar esta canción</string>
+    <string name="frida_preload_cancelled">Tarea anterior cancelada</string>
+    <string name="frida_preload_expired">El stream temporal caducó</string>
+    <string name="frida_preload_seconds_saved">Aproximadamente %1$d segundos en caché</string>
+    <string name="frida_preload_complete">Canción completa en caché</string>
+    <string name="frida_preload_partial">Caché parcial</string>
+    <string name="frida_preload_cache_reused">Caché existente reutilizada</string>
+</resources>

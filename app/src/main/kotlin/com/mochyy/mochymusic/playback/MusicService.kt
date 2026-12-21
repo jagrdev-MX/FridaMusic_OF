@@ -614,7 +614,7 @@ class MusicService :
     @Volatile private var skipBlend = false
     // how many songs coming up get their start fetched, so a few skips in a row still blend
     @Volatile private var blendAhead = 1
-    private var prefetchJob: Job? = null
+    val preloader by lazy { Preloader(this, sourceModules, playerCache, connectivityManager, PreloadHost()) }
     // when the song now loading took over, so the playback log can say how long it took to be ready
     private var songLoadingSince = 0L
 
@@ -783,17 +783,6 @@ class MusicService :
 
     /** the stream each song was handed to the player as, when it wasn't the plain YouTube one */
     private val playingStreams = java.util.concurrent.ConcurrentHashMap<String, com.mochyy.mochymusic.playback.custom.CustomStreamResult>()
-    private data class PreparedJioStream(
-        val mediaId: String,
-        val nextIndex: Int,
-        val originIndex: Int,
-        val queueSize: Int,
-        val originId: String,
-        val picks: Map<String, String>,
-        val stream: com.mochyy.mochymusic.module.SourceStream,
-        val expiresAt: Long,
-    )
-    @Volatile private var preparedJioStream: PreparedJioStream? = null
     private var supportCountedMediaId: String? = null
     private var supportCountedIndex = C.INDEX_UNSET
 
@@ -1633,7 +1622,11 @@ class MusicService :
                 if (!enabled) qualityUpgrader.cancel()
                 else player.currentMediaItem?.mediaId?.let(::maybeStartQualityUpgrade)
             }
+        dataStore.data.map { PreloadSettings.from(it) }.distinctUntilChanged()
+            .collect(scope) { preloader.configure(it) }
+
         sourceModules.order.drop(1).collect(scope) {
+            preloader.refresh()
             qualityUpgrader.cancel()
             qualityRetryJob?.cancel()
             qualityRetryCount = 0
@@ -1642,6 +1635,7 @@ class MusicService :
             scheduleQualityUpgradeCheck()
         }
         sourceModules.removedStream.drop(1).collect(scope) {
+            preloader.refresh()
             qualityUpgrader.cancel()
             qualityRetryJob?.cancel()
             qualityRetryCount = 0
@@ -3769,6 +3763,7 @@ class MusicService :
 
             applyShuffleOrder(currentIndex, totalCount, shufflePlaylistFirst, keepHistory = true)
         }
+        preloader.refresh(onlyIfChanged = true)
         scheduleCrossfade()
 
         if (dataStore.get(RememberShuffleAndRepeatKey, true)) {
@@ -3784,7 +3779,12 @@ class MusicService :
         }
     }
 
+    override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+        if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) preloader.refresh(onlyIfChanged = true)
+    }
+
     override fun onRepeatModeChanged(repeatMode: Int) {
+        preloader.refresh()
         updateNotification()
         // a crossfade or mix planned before repeat one went on would still swap players at the end, and the song came round silent
         scheduleCrossfade()
@@ -4588,7 +4588,7 @@ class MusicService :
             }
         }
 
-    private fun createDataSourceFactory(): DataSource.Factory {
+    private fun createDataSourceFactory(preloading: Boolean = false): DataSource.Factory {
         // songs already on the phone are read straight from their file; only what comes over the network goes through the caches
         val upstream = LocalBypassDataSource.Factory(DefaultDataSource.Factory(this), createCacheDataSource())
         return ResolvingDataSource.Factory(upstream) { dataSpec ->
@@ -4678,7 +4678,7 @@ class MusicService :
 
                     else -> {
                         val reason = friendlyReason(throwable)
-                        if (mediaId !in listeningOnlyStreams) {
+                        if (!preloading && mediaId !in listeningOnlyStreams) {
                             notifyPlaybackError(getString(R.string.error_stream_unavailable_title), reason)
                         }
                         throw PlaybackException(
@@ -5294,6 +5294,7 @@ class MusicService :
     }
 
     override fun onDestroy() {
+        preloader.close()
         qualityUpgrader.cancel()
         isRunning = false
         androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.removeObserver(appLifecycleObserver)
@@ -5815,68 +5816,42 @@ class MusicService :
         return true
     }
 
-    // the next song always gets its first seconds fetched ahead so a skip starts at once, and "blend skips" adds the one before and more coming up
+    // One preload coordinator for every provider, sharing the player's cache and queue order.
     private fun prefetchNeighbours() {
-        prefetchJob?.cancel()
-        if (preparedJioStream?.mediaId != player.currentMediaItem?.mediaId) preparedJioStream = null
-        if (player.mediaItemCount == 0) return
-        val jioId = com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule.Id
-        val nextIndex = upcomingIndices(1).firstOrNull()
-        val nextId = nextIndex?.let { player.getMediaItemAt(it).mediaId }
-        val originId = player.currentMediaItem?.mediaId
-        val originIndex = player.currentMediaItemIndex
-        val queueSize = player.mediaItemCount
-        val nextProvider = nextId?.let { forcedRoutes[it]?.providerId }
-            ?: sourceModules.order.value.firstOrNull { sourceModules.isUsableForStream(it) }
-        if (nextProvider == jioId &&
-            !connectivityManager.isActiveNetworkMetered && !com.mochyy.mochymusic.utils.DataSaver.isActive(this)
-        ) {
-            if (nextId != null && nextIndex != null && originId != null && forcedRoutes[nextId] == null) prefetchJob = scope.launch(Dispatchers.IO) {
-                if (!dataStore.get(com.mochyy.mochymusic.constants.PreloadNextSongEnabledKey, true) ||
-                    (dataStore.get(com.mochyy.mochymusic.constants.PreloadWifiOnlyKey, false) && connectivityManager.isActiveNetworkMetered)) return@launch
-                delay(1_200L)
-                if (!onThePhone(nextId) && forcedRoutes[nextId]?.providerId in listOf(null, jioId)) {
-                    val track = trackQueryOf(nextId) ?: return@launch
-                    val module = sourceModules.module(jioId) ?: return@launch
-                    val picks = sourceModules.playbackPicks(jioId, module)
-                    runCatching { module.resolve(track, picks) }
-                        .onSuccess { result ->
-                            val stream = (result as? com.mochyy.mochymusic.module.ResolveResult.Found)?.stream
-                                ?.let { com.mochyy.mochymusic.modules.security.ModuleUrlGuard.sanitizeStream(it, sourceModules.reachOf(jioId)) }
-                                ?.takeIf { com.mochyy.mochymusic.modules.DeviceDecoders.canPlay(it) }
-                            if (isActive && stream != null) preparedJioStream = PreparedJioStream(
-                                nextId, nextIndex, originIndex, queueSize, originId, picks, stream,
-                                android.os.SystemClock.elapsedRealtime() + 45_000L,
-                            )
-                        }
-                        .onFailure { Timber.tag(TAG).d(it, "Couldn't prepare JioSaavn for $nextId") }
-                }
-                if (dataStore.get(com.mochyy.mochymusic.constants.PreloadLyricsEnabledKey, false)) preloadUpcomingLyrics(nextId)
+        preloader.refresh()
+    }
+
+    private inner class PreloadHost : Preloader.Host {
+        override val scope: CoroutineScope get() = this@MusicService.scope
+        override fun currentId(): String? = player.currentMediaItem?.mediaId
+        override fun upcoming(count: Int): List<Preloader.Song> {
+            val ahead = upcomingIndices(count).map { index ->
+                val item = player.getMediaItemAt(index)
+                Preloader.Song(item.mediaId, item.metadata?.duration?.takeIf { it > 0 })
             }
-            return
+            // Preserve the existing blended-back warmup, within the same bounded worker.
+            val previous = player.previousMediaItemIndex
+            if (!skipBlend || previous !in 0 until player.mediaItemCount || previous == player.currentMediaItemIndex) return ahead
+            val item = player.getMediaItemAt(previous)
+            return ahead + Preloader.Song(item.mediaId, item.metadata?.duration?.takeIf { it > 0 }, previous = true)
         }
-        if (!canFetchAhead()) return
-        // data saver keeps it to the next one, the extra songs are only worth it on a connection that doesn't count
-        val ahead = if (!skipBlend || com.mochyy.mochymusic.utils.DataSaver.isActive(this)) 1 else blendAhead
-        val upcoming = upcomingIndices(ahead)
-        // the previous song only matters for a blended skip back, a plain one finds it in the cache from when it just played
-        val previous = if (skipBlend) listOf(player.previousMediaItemIndex) else emptyList()
-        // the next one first, then back, then the rest coming up
-        val ids = (upcoming.take(1) + previous + upcoming.drop(1))
-            .filter { it != C.INDEX_UNSET && it < player.mediaItemCount }
-            .map { player.getMediaItemAt(it).mediaId }
-            .distinct()
-        if (ids.isEmpty()) return
-        prefetchJob = scope.launch(Dispatchers.IO) {
-            // the playing song's own start gets the network first
-            delay(PrefetchDelayMs)
-            for (id in ids) {
-                if (!isActive) break
-                if (onThePhone(id) || recentFailures(id).isNotEmpty() ||
-                    forcedRoutes[id]?.providerId !in listOf(null, com.mochyy.mochymusic.modules.SourceModules.YouTubeId) || !canFetchAhead()) continue
-                runCatching { warmStart(id) }.onFailure { Timber.tag(TAG).d(it, "Couldn't fetch the start of $id ahead") }
-                if (dataStore.get(com.mochyy.mochymusic.constants.PreloadLyricsEnabledKey, false)) preloadUpcomingLyrics(id)
+        override suspend fun playerHasPriority(): Boolean = withContext(Dispatchers.Main) {
+            !player.isPlaying || player.isLoading || player.playbackState != Player.STATE_READY ||
+                isCrossfading || crossmixDirector.isArmingOrRunning || qualityUpgradeReserved || secondaryPlayer?.isLoading == true
+        }
+        override suspend fun onPhone(id: String): Boolean =
+            onThePhone(id) || database.song(id).first()?.song?.isLocal == true
+        override suspend fun resolve(id: String, onResolving: suspend (String) -> Unit) =
+            sourceModules.preloadRoute(trackQueryOf(id), recentFailures(id), onResolving)
+        override suspend fun lyrics(id: String) {
+            if (dataStore.get(com.mochyy.mochymusic.constants.PreloadLyricsEnabledKey, false)) preloadUpcomingLyrics(id)
+        }
+        override fun forced(id: String) = forcedRoutes.containsKey(id)
+        override fun source(id: String, route: com.mochyy.mochymusic.modules.SourceModules.Route.Module?): Pair<String, DataSource> {
+            val key = if (route == null) id else moduleCacheKey(id, route.module.info.id, route.stream).also {
+                moduleStreamHeaders[it] = route.stream.headers
             }
+            return key to createDataSourceFactory(preloading = true).createDataSource()
         }
     }
 
@@ -6313,6 +6288,9 @@ class MusicService :
         val skip = recentFailures(mediaId)
         // a fresh lookup: a notice from one that never got to play no longer holds
         if (skip.isEmpty()) decoderNotices.remove(mediaId)
+        preloader.takeStream(mediaId)
+            ?.takeIf { it.module.info.id !in skip }
+            ?.let { return moduleStream(mediaId, it.module, it.stream) }
         if (fastStartAllowed() && canFastStart(skip) && !forcedRoutes.containsKey(mediaId)) {
             reusableUpgrade(mediaId, skip)?.let { return it }
             return youTubeRoute(mediaId)
@@ -6320,25 +6298,6 @@ class MusicService :
         // songs that only YouTube has (and the common case of YouTube first) need no lookup
         val first = sourceModules.order.value.firstOrNull { it !in skip && sourceModules.isUsableForStream(it) }
         if (first == com.mochyy.mochymusic.modules.SourceModules.YouTubeId) return youTubeRoute(mediaId)
-        val prepared = preparedJioStream
-        if (prepared != null && first == com.mochyy.mochymusic.module.jiosaavn.JioSaavnModule.Id &&
-            !(first == CatalogBackend.activeModuleId && sourceModules.isUsableForStream(com.mochyy.mochymusic.modules.SourceModules.YouTubeId)) &&
-            first !in skip && prepared.mediaId == mediaId &&
-            android.os.SystemClock.elapsedRealtime() < prepared.expiresAt &&
-            sourceModules.module(first)?.let { sourceModules.playbackPicks(first, it) } == prepared.picks &&
-            withContext(Dispatchers.Main) {
-                player.mediaItemCount == prepared.queueSize &&
-                    player.currentMediaItemIndex == prepared.nextIndex &&
-                    player.getMediaItemAt(prepared.nextIndex).mediaId == mediaId &&
-                    player.getMediaItemAt(prepared.originIndex).mediaId == prepared.originId
-            }
-        ) {
-            preparedJioStream = null
-            sourceModules.module(first)?.let {
-                Timber.tag("StreamFetch").i("Using prepared JioSaavn stream for $mediaId")
-                return moduleStream(mediaId, it, prepared.stream)
-            }
-        }
         val track = trackQueryOf(mediaId)
         val route = sourceModules.route(track, skip) { id, passed ->
             if (!decoderNotices.containsKey(mediaId)) noteMissingDecoder(mediaId, passed.codec?.uppercase(), passed.sampleRateHz, from = id)
@@ -6381,7 +6340,7 @@ class MusicService :
         resolvedSourceIds[mediaId] = module.info.id
         // the youtube path saves the song, a module has to as well or its plays never reach history
         scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
-        val cacheKey = "$ModuleCacheKeyPrefix${module.info.id}|$mediaId"
+        val cacheKey = moduleCacheKey(mediaId, module.info.id, stream)
         moduleStreamHeaders[cacheKey] = stream.headers
         streamFacts.update { it + (mediaId to StreamFacts(codec = stream.codec, fromModule = true)) }
         notePlayingFrom(mediaId, PlayingFrom(module.info.id, module.info.name, stream.qualityLabel, stream.matched.id))
@@ -6394,6 +6353,11 @@ class MusicService :
             widevineLicense = (stream.drm as? com.mochyy.mochymusic.module.StreamDrm.Widevine)?.license,
             cacheKey = cacheKey,
         )
+    }
+
+    private fun moduleCacheKey(mediaId: String, providerId: String, stream: com.mochyy.mochymusic.module.SourceStream): String {
+        val variant = listOf(stream.matched.id, stream.codec, stream.sampleRateHz, stream.qualityLabel).hashCode()
+        return "$ModuleCacheKeyPrefix$providerId|$variant|$mediaId"
     }
 
     private fun notePlayingFrom(mediaId: String, from: PlayingFrom) {
@@ -6516,7 +6480,7 @@ class MusicService :
     }
 
     private fun upgradeStreamResult(found: QualityUpgradeDirector.Found): com.mochyy.mochymusic.playback.custom.CustomStreamResult {
-        val key = "$ModuleCacheKeyPrefix${found.providerId}|${found.mediaId}"
+        val key = moduleCacheKey(found.mediaId, found.providerId, found.stream)
         moduleStreamHeaders[key] = found.stream.headers
         return com.mochyy.mochymusic.playback.custom.CustomStreamResult(
             streamUrl = found.stream.url,
@@ -6600,7 +6564,7 @@ class MusicService :
         if (crossmixDirectorInit) crossmixDirector.onItemChanged()
         if (!qualityUpgradeReserved) scheduleCrossfade()
         val upgradedId = player.currentMediaItem?.mediaId
-        if (player.currentMediaItem?.mediaId == upgradedId && prefetchJob?.isActive != true) prefetchNeighbours()
+        if (player.currentMediaItem?.mediaId == upgradedId && !preloader.isActive) prefetchNeighbours()
         val found = pendingUpgradeNotice
         pendingUpgradeNotice = null
         if (found != null && player.currentMediaItem?.mediaId == found.mediaId &&
@@ -6660,7 +6624,7 @@ class MusicService :
             if (rejectedProviderId != null) {
                 upgradeRejectedProviders[mediaId] = upgradeRejectedProviders[mediaId].orEmpty() + rejectedProviderId
             }
-            if (prefetchJob?.isActive != true && !isCrossfading) prefetchNeighbours()
+            if (!preloader.isActive && !isCrossfading) prefetchNeighbours()
             // Try the next provider promptly; otherwise back off while this same song
             // keeps playing. No UI or fixed number of failures ends the service loop.
             val anotherProvider = rejectedProviderId != null &&

@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -39,6 +41,29 @@ class SourceModules @Inject constructor(
 
     // where modules look songs up, apart from whoever asked, so a call that won't stop never keeps a song waiting
     private val resolveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private data class ResolveKey(val module: SourceModule, val track: TrackQuery, val picks: Map<String, String>)
+    private class PendingResolve(val answer: kotlinx.coroutines.Deferred<ResolveResult>, var readers: Int = 0)
+    private val pendingResolves = mutableMapOf<ResolveKey, PendingResolve>()
+
+    // Playback can join a still-running preload without issuing another search or grant request.
+    // No completed grants are retained here; expiry-aware reuse belongs to Preloader.
+    private suspend fun resolveShared(module: SourceModule, track: TrackQuery, picks: Map<String, String>): ResolveResult {
+        val key = ResolveKey(module, track, picks.toMap())
+        val pending = synchronized(pendingResolves) {
+            pendingResolves.getOrPut(key) {
+                PendingResolve(resolveScope.async { module.resolve(track, key.picks) })
+            }.also { it.readers++ }
+        }
+        return try { pending.answer.await() } finally {
+            synchronized(pendingResolves) {
+                if (--pending.readers == 0) {
+                    pendingResolves.remove(key)
+                    pending.answer.cancel()
+                }
+            }
+        }
+    }
 
     // provider order, the order songs are looked for in across the modules and youtube music, each song plays from the first switched on provider that has it, youtube is on unless the user turns it off and then a song none of the modules have is skipped rather than quietly played from youtube
 
@@ -157,6 +182,32 @@ class SourceModules @Inject constructor(
         } && acceptStream(id, stream)
     }
 
+    /** Resolve ahead in the exact playback order, one provider at a time. */
+    suspend fun preloadRoute(track: TrackQuery?, skip: Set<String>, onResolving: suspend (String) -> Unit = {}): Route = withContext(Dispatchers.IO) {
+        // Background work is sequential: do not fan out requests behind the playing song.
+        for (id in _order.value) {
+            currentCoroutineContext().ensureActive()
+            if (id in skip || !isUsableForStream(id)) continue
+            if (id == CatalogBackend.activeModuleId && isUsableForStream(YouTubeId)) continue
+            if (id == YouTubeId) return@withContext Route.YouTube
+            val module = module(id) ?: continue
+            if (track == null) continue
+            onResolving(module.info.name)
+            val picks = playbackPicks(id, module)
+            val result = try { withTimeoutOrNull(ProviderWait.ms) { resolveShared(module, track, picks) } }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { null }
+            currentCoroutineContext().ensureActive()
+            if (!isUsableForStream(id)) continue
+            if (this@SourceModules.module(id) !== module || picks != playbackPicks(id, module)) return@withContext Route.Exhausted
+            val stream = (result as? ResolveResult.Found)?.stream
+                ?.let { ModuleUrlGuard.sanitizeStream(it, registry.reachOf(id)) }
+                ?.takeIf { DeviceDecoders.canPlay(it) } ?: continue
+            return@withContext Route.Module(module, stream)
+        }
+        Route.Exhausted
+    }
+
     /** the download order's walk: the first provider that gives one whole file this phone can play, else youtube */
     suspend fun downloadRoute(track: TrackQuery?, skip: Set<String>): Route =
         walk(_downloadOrder.value.filter { it !in _removedDownload.value }, track, skip, ::isUsableForDownload, { id, _ -> downloadPicks(id) }) { id, stream ->
@@ -187,8 +238,8 @@ class SourceModules @Inject constructor(
         val answers = if (track == null) emptyMap() else asked.mapNotNull { id ->
             val module = module(id) ?: return@mapNotNull null
             id to resolveScope.async {
-                runCatching { module.resolve(track, picksFor(id, module)) }
-                    .onFailure { if (it !is CancellationException) android.util.Log.w(Tag, "$id failed for ${track.title}", it) }
+                runCatching { resolveShared(module, track, picksFor(id, module)) }
+                    .onFailure { if (it !is CancellationException) android.util.Log.w(Tag, "$id: resolution failed") }
                     .getOrNull()
             }
         }.toMap()
@@ -208,8 +259,8 @@ class SourceModules @Inject constructor(
                         android.util.Log.i(Tag, "$id: ${track?.title} -> ${safe.matched.title} (${safe.qualityLabel})")
                         return@withContext Route.Module(module, safe)
                     }
-                    is ResolveResult.NotFound -> android.util.Log.i(Tag, "$id: ${track?.title}: ${result.reason}")
-                    is ResolveResult.Unavailable -> android.util.Log.i(Tag, "$id unavailable for ${track?.title}: ${result.reason}")
+                    is ResolveResult.NotFound -> android.util.Log.i(Tag, "$id: track not found")
+                    is ResolveResult.Unavailable -> android.util.Log.i(Tag, "$id: provider unavailable")
                     null -> Unit
                 }
             }

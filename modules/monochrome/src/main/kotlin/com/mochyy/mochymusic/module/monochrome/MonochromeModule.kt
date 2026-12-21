@@ -62,6 +62,9 @@ class MonochromeModule : SourceModule, ServerListModule {
     private lateinit var host: ModuleHost
     private val json = Json { ignoreUnknownKeys = true }
     private val matches = ConcurrentHashMap<String, CatalogTrack>()
+    // Verified grants only, in memory. The preloader must not guess Conductor's lifetime.
+    private val verifiedGrants = ConcurrentHashMap<String, Long>()
+    fun verifiedStreamExpiry(url: String): Long? = verifiedGrants[url]
 
     // the servers people added, tried before the built-in one since they were added for a reason
     @Volatile
@@ -128,6 +131,7 @@ class MonochromeModule : SourceModule, ServerListModule {
     }
 
     override fun signOut() {
+        verifiedGrants.clear()
         matches.clear()
         forgetSession()
     }
@@ -273,6 +277,9 @@ class MonochromeModule : SourceModule, ServerListModule {
             host.httpOrNull(HttpRequest("$ApiRoot/v2/report/${enc(rid)}", method = "POST",
                 headers = streamHeaders, body = note, contentType = "text/plain"))
             if (ok) {
+                verifiedGrants.entries.removeIf { it.value <= System.currentTimeMillis() }
+                if (verifiedGrants.size >= 16) verifiedGrants.clear()
+                verifiedGrants[url] = expiry * 1000L
                 clearDown(ApiRoot)
                 val codec = if (actualLossless) "FLAC" else when (format) {
                     "m4a" -> "AAC"

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="frida_preload_title">Preloading</string>
+    <string name="frida_preload_enabled">Preload upcoming songs</string>
+    <string name="frida_preload_wifi_only">Preload only on unmetered networks</string>
+    <string name="frida_preload_modules">Preload from audio modules</string>
+    <string name="frida_preload_whole_wifi">Preload the entire next song on Wi-Fi</string>
+    <string name="frida_preload_whole_mobile">Preload the entire next song on mobile data</string>
+    <string name="frida_preload_songs_wifi">Upcoming songs on Wi-Fi</string>
+    <string name="frida_preload_seconds_wifi">Seconds per song on Wi-Fi</string>
+    <string name="frida_preload_songs_mobile">Upcoming songs on mobile data</string>
+    <string name="frida_preload_seconds_mobile">Seconds per song on mobile data</string>
+    <string name="frida_preload_debug">Show preload diagnostics</string>
+    <string name="frida_preload_hide">Hide</string>
+    <string name="frida_preload_hint">Metered Wi-Fi uses the mobile data limits. Full preloading applies to the next song; later songs use the seconds limit. Battery saver, data saver and current playback take priority.</string>
+    <string name="frida_preload_idle">Nothing queued for preloading</string>
+    <string name="frida_preload_resolving">Finding a stream</string>
+    <string name="frida_preload_downloading">Saving audio ahead</string>
+    <string name="frida_preload_ready">Prepared</string>
+    <string name="frida_preload_paused">Waiting for playback, network or power restrictions</string>
+    <string name="frida_preload_failed">Could not prepare this song</string>
+    <string name="frida_preload_cancelled">Previous task cancelled</string>
+    <string name="frida_preload_expired">Temporary stream expired</string>
+    <string name="frida_preload_seconds_saved">About %1$d seconds cached</string>
+    <string name="frida_preload_complete">Entire song cached</string>
+    <string name="frida_preload_partial">Partially cached</string>
+    <string name="frida_preload_cache_reused">Existing cache reused</string>
+</resources>

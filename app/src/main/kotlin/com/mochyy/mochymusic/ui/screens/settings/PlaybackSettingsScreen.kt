@@ -45,6 +45,8 @@ import com.mochyy.mochymusic.ui.player.HoldFastFactor
 import com.mochyy.mochymusic.ui.player.HoldSlowFactor
 import com.mochyy.mochymusic.ui.player.holdSpeedLabel
 import com.mochyy.mochymusic.utils.rememberPreference
+import com.mochyy.mochymusic.constants.*
+import kotlin.math.roundToInt
 
 const val PlaybackSettingsRoute = "playback_settings"
 
@@ -59,10 +61,69 @@ fun PlaybackSettingsScreen(navController: NavController) {
         searchBar = { SubSettingsSearchBar(query = query, onQueryChange = { query = it }) },
     ) {
         SettingsSection(stringResource(R.string.settings_section_listening), listeningItems().matching(query))
+        SettingsSection(stringResource(R.string.frida_preload_title), preloadItems().matching(query))
         SettingsSection(stringResource(R.string.settings_section_failures), failureItems().matching(query))
         SettingsSection(stringResource(R.string.settings_related), relatedItems(navController).matching(query))
         Spacer(Modifier.height(140.dp))
     }
+}
+
+@Composable
+private fun preloadItems(): List<SettingsItem> {
+    val (enabled, setEnabled) = rememberPreference(PreloadNextSongEnabledKey, true)
+    val (wifiOnly, setWifiOnly) = rememberPreference(PreloadWifiOnlyKey, false)
+    val (modules, setModules) = rememberPreference(PreloadModulesKey, true)
+    val (wifi, setWifi) = rememberPreference(PreloadWholeWifiKey, true)
+    val (mobile, setMobile) = rememberPreference(PreloadWholeMobileKey, false)
+    val (wifiSongs, setWifiSongs) = rememberPreference(PreloadAheadWifiKey, 1)
+    val (mobileSongs, setMobileSongs) = rememberPreference(PreloadAheadMobileKey, 1)
+    val (wifiSeconds, setWifiSeconds) = rememberPreference(PreloadSecondsWifiKey, 20)
+    val (mobileSeconds, setMobileSeconds) = rememberPreference(PreloadSecondsMobileKey, 10)
+    val (debug, setDebug) = rememberPreference(PreloadDebugKey, false)
+    return buildList {
+        add(switchItem(key = "Preload enabled", title = stringResource(R.string.frida_preload_enabled),
+            description = stringResource(R.string.frida_preload_hint),
+            icon = painterResource(R.drawable.download), checked = enabled, onCheckedChange = setEnabled))
+        add(switchItem(key = "Preload wifi only", title = stringResource(R.string.frida_preload_wifi_only),
+            icon = painterResource(R.drawable.download), checked = wifiOnly, onCheckedChange = setWifiOnly))
+        add(switchItem(key = "Preload modules", title = stringResource(R.string.frida_preload_modules),
+            icon = painterResource(R.drawable.download), checked = modules, onCheckedChange = setModules))
+        add(switchItem(key = "Preload whole wifi", title = stringResource(R.string.frida_preload_whole_wifi),
+            icon = painterResource(R.drawable.download), checked = wifi, onCheckedChange = setWifi))
+        add(switchItem(key = "Preload whole mobile", title = stringResource(R.string.frida_preload_whole_mobile),
+            icon = painterResource(R.drawable.download), checked = mobile, onCheckedChange = setMobile))
+        add(preloadAmountItem(stringResource(R.string.frida_preload_songs_wifi), wifiSongs, false, setWifiSongs))
+        add(preloadAmountItem(stringResource(R.string.frida_preload_seconds_wifi), wifiSeconds, true, setWifiSeconds))
+        add(preloadAmountItem(stringResource(R.string.frida_preload_songs_mobile), mobileSongs, false, setMobileSongs))
+        add(preloadAmountItem(stringResource(R.string.frida_preload_seconds_mobile), mobileSeconds, true, setMobileSeconds))
+        if (com.mochyy.mochymusic.BuildConfig.FRIDA_DISTRIBUTION == "local") {
+            add(switchItem(key = "Preload diagnostics", title = stringResource(R.string.frida_preload_debug),
+                icon = painterResource(R.drawable.info), checked = debug, onCheckedChange = setDebug))
+        }
+    }
+}
+
+@Composable
+private fun preloadAmountItem(label: String, amount: Int, seconds: Boolean, change: (Int) -> Unit): SettingsItem {
+    val min = if (seconds) PreloadSecondsMin else 1
+    val max = if (seconds) PreloadSecondsMax else PreloadAheadMax
+    val step = if (seconds) 5 else 1
+    return SettingsItem(
+        title = { Text("$label: ${amount.coerceIn(min, max)}") },
+        highlightKey = label,
+        searchText = label,
+        icon = painterResource(R.drawable.queue_music),
+        iconShape = CircleShape,
+        description = {
+            DefaultPlayerSeekBarSlider(
+                value = amount.coerceIn(min, max).toFloat(),
+                onValueChange = { change(((it / step).roundToInt() * step).coerceIn(min, max)) },
+                valueRange = min.toFloat()..max.toFloat(),
+                steps = (max - min) / step - 1,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        },
+    )
 }
 
 @Composable

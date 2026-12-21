@@ -1478,6 +1478,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    com.mochyy.mochymusic.ui.player.info.PreloadFloatieHost()
+
                     LaunchIntroOverlay(
                         state = launchIntro,
                         essentialsReady = playerConnection != null && themeSettled && !choosingProfile,
