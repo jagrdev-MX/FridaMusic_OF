@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="saf_backup_group">Manual backup with Android file picker</string>
+    <string name="saf_backup_save">Save backup with file picker</string>
+    <string name="saf_backup_open">Restore backup from file</string>
+    <string name="saf_backup_explanation">Save and restore backups with Android’s file picker. You can choose Google Drive if it is available on your device. You do not need to connect your account to FridaMusic.</string>
+    <string name="saf_backup_oauth_note">File picker is recommended while direct Google Drive sign-in is pending verification. Automatic backups require a connected cloud account.</string>
+    <string name="saf_backup_waiting">Choose where to save the ZIP in Android’s file picker.</string>
+    <string name="saf_backup_saving">Saving file. %1$d%%</string>
+    <string name="saf_backup_reading">Checking file. %1$d%%</string>
+    <string name="saf_backup_checking">Checking backup…</string>
+    <string name="saf_backup_saved">Backup saved to the selected location.</string>
+    <string name="saf_backup_confirm_title">Restore this backup?</string>
+    <string name="saf_backup_confirm_body">The backup contains %1$d songs in the library, %2$d playlists and %3$d plays. Your library, stats and settings will be replaced and FridaMusic will restart. Downloaded songs stay on this phone.</string>
+    <string name="saf_backup_invalid">This backup ZIP is incomplete, corrupt or incompatible.</string>
+    <string name="saf_backup_unavailable">Could not access that file or location. Check the provider and try again.</string>
+    <string name="saf_backup_too_large">The selected backup is too large or this phone needs more free space.</string>
     <!-- integrations: the backup row and its page -->
     <string name="integration_backup_name">Backup</string>
     <string name="integration_backup_desc">Keep your library and stats safe in your own cloud</string>

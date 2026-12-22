@@ -6,11 +6,16 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.text.format.DateUtils
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,6 +49,7 @@ import com.mochyy.mochymusic.ui.screens.settings.storage.formatSize
 import com.mochyy.mochymusic.ui.screens.settings.storage.storageText
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.viewmodels.CloudBackupViewModel
+import com.mochyy.mochymusic.viewmodels.SafBackupStep
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -64,6 +70,10 @@ fun BackupScreen(
     val login by viewModel.login.collectAsState()
     val step by viewModel.step.collectAsState()
     val diagnostic by viewModel.diagnostic.collectAsState()
+    val safStep by viewModel.safStep.collectAsState()
+    val savePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip"), viewModel::saveSaf)
+    val openPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), viewModel::inspectSaf)
+    BackHandler(enabled = safStep is SafBackupStep.Working) { /* Keep the operation alive until its stream closes. */ }
     val googleDriveLogin = rememberGoogleDriveLogin(
         onAuthorized = viewModel::connectGoogleDrive,
         onProblem = { Toast.makeText(context, viewModel.messageOf(it), Toast.LENGTH_LONG).show() },
@@ -132,12 +142,61 @@ fun BackupScreen(
         overlay.show { RestoreBackupContent(viewModel) }
     }
 
+    if (safStep is SafBackupStep.Ready) {
+        val manifest = (safStep as SafBackupStep.Ready).manifest
+        AlertDialog(
+            onDismissRequest = viewModel::dismissSaf,
+            title = { Text(stringResource(R.string.saf_backup_confirm_title)) },
+            text = { Text(stringResource(R.string.saf_backup_confirm_body, manifest.songs, manifest.playlists, manifest.plays)) },
+            confirmButton = { TextButton(onClick = viewModel::restoreSaf) { Text(stringResource(R.string.backup_restore_this)) } },
+            dismissButton = { TextButton(onClick = viewModel::dismissSaf) { Text(stringResource(R.string.backup_delete_cancel)) } },
+        )
+    }
+
     SubSettingsScaffold(
         title = stringResource(R.string.integration_backup_name),
-        onBack = { navController.navigateUp() },
+        onBack = { if (safStep !is SafBackupStep.Working) navController.navigateUp() },
         backLabel = stringResource(R.string.integrations),
     ) {
         IntegrationPageSubtitle(stringResource(R.string.backup_page_subtitle))
+        SettingsGroup(
+            title = stringResource(R.string.saf_backup_group),
+            style = SettingsGroupStyle.Grouped,
+            items = listOf(
+                SettingsItem(
+                    title = { Text(stringResource(R.string.saf_backup_save)) },
+                    icon = painterResource(R.drawable.backup), iconShape = CircleShape,
+                    enabled = safStep !is SafBackupStep.Working && safStep !is SafBackupStep.Ready,
+                    onClick = { viewModel.prepareSafExport { savePicker.launch(it) } },
+                ),
+                SettingsItem(
+                    title = { Text(stringResource(R.string.saf_backup_open)) },
+                    icon = painterResource(R.drawable.restore), iconShape = CircleShape,
+                    enabled = safStep !is SafBackupStep.Working && safStep !is SafBackupStep.Ready,
+                    onClick = { openPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*")) },
+                ),
+            ),
+        )
+        Text(stringResource(R.string.saf_backup_explanation),
+            style = storageText(13f, FontWeight.Medium, StorageMuted, -0.2f),
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp))
+        when (val state = safStep) {
+            is SafBackupStep.Working -> Text(
+                if (state.message == R.string.saf_backup_waiting) stringResource(state.message)
+                else state.progress?.let { stringResource(state.message, (it * 100).toInt().coerceIn(0, 100)) }
+                    ?: stringResource(R.string.saf_backup_checking),
+                style = storageText(13f, FontWeight.Medium, StorageMuted, -0.2f),
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            )
+            is SafBackupStep.Failed -> Text(state.message, style = storageText(13f, FontWeight.Medium, StorageDanger, -0.2f),
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+            SafBackupStep.Saved -> Text(stringResource(R.string.saf_backup_saved), style = storageText(13f, FontWeight.Medium, StorageMuted, -0.2f),
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+            SafBackupStep.Restored -> Text(stringResource(R.string.backup_restored), style = storageText(13f, FontWeight.Medium, StorageMuted, -0.2f),
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+            else -> Unit
+        }
+        Spacer(Modifier.height(16.dp))
         CloudGroup(
             account = account,
             login = login,
@@ -223,6 +282,11 @@ private fun CloudGroup(
         style = SettingsGroupStyle.Grouped,
         items = clouds + listOfNotNull(disconnect),
     )
+    if (isConfigured(CloudKind.GoogleDrive)) {
+        Text(stringResource(R.string.saf_backup_oauth_note),
+            style = storageText(13f, FontWeight.Medium, StorageMuted, -0.2f),
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp))
+    }
     // dropbox's app is still in development mode, so new sign-ins can stop; someone already connected keeps working
     if (account?.kind != CloudKind.Dropbox && isConfigured(CloudKind.Dropbox)) {
         Text(

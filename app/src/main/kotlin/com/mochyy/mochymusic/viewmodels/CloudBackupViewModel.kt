@@ -16,9 +16,11 @@ import com.mochyy.mochymusic.backup.CloudLogin
 import com.mochyy.mochymusic.backup.CloudProblem
 import com.mochyy.mochymusic.backup.CloudSignIn
 import com.mochyy.mochymusic.backup.DropboxFailure
+import com.mochyy.mochymusic.backup.SafBackup
 import com.mochyy.mochymusic.constants.CloudBackupAutoKey
 import com.mochyy.mochymusic.constants.CloudBackupEveryMinutesKey
 import com.mochyy.mochymusic.importer.transfer.TransferRestore
+import com.mochyy.mochymusic.importer.transfer.TransferManifest
 import com.mochyy.mochymusic.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -42,6 +44,15 @@ sealed interface CloudBackupList {
     data class Failed(val message: String) : CloudBackupList
 }
 
+sealed interface SafBackupStep {
+    data object Idle : SafBackupStep
+    data class Working(val message: Int, val progress: Float?) : SafBackupStep
+    data class Ready(val manifest: TransferManifest) : SafBackupStep
+    data object Saved : SafBackupStep
+    data object Restored : SafBackupStep
+    data class Failed(val message: String) : SafBackupStep
+}
+
 /** the backup page under integrations: which cloud, back up now, the schedule, and restoring */
 @OptIn(FlowPreview::class)
 @HiltViewModel
@@ -49,6 +60,7 @@ class CloudBackupViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val manager: CloudBackupManager,
     private val signIn: CloudSignIn,
+    private val safBackup: SafBackup,
 ) : ViewModel() {
     val account: StateFlow<CloudAccount?> = manager.account
     val step: StateFlow<CloudBackupStep> = manager.step
@@ -58,6 +70,79 @@ class CloudBackupViewModel @Inject constructor(
     private val _backups = MutableStateFlow<CloudBackupList>(CloudBackupList.Loading)
     val backups: StateFlow<CloudBackupList> = _backups.asStateFlow()
     private var operation: Job? = null
+    private var safOperation: Job? = null
+    private val _safStep = MutableStateFlow<SafBackupStep>(SafBackupStep.Idle)
+    val safStep: StateFlow<SafBackupStep> = _safStep.asStateFlow()
+
+    fun prepareSafExport(onPicker: (String) -> Unit) {
+        if (_safStep.value is SafBackupStep.Working || _safStep.value is SafBackupStep.Ready) return
+        _safStep.value = SafBackupStep.Working(com.mochyy.mochymusic.R.string.backup_packing, 0f)
+        safOperation = viewModelScope.launch {
+            runCatching { safBackup.prepareExport { _safStep.value = SafBackupStep.Working(com.mochyy.mochymusic.R.string.backup_packing, it) } }
+                .onSuccess { name ->
+                    _safStep.value = SafBackupStep.Working(com.mochyy.mochymusic.R.string.saf_backup_waiting, 0f)
+                    runCatching { onPicker(name) }.onFailure { safBackup.discardExport(); failSaf(it) }
+                }
+                .onFailure(::failSaf)
+        }
+    }
+
+    fun saveSaf(uri: Uri?) {
+        if (uri == null) { safBackup.discardExport(); _safStep.value = SafBackupStep.Idle; return }
+        _safStep.value = SafBackupStep.Working(com.mochyy.mochymusic.R.string.saf_backup_saving, 0f)
+        safOperation = viewModelScope.launch {
+            runCatching { safBackup.save(uri) { _safStep.value = SafBackupStep.Working(com.mochyy.mochymusic.R.string.saf_backup_saving, it) } }
+                .onSuccess { _safStep.value = SafBackupStep.Saved }
+                .onFailure(::failSaf)
+        }
+    }
+
+    fun inspectSaf(uri: Uri?) {
+        if (uri == null) return
+        _safStep.value = SafBackupStep.Working(com.mochyy.mochymusic.R.string.saf_backup_reading, 0f)
+        safOperation = viewModelScope.launch {
+            runCatching { safBackup.inspect(uri) { _safStep.value = SafBackupStep.Working(com.mochyy.mochymusic.R.string.saf_backup_reading, it) } }
+                .onSuccess { _safStep.value = SafBackupStep.Ready(it) }
+                .onFailure(::failSaf)
+        }
+    }
+
+    fun restoreSaf() {
+        if (_safStep.value !is SafBackupStep.Ready) return
+        _safStep.value = SafBackupStep.Working(com.mochyy.mochymusic.R.string.backup_unpacking, 0f)
+        safOperation = viewModelScope.launch {
+            runCatching { safBackup.restore { _safStep.value = SafBackupStep.Working(com.mochyy.mochymusic.R.string.backup_unpacking, it) } }
+                .onSuccess {
+                    _safStep.value = SafBackupStep.Restored
+                    delay(1_200)
+                    TransferRestore.restartToFinish(context)
+                }
+                .onFailure(::failSaf)
+        }
+    }
+
+    fun dismissSaf() {
+        if (_safStep.value is SafBackupStep.Working) return
+        safBackup.discardExport()
+        safBackup.discardImport()
+        _safStep.value = SafBackupStep.Idle
+    }
+
+    override fun onCleared() {
+        safOperation?.cancel()
+        safBackup.discardExport()
+        safBackup.discardImport()
+        super.onCleared()
+    }
+
+    private fun failSaf(error: Throwable) {
+        safBackup.discardExport()
+        safBackup.discardImport()
+        _safStep.value = SafBackupStep.Failed(
+            if (error is SecurityException) context.getString(com.mochyy.mochymusic.R.string.saf_backup_unavailable)
+            else error.message ?: context.getString(com.mochyy.mochymusic.R.string.saf_backup_unavailable)
+        )
+    }
 
     init {
         // the switch, the slider and the account all decide the schedule; a drag along the slider settles first

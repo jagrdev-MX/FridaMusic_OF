@@ -1,5 +1,20 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="saf_backup_group">Backup manual pelo seletor do Android</string>
+    <string name="saf_backup_save">Salvar backup pelo seletor de arquivos</string>
+    <string name="saf_backup_open">Restaurar backup de um arquivo</string>
+    <string name="saf_backup_explanation">Salve e restaure backups pelo seletor de arquivos do Android. Você pode escolher o Google Drive se estiver disponível no dispositivo. Não é necessário conectar sua conta diretamente ao FridaMusic.</string>
+    <string name="saf_backup_oauth_note">O seletor é recomendado enquanto a verificação do acesso direto ao Google Drive está pendente. Backups automáticos exigem uma conta de nuvem conectada.</string>
+    <string name="saf_backup_waiting">Escolha onde salvar o ZIP no seletor do Android.</string>
+    <string name="saf_backup_saving">Salvando arquivo. %1$d%%</string>
+    <string name="saf_backup_reading">Verificando arquivo. %1$d%%</string>
+    <string name="saf_backup_checking">Verificando o backup…</string>
+    <string name="saf_backup_saved">Backup salvo no local selecionado.</string>
+    <string name="saf_backup_confirm_title">Restaurar este backup?</string>
+    <string name="saf_backup_confirm_body">O backup contém %1$d músicas na biblioteca, %2$d playlists e %3$d reproduções. Sua biblioteca, estatísticas e configurações serão substituídas e o FridaMusic reiniciará. As músicas baixadas permanecerão neste aparelho.</string>
+    <string name="saf_backup_invalid">Este ZIP de backup está incompleto, corrompido ou é incompatível.</string>
+    <string name="saf_backup_unavailable">Não foi possível acessar o arquivo ou local. Verifique o provedor e tente novamente.</string>
+    <string name="saf_backup_too_large">O backup selecionado é grande demais ou o aparelho precisa de mais espaço livre.</string>
     <!-- integrations: the backup row and its page -->
     <string name="integration_backup_name">Backup</string>
     <string name="integration_backup_desc">Mantenha sua biblioteca e estatísticas seguras na sua própria nuvem</string>

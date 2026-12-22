@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="saf_backup_group">Copia manual con el selector de Android</string>
+    <string name="saf_backup_save">Guardar copia mediante selector de archivos</string>
+    <string name="saf_backup_open">Restaurar copia desde archivo</string>
+    <string name="saf_backup_explanation">Guarda y restaura tus copias mediante el selector de archivos de Android. Puedes elegir Google Drive si está disponible en tu dispositivo. No necesitas conectar tu cuenta directamente con FridaMusic.</string>
+    <string name="saf_backup_oauth_note">Se recomienda el selector mientras está pendiente la verificación del acceso directo a Google Drive. Las copias automáticas requieren conectar una nube.</string>
+    <string name="saf_backup_waiting">Elige dónde guardar el ZIP en el selector de Android.</string>
+    <string name="saf_backup_saving">Guardando archivo. %1$d%%</string>
+    <string name="saf_backup_reading">Comprobando archivo. %1$d%%</string>
+    <string name="saf_backup_checking">Comprobando la copia…</string>
+    <string name="saf_backup_saved">Copia guardada en la ubicación seleccionada.</string>
+    <string name="saf_backup_confirm_title">¿Restaurar esta copia?</string>
+    <string name="saf_backup_confirm_body">La copia contiene %1$d canciones en la biblioteca, %2$d listas y %3$d reproducciones. Se reemplazarán tu biblioteca, estadísticas y ajustes; después FridaMusic se reiniciará. Las canciones descargadas permanecerán en este teléfono.</string>
+    <string name="saf_backup_invalid">Este ZIP de respaldo está incompleto, dañado o es incompatible.</string>
+    <string name="saf_backup_unavailable">No se pudo acceder al archivo o a la ubicación. Revisa el proveedor e inténtalo de nuevo.</string>
+    <string name="saf_backup_too_large">La copia seleccionada es demasiado grande o falta espacio libre en este teléfono.</string>
     <!-- integraciones: copias de seguridad -->
     <string name="integration_backup_name">Copia de seguridad</string>
     <string name="integration_backup_desc">Mantén tu biblioteca y estadísticas a salvo en tu nube</string>
