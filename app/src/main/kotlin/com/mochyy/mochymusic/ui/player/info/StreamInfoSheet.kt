@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
+import com.mochyy.mochymusic.BuildConfig
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.SignalPathKey
@@ -60,7 +61,9 @@ import androidx.compose.foundation.layout.padding
 fun StreamInfoSheet(onDismiss: () -> Unit) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val service = playerConnection.service
-    val preload by service.preloader.status.collectAsState()
+    val preload = if (BuildConfig.FRIDA_DISTRIBUTION == "local") {
+        service.preloader.status.collectAsState().value
+    } else null
     val metadata by playerConnection.mediaMetadata.collectAsState()
     val song = metadata ?: return
     var showForce by remember { mutableStateOf(false) }
@@ -98,9 +101,11 @@ fun StreamInfoSheet(onDismiss: () -> Unit) {
                     InfoSectionTitle(stringResource(R.string.pc_info_provider))
                     Spacer(Modifier.height(12.dp))
                     ProviderRow(service, from, onForce = { showForce = true })
-                    Spacer(Modifier.height(16.dp))
-                    InfoSectionTitle(stringResource(R.string.frida_preload_title))
-                    InfoCard { Text(preloadDescription(preload), color = InfoMuted) }
+                    preload?.let { status ->
+                        Spacer(Modifier.height(16.dp))
+                        InfoSectionTitle(stringResource(R.string.frida_preload_title))
+                        InfoCard { Text(preloadDescription(status), color = InfoMuted) }
+                    }
                     NerdsDivider()
                     AudioAnalysisBanner(onClick = {
                         analysing = playerConnection.player.currentMediaItem?.takeIf { it.mediaId == song.id }?.let { Triple(it, song, from?.providerId) }

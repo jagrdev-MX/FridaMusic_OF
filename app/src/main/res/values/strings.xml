@@ -533,4 +533,15 @@
     <string name="editorial_frida_support_title">Support FridaMusic</string>
     <string name="editorial_monochrome_title">Monochrome</string>
     <string name="editorial_monochrome_description">Explore the optional Monochrome music module.</string>
+    <string name="player_quality_audio">AUDIO</string>
+    <string name="player_quality_low">LOW</string>
+    <string name="player_quality_normal">NORMAL</string>
+    <string name="player_quality_high">HIGH</string>
+    <string name="player_quality_very_high">VERY HIGH</string>
+    <string name="player_quality_lossless">LOSSLESS</string>
+    <string name="player_quality_hires">HI-RES LOSSLESS</string>
+    <string name="player_quality_atmos">DOLBY ATMOS</string>
+    <string name="player_quality_setting">Animated quality badge</string>
+    <string name="player_quality_animation_setting">Animate quality changes</string>
+    <string name="player_quality_details_setting">Tap badge for technical details</string>
 </resources>

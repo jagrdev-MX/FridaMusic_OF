@@ -479,4 +479,15 @@
     <string name="editorial_frida_support_title">Apoya a FridaMusic</string>
     <string name="editorial_monochrome_title">Monochrome</string>
     <string name="editorial_monochrome_description">Conoce el módulo musical opcional de Monochrome.</string>
+    <string name="player_quality_audio">AUDIO</string>
+    <string name="player_quality_low">BAJA</string>
+    <string name="player_quality_normal">NORMAL</string>
+    <string name="player_quality_high">ALTA</string>
+    <string name="player_quality_very_high">MUY ALTA</string>
+    <string name="player_quality_lossless">SIN PÉRDIDA</string>
+    <string name="player_quality_hires">HI-RES SIN PÉRDIDA</string>
+    <string name="player_quality_atmos">DOLBY ATMOS</string>
+    <string name="player_quality_setting">Insignia animada de calidad</string>
+    <string name="player_quality_animation_setting">Animar cambios de calidad</string>
+    <string name="player_quality_details_setting">Tocar insignia para ver detalles técnicos</string>
 </resources>

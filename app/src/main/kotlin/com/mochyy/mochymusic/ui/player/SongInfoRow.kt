@@ -4,13 +4,14 @@ package com.mochyy.mochymusic.ui.player
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -28,32 +29,39 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,6 +77,9 @@ import com.mochyy.mochymusic.constants.ShowFormatBadgeKey
 import com.mochyy.mochymusic.constants.ShowFormatSampleRateKey
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.ui.component.RemoteFocus
+import com.mochyy.mochymusic.ui.utils.AppMotion
+import kotlinx.coroutines.delay
+import kotlin.math.roundToLong
 
 @Composable
 fun SongInfoRow(
@@ -414,17 +425,13 @@ private fun SongLines(
             }
         }
         if (artist.isNotBlank()) {
-            Text(
+            FadingOverflowText(
                 text = artist,
                 style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 color = Color.White.copy(alpha = 0.7f),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .graphicsLayer { alpha = infoAlpha() }
-                    .trailingFade()
-                    .basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp)
+                    .graphicsLayer { alpha = infoAlpha() },
             )
         }
     }
@@ -433,22 +440,7 @@ private fun SongLines(
 /** How much of the song info's right edge fades, softening what slides past it. */
 private val TitleEdgeFade = 10.dp
 
-/** The song info's old fade: its last 18%, transparent at the edge; [cut] says when it applies. */
-private fun Modifier.trailingFade(cut: (shownWidth: Float) -> Boolean = { true }): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithCache {
-        val fade = Brush.horizontalGradient(
-            0f to Color.Black,
-            0.82f to Color.Black,
-            1f to Color.Transparent,
-        )
-        onDrawWithContent {
-            drawContent()
-            if (cut(size.width)) drawRect(brush = fade, blendMode = BlendMode.DstIn)
-        }
-    }
-
-// one line that scrolls by once when it doesn't fit, fading where it's cut, a title that fits isn't faded at all so whatever follows like the format badge meets its last letter
+// One continuous offset drives both the text and its edge mask; no independent timer can flash at either end.
 @Composable
 internal fun FadingOverflowText(
     text: String,
@@ -456,8 +448,27 @@ internal fun FadingOverflowText(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    // the marquee lays the text out at its full width, wider than it's shown when cut, read while drawing so a new width redraws the fade without recomposing
-    var fullWidth by remember { mutableIntStateOf(0) }
+    var fullWidth by remember(text) { mutableIntStateOf(0) }
+    var shownWidth by remember { mutableIntStateOf(0) }
+    val scroll = remember(text) { Animatable(0f) }
+    val density = LocalDensity.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val motionEnabled = AppMotion.durationScale.scaleFactor > 0f
+    LaunchedEffect(text, fullWidth, shownWidth, density.density, rtl, motionEnabled) {
+        scroll.snapTo(0f)
+        if (!motionEnabled || shownWidth <= 0 || fullWidth <= shownWidth) return@LaunchedEffect
+        delay(3_000)
+        val pixelsPerSecond = with(density) { 30.dp.toPx() }
+        val travel = fullWidth + shownWidth / 3f
+        val durationMillis = (travel / pixelsPerSecond * 1_000f)
+            .roundToLong().coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+        scroll.animateTo(
+            travel,
+            tween(durationMillis, easing = LinearEasing),
+        )
+        // The following copy is already at the starting point at travel, so resetting is seamless.
+        scroll.snapTo(0f)
+    }
     Text(
         text = text,
         style = style,
@@ -466,8 +477,48 @@ internal fun FadingOverflowText(
         color = color,
         onTextLayout = { fullWidth = it.size.width },
         modifier = modifier
-            .trailingFade { shown -> fullWidth > shown + 0.5f }
-            .basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
+            .onSizeChanged { shownWidth = it.width }
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                if (fullWidth <= size.width + 0.5f || size.width <= 0f) {
+                    drawContent()
+                    return@drawWithContent
+                }
+                val travel = fullWidth + size.width / 3f
+                val position = scroll.value.coerceIn(0f, travel)
+                clipRect {
+                    translate(left = if (rtl) position else -position) { this@drawWithContent.drawContent() }
+                    if (position > fullWidth - size.width) {
+                        translate(left = if (rtl) position - travel else travel - position) {
+                            this@drawWithContent.drawContent()
+                        }
+                    }
+                }
+                // Both fades reach zero exactly at the start/end of this same scroll position.
+                val edge = 0.18f
+                val fadeIn = (minOf(position, travel - position) / (size.width * edge)).coerceIn(0f, 1f)
+                val fade = if (rtl) Brush.horizontalGradient(
+                    0f to Color.Transparent,
+                    0.18f to Color.Black,
+                    (1f - edge) to Color.Black,
+                    1f to Color.Black.copy(alpha = 1f - fadeIn),
+                ) else Brush.horizontalGradient(
+                    0f to Color.Black.copy(alpha = 1f - fadeIn),
+                    edge to Color.Black,
+                    (1f - edge) to Color.Black,
+                    1f to Color.Transparent,
+                )
+                drawRect(brush = fade, blendMode = BlendMode.DstIn)
+            }
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+                layout(
+                    width = placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
+                    height = placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
+                ) {
+                    placeable.placeRelative(0, 0)
+                }
+            },
     )
 }
 

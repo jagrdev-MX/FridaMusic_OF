@@ -1697,6 +1697,15 @@ private fun PlayerSheet(
                             onEndTimePlaced = { if (!studio.editing) studioAnchors.capture(studioAnchors.endTime, it) },
                             seekBarModifier = Modifier.studioPiece(studioPieces, com.mochyy.mochymusic.ui.player.studio.StudioPieces.SEEK_BAR),
                             endTimeModifier = Modifier.studioPiece(studioPieces, com.mochyy.mochymusic.ui.player.studio.StudioPieces.END_TIME),
+                            centerContent = {
+                                if (sheetShowing && !studio.editing) {
+                                    AnimatedAudioQualityBadge(
+                                        service = playerConnection.service,
+                                        glassState = morphingGlassState,
+                                        mediaId = trackInfo.mediaId,
+                                    )
+                                }
+                            },
                         )
                         }
                     }

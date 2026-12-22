@@ -37,6 +37,9 @@ import com.mochyy.mochymusic.constants.LyricsRomanizeAsMainKey
 import com.mochyy.mochymusic.constants.PlayVideoBackgroundKey
 import com.mochyy.mochymusic.constants.ShowFormatBadgeKey
 import com.mochyy.mochymusic.constants.ShowFormatSampleRateKey
+import com.mochyy.mochymusic.constants.ShowAnimatedQualityBadgeKey
+import com.mochyy.mochymusic.constants.AnimateQualityBadgeKey
+import com.mochyy.mochymusic.constants.ShowQualityBadgeDetailsKey
 import com.mochyy.mochymusic.constants.SpotifyCanvasKey
 import com.mochyy.mochymusic.constants.SyncLyricsToVideoKey
 import com.mochyy.mochymusic.constants.VideoQuality
@@ -91,7 +94,33 @@ fun NowPlayingSettingsScreen(navController: NavController) {
 private fun badgeItems(): List<SettingsItem> {
     val (formatBadge, onFormatBadgeChange) = rememberPreference(ShowFormatBadgeKey, defaultValue = true)
     val (formatSampleRate, onFormatSampleRateChange) = rememberPreference(ShowFormatSampleRateKey, defaultValue = false)
+    val (animatedBadge, onAnimatedBadgeChange) = rememberPreference(ShowAnimatedQualityBadgeKey, defaultValue = true)
+    val (badgeMotion, onBadgeMotionChange) = rememberPreference(AnimateQualityBadgeKey, defaultValue = true)
+    val (badgeDetails, onBadgeDetailsChange) = rememberPreference(ShowQualityBadgeDetailsKey, defaultValue = false)
     return listOf(
+        switchItem(
+            key = "Animated audio quality badge",
+            title = stringResource(R.string.player_quality_setting),
+            icon = painterResource(R.drawable.graphic_eq),
+            checked = animatedBadge,
+            onCheckedChange = onAnimatedBadgeChange,
+        ),
+        switchItem(
+            key = "Animate audio quality badge",
+            title = stringResource(R.string.player_quality_animation_setting),
+            icon = painterResource(R.drawable.sparks),
+            checked = badgeMotion,
+            onCheckedChange = onBadgeMotionChange,
+            subOptionOf = animatedBadge,
+        ),
+        switchItem(
+            key = "Audio quality badge details",
+            title = stringResource(R.string.player_quality_details_setting),
+            icon = painterResource(R.drawable.speed),
+            checked = badgeDetails,
+            onCheckedChange = onBadgeDetailsChange,
+            subOptionOf = animatedBadge,
+        ),
         switchItem(
             key = "Audio format badge",
             title = stringResource(R.string.appearance_format_badge),

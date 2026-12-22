@@ -1110,6 +1110,9 @@ enum class CanvasOrder(val sources: List<CanvasSource>) {
 val ShowFormatBadgeKey = booleanPreferencesKey("showFormatBadge")
 /** The badge also says the stream's sample rate */
 val ShowFormatSampleRateKey = booleanPreferencesKey("showFormatSampleRate")
+val ShowAnimatedQualityBadgeKey = booleanPreferencesKey("showAnimatedQualityBadge")
+val AnimateQualityBadgeKey = booleanPreferencesKey("animateQualityBadge")
+val ShowQualityBadgeDetailsKey = booleanPreferencesKey("showQualityBadgeDetails")
 val SwipeSensitivityKey = floatPreferencesKey("swipeSensitivity")
 
 enum class SearchSource {
