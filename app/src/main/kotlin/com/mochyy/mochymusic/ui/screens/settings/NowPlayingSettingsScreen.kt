@@ -312,7 +312,7 @@ private fun canvasItems(navController: NavController): List<SettingsItem> {
             value = stringResource(if (spotifyCanvas) R.string.spotify_canvas_row_on else R.string.spotify_canvas_row_off),
             icon = painterResource(R.drawable.sparks),
             onClick = { navController.navigate(SpotifyRoute) },
-            visible = canvasEnabled,
+            visible = canvasEnabled && com.mochyy.mochymusic.BuildConfig.FRIDA_DISTRIBUTION == "local",
             isSubOption = true,
         ),
         switchItem(

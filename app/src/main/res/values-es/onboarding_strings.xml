@@ -160,7 +160,7 @@
     <string name="onb_welcome_back_subtitle">Recupera tus datos con</string>
     <string name="onb_log_in_to">Iniciar sesión en</string>
     <string name="onb_import_local_title">FridaMusic (.zip)</string>
-    <string name="onb_import_local_desc">Una exportación o copia de FridaMusic, una copia anterior de Mochy o una lista .csv</string>
+    <string name="onb_import_local_desc">Una exportación o copia de FridaMusic, o una lista .csv</string>
     <string name="onb_cloud_in_browser">Termina de iniciar sesión en %1$s desde el navegador y vuelve aquí.</string>
     <string name="onb_cloud_unavailable">Esta compilación no permite iniciar sesión en %1$s.</string>
     <string name="onb_not_a_backup">Ese archivo no es una copia de seguridad de FridaMusic ni una lista .csv.</string>

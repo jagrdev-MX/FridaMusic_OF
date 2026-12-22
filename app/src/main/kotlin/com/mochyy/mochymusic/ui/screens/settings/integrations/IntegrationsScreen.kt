@@ -49,10 +49,11 @@ fun IntegrationsScreen(navController: NavController) {
 
     val ytSignedIn = rememberYouTubeSignedIn()
     val ytName by rememberPreference(AccountNameKey, "")
-    val appleMod = remember(refreshTick) { ServiceIntegrationBackend.module(ServiceIds.APPLE_MUSIC) }
+    val showHiddenIntegrations = false
+    val appleMod = remember(refreshTick) { if (showHiddenIntegrations) ServiceIntegrationBackend.module(ServiceIds.APPLE_MUSIC) else null }
     val appleState = remember(refreshTick) { appleMod?.accountState() }
     val appleProfile = remember(refreshTick) { appleMod?.profile() }
-    val spotifyMod = remember(refreshTick) { ServiceIntegrationBackend.module(ServiceIds.SPOTIFY) }
+    val spotifyMod = remember(refreshTick) { if (showHiddenIntegrations) ServiceIntegrationBackend.module(ServiceIds.SPOTIFY) else null }
     val spotifyState = remember(refreshTick) { spotifyMod?.accountState() }
     val spotifyProfile = remember(refreshTick) { spotifyMod?.profile() }
 
@@ -89,27 +90,29 @@ fun IntegrationsScreen(navController: NavController) {
                 iconBackground = YouTubeMusicRed,
                 onClick = { navController.navigate(YouTubeSyncRoute) },
             )
-            IntegrationRow(
-                name = stringResource(R.string.integration_apple_music_name),
-                description = appleDesc,
-                icon = R.drawable.provider_apple_music,
-                iconBackground = AppleMusicPink,
-                onClick = { navController.navigate(AppleMusicIntegrationRoute) },
-            )
-            IntegrationRow(
-                name = stringResource(R.string.integration_spotify_name),
-                description = spotifyDesc,
-                icon = R.drawable.provider_spotify,
-                iconBackground = SpotifyGreen,
-                onClick = { navController.navigate(SpotifyRoute) },
-            )
+            if (showHiddenIntegrations) {
+                IntegrationRow(
+                    name = stringResource(R.string.integration_apple_music_name),
+                    description = appleDesc,
+                    icon = R.drawable.provider_apple_music,
+                    iconBackground = AppleMusicPink,
+                    onClick = { navController.navigate(AppleMusicIntegrationRoute) },
+                )
+                IntegrationRow(
+                    name = stringResource(R.string.integration_spotify_name),
+                    description = spotifyDesc,
+                    icon = R.drawable.provider_spotify,
+                    iconBackground = SpotifyGreen,
+                    onClick = { navController.navigate(SpotifyRoute) },
+                )
+            }
             IntegrationRow(
                 name = "Discord",
                 description = stringResource(R.string.integration_discord_desc),
                 icon = R.drawable.integration_discord,
                 onClick = { navController.navigate(DiscordRoute) },
             )
-            IntegrationRow(
+            if (showHiddenIntegrations) IntegrationRow(
                 name = ScrobbleSite.LASTFM.label,
                 description = stringResource(R.string.integration_scrobbling_desc, ScrobbleSite.LASTFM.label),
                 icon = R.drawable.integration_lastfm,

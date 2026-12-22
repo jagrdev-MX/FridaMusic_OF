@@ -23,7 +23,7 @@ internal object EditorialProjects {
             EditorialProject(
                 id = "frida_purchases",
                 title = R.string.editorial_frida_support_title,
-                description = R.string.frida_soon_title,
+                description = R.string.frida_support_no_unlock,
                 logo = R.drawable.frida_mark,
                 banner = R.drawable.frida_box,
                 moduleId = null,

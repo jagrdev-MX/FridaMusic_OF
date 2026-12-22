@@ -271,7 +271,11 @@ internal val SettingsIndex = listOf(
     SettingsEntry("Repeat initial setup", "Experimental", "experimental_settings", "onboarding wizard setup"),
     SettingsEntry("Show where songs play from", "Experimental", "experimental_settings", "source banner toast apple music monochrome youtube"),
     SettingsEntry("Force playback", "Experimental", "experimental_settings", "fallback skip error stream failed youtube"),
-)
+).filter { entry ->
+    !(entry.page == "Integrations" && entry.route in setOf(
+            AppleMusicIntegrationRoute, SpotifyRoute, scrobbleServiceRoute(ScrobbleSite.LASTFM)
+        ))
+}
 
 internal fun searchSettings(context: Context, query: String): List<SettingsEntry> {
     val q = query.trim()
