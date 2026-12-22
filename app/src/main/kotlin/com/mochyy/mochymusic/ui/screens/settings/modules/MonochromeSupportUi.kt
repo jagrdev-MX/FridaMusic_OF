@@ -1,8 +1,5 @@
 package com.mochyy.mochymusic.ui.screens.settings.modules
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,30 +28,31 @@ import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.core.MonochromeAccess
 import com.mochyy.mochymusic.ui.component.PopupSheetState
+import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
 import com.mochyy.mochymusic.ui.screens.donate.DonatePillButton
-
-private fun Context.openMonochromeLink(url: String) {
-    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-}
+import com.mochyy.mochymusic.ui.screens.donate.isPlaySupport
+import com.mochyy.mochymusic.ui.screens.donate.openSupportUrl
+import com.mochyy.mochymusic.ui.screens.donate.showDonateSheet
 
 @Composable
 internal fun MonochromeSupportCard() {
     val context = LocalContext.current
+    val popup = LocalZoomOutOverlayState.current
     PageCard {
         Text(stringResource(R.string.monochrome_support_title), color = Color.White, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.monochrome_support_body), color = PageSoftText, fontSize = 13.sp)
+        Text(stringResource(if (isPlaySupport) R.string.frida_monochrome_play_body else R.string.monochrome_support_body), color = PageSoftText, fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
         PillButton(
-            text = stringResource(R.string.monochrome_support_button),
+            text = stringResource(if (isPlaySupport) R.string.frida_monochrome_play_button else R.string.monochrome_support_button),
             filled = true,
             enabled = MonochromeAccess.donationsEnabled,
-            onClick = { context.openMonochromeLink(MonochromeAccess.donationUrl) },
+            onClick = { if (isPlaySupport) popup.showDonateSheet() else context.openSupportUrl(MonochromeAccess.donationUrl) },
         )
         Spacer(Modifier.height(8.dp))
         PillButton(
             text = stringResource(R.string.monochrome_star_repo),
-            onClick = { context.openMonochromeLink(MonochromeAccess.repositoryUrl) },
+            onClick = { context.openSupportUrl(MonochromeAccess.repositoryUrl) },
         )
     }
 }
@@ -69,11 +67,14 @@ internal fun PopupSheetState.showMonochromeSupportSheet(): com.mochyy.mochymusic
             val haptic = LocalHapticFeedback.current
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DonatePillButton(
-                    text = stringResource(R.string.monochrome_support_button),
+                    text = stringResource(if (isPlaySupport) R.string.frida_monochrome_play_button else R.string.monochrome_support_button),
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        popup.dismiss()
-                        context.openMonochromeLink(MonochromeAccess.donationUrl)
+                        if (isPlaySupport) popup.showDonateSheet()
+                        else {
+                            popup.dismiss()
+                            context.openSupportUrl(MonochromeAccess.donationUrl)
+                        }
                     },
                 )
                 DonatePillButton(
@@ -81,7 +82,7 @@ internal fun PopupSheetState.showMonochromeSupportSheet(): com.mochyy.mochymusic
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         popup.dismiss()
-                        context.openMonochromeLink(MonochromeAccess.repositoryUrl)
+                        context.openSupportUrl(MonochromeAccess.repositoryUrl)
                     },
                 )
                 DonatePillButton(
@@ -119,7 +120,7 @@ internal fun PopupSheetState.showMonochromeSupportSheet(): com.mochyy.mochymusic
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                stringResource(R.string.monochrome_support_body),
+                stringResource(if (isPlaySupport) R.string.frida_monochrome_play_body else R.string.monochrome_support_body),
                 color = PageSoftText,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,

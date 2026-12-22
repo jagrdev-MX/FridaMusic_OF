@@ -53,6 +53,7 @@ internal fun DonatePillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     quiet: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     Box(
@@ -62,7 +63,7 @@ internal fun DonatePillButton(
             .height(48.dp)
             .clip(CircleShape)
             .background(MenuRowSurface)
-            .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = RemoteFocus, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(

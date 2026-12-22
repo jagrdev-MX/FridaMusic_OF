@@ -4,6 +4,7 @@ package com.mochyy.mochymusic.ui.screens.settings.devspace
 
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -32,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -58,7 +63,12 @@ import com.mochyy.mochymusic.ui.utils.SoftBlurTransformation
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.component.rememberResourcePainter
 
-internal data class DevSocial(val label: String, val url: String)
+internal data class DevSocial(
+    val label: String,
+    val url: String,
+    @DrawableRes val icon: Int,
+    @StringRes val labelRes: Int? = null,
+)
 
 internal data class DevPerson(
     val name: String,
@@ -78,8 +88,12 @@ internal val DevPeople = listOf(
         githubUser = "jagrdev-MX",
         takesDonations = true,
         socials = listOf(
-            DevSocial("GitHub", "https://github.com/jagrdev-MX"),
-            DevSocial("Discord", DiscordUrl),
+            DevSocial("GitHub", "https://github.com/jagrdev-MX", R.drawable.github),
+            DevSocial("Discord", DiscordUrl, R.drawable.discord),
+            DevSocial("Google Play Store", "https://play.google.com/store/apps/details?id=com.jagr.fridamusic", R.drawable.ic_brand_googleplay),
+            DevSocial("Telegram", "https://t.me/+aAfaHiNS3XU3Y2Nh", R.drawable.ic_brand_telegram),
+            DevSocial("WhatsApp Channel", "https://whatsapp.com/channel/0029VbDfpfGEquiJGOdQqx3b", R.drawable.ic_brand_whatsapp, R.string.frida_social_whatsapp),
+            DevSocial("Instagram — Frida Labs MX", "https://www.instagram.com/fridalabs_mx?bqrl=Zno1bDF2ZDF1cGRi", R.drawable.ic_brand_instagram),
         ),
     ),
     DevPerson(
@@ -87,7 +101,7 @@ internal val DevPeople = listOf(
         bio = "Desarrollador principal de FridaMusic",
         avatar = R.drawable.ic_mochy_mark,
         githubUser = "juliocps25",
-        socials = listOf(DevSocial("GitHub", "https://github.com/juliocps25")),
+        socials = listOf(DevSocial("GitHub", "https://github.com/juliocps25", R.drawable.github)),
     ),
 )
 
@@ -149,15 +163,17 @@ internal fun DevProfilePage(
                     if (person.takesDonations) {
                         val popup = LocalZoomOutOverlayState.current
                         SectionTitle(stringResource(R.string.frida_purchases_title))
-                        DevLinkRow(stringResource(R.string.frida_soon_title)) { popup.showDonateSheet() }
+                        DevLinkRow(stringResource(R.string.frida_support_open)) { popup.showDonateSheet() }
                         Spacer(Modifier.height(14.dp))
                     }
                     if (person.socials.isNotEmpty()) {
                         val context = LocalContext.current
-                        SectionTitle("Socials")
+                        SectionTitle(stringResource(R.string.frida_socials_title))
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            person.socials.forEach { social ->
-                                DevLinkRow(social.label) { context.openDevUrl(social.url) }
+                            person.socials.distinctBy { it.url }.forEach { social ->
+                                DevLinkRow(social.labelRes?.let { stringResource(it) } ?: social.label, social.icon) {
+                                    context.openDevUrl(social.url)
+                                }
                             }
                         }
                     }
@@ -240,7 +256,7 @@ private fun SectionTitle(text: String) {
 
 /** a dark row with a grey label as in the mock, it squishes a little under the finger */
 @Composable
-private fun DevLinkRow(label: String, onClick: () -> Unit) {
+private fun DevLinkRow(label: String, @DrawableRes icon: Int? = null, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.CenterStart,
@@ -253,6 +269,12 @@ private fun DevLinkRow(label: String, onClick: () -> Unit) {
             .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
             .padding(horizontal = 18.dp),
     ) {
-        Text(label, style = devText(15f, FontWeight.SemiBold, DevLinkText, -0.4f), maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(painterResource(icon), contentDescription = label, tint = Color.White, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+            }
+            Text(label, modifier = Modifier.weight(1f), style = devText(15f, FontWeight.SemiBold, DevLinkText, -0.4f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

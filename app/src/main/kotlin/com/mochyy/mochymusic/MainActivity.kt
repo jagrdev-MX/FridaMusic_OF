@@ -406,6 +406,11 @@ class MainActivity : ComponentActivity() {
         if (isFinishing) coil3.SingletonImageLoader.get(this).memoryCache?.clear()
     }
 
+    override fun onResume() {
+        super.onResume()
+        com.mochyy.mochymusic.ui.screens.donate.SupportBillingSession.get(this).onResume()
+    }
+
     // only a phone with something paired can be steering anything, so nothing of the link wakes up for everyone else
     private fun steeringRemote(): com.mochyy.mochymusic.link.remote.RemoteControl? {
         if (isTelevision() || !com.mochyy.mochymusic.link.phone.PhoneLinkHost.hasPairedDevices(this)) return null

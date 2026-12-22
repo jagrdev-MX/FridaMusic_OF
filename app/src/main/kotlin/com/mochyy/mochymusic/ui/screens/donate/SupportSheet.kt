@@ -93,7 +93,7 @@ private fun SupportSheetContent() {
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                text = stringResource(R.string.frida_purchases_soon_body),
+                text = stringResource(if (isPlaySupport) R.string.frida_support_intro else R.string.frida_support_external_intro),
                 fontSize = 13.5.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -110,7 +110,7 @@ private fun SupportButtons(popup: PopupSheetState, onLater: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DonatePillButton(
-            text = stringResource(R.string.frida_soon_title),
+            text = stringResource(R.string.frida_support_open),
             onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); popup.showDonateSheet() },
         )
         DonatePillButton(

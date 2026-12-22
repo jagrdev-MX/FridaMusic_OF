@@ -126,9 +126,19 @@ extensions.configure<ApplicationExtension> {
         applicationId = officialApplicationId
         minSdk = 24
         targetSdk = 37
-        versionCode = 30
+        versionCode = 31
         versionName = "3.0.0"
         buildConfigField("String", "FRIDA_DISTRIBUTION", "\"$fridaDistribution\"")
+        // Public Play licensing key only. Keep private Developer API credentials on a server.
+        val supportKey = localProperties.getProperty("FRIDA_PLAY_BILLING_PUBLIC_KEY")
+            ?: System.getenv("FRIDA_PLAY_BILLING_PUBLIC_KEY") ?: ""
+        require(supportKey.isEmpty() || supportKey.matches(Regex("[A-Za-z0-9+/=]+"))) {
+            "FRIDA_PLAY_BILLING_PUBLIC_KEY must be a base64 Play licensing public key"
+        }
+        require(fridaDistribution != "play" || !releaseArtifactRequested || supportKey.isNotEmpty()) {
+            "Play release requires FRIDA_PLAY_BILLING_PUBLIC_KEY from local.properties or the environment"
+        }
+        buildConfigField("String", "FRIDA_PLAY_BILLING_PUBLIC_KEY", "\"$supportKey\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -572,6 +582,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.3.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
     "gmsImplementation"("com.google.android.play:app-update:2.1.0")
+    // Billing is confined to GMS; FOSS and F-Droid never resolve the Play client.
+    "gmsImplementation"("com.android.billingclient:billing:9.1.0")
 
     implementation(libs.room.runtime)
     implementation(libs.kuromoji.ipadic)

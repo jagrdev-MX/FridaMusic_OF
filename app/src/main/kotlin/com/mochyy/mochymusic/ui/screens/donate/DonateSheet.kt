@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.component.PopupSheetState
 import com.mochyy.mochymusic.ui.component.RemoteFocus
@@ -66,6 +67,7 @@ fun PopupSheetState.showDonateSheet() {
 @Composable
 private fun DonateSheetContent() {
     val scroll = rememberScrollState()
+    val context = LocalContext.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val characterWidth = characterWidth(maxWidth, maxHeight)
         // the page starts under the sheet's handle now, so the ring and the first row sit that much lower
@@ -104,7 +106,7 @@ private fun DonateSheetContent() {
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
             Text(
-                text = stringResource(R.string.frida_soon_title),
+                text = stringResource(R.string.frida_purchases_title),
                 fontSize = 36.sp,
                 lineHeight = 40.sp,
                 fontWeight = FontWeight.Bold,
@@ -113,7 +115,7 @@ private fun DonateSheetContent() {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.frida_purchases_soon_body),
+                text = stringResource(if (isPlaySupport) R.string.frida_support_intro else R.string.frida_support_external_intro),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.3).sp,
@@ -121,6 +123,24 @@ private fun DonateSheetContent() {
             )
 
             Spacer(Modifier.height(24.dp))
+            SupportBillingOptions()
+            if (!isPlaySupport) {
+                DonateLinkRow(
+                    title = stringResource(R.string.frida_support_kofi),
+                    icon = R.drawable.ic_brand_kofi,
+                    iconSize = 24.dp,
+                    iconTint = Color.Black,
+                    onClick = { context.openSupportUrl("https://ko-fi.com/frida_labs") },
+                )
+                Spacer(Modifier.height(8.dp))
+                DonateLinkRow(
+                    title = stringResource(R.string.frida_support_paypal),
+                    icon = R.drawable.ic_brand_paypal,
+                    iconSize = 24.dp,
+                    iconTint = Color.Black,
+                    onClick = { context.openSupportUrl("https://www.paypal.com/paypalme/JAGRDEVELOPER?locale.x=es_XC&country.x=MX") },
+                )
+            }
             Spacer(Modifier.height(22.dp))
             Text(
                 text = stringResource(R.string.frida_brand_name),
@@ -168,7 +188,7 @@ private fun DonateLinkRow(
         ) {
             Icon(
                 painter = painterResource(icon),
-                contentDescription = null,
+                contentDescription = title,
                 tint = iconTint,
                 modifier = Modifier.size(iconSize),
             )

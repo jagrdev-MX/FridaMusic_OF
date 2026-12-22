@@ -5,6 +5,8 @@ package com.mochyy.mochymusic.ui.screens.settings.devspace
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import com.mochyy.mochymusic.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -40,12 +42,19 @@ internal fun devFigureSp(dp: Float): TextUnit = with(LocalDensity.current) { dp.
 
 internal fun Context.openDevUrl(url: String) {
     val clean = url.trim()
-    val parsed = runCatching { Uri.parse(clean) }.getOrNull() ?: return
+    val parsed = runCatching { Uri.parse(clean) }.getOrNull()
+    if (parsed == null) {
+        Toast.makeText(this, R.string.frida_link_unavailable, Toast.LENGTH_SHORT).show()
+        return
+    }
     val scheme = parsed.scheme?.lowercase()
     // never let a module or bad link fire intent://, file://, or javascript:
-    if (scheme != "https" && scheme != "http") return
-    if (parsed.host.isNullOrBlank()) return
-    runCatching {
-        startActivity(Intent(Intent.ACTION_VIEW, parsed).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    if ((scheme != "https" && scheme != "http") || parsed.host.isNullOrBlank()) {
+        Toast.makeText(this, R.string.frida_link_unavailable, Toast.LENGTH_SHORT).show()
+        return
     }
+    val opened = runCatching {
+        startActivity(Intent(Intent.ACTION_VIEW, parsed).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.isSuccess
+    if (!opened) Toast.makeText(this, R.string.frida_link_unavailable, Toast.LENGTH_SHORT).show()
 }
