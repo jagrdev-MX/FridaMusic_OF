@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Firebase Analytics is used without the advertising ID. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- android 16 only promotes a notification to a live update with this; it's what hyperos puts on its island (lyrics, the update download) -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
@@ -87,6 +89,7 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.mochy"
         tools:targetApi="tiramisu">
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
         <uses-library
             android:name="org.apache.http.legacy"
             android:required="false" />

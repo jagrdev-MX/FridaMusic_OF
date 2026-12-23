@@ -23,6 +23,13 @@ jobs:
       UPLOAD_CERT_SHA256: 4119ca6b90c3c8dbee3e2ea96db508e3270883ab2d03448e3036f97c6606b932
     steps:
       - uses: actions/checkout@v5
+      - name: Restore Firebase configuration
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          test -n "$FIREBASE_GOOGLE_SERVICES_JSON_BASE64" || { echo "::error::Missing FIREBASE_GOOGLE_SERVICES_JSON_BASE64"; exit 1; }
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+          chmod 600 app/google-services.json
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
