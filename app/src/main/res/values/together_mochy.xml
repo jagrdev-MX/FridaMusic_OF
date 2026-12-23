@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="socials_local">local</string>
+    <string name="together_title">@string/listen_together</string>
+    <string name="together_join">@string/listen_together_join_room</string>
+    <string name="together_make">@string/listen_together_create_room</string>
+    <string name="together_create_title">@string/listen_together_create_room</string>
+    <plurals name="together_people">
+        <item quantity="one">person</item>
+        <item quantity="other">people</item>
+    </plurals>
+    <string name="together_options">@string/options</string>
+    <string name="together_room_based">Enable room based</string>
+    <string name="together_make_room">@string/listen_together_create_room</string>
+    <string name="together_join_title">@string/listen_together_join_room</string>
+    <string name="together_enter_code">@string/enter_room_code</string>
+    <string name="together_seat_title">Room #%1$s</string>
+    <string name="together_room_title">%1$s\'s Room</string>
+    <string name="together_host_tag">%1$s (host)</string>
+    <plurals name="together_listeners">
+        <item quantity="one">listener</item>
+        <item quantity="other">listeners</item>
+    </plurals>
+    <string name="together_listening_to">listening to</string>
+    <string name="together_room_code">@string/room_code</string>
+    <string name="together_leave">@string/listen_together_leave_room</string>
+    <string name="together_end">End room</string>
+    <string name="together_use_3d">Use 3D Sims</string>
+    <string name="together_code_copied">@string/copied_to_clipboard</string>
+    <string name="together_reset_view">Reset view</string>
+    <string name="together_kick">@string/kick_user_desc</string>
+    <string name="together_transfer_host">@string/transfer_host</string>
+    <string name="together_host_transferred">%1$s is now the host</string>
+    <string name="together_host_role">@string/host_label</string>
+    <string name="together_nothing">Nothing playing yet</string>
+    <string name="together_reconnecting">@string/listen_together_reconnecting</string>
+    <string name="together_suggest">Suggest to room</string>
+    <string name="together_suggested">@string/listen_together_suggestion_sent</string>
+    <string name="together_no_room">There\'s no room with that code.</string>
+    <string name="together_offline">Couldn\'t reach the server. Check your connection and try again.</string>
+    <string name="together_cant_play">This song isn\'t on your sources, so it\'s skipped here.</string>
+    <string name="together_ended">The room has ended.</string>
+    <string name="together_host_left">The host left, so the room ended.</string>
+    <string name="together_kicked">The host took you out of the room.</string>
+    <string name="together_seat_taken">Someone just took that seat.</string>
+    <string name="together_lost">Lost the connection to the room.</string>
+</resources>

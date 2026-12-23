@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="together_people">
+        <item quantity="one">persona</item>
+        <item quantity="other">personas</item>
+    </plurals>
+    <string name="together_room_based">Activar sala espacial</string>
+    <string name="together_seat_title">Sala n.º %1$s</string>
+    <string name="together_room_title">Sala de %1$s</string>
+    <string name="together_host_tag">%1$s (anfitrión)</string>
+    <plurals name="together_listeners">
+        <item quantity="one">oyente</item>
+        <item quantity="other">oyentes</item>
+    </plurals>
+    <string name="together_listening_to">escuchando</string>
+    <string name="together_end">Finalizar sala</string>
+    <string name="together_use_3d">Usar simulación 3D</string>
+    <string name="together_code_copied">Código de sala copiado</string>
+    <string name="together_reset_view">Restablecer vista</string>
+    <string name="together_kick">Expulsar de la sala</string>
+    <string name="together_transfer_host">Transferir anfitrión</string>
+    <string name="together_host_transferred">%1$s ahora es el anfitrión</string>
+    <string name="together_host_role">Anfitrión</string>
+    <string name="together_nothing">Todavía no hay música</string>
+    <string name="together_suggest">Sugerir a la sala</string>
+    <string name="together_no_room">No existe ninguna sala con ese código.</string>
+    <string name="together_offline">No se puede conectar a la sala. Comprueba la red Wi-Fi e inténtalo de nuevo.</string>
+    <string name="together_cant_play">Esta canción no está disponible en tus fuentes. Los demás pueden seguir escuchando.</string>
+    <string name="together_ended">La sala ha finalizado.</string>
+    <string name="together_host_left">El anfitrión salió y la sala finalizó.</string>
+    <string name="together_kicked">El anfitrión te expulsó de la sala.</string>
+    <string name="together_seat_taken">Alguien acaba de ocupar ese lugar.</string>
+    <string name="together_lost">Se perdió la conexión con la sala.</string>
+</resources>

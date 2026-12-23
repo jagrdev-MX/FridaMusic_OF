@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="together_wifi_description">Escucha música con otros dispositivos conectados a la misma red Wi-Fi.</string>
+    <string name="together_max_participants">Máximo de participantes: %1$d</string>
+    <string name="together_host_name">Anfitrión: %1$s</string>
+    <string name="together_participants">Participantes: %1$d / %2$d</string>
+    <string name="together_playing">Reproduciendo</string>
+    <string name="together_paused">En pausa</string>
+    <string name="together_wifi_required">Conéctate a la misma red Wi-Fi y elige entre 2 y 6 participantes.</string>
+    <string name="together_discovery_error">No se encontró la sala. Comprueba el código y la red Wi-Fi e inténtalo de nuevo. Algunos routers bloquean el descubrimiento.</string>
+    <string name="together_song_unavailable">Canción no disponible en este dispositivo. Los demás pueden seguir escuchando.</string>
+    <string name="together_room_ended">Sala finalizada.</string>
+    <string name="together_connection_lost">Conexión perdida. Comprueba el Wi-Fi e inténtalo de nuevo.</string>
+    <string name="together_room_full">Sala llena.</string>
+    <string name="together_invalid_code">Introduce un código de sala de seis dígitos.</string>
+</resources>

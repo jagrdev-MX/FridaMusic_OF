@@ -405,6 +405,22 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.recap.StatsScreen(navController = navController)
     }
 
+    composable("together") {
+        com.mochyy.mochymusic.ui.screens.together.ListenTogetherScreen(navController)
+    }
+
+    composable("together_create") {
+        com.mochyy.mochymusic.ui.screens.together.CreateRoomScreen(navController)
+    }
+
+    composable("together_join") {
+        com.mochyy.mochymusic.ui.screens.together.JoinRoomScreen(navController)
+    }
+
+    composable("together_room") {
+        com.mochyy.mochymusic.ui.screens.together.RoomScreen(navController)
+    }
+
     composable("cipher_settings") {
         com.mochyy.mochymusic.ui.screens.settings.CipherSettingsScreen(navController = navController)
     }

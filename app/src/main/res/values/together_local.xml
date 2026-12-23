@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="together_wifi_description">Listen to music with other devices on the same Wi-Fi network.</string>
+    <string name="together_max_participants">Maximum participants: %1$d</string>
+    <string name="together_host_name">Host: %1$s</string>
+    <string name="together_participants">Participants: %1$d / %2$d</string>
+    <string name="together_playing">Playing</string>
+    <string name="together_paused">Paused</string>
+    <string name="together_wifi_required">Connect to the same Wi-Fi network and choose 2 to 6 participants.</string>
+    <string name="together_discovery_error">Room not found. Check the code and Wi-Fi network, then try again. Some routers block device discovery.</string>
+    <string name="together_song_unavailable">Song unavailable on this device. The other listeners can continue.</string>
+    <string name="together_room_ended">Room ended.</string>
+    <string name="together_connection_lost">Connection lost. Check Wi-Fi and try again.</string>
+    <string name="together_room_full">Room full.</string>
+    <string name="together_invalid_code">Enter a six-digit room code.</string>
+</resources>

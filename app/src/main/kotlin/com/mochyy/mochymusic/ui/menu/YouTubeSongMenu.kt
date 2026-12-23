@@ -94,6 +94,13 @@ fun YouTubeSongMenu(
     onDismiss: () -> Unit,
     onHistoryRemoved: () -> Unit = {}
 ) {
+    val roomSuggest = com.mochyy.mochymusic.ui.screens.together.rememberRoomSuggest(
+        id = song.id,
+        title = song.title,
+        artists = song.artists.map { it.name },
+        durationSeconds = song.duration,
+        thumbnail = song.thumbnail,
+    )
     val context = LocalContext.current
     val database = LocalDatabase.current
     val playerConnection = LocalPlayerConnection.current ?: return
@@ -265,6 +272,11 @@ fun YouTubeSongMenu(
         }
 
         item { Spacer(modifier = Modifier.height(10.dp)) }
+
+        roomSuggest?.let { suggest ->
+            item { Material3MenuGroup(items = listOf(com.mochyy.mochymusic.ui.screens.together.roomSuggestItem(suggest, onDismiss))) }
+            item { Spacer(modifier = Modifier.height(10.dp)) }
+        }
 
         item {
             Material3MenuGroup(

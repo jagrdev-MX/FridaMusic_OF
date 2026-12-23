@@ -78,6 +78,7 @@ import com.mochyy.mochymusic.ui.menu.ArtistMenu
 import com.mochyy.mochymusic.ui.menu.SongMenu
 import com.mochyy.mochymusic.ui.screens.settings.figureSp
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.idCardName
+import com.mochyy.mochymusic.ui.screens.together.showListenTogetherSheet
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
@@ -126,6 +127,7 @@ internal fun UserProfilePage(
     viewModel: UserProfileViewModel,
 ) {
     val popup = LocalZoomOutOverlayState.current
+    val menuState = LocalMenuState.current
     val statusBarTop = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding()
     val name = idCardName(username)
     val openEditor = { popup.showEditProfileSheet(currentName = username, currentPhoto = photo) }
@@ -184,12 +186,20 @@ internal fun UserProfilePage(
             },
         )
         Spacer(Modifier.height(18.dp))
-        EditProfilePill(
-            onClick = openEditor,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
                 .padding(start = HomeContentInset)
                 .reveal(state, row = 0),
-        )
+        ) {
+            EditProfilePill(onClick = openEditor, modifier = Modifier.height(34.dp))
+            TogetherProfilePill {
+                menuState.showListenTogetherSheet(local = true, navController = navController)
+            }
+        }
         Spacer(Modifier.height(40.dp))
         Box(
             modifier = Modifier
@@ -266,6 +276,37 @@ private fun EditProfilePill(onClick: () -> Unit, modifier: Modifier = Modifier) 
             .clickable(onClick = onClick)
             .padding(horizontal = 15.dp, vertical = 8.dp),
     )
+}
+
+@Composable
+private fun TogetherProfilePill(onClick: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        modifier = Modifier
+            .height(34.dp)
+            .clip(CircleShape)
+            .background(PillGrey)
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                onClick()
+            }
+            .padding(horizontal = 15.dp, vertical = 8.dp),
+    ) {
+        Icon(painterResource(R.drawable.music_note), contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
+        Text(
+            text = stringResource(R.string.listen_together),
+            style = TextStyle(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.5.sp,
+                letterSpacing = (-0.03).em,
+                color = Color.White,
+            ),
+            maxLines = 1,
+        )
+    }
 }
 
 // ---- Total listens ----------------------------------------------------------------------------

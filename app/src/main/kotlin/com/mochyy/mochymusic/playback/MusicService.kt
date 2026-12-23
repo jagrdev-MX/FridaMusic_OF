@@ -5902,6 +5902,11 @@ class MusicService :
         return found
     }
 
+    // A local room can warm its announced next track using the same cache as ordinary playback.
+    fun warmRoomNext(mediaId: String) {
+        scope.launch(Dispatchers.IO) { runCatching { warmStart(mediaId) } }
+    }
+
     // reads a song's first bytes through the player's own data source, which keeps them in the player's cache
     private fun warmStart(mediaId: String) {
         if (playerCache.isCached(mediaId, 0, PrefetchBytes)) return

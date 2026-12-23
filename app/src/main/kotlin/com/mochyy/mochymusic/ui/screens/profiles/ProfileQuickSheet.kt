@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
@@ -63,6 +64,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -88,6 +90,7 @@ import com.mochyy.mochymusic.ui.screens.recap.lerpF
 import com.mochyy.mochymusic.ui.screens.settings.SettingsListRoute
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.Onb
 import com.mochyy.mochymusic.ui.screens.showEditHomeSheet
+import com.mochyy.mochymusic.ui.screens.together.showListenTogetherSheet
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
@@ -179,6 +182,7 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
     val player = LocalPlayerConnection.current?.service
 
     val profiles by Profiles.profiles.collectAsState()
@@ -199,6 +203,7 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
     val progress = remember { Animatable(0f) }
 
     LaunchedEffect(controller.openNonce, controller.isClosing) {
+        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         if (controller.isClosing) {
             progress.animateTo(
                 targetValue = 0f,
@@ -424,6 +429,17 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
                     )
                 }
 
+                if (showEditHome) {
+                    PopupActionRow(
+                        iconRes = R.drawable.music_note,
+                        label = stringResource(R.string.listen_together),
+                        enabled = switchingId == null && !controller.isClosing,
+                        onClick = {
+                            controller.dismissThen { popupSheets.showListenTogetherSheet(local = true, navController = navController) }
+                        },
+                    )
+                }
+
                 // Local profile switcher group card matching the concept
                 if (otherProfiles.isNotEmpty()) {
                     Column(
@@ -593,13 +609,17 @@ private fun PopupActionRow(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(PopupCardSurface)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled) {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                onClick()
+            }
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Box(
