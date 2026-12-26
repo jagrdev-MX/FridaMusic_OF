@@ -416,6 +416,31 @@ fun NavGraphBuilder.navigationBuilder(
     composable("stats") {
         com.mochyy.mochymusic.ui.screens.recap.StatsScreen(navController = navController)
     }
+    composable("stats/recap/{kind}/{year}/{month}") { entry ->
+        com.mochyy.mochymusic.ui.screens.recap.StatsScreen(
+            navController = navController,
+            initialKind = entry.arguments?.getString("kind"),
+            initialYear = entry.arguments?.getString("year")?.toIntOrNull(),
+            initialMonth = entry.arguments?.getString("month")?.toIntOrNull(),
+        )
+    }
+
+    composable(com.jagr.fridamusic.presentation.screens.NotificationSettingsRoute) {
+        com.jagr.fridamusic.presentation.screens.NotificationSettingsScreen(navController)
+    }
+    composable(com.jagr.fridamusic.presentation.screens.NotificationArtistsRoute) {
+        com.jagr.fridamusic.presentation.screens.NotificationArtistsScreen(navController)
+    }
+    composable(com.jagr.fridamusic.presentation.screens.NotificationHistoryRoute) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        com.jagr.fridamusic.presentation.screens.NotificationHistoryScreen(
+            onBack = { navController.navigateUp() },
+            onOpenDeepLink = { uri ->
+                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri, context, com.mochyy.mochymusic.MainActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            },
+        )
+    }
 
     composable("together") {
         com.mochyy.mochymusic.ui.screens.together.ListenTogetherScreen(navController)
@@ -528,7 +553,7 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(com.mochyy.mochymusic.ui.screens.settings.devspace.DevPlaygroundRoute) {
-        if (com.mochyy.mochymusic.core.FridaDistribution.developerTools) {
+        if (com.mochyy.mochymusic.core.FridaDistribution.internalTestTools) {
             com.mochyy.mochymusic.ui.screens.settings.devspace.DevPlaygroundScreen(navController = navController)
         } else {
             androidx.compose.runtime.LaunchedEffect(Unit) { navController.popBackStack() }

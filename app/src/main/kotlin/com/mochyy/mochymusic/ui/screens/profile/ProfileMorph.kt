@@ -10,11 +10,19 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,9 +37,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
@@ -41,14 +52,22 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.ui.component.GlassState
+import com.mochyy.mochymusic.ui.component.ProgressiveGlassBackground
+import com.mochyy.mochymusic.ui.component.BlurDirection
+import com.mochyy.mochymusic.ui.utils.stableSystemBars
 import com.mochyy.mochymusic.ui.component.HomeContentInset
 import com.mochyy.mochymusic.ui.screens.recap.Emphasized
 import com.mochyy.mochymusic.ui.screens.recap.lerpF
@@ -238,9 +257,9 @@ internal class ProfileMorphState(private val scope: CoroutineScope, startOpen: B
     }
 
     companion object {
-        /** Survives leaving for a playlist and coming back: the page is just open again, no flight. */
+        /** Restored tabs return to their root page rather than an open profile overlay. */
         fun saver(scope: CoroutineScope) = Saver<ProfileMorphState, Boolean>(
-            save = { it.phase == ProfilePhase.Opening || it.phase == ProfilePhase.Open },
+            save = { false },
             restore = { ProfileMorphState(scope, startOpen = it) },
         )
     }
@@ -290,6 +309,9 @@ internal fun ProfileMorphHost(
     if (!active) return
 
     ProfileBackHandler(state)
+    val profileScroll = rememberScrollState()
+    val glassState = remember { GlassState() }
+    val statusTop = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding()
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -301,8 +323,24 @@ internal fun ProfileMorphHost(
         val nameMaxWidth = maxWidth - HomeContentInset * 2
         val nameStyle = rememberProfileNameStyle(name, nameMaxWidth)
         ProfileBackdrop(state)
-        UserProfilePage(state, username, photo, cardNumber, nameStyle, navController, viewModel)
+        UserProfilePage(state, username, photo, cardNumber, nameStyle, navController, viewModel, profileScroll, glassState)
         FlyingParts(state, name, photo, cardNumber, nameStyle, nameMaxWidth)
+        if (profileScroll.value > 0 && state.phase == ProfilePhase.Open) {
+            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(statusTop + 72.dp)) {
+                ProgressiveGlassBackground(state = glassState, maxBlurRadius = { 50f },
+                    foundationColor = Color.Black.copy(alpha = 0.78f), direction = BlurDirection.BottomToTop,
+                    steps = 3, modifier = Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.8f), Color.Transparent))))
+            }
+        }
+        if (state.phase == ProfilePhase.Open) {
+            Box(Modifier.align(Alignment.TopStart).padding(start = HomeContentInset, top = statusTop + 14.dp)
+                .size(44.dp).clip(CircleShape).background(Color(0xFF2C2C2E)).clickable { state.close() },
+                contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.arrow_back_ios), stringResource(R.string.back_content_desc),
+                    tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+        }
     }
 }
 

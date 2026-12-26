@@ -369,6 +369,13 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                         )
 
                         CategoryBubble(
+                            title = stringResource(R.string.notification_settings_title),
+                            iconRes = R.drawable.notification,
+                            selected = selected == com.jagr.fridamusic.presentation.screens.NotificationSettingsRoute,
+                            onClick = { open(com.jagr.fridamusic.presentation.screens.NotificationSettingsRoute) }
+                        )
+
+                        CategoryBubble(
                             title = stringResource(R.string.settings_customisation_category),
                             iconRes = R.drawable.palette,
                             selected = selected == "customisation_settings",

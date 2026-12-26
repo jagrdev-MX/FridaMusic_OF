@@ -367,7 +367,14 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(HeroAvatarSize)
-                            .graphicsLayer { alpha = if (showRealAvatar) 1f else 0f },
+                            .graphicsLayer { alpha = if (showRealAvatar) 1f else 0f }
+                            .clip(CircleShape)
+                            .clickable(enabled = showRealAvatar && switchingId == null && !controller.isClosing) {
+                                controller.dismissThen {
+                                    navController.navigateToTab(Screens.Settings.route)
+                                    navController.getBackStackEntry(Screens.Settings.route).savedStateHandle["openProfile"] = true
+                                }
+                            },
                     ) {
                         MorphAvatarCircle(
                             profile = activeProfile,
@@ -388,23 +395,27 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(8.dp))
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.14f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)
+                            .clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
                             .clickable(enabled = switchingId == null && !controller.isClosing) {
                                 controller.dismissThen { navController.navigateToTab(Screens.Settings.route) }
-                            }
-                            .padding(horizontal = 13.dp, vertical = 5.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.profiles_frida_page),
-                            color = Color.White.copy(alpha = 0.92f),
-                            fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                            }.padding(horizontal = 8.dp, vertical = 7.dp)) {
+                            Text(stringResource(R.string.profiles_frida_page), color = Color.White.copy(alpha = 0.92f),
+                                fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)
+                            .clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
+                            .clickable(enabled = switchingId == null && !controller.isClosing) {
+                                controller.dismissThen {
+                                    navController.navigate(com.jagr.fridamusic.presentation.screens.NotificationHistoryRoute) { launchSingleTop = true }
+                                }
+                            }.padding(horizontal = 8.dp, vertical = 7.dp)) {
+                            Text(stringResource(R.string.notification_history_short), color = Color.White.copy(alpha = 0.92f),
+                                fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
 

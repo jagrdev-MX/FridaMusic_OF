@@ -1,5 +1,8 @@
 package com.mochyy.mochymusic.db
 
+import com.jagr.fridamusic.db.entities.NotificationHistoryEntity
+import com.jagr.fridamusic.db.entities.KnownNotificationRelease
+import com.jagr.fridamusic.db.entities.NotificationArtistScan
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -309,6 +312,7 @@ interface DatabaseDao {
         ORDER BY play_times.totalPlayTime DESC
         """
     )
+    @Transaction
     fun mostPlayedSongsByArtist(artistId: String, fromTimeStamp: Long, toTimeStamp: Long): Flow<List<Song>>
 
     @Transaction
@@ -2216,6 +2220,177 @@ interface DatabaseDao {
 
     @Query("SELECT playlistId, songId, setVideoId FROM playlist_song_map WHERE playlistId IN (SELECT id FROM playlist WHERE browseId IS NOT NULL) ORDER BY playlistId, position")
     suspend fun syncedPlaylistEntries(): List<SyncedPlaylistEntrySnapshot>
+
+    @Transaction
+    @Query(
+        """
+        SELECT song.*
+        FROM (SELECT relatedSongId, COUNT(1) AS referredCount
+              FROM related_song_map
+              GROUP BY relatedSongId) map
+                 JOIN song ON song.id = map.relatedSongId
+        WHERE NOT EXISTS (SELECT 1 FROM event WHERE event.songId = song.id)
+          AND song.totalPlayTime = 0
+          AND song.isLocal = 0
+          AND map.relatedSongId IN (
+              SELECT relatedSongId
+              FROM related_song_map
+              WHERE songId IN (
+                  SELECT songId FROM event ORDER BY rowId DESC LIMIT 20
+              )
+          )
+        ORDER BY referredCount DESC, song.rowId DESC
+        LIMIT :limit
+        """,
+    )
+    fun notificationUnplayedRecommendations(limit: Int = 40): Flow<List<Song>>
+
+    @Transaction
+    @Query(
+        """
+        SELECT song.*
+        FROM song
+        WHERE song.isLocal = 0
+          AND song.totalPlayTime = 0
+          AND NOT EXISTS (SELECT 1 FROM event WHERE event.songId = song.id)
+        ORDER BY song.rowId DESC
+        LIMIT :limit
+        """,
+    )
+    fun notificationUnplayedCachedSongs(limit: Int = 80): Flow<List<Song>>
+
+    @Transaction
+    @Query("SELECT album.*, 0 AS songCountListened, 0 AS timeListened FROM album WHERE bookmarkedAt IS NOT NULL AND isLocal = 0 ORDER BY bookmarkedAt DESC LIMIT :limit")
+    fun notificationFavoriteAlbums(limit: Int = 10): Flow<List<Album>>
+
+    @Transaction
+    @Query("SELECT artist.*, 0 AS songCount, 0 AS timeListened FROM artist WHERE bookmarkedAt IS NOT NULL AND isLocal = 0 ORDER BY bookmarkedAt DESC LIMIT :limit")
+    fun notificationFavoriteArtists(limit: Int = 10): Flow<List<Artist>>
+
+    @Transaction
+    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
+    @Query(
+        """
+        SELECT album.*, 0 AS songCountListened, 0 AS timeListened
+        FROM album
+        WHERE album.isLocal = 0
+          AND EXISTS (
+              SELECT 1
+              FROM song_album_map candidate_album_song
+              JOIN related_song_map candidate_relation
+                ON candidate_relation.relatedSongId = candidate_album_song.songId
+              WHERE candidate_album_song.albumId = album.id
+                AND NOT EXISTS (
+                    SELECT 1 FROM event WHERE event.songId = candidate_album_song.songId
+                )
+          )
+          AND NOT EXISTS (
+              SELECT 1
+              FROM song_album_map heard_album_song
+              JOIN event heard_album_event ON heard_album_event.songId = heard_album_song.songId
+              WHERE heard_album_song.albumId = album.id
+          )
+        ORDER BY album.lastUpdateTime DESC
+        LIMIT :limit
+        """,
+    )
+    fun notificationDiscoveryAlbums(limit: Int = 20): Flow<List<Album>>
+
+    @Transaction
+    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
+    @Query(
+        """
+        SELECT album.*, 0 AS songCountListened, 0 AS timeListened
+        FROM album
+        WHERE album.isLocal = 0
+          AND NOT EXISTS (
+              SELECT 1
+              FROM song_album_map cached_album_song
+              JOIN event cached_album_event ON cached_album_event.songId = cached_album_song.songId
+              WHERE cached_album_song.albumId = album.id
+          )
+        ORDER BY album.lastUpdateTime DESC
+        LIMIT :limit
+        """,
+    )
+    fun notificationUnplayedCachedAlbums(limit: Int = 40): Flow<List<Album>>
+
+    @Transaction
+    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
+    @Query(
+        """
+        SELECT artist.*,
+               COUNT(DISTINCT candidate_artist_song.songId) AS songCount,
+               0 AS timeListened
+        FROM artist
+        JOIN song_artist_map candidate_artist_song ON candidate_artist_song.artistId = artist.id
+        JOIN related_song_map candidate_relation
+          ON candidate_relation.relatedSongId = candidate_artist_song.songId
+        WHERE artist.isLocal = 0
+          AND NOT EXISTS (
+              SELECT 1
+              FROM song_artist_map heard_artist_song
+              JOIN event heard_artist_event ON heard_artist_event.songId = heard_artist_song.songId
+              WHERE heard_artist_song.artistId = artist.id
+          )
+        GROUP BY artist.id
+        ORDER BY artist.lastUpdateTime DESC, songCount DESC
+        LIMIT :limit
+        """,
+    )
+    fun notificationDiscoveryArtists(limit: Int = 20): Flow<List<Artist>>
+
+    @Transaction
+    @Query(
+        """
+        SELECT *,
+               (SELECT COUNT(*) FROM playlist_song_map WHERE playlistId = playlist.id) AS songCount
+        FROM playlist
+        WHERE browseId IS NOT NULL
+          AND bookmarkedAt IS NULL
+          AND isLocal = 0
+        ORDER BY lastUpdateTime DESC
+        LIMIT :limit
+        """,
+    )
+    fun notificationDiscoveryPlaylists(limit: Int = 20): Flow<List<Playlist>>
+    @Query("SELECT * FROM notification_history WHERE dismissedAt IS NULL ORDER BY deliveredAt DESC")
+    fun observeNotificationHistory(): Flow<List<NotificationHistoryEntity>>
+    @Query("SELECT COUNT(*) FROM notification_history WHERE readAt IS NULL AND dismissedAt IS NULL")
+    fun getUnreadNotificationCount(): Flow<Int>
+    @Query("SELECT COUNT(*) FROM notification_history WHERE type = 'RECAP_AVAILABLE' AND readAt IS NULL AND dismissedAt IS NULL")
+    fun getUnreadRecapNotificationCount(): Flow<Int>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertNotificationHistory(notification: NotificationHistoryEntity)
+    @Query("UPDATE notification_history SET readAt = :readAt WHERE id = :id AND readAt IS NULL")
+    fun markNotificationAsRead(id: String, readAt: Long)
+    @Query("UPDATE notification_history SET readAt = :readAt WHERE readAt IS NULL AND dismissedAt IS NULL")
+    fun markAllNotificationsAsRead(readAt: Long)
+    @Query("DELETE FROM notification_history WHERE id = :id")
+    fun deleteNotification(id: String)
+    @Query("DELETE FROM notification_history")
+    fun clearNotificationHistory()
+    @Query("DELETE FROM notification_history WHERE id NOT IN (SELECT id FROM notification_history ORDER BY deliveredAt DESC LIMIT :maxEntries)")
+    fun trimNotificationHistory(maxEntries: Int)
+
+    @Query("SELECT * FROM notification_artist_scan WHERE artistId = :artistId LIMIT 1")
+    suspend fun notificationArtistScan(artistId: String): NotificationArtistScan?
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertNotificationArtistScan(scan: NotificationArtistScan)
+    @Query("SELECT releaseId FROM notification_known_release WHERE artistId = :artistId")
+    suspend fun knownNotificationReleaseIds(artistId: String): List<String>
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertKnownNotificationReleases(releases: List<KnownNotificationRelease>)
+    @Query("SELECT known.* FROM notification_known_release AS known JOIN artist ON artist.id = known.artistId WHERE known.pending = 1 AND artist.bookmarkedAt IS NOT NULL AND known.releaseAt >= :since ORDER BY known.releaseAt DESC LIMIT :limit")
+    suspend fun pendingNotificationReleases(since: Long, limit: Int): List<KnownNotificationRelease>
+    @Query("UPDATE notification_known_release SET pending = 0 WHERE releaseId = :releaseId")
+    fun markNotificationReleaseDelivered(releaseId: String)
+    @Query("DELETE FROM notification_known_release WHERE observedAt < :cutoff")
+    suspend fun trimKnownNotificationReleases(cutoff: Long)
+    @Query("SELECT artist.* FROM artist LEFT JOIN notification_artist_scan scan ON scan.artistId = artist.id WHERE artist.isLocal = 0 AND artist.bookmarkedAt IS NOT NULL ORDER BY COALESCE(scan.scannedAt, 0) ASC, artist.bookmarkedAt DESC LIMIT :limit")
+    suspend fun notificationFollowedArtists(limit: Int): List<ArtistEntity>
+    @Query("SELECT COUNT(DISTINCT songId) FROM event WHERE timestamp >= :from AND timestamp < :to")
+    suspend fun notificationPlayCountInRange(from: Long, to: Long): Int
 
     @RawQuery
     fun raw(supportSQLiteQuery: SupportSQLiteQuery): Int

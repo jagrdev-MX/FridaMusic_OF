@@ -8,7 +8,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -34,6 +38,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -41,6 +46,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
@@ -111,6 +117,7 @@ fun RecognitionScreen(onBack: () -> Unit, onSearch: (String) -> Unit) {
     val historyFlow = remember(database) { database.recognitionHistory() }
     val history by historyFlow.collectAsState(initial = emptyList())
     var showHistory by remember { mutableStateOf(false) }
+    var showClearConfirm by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<RecognitionStatus>(RecognitionStatus.Ready) }
     var job by remember { mutableStateOf<Job?>(null) }
     var permissionNeeded by remember { mutableStateOf(false) }
@@ -351,6 +358,18 @@ fun RecognitionScreen(onBack: () -> Unit, onSearch: (String) -> Unit) {
             showHistory = !showHistory
             scope.launch { scrollState.animateScrollTo(0) }
         },
+        showClearHistory = showHistory && history.isNotEmpty(),
+        onClearHistory = { showClearConfirm = true },
+    )
+    if (showClearConfirm) AlertDialog(
+        onDismissRequest = { showClearConfirm = false },
+        title = { Text(stringResource(R.string.clear_recognition_history)) },
+        text = { Text(stringResource(R.string.clear_recognition_history_confirm)) },
+        confirmButton = { TextButton(onClick = {
+            database.query { clearRecognitionHistory() }
+            showClearConfirm = false
+        }) { Text(stringResource(R.string.delete)) } },
+        dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text(stringResource(R.string.cancel)) } },
     )
     }
 }
@@ -363,6 +382,8 @@ private fun RecognitionHeader(
     background: Color,
     onBack: () -> Unit,
     onHistory: () -> Unit,
+    showClearHistory: Boolean,
+    onClearHistory: () -> Unit,
 ) {
     val progress by collapse
     Box(Modifier.fillMaxWidth()) {
@@ -404,6 +425,14 @@ private fun RecognitionHeader(
             style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         IconButton(onClick = onHistory) {
             Icon(painterResource(R.drawable.music_history), stringResource(R.string.recognition_history))
+        }
+        AnimatedVisibility(visible = showClearHistory,
+            enter = expandHorizontally(spring(dampingRatio = 0.78f, stiffness = 520f)) + fadeIn(tween(180, delayMillis = 60)),
+            exit = shrinkHorizontally(spring(dampingRatio = 1f, stiffness = 650f)) + fadeOut(tween(110))) {
+            IconButton(onClick = onClearHistory, modifier = Modifier.padding(start = 4.dp)
+                .clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                Icon(painterResource(R.drawable.delete), stringResource(R.string.clear_recognition_history))
+            }
         }
     }
     }

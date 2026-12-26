@@ -21,6 +21,9 @@ import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import com.mochyy.mochymusic.backend.CatalogBackend
+import com.jagr.fridamusic.notifications.RecommendationNotificationManager
+import com.jagr.fridamusic.notifications.RecommendationNotificationScheduler
+import com.jagr.fridamusic.notifications.LegacyNotificationHistoryImporter
 import com.mochyy.mochymusic.module.catalog.CatalogLocale
 import com.mochyy.mochymusic.module.catalog.IpVersion
 import com.mochyy.mochymusic.module.catalog.extractBrandPageId
@@ -91,6 +94,14 @@ class App : Application(), SingletonImageLoader.Factory {
         }
 
         PreferencesCache.start(this, applicationScope)
+        if (isMainProcess(this)) {
+            RecommendationNotificationManager.createChannel(this)
+            applicationScope.launch(Dispatchers.IO) {
+                runCatching { LegacyNotificationHistoryImporter.importIfPresent(this@App, musicDatabase) }
+                    .onFailure { reportException(it) }
+                RecommendationNotificationScheduler(this@App).observeAndSchedule()
+            }
+        }
         com.mochyy.mochymusic.profiles.ProfileIdentity.start(this, applicationScope)
         if (!isTelevision() && isMainProcess(this)) AppFonts.start(this, applicationScope)
         // tokens saved before the vault existed are sealed on the first start after the update

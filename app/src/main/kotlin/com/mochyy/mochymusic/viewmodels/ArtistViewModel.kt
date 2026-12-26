@@ -21,6 +21,8 @@ import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.constants.HideYoutubeShortsKey
 import com.mochyy.mochymusic.constants.ShowArtistVideoKey
+import com.mochyy.mochymusic.constants.MutedArtistReleaseNotificationsKey
+import androidx.datastore.preferences.core.edit
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.db.entities.ArtistEntity
 import com.mochyy.mochymusic.extensions.filterExplicit
@@ -98,6 +100,20 @@ class ArtistViewModel @Inject constructor(
 
     val libraryArtist = database.artist(artistId)
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
+    val releaseAlertEnabled = context.dataStore.data
+        .map { artistId !in it[MutedArtistReleaseNotificationsKey].orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun toggleReleaseAlerts() {
+        if (libraryArtist.value?.artist?.bookmarkedAt == null) return
+        viewModelScope.launch {
+            context.dataStore.edit { prefs ->
+                val muted = prefs[MutedArtistReleaseNotificationsKey].orEmpty().toMutableSet()
+                if (!muted.add(artistId)) muted.remove(artistId)
+                prefs[MutedArtistReleaseNotificationsKey] = muted
+            }
+        }
+    }
     val librarySongs = context.dataStore.data
         .map { (it[HideExplicitKey] ?: false) to (it[HideVideoSongsKey] ?: false) }
         .distinctUntilChanged()

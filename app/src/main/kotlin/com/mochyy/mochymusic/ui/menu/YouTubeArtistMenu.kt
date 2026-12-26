@@ -36,6 +36,10 @@ import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.db.entities.SpeedDialItem
 import com.mochyy.mochymusic.db.entities.ArtistEntity
+import com.mochyy.mochymusic.constants.MutedArtistReleaseNotificationsKey
+import com.mochyy.mochymusic.utils.dataStore
+import androidx.datastore.preferences.core.edit
+import kotlinx.coroutines.flow.map
 import com.mochyy.mochymusic.playback.queues.YouTubeQueue
 import com.mochyy.mochymusic.ui.component.Material3MenuGroup
 import com.mochyy.mochymusic.ui.component.Material3MenuItemData
@@ -58,6 +62,7 @@ fun YouTubeArtistMenu(
     val database = LocalDatabase.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val libraryArtist by remember(database, artist.id) { database.artist(artist.id) }.collectAsState(initial = null)
+    val muted by remember(context) { context.dataStore.data.map { it[MutedArtistReleaseNotificationsKey].orEmpty() } }.collectAsState(emptySet())
     val isPinned by remember(database, artist.id) { database.speedDialDao.isPinned(artist.id) }.collectAsState(initial = false)
     val coroutineScope = rememberCoroutineScope()
 
@@ -214,6 +219,22 @@ fun YouTubeArtistMenu(
                     )
                 )
             )
+        }
+        if (libraryArtist?.artist?.bookmarkedAt != null) item {
+            Material3MenuGroup(items = listOf(Material3MenuItemData(
+                title = { Text(stringResource(if (artist.id in muted) R.string.notification_artist_alert_on else R.string.notification_artist_alert_off)) },
+                icon = { Icon(painterResource(R.drawable.notification), contentDescription = null) },
+                onClick = {
+                    coroutineScope.launch {
+                        context.dataStore.edit { prefs ->
+                            val updated = prefs[MutedArtistReleaseNotificationsKey].orEmpty().toMutableSet()
+                            if (!updated.add(artist.id)) updated.remove(artist.id)
+                            prefs[MutedArtistReleaseNotificationsKey] = updated
+                        }
+                    }
+                    onDismiss()
+                },
+            )))
         }
     }
 }

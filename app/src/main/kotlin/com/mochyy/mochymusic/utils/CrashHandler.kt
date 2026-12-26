@@ -26,7 +26,11 @@ class CrashHandler private constructor(
             android.util.Log.e("MochyCrash", crashLog)
             // and on the phone since logcat has long moved on by the time a crash gets looked at, read it back with adb shell run as the package cat files last crash txt
             runCatching { java.io.File(applicationContext.filesDir, LAST_CRASH_FILE).writeText(crashLog) }
-
+            // Let the preinstalled handler (including Crashlytics when active) record the fatal exception.
+            if (defaultHandler != null && defaultHandler !== this) {
+                defaultHandler.uncaughtException(thread, throwable)
+                return
+            }
             android.os.Process.killProcess(android.os.Process.myPid())
             exitProcess(1)
         } catch (e: Exception) {

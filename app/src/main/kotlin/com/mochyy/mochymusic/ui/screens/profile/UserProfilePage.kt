@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -66,6 +67,8 @@ import com.mochyy.mochymusic.ui.component.HomeCardCornerRadius
 import com.mochyy.mochymusic.ui.component.HomeCardHighlight
 import com.mochyy.mochymusic.ui.component.HomeCardSpacing
 import com.mochyy.mochymusic.ui.component.HomeContentInset
+import com.mochyy.mochymusic.ui.component.GlassState
+import com.mochyy.mochymusic.ui.component.glassRoot
 import com.mochyy.mochymusic.ui.component.HomeCoverCard
 import com.mochyy.mochymusic.ui.component.HomeSectionTitle
 import com.mochyy.mochymusic.ui.component.LikedSongsThumbnail
@@ -125,6 +128,8 @@ internal fun UserProfilePage(
     nameStyle: TextStyle,
     navController: NavController,
     viewModel: UserProfileViewModel,
+    scrollState: ScrollState,
+    glassState: GlassState,
 ) {
     val popup = LocalZoomOutOverlayState.current
     val menuState = LocalMenuState.current
@@ -135,7 +140,8 @@ internal fun UserProfilePage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .glassRoot(glassState, isActive = { scrollState.value > 0 && state.isOpen })
+            .verticalScroll(scrollState),
     ) {
         Spacer(Modifier.height(statusBarTop + 64.dp))
         Box(

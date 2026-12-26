@@ -40,6 +40,7 @@ internal val SettingsCategoriesCatalog: List<SettingsCategoryDef> = listOf(
     SettingsCategoryDef("playback", PlaybackSettingsRoute, R.string.settings_playback_category, R.drawable.play),
     SettingsCategoryDef("now_playing", NowPlayingSettingsRoute, R.string.settings_now_playing, R.drawable.lyrics),
     SettingsCategoryDef("behaviour", "general_settings", R.string.settings_app_behaviour, R.drawable.settings),
+    SettingsCategoryDef("notifications", "notification_settings", R.string.notification_settings_title, R.drawable.notification),
     SettingsCategoryDef("customisation", "customisation_settings", R.string.settings_customisation_category, R.drawable.palette),
     SettingsCategoryDef("storage", "storage_settings", R.string.storage, R.drawable.storage),
     SettingsCategoryDef("security", SecuritySettingsRoute, R.string.security_settings, R.drawable.security),
@@ -56,6 +57,7 @@ internal fun findSettingsCategory(raw: String): SettingsCategoryDef? {
         "playback", "playback_settings" -> "playback"
         "now_playing", "nowplaying", "now_playing_settings", "lyrics" -> "now_playing"
         "behaviour", "behavior", "general", "general_settings", "app_behaviour" -> "behaviour"
+        "notifications", "notification_settings" -> "notifications"
         "customisation", "customization", "appearance", "customisation_settings" -> "customisation"
         "storage", "storage_settings" -> "storage"
         "security", "privacy", "security_settings" -> "security"
@@ -109,6 +111,7 @@ internal val LocalizedSettingsTitles = mapOf(
     "Modules" to R.string.settings_modules_category,
     "Storage" to R.string.storage,
     "App behaviour" to R.string.settings_app_behaviour,
+    "Notifications" to R.string.notification_settings_title,
     "Playback" to R.string.settings_playback_category,
     "Now playing" to R.string.settings_now_playing,
     "Cover rounding" to R.string.customise_cover_rounding,
@@ -162,6 +165,7 @@ internal val SettingsIndex = listOf(
 
     // App behaviour
     SettingsEntry("App behaviour", "App behaviour", "general_settings", "general app language updates network data library privacy"),
+    SettingsEntry("Notifications", "Notifications", "notification_settings", "music recommendations new releases artist alerts history reminders", R.string.notification_settings_title),
     SettingsEntry("Larp mode", "App behaviour", "general_settings", "larp 67 flac 768 khz wadax atlantis dac hi-res lossless bit-perfect flex"),
     SettingsEntry("App language", "App behaviour", "general_settings", "language bahasa locale device system indonesia english translate", R.string.app_language),
     SettingsEntry("Disable App Updates notice", "App behaviour", "general_settings", "update popup notification updater"),

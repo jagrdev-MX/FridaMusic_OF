@@ -259,6 +259,24 @@ fun ProfileScreen(navController: NavController) {
 
     // the profile page that opens out of the card (ui/screens/profile)
     val profile = rememberProfileMorphState()
+    LaunchedEffect(navController, profile) {
+        val handle = navController.getBackStackEntry(com.mochyy.mochymusic.ui.screens.Screens.Settings.route).savedStateHandle
+        handle.getStateFlow("scrollToTop", false).collect { tapped ->
+            if (tapped) {
+                profile.close()
+                handle["scrollToTop"] = false
+            }
+        }
+    }
+    LaunchedEffect(navController, profile) {
+        val handle = navController.getBackStackEntry(com.mochyy.mochymusic.ui.screens.Screens.Settings.route).savedStateHandle
+        handle.getStateFlow("openProfile", false).collect { open ->
+            if (open) {
+                handle["openProfile"] = false
+                profile.open()
+            }
+        }
+    }
     val profileSheet = LocalProfileSheet.current
     val cardPress = remember { MutableInteractionSource() }
     val cardPressed by cardPress.collectIsPressedAsState()

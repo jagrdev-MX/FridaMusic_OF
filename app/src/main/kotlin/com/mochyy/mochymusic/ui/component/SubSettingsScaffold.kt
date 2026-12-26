@@ -100,6 +100,7 @@ fun SubSettingsScaffold(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    headerGlassOpacity: Float = 0.55f,
     searchBar: (@Composable () -> Unit)? = null,
     /** the page this one sits under, written beside the back button ("‹ Audio Lab") */
     backLabel: String? = null,
@@ -173,8 +174,8 @@ fun SubSettingsScaffold(
                 ) {
                     ProgressiveGlassBackground(
                         state = glassState,
-                        maxBlurRadius = { 40f * collapseProgress },
-                        foundationColor = headerFoundationColor.copy(alpha = 0.55f),
+                        maxBlurRadius = { 50f * collapseProgress },
+                        foundationColor = headerFoundationColor.copy(alpha = headerGlassOpacity.coerceIn(0f, 1f)),
                         direction = BlurDirection.BottomToTop,
                         steps = 2,
                         modifier = Modifier.fillMaxSize()

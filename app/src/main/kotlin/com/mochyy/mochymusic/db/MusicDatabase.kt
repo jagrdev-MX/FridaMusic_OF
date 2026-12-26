@@ -17,6 +17,9 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import com.mochyy.mochymusic.db.daos.SpeedDialDao
+import com.jagr.fridamusic.db.entities.NotificationHistoryEntity
+import com.jagr.fridamusic.db.entities.KnownNotificationRelease
+import com.jagr.fridamusic.db.entities.NotificationArtistScan
 import com.mochyy.mochymusic.db.entities.AlbumArtistMap
 import com.mochyy.mochymusic.db.entities.AlbumEntity
 import com.mochyy.mochymusic.db.entities.ArtistEntity
@@ -113,7 +116,7 @@ class MusicDatabase(
 }
 
 // bump this with every schema change and add its migration to AllMigrations, the import checks old exports against it too
-const val MusicDatabaseVersion = 48
+const val MusicDatabaseVersion = 49
 
 @Database(
     entities = [
@@ -142,6 +145,9 @@ const val MusicDatabaseVersion = 48
         ImportedPlaylistTrack::class,
         SongEdit::class,
         PlaylistTransition::class,
+        NotificationHistoryEntity::class,
+        KnownNotificationRelease::class,
+        NotificationArtistScan::class,
     ],
     views = [
         SortedSongArtistMap::class,
@@ -207,6 +213,7 @@ val AllMigrations: Array<Migration>
         MIGRATION_45_46,
         MIGRATION_46_47,
         MIGRATION_47_48,
+        MIGRATION_48_49,
     )
 
 val MIGRATION_1_2 =
@@ -975,3 +982,15 @@ val MIGRATION_47_48 =
             }
         }
     }
+
+val MIGRATION_48_49 = object : Migration(48, 49) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `notification_history` (`id` TEXT NOT NULL, `candidateId` TEXT NOT NULL, `type` TEXT NOT NULL, `contentType` TEXT NOT NULL, `contentId` TEXT, `title` TEXT NOT NULL, `body` TEXT NOT NULL, `artworkUrl` TEXT, `deepLink` TEXT, `source` TEXT, `reason` TEXT, `deliveredAt` INTEGER NOT NULL, `readAt` INTEGER, `dismissedAt` INTEGER, PRIMARY KEY(`id`))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_history_deliveredAt` ON `notification_history` (`deliveredAt`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_history_type` ON `notification_history` (`type`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_history_readAt` ON `notification_history` (`readAt`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `notification_known_release` (`artistId` TEXT NOT NULL, `releaseId` TEXT NOT NULL, `observedAt` INTEGER NOT NULL, `releaseAt` INTEGER NOT NULL, `title` TEXT NOT NULL, `artistName` TEXT NOT NULL, `artworkUrl` TEXT, `pending` INTEGER NOT NULL, PRIMARY KEY(`artistId`, `releaseId`))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_known_release_observedAt` ON `notification_known_release` (`observedAt`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `notification_artist_scan` (`artistId` TEXT NOT NULL, `scannedAt` INTEGER NOT NULL, PRIMARY KEY(`artistId`))")
+    }
+}

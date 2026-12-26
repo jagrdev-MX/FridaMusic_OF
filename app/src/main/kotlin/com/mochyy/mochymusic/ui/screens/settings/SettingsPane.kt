@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
+import com.jagr.fridamusic.presentation.screens.NotificationSettingsRoute
+import com.jagr.fridamusic.presentation.screens.NotificationArtistsRoute
+import com.jagr.fridamusic.presentation.screens.NotificationHistoryRoute
 import com.mochyy.mochymusic.ui.screens.settings.devspace.DevPlaygroundRoute
 import com.mochyy.mochymusic.ui.screens.settings.importsync.ImportSyncRoute
 import com.mochyy.mochymusic.ui.screens.settings.integrations.IntegrationsRoute
@@ -49,6 +52,9 @@ val SettingsPaneRoutes = setOf(
     "audio_quality",
     "crossmix_settings",
     "general_settings",
+    NotificationSettingsRoute,
+    NotificationArtistsRoute,
+    NotificationHistoryRoute,
     PlaybackSettingsRoute,
     NowPlayingSettingsRoute,
     "customisation_settings",

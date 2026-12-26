@@ -366,12 +366,6 @@ class MainActivity : ComponentActivity() {
             phoneLink.get().appShown()
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1000)
-            }
-        }
-
         bindService(
             Intent(this, MusicService::class.java),
             serviceConnection,
@@ -408,6 +402,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        lifecycleScope.launch {
+            dataStore.edit { it[com.mochyy.mochymusic.constants.LastAppOpenAtKey] = System.currentTimeMillis() }
+            com.jagr.fridamusic.notifications.RecommendationNotificationScheduler(this@MainActivity).reconcile()
+        }
         com.mochyy.mochymusic.ui.screens.donate.SupportBillingSession.get(this).onResume()
     }
 
@@ -1677,6 +1675,29 @@ class MainActivity : ComponentActivity() {
         fun safeRouteId(raw: String?): String? =
             raw?.trim()?.takeIf { it.isNotEmpty() && it.length <= 256 && !it.contains('/') && !it.contains("..") && !it.contains('?') && !it.contains('#') && !it.any(Char::isWhitespace) }
 
+        if (uri.scheme == "fridamusic") {
+            val id = safeRouteId(uri.pathSegments.firstOrNull())
+            when (uri.host) {
+                "album" -> id?.let { navController.navigate("album/${android.net.Uri.encode(it)}") }
+                "artist" -> id?.let { navController.navigate("artist/${android.net.Uri.encode(it)}") }
+                "playlist" -> id?.let { navController.navigate("online_playlist/${android.net.Uri.encode(it)}") }
+                "local-playlist" -> id?.let { navController.navigate("local_playlist/${android.net.Uri.encode(it)}") }
+                "search" -> uri.pathSegments.firstOrNull()?.let { navController.navigate(searchRoute(it)) }
+                "history" -> navController.navigate("history")
+                "stats" -> navController.navigate("stats")
+                "recap" -> {
+                    val kind = uri.getQueryParameter("period")
+                    val year = uri.getQueryParameter("year")?.toIntOrNull()
+                    val month = uri.getQueryParameter("month")?.toIntOrNull()
+                    if (kind in listOf("month", "year") && year != null && year in 2000..java.time.LocalDate.now().year && month != null && month in 1..12) {
+                        navController.navigate("stats/recap/$kind/$year/$month")
+                    } else navController.navigate("stats")
+                }
+                "notifications" -> navController.navigate("notification_history")
+                "home" -> navController.navigate(Screens.Home.route)
+            }
+            return
+        }
         when (val path = uri.pathSegments.firstOrNull()) {
             "playlist" -> safeRouteId(uri.getQueryParameter("list"))?.let { playlistId ->
                 if (playlistId.startsWith("OLAK5uy_")) {

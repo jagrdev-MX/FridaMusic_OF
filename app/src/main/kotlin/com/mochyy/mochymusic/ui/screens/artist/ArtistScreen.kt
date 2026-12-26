@@ -279,6 +279,7 @@ fun ArtistScreen(
     val avatarGone by remember { derivedStateOf { avatarAlpha.value <= 0f } }
 
     val liked = libraryArtist?.artist?.bookmarkedAt != null
+    val releaseAlertEnabled by viewModel.releaseAlertEnabled.collectAsState()
 
     fun playTopSongs() {
         coroutineScope.launch {
@@ -486,6 +487,13 @@ fun ArtistScreen(
                             onPlaySong = ::playSong,
                             onSimilarTitle = { navController.navigate("artist/${viewModel.artistId}/similar") },
                             topSongsMenu = { dismiss ->
+                                if (liked) ArtistMenuItem(
+                                    text = stringResource(if (releaseAlertEnabled) R.string.notification_artist_alert_off else R.string.notification_artist_alert_on),
+                                    icon = R.drawable.notification,
+                                ) {
+                                    dismiss()
+                                    viewModel.toggleReleaseAlerts()
+                                }
                                 page?.artist?.shuffleEndpoint?.let { endpoint ->
                                     ArtistMenuItem(text = stringResource(R.string.artist_menu_shuffle), icon = R.drawable.shuffle) {
                                         dismiss()

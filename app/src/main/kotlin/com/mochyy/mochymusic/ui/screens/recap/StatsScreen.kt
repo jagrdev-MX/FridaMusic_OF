@@ -113,7 +113,7 @@ private fun monthShort(month: Int) = Month.of(month).getDisplayName(JavaTextStyl
 private fun monthFull(month: Int) = Month.of(month).getDisplayName(JavaTextStyle.FULL, Locale.getDefault())
 
 @Composable
-fun StatsScreen(navController: NavController) {
+fun StatsScreen(navController: NavController, initialKind: String? = null, initialYear: Int? = null, initialMonth: Int? = null) {
     val database = LocalDatabase.current
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -121,9 +121,9 @@ fun StatsScreen(navController: NavController) {
     val (profilePicUri) = rememberPreference(ProfilePicUriKey, "")
     val today = remember { LocalDate.now() }
 
-    var kind by rememberSaveable { mutableStateOf(StatsRange.Kind.Month) }
-    var year by rememberSaveable { mutableStateOf(today.year) }
-    var month by rememberSaveable { mutableStateOf(today.monthValue) }
+    var kind by rememberSaveable { mutableStateOf(if (initialKind == "year") StatsRange.Kind.Year else StatsRange.Kind.Month) }
+    var year by rememberSaveable { mutableStateOf(initialYear?.takeIf { it in 2000..today.year } ?: today.year) }
+    var month by rememberSaveable { mutableStateOf(initialMonth?.takeIf { it in 1..12 } ?: today.monthValue) }
     val range = StatsRange(kind, year, if (kind == StatsRange.Kind.Month) month else 1)
 
     var firstDay by remember { mutableStateOf<LocalDate?>(null) }
