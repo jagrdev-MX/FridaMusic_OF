@@ -5,6 +5,7 @@ package com.mochyy.mochymusic.ui.screens.search
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,6 +36,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -101,6 +103,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.mochyy.mochymusic.ui.component.navigateToTab
 import com.mochyy.mochymusic.ui.component.RemoteFocus
+import com.jagr.fridamusic.features.voice.VoiceSearchSheet
+import com.jagr.fridamusic.features.voice.rememberVoiceSearch
 
 /** set on the search page's entry to open its field with the keyboard up */
 internal const val SearchFocusKey = "focusSearch"
@@ -220,7 +224,25 @@ fun SearchScreen(
         }
     }
 
+    var showVoiceSheet by remember { mutableStateOf(false) }
+    val voice = rememberVoiceSearch { spoken ->
+        query = TextFieldValue(spoken, TextRange(spoken.length))
+        showVoiceSheet = false
+        commit(spoken)
+    }
+    val openVoice = {
+        keyboardController?.hide()
+        showVoiceSheet = true
+        voice.start()
+    }
+    val microphoneWidth by animateDpAsState(
+        targetValue = if (active) 0.dp else 48.dp,
+        animationSpec = tween(260),
+        label = "searchMicrophoneWidth",
+    )
+
     BackHandler(enabled = active) {
+        voice.cancel()
         active = false
         focusManager.clearFocus()
         keyboardController?.hide()
@@ -320,6 +342,7 @@ fun SearchScreen(
                 SearchAvatar(imageUrl = profilePicStr.ifBlank { null }, onClick = openSearchProfile, modifier = searchAvatar)
             },
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
             SearchField(
                 value = query,
                 onValueChange = { query = it },
@@ -350,8 +373,10 @@ fun SearchScreen(
                 } else {
                     null
                 },
-                trailing = if (query.text.isNotEmpty()) {
-                    {
+                modifier = Modifier.weight(1f),
+                trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (query.text.isNotEmpty()) {
                         Icon(
                             painter = painterResource(R.drawable.close),
                             contentDescription = null,
@@ -364,8 +389,12 @@ fun SearchScreen(
                                 ) { query = TextFieldValue("") },
                         )
                     }
-                } else {
-                    null
+                    if (active && microphoneWidth <= 2.dp) {
+                        IconButton(onClick = openVoice, modifier = Modifier.size(40.dp)) {
+                            Icon(painterResource(R.drawable.mic), stringResource(R.string.voice_search), Modifier.size(20.dp))
+                        }
+                    }
+                    }
                 },
                 focusRequester = focusRequester,
                 onFocusChanged = { focused -> if (focused) active = true },
@@ -375,6 +404,23 @@ fun SearchScreen(
                     null
                 },
             )
+            if (microphoneWidth > 2.dp) {
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier.width(microphoneWidth).height(SearchFieldHeight)
+                        .clip(CircleShape).background(SearchColors.Field),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (microphoneWidth >= 40.dp) IconButton(onClick = openVoice, modifier = Modifier.fillMaxSize()) {
+                        Icon(painterResource(R.drawable.mic), stringResource(R.string.voice_search), Modifier.size(20.dp))
+                    }
+                }
+            }
+            }
+        }
+        if (showVoiceSheet) VoiceSearchSheet(voice) {
+            voice.cancel()
+            showVoiceSheet = false
         }
     }
 }

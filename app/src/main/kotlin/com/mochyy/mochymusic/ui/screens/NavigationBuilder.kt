@@ -266,6 +266,18 @@ fun NavGraphBuilder.navigationBuilder(
         HistoryScreen(navController = navController)
     }
 
+    composable("music_recognition") {
+        com.jagr.fridamusic.features.recognition.RecognitionScreen(
+            onBack = { navController.popBackStack() },
+            onSearch = { query ->
+                navController.navigate(com.mochyy.mochymusic.ui.screens.search.searchRoute(query)) {
+                    popUpTo("music_recognition") { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+        )
+    }
+
     coverSourceComposable("new_release") {
         val homeViewModel: HomeViewModel = hiltViewModel(navController.getBackStackEntry(Screens.Home.route))
         NewReleaseScreen(navController = navController, homeViewModel = homeViewModel)

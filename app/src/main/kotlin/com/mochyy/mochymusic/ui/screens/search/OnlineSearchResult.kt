@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -120,6 +122,8 @@ import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.component.RevealSeenState
 import com.mochyy.mochymusic.ui.component.rememberRevealSeenState
 import com.mochyy.mochymusic.ui.component.revealOnAppear
+import com.jagr.fridamusic.features.voice.VoiceSearchSheet
+import com.jagr.fridamusic.features.voice.rememberVoiceSearch
 
 private val SearchCategories = listOf(
     R.string.search_category_all to null,
@@ -150,6 +154,7 @@ fun OnlineSearchResult(
     val playerConnection = LocalPlayerConnection.current ?: return
     val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val coroutineScope = rememberCoroutineScope()
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
     val profilePicStr by rememberPreference(ProfilePicUriKey, defaultValue = "")
@@ -215,6 +220,12 @@ fun OnlineSearchResult(
                 }
             }
         }
+    }
+    var showVoiceSheet by remember { mutableStateOf(false) }
+    val voice = rememberVoiceSearch { spoken ->
+        query = TextFieldValue(spoken, TextRange(spoken.length))
+        showVoiceSheet = false
+        submit(spoken)
     }
 
     val recentContext = androidx.compose.ui.platform.LocalContext.current
@@ -662,7 +673,20 @@ fun OnlineSearchResult(
                             ) { navController.navigateUp() },
                     )
                 },
+                trailing = {
+                    IconButton(onClick = {
+                        keyboardController?.hide()
+                        showVoiceSheet = true
+                        voice.start()
+                    }, modifier = Modifier.size(40.dp)) {
+                        Icon(painterResource(R.drawable.mic), stringResource(R.string.voice_search), Modifier.size(20.dp))
+                    }
+                },
             )
+        }
+        if (showVoiceSheet) VoiceSearchSheet(voice) {
+            voice.cancel()
+            showVoiceSheet = false
         }
     }
 }

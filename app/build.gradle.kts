@@ -128,7 +128,7 @@ extensions.configure<ApplicationExtension> {
         applicationId = officialApplicationId
         minSdk = 24
         targetSdk = 37
-        versionCode = 32
+        versionCode = 33
         versionName = "3.0.0"
         buildConfigField("String", "FRIDA_DISTRIBUTION", "\"$fridaDistribution\"")
         // Public Play licensing key only. Keep private Developer API credentials on a server.

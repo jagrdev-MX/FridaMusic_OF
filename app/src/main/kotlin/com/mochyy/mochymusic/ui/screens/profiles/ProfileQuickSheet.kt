@@ -420,6 +420,16 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
                     )
                 } else {
                     PopupActionRow(
+                        iconRes = R.drawable.mic,
+                        label = stringResource(R.string.recognize_music),
+                        enabled = switchingId == null && !controller.isClosing,
+                        onClick = {
+                            controller.dismissThen {
+                                navController.navigate("music_recognition") { launchSingleTop = true }
+                            }
+                        },
+                    )
+                    PopupActionRow(
                         iconRes = R.drawable.settings,
                         label = stringResource(R.string.settings),
                         enabled = switchingId == null && !controller.isClosing,
@@ -436,6 +446,16 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
                         enabled = switchingId == null && !controller.isClosing,
                         onClick = {
                             controller.dismissThen { popupSheets.showListenTogetherSheet(local = true, navController = navController) }
+                        },
+                    )
+                    PopupActionRow(
+                        iconRes = R.drawable.mic,
+                        label = stringResource(R.string.recognize_music),
+                        enabled = switchingId == null && !controller.isClosing,
+                        onClick = {
+                            controller.dismissThen {
+                                navController.navigate("music_recognition") { launchSingleTop = true }
+                            }
                         },
                     )
                 }
