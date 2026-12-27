@@ -67,7 +67,9 @@ fun DevPlaygroundScreen(navController: NavController) {
                 iconRes = R.drawable.biotech,
                 onClick = { navController.navigate("experimental_settings") },
             )
-            com.jagr.fridamusic.presentation.screens.InternalNotificationTools()
+            if (com.mochyy.mochymusic.core.FridaDistribution.internalTestTools) {
+                com.jagr.fridamusic.presentation.screens.InternalNotificationTools()
+            }
         }
     }
 }

@@ -187,7 +187,7 @@ fun ModuleScreen(navController: NavController, id: String, viewModel: ModulesVie
                 if (entry.module is ServerListModule) ModuleServers(id, viewModel)
                 (entry.module as? ItemListModule)?.let { ModuleItems(id, it, viewModel) }
                 ModulePages(entry, viewModel) { page -> navController.navigate(modulePageRoute(id, page)) }
-                if (com.mochyy.mochymusic.core.FridaDistribution.internalTestTools &&
+                if (com.mochyy.mochymusic.core.FridaDistribution.developerTools &&
                     (entry.adds(ModuleFeature.AudioSource) || entry.adds(ModuleFeature.Lyrics) || entry.adds(ModuleFeature.Metadata))) {
                     ModuleTest(entry, viewModel)
                 }

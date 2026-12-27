@@ -1767,6 +1767,7 @@ class MusicService :
     private fun createExoPlayer(
         publish: Boolean = true,
         mediaSourceFactory: androidx.media3.exoplayer.source.MediaSource.Factory = createMediaSourceFactory(),
+        targetBufferBytes: Int = 6 * 1024 * 1024,
     ): ExoPlayer {
         val eqProcessor = CustomEqualizerAudioProcessor()
         equalizerService.addAudioProcessor(eqProcessor)
@@ -1841,10 +1842,11 @@ class MusicService :
         val instantSkip = dataStore.get(SkipSilenceInstantKey, false)
         silenceProcessor.instantModeEnabled = skipSilence && instantSkip
 
-        // 15 s always, so a 24/192 dac stream keeps it even past the 6 mb cap, then up to 60 s while it fits under the cap so a weak signal doesn't stall the song
+        // At least 15 s even above the byte target, then up to 60 s while it fits.
+        // A staged manual crossfade may use a larger target than the ordinary 6 MB.
         val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
             .setBufferDurationsMs(15_000, 60_000, 1_500, 3_000)
-            .setTargetBufferBytes(6 * 1024 * 1024)
+            .setTargetBufferBytes(targetBufferBytes)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
@@ -5677,14 +5679,38 @@ class MusicService :
         crossfadeTriggerJob = scope.launch {
             // Local files can also buffer or wait for an AudioTrack. Stage every source,
             // using the existing preparation window, before either audible ramp starts.
-            val leadMs = minOf(delayMs, JioCrossfadePrepareMs)
+            val leadMs = minOf(delayMs, maxOf(CrossfadePrepareLeadMs, effectiveDuration.toLong() + 3_000L).coerceAtMost(30_000L))
             delay(delayMs - leadMs)
             var staged: ExoPlayer? = null
+            val originalPauseAtEnd = outgoingPlayer.pauseAtEndOfMediaItems
+            val endListener = object : Player.Listener {
+                override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                    if (!originalPauseAtEnd && !playWhenReady &&
+                        reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
+                        player === outgoingPlayer && !queueDismissedByUser && !sleepTimer.pauseWhenSongEnd
+                    ) {
+                        // Preparation missed its deadline: allow the original queue to continue.
+                        outgoingPlayer.pauseAtEndOfMediaItems = false
+                        outgoingPlayer.play()
+                    }
+                }
+            }
+            outgoingPlayer.addListener(endListener)
             try {
                 if (leadMs > 0 && player === outgoingPlayer && player.isPlaying && player.currentMediaItem?.mediaId == targetMediaId &&
-                    player.nextMediaItemIndex == nextIdx && secondaryPlayer == null && !sleepTimer.pauseWhenSongEnd
+                    player.nextMediaItemIndex == nextIdx && secondaryPlayer == null && !sleepTimer.pauseWhenSongEnd &&
+                    player.duration - player.currentPosition > effectiveDuration.toLong() + 1_000L
                 ) {
-                    val incoming = createExoPlayer(publish = false)
+                    // Set this before the outgoing renderer can read the next period.
+                    // Setting it at promotion can force Media3 to flush/seek mid-overlap.
+                    outgoingPlayer.pauseAtEndOfMediaItems = true
+                    // A manual fade may last twenty seconds. Give only its staged player
+                    // enough room to buffer that overlap before it becomes audible.
+                    val fadeSeconds = (effectiveDuration / 1000f).toInt().coerceAtLeast(1)
+                    val incoming = createExoPlayer(
+                        publish = false,
+                        targetBufferBytes = (6 + fadeSeconds).coerceAtMost(32) * 1024 * 1024,
+                    )
                     staged = incoming
                     secondaryPlayer = incoming
                     watchSecondary(incoming)
@@ -5704,21 +5730,39 @@ class MusicService :
                 ) {
                     val ready = staged
                     if (ready != null && secondaryPlayer === ready) {
-                        ready.playWhenReady = true
-                        // Keep the outgoing song active while JioSaavn finishes loading. A player
-                        // in BUFFERING cannot contribute audio to a crossfade yet.
+                        // READY/isPlaying alone can mean less than a second is buffered. The
+                        // incoming track then underruns halfway through the two-player fade.
+                        val requiredBufferMs = minOf(
+                            effectiveDuration.toLong() + CrossfadeReadyMarginMs,
+                            ready.duration.takeIf { it > 0L } ?: Long.MAX_VALUE,
+                        )
+                        val buffered = withTimeoutOrNull(500L) {
+                            while (secondaryPlayer === ready &&
+                                (ready.playbackState != Player.STATE_READY || ready.totalBufferedDuration < requiredBufferMs)
+                            ) delay(40L)
+                            secondaryPlayer === ready
+                        } == true
                         val remainingMs = player.duration - player.currentPosition
-                        if (remainingMs > CrossfadeReadyMarginMs &&
+                        if (buffered && remainingMs > CrossfadeReadyMarginMs) {
+                            ready.playWhenReady = true
+                        }
+                        // Keep the outgoing song active if the incoming source cannot sustain
+                        // the overlap; its own queue can then continue without a short cut.
+                        if (buffered && remainingMs > CrossfadeReadyMarginMs &&
                             awaitCrossfadePlayback(ready, remainingMs - CrossfadeReadyMarginMs) &&
                             player === outgoingPlayer && player.isPlaying && player.currentMediaItem?.mediaId == targetMediaId &&
                             player.nextMediaItemIndex == nextIdx && secondaryPlayer === ready
                         ) {
                             val fadeMs = minOf(effectiveDuration.toLong(), player.duration - player.currentPosition)
-                            if (fadeMs > CrossfadeReadyMarginMs) performCrossfadeSwap(fadeMs)
+                            if (fadeMs >= minOf(effectiveDuration.toLong(), 2_000L)) performCrossfadeSwap(fadeMs)
                         }
                     }
                 }
             } finally {
+                runCatching { outgoingPlayer.removeListener(endListener) }
+                if (player === outgoingPlayer) {
+                    outgoingPlayer.pauseAtEndOfMediaItems = originalPauseAtEnd
+                }
                 val unused = staged
                 if (unused != null && secondaryPlayer === unused && player !== unused) {
                     secondaryPlayer = null
@@ -6021,8 +6065,9 @@ class MusicService :
 
         fadingPlayer?.removeListener(this)
         fadingPlayer?.removeListener(sleepTimer)
-        // the old player has the whole queue too, so a slow loading new song let it roll into the same song and play it twice
-        fadingPlayer?.pauseAtEndOfMediaItems = true
+        // Scheduled Auto/Manual fades already armed this before preparing the incoming
+        // track. Reapplying it here can flush a renderer that has read the next period.
+        if (skipCurve) fadingPlayer?.pauseAtEndOfMediaItems = true
 
         crossfadePairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
         val pairListener = object : Player.Listener {
@@ -7112,7 +7157,7 @@ class MusicService :
         const val JioCrossfadeFrameMs = 32L
         // how long a crossfade waits for the new song to be heard before it lets go and the new song plays on its own
         const val CrossfadeStartWaitMs = 12_000L
-        const val JioCrossfadePrepareMs = 12_000L
+        const val CrossfadePrepareLeadMs = 12_000L
         const val CrossfadeReadyMarginMs = 750L
         // about the first 20 to 30 seconds of a song, enough for a skip to start straight from the cache
         const val PrefetchBytes = 512L * 1024L

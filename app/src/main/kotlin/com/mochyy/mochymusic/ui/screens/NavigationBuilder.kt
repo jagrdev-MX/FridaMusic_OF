@@ -553,7 +553,7 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(com.mochyy.mochymusic.ui.screens.settings.devspace.DevPlaygroundRoute) {
-        if (com.mochyy.mochymusic.core.FridaDistribution.internalTestTools) {
+        if (com.mochyy.mochymusic.core.FridaDistribution.developerTools) {
             com.mochyy.mochymusic.ui.screens.settings.devspace.DevPlaygroundScreen(navController = navController)
         } else {
             androidx.compose.runtime.LaunchedEffect(Unit) { navController.popBackStack() }
