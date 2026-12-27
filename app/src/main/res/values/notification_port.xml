@@ -85,12 +85,16 @@
             <item>%1$s could change the rhythm of your usual rotation.</item>
         </string-array>
     <string-array name="notification_retention_titles">
+            <item>Music when you feel like coming back</item>
+            <item>A familiar song is waiting</item>
             <item>💛 It is always good to see you</item>
             <item>🎧 Your headphones asked about you</item>
             <item>👀 Frida has been looking...</item>
             <item>🎶 Music for whenever you return</item>
         </string-array>
     <string-array name="notification_retention_bodies">
+            <item>%1$s is here if you want to listen again.</item>
+            <item>You can pick up with %1$s whenever you like.</item>
             <item>Frida saved music based on what you have enjoyed lately.</item>
             <item>We are only passing along the message.</item>
             <item>There is music waiting, with no rush.</item>

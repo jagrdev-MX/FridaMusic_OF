@@ -4,19 +4,25 @@ import android.net.Uri
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.db.entities.Song
 import com.mochyy.mochymusic.ui.screens.recap.RecapMinSongs
+import com.mochyy.mochymusic.ui.screens.recap.RecapFirstDay
+import com.mochyy.mochymusic.ui.screens.recap.RecapRepository
+import com.mochyy.mochymusic.ui.screens.recap.RecapAvailability
+import com.mochyy.mochymusic.ui.screens.recap.StatsRange
+import com.mochyy.mochymusic.ui.screens.recap.RewrapMinSongs
+import com.mochyy.mochymusic.ui.screens.recap.loadRewarpYear
+import com.mochyy.mochymusic.ui.screens.recap.rewrapYearFor
+import com.mochyy.mochymusic.ui.screens.recap.toStoredMillis
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.Year
-import java.time.DayOfWeek
 import java.util.concurrent.TimeUnit
 
 internal class NotificationCandidateProvider(
     private val database: MusicDatabase,
 ) {
-    suspend fun getCandidates(now: Long, mutedArtistIds: Set<String>): List<NotificationCandidate> {
+    suspend fun getCandidates(now: Long, mutedArtistIds: Set<String>, includeVerifiedReleasePreview: Boolean = false): List<NotificationCandidate> {
         val relatedUnseenPool = database
             .notificationUnplayedRecommendations(limit = UNSEEN_QUERY_LIMIT)
             .first()
@@ -32,43 +38,58 @@ internal class NotificationCandidateProvider(
                 song.artists.forEach { artist -> putIfAbsent(artist.id, artworkUrl) }
             }
         }
-        val recommendations = unseenPool.take(TYPE_LIMIT)
+        val recommendedCache = cachedUnseenPool.filterIndexed { index, _ -> index % 2 == 0 }
+        val discoveryCache = cachedUnseenPool.filterIndexed { index, _ -> index % 2 != 0 }
+        val recommendations = (relatedUnseenPool.take(SONG_TYPE_LIMIT) + recommendedCache.take(SONG_CACHE_SHARE))
+            .distinctBy { it.id }.take(SONG_TYPE_LIMIT)
         val recommendationIds = recommendations.mapTo(hashSetOf()) { song -> song.id }
-        val dailyDiscover = cachedUnseenPool
+        val dailyDiscover = (discoveryCache + cachedUnseenPool)
             .filterNot { song -> song.id in recommendationIds }
+            .distinctBy { it.id }
             .ifEmpty { cachedUnseenPool }
-            .take(TYPE_LIMIT)
-        val releases = database.pendingNotificationReleases(now - TimeUnit.DAYS.toMillis(14), TYPE_LIMIT)
+            .take(SONG_TYPE_LIMIT)
+        val pendingReleases = database.pendingNotificationReleases(now - TimeUnit.DAYS.toMillis(14), TYPE_LIMIT)
+        val releases = (pendingReleases + if (includeVerifiedReleasePreview) {
+            database.verifiedNotificationReleases(now - TimeUnit.DAYS.toMillis(14), now, TYPE_LIMIT)
+        } else emptyList()).distinctBy { it.releaseId }
             .filterNot { it.artistId in mutedArtistIds }
-        val forgottenFavorites = database.forgottenFavorites(now).first().take(TYPE_LIMIT)
+        val forgottenFavorites = (database.forgottenFavorites(now).first() +
+            database.notificationForgottenLikedSongs(
+                olderThan = LocalDateTime.now().minusDays(7),
+                recentSince = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
+                    .minusDays(30).toStoredMillis(),
+                limit = SONG_TYPE_LIMIT,
+            ).first()).distinctBy { it.id }.rotateForDay(now, salt = FORGOTTEN_ROTATION_SALT).take(SONG_TYPE_LIMIT)
         val recentlyPlayedSongs = database.recentlyPlayedSongs(
             limit = RECENT_SONG_QUERY_LIMIT,
-        ).first()
+        ).first().rotateForDay(now, salt = KEEP_LISTENING_ROTATION_SALT)
         val recentlyPlayedIds = recentlyPlayedSongs.mapTo(hashSetOf()) { song -> song.id }
         val favoriteAlbums = database
-            .notificationFavoriteAlbums(TYPE_LIMIT)
+            .notificationFavoriteAlbums(FAVORITE_SHARE)
             .first()
             .filterNot { album -> album.album.isLocal }
-            .take(TYPE_LIMIT)
+            .take(FAVORITE_SHARE)
         val discoveryAlbums = database.notificationDiscoveryAlbums(limit = QUERY_LIMIT).first()
         val cachedAlbums = database.notificationUnplayedCachedAlbums(limit = ALBUM_QUERY_LIMIT).first()
         val albumDiscoveryPool = (discoveryAlbums + cachedAlbums)
             .distinctBy { album -> album.id }
             .rotateForDay(now, salt = ALBUM_ROTATION_SALT)
-        val albums = (favoriteAlbums + albumDiscoveryPool)
+        val albums = (albumDiscoveryPool.take(TYPE_LIMIT - FAVORITE_SHARE) + favoriteAlbums)
             .distinctBy { album -> album.id }
             .take(TYPE_LIMIT)
         val followedArtists = database
-            .notificationFavoriteArtists(TYPE_LIMIT)
+            .notificationFavoriteArtists(FAVORITE_SHARE)
             .first()
             .filterNot { artist -> artist.artist.isLocal }
-            .take(TYPE_LIMIT)
-        val artists = (
-            followedArtists + database.notificationDiscoveryArtists(limit = QUERY_LIMIT).first()
-        )
+            .take(FAVORITE_SHARE)
+        val followedArtistIds = followedArtists.mapTo(hashSetOf()) { it.id }
+        val artists = (database.notificationDiscoveryArtists(limit = QUERY_LIMIT).first()
+            .filterNot { it.id in followedArtistIds } + followedArtists)
             .distinctBy { artist -> artist.id }
+            .rotateForDay(now, salt = ARTIST_ROTATION_SALT)
             .take(TYPE_LIMIT)
         val playlists = database.notificationDiscoveryPlaylists(limit = QUERY_LIMIT).first()
+            .rotateForDay(now, salt = PLAYLIST_ROTATION_SALT).take(TYPE_LIMIT)
 
         val candidates = buildList {
             addAll(recapCandidates(now))
@@ -84,8 +105,9 @@ internal class NotificationCandidateProvider(
                     artistName = release.artistName,
                     artworkUrl = release.artworkUrl,
                     deepLink = deepLink("album", release.releaseId),
-                    source = "followed_artist_verified_release",
-                    reason = "New catalog ID after baseline, with independently verified release date",
+                    source = if (release.pending) "followed_or_related_artist_verified_release" else "internal_verified_release_preview",
+                    reason = if (release.pending) "New catalog ID after baseline, with independently verified release date"
+                        else "Internal preview of independently dated catalog release",
                     timestamp = release.releaseAt,
                 )
             }
@@ -192,14 +214,16 @@ internal class NotificationCandidateProvider(
                     contentType = NotificationContentType.PLAYLIST,
                     artworkUrl = playlist.thumbnails.firstOrNull(),
                     deepLink = destination,
-                    source = "cached_unopened_playlists",
-                    reason = "Remote playlist metadata cached by normal discovery flows",
+                    source = if (remoteId.isNullOrBlank()) "local_saved_playlist" else "cached_remote_playlist",
+                    reason = if (remoteId.isNullOrBlank()) "Nonempty playlist in local library"
+                        else "Remote playlist metadata cached by normal discovery flows",
                     timestamp = now,
                 )
             }
 
             (recentlyPlayedSongs + cachedUnseenPool)
                 .distinctBy { song -> song.id }
+                .rotateForDay(now, salt = RETENTION_ROTATION_SALT)
                 .take(RETENTION_CANDIDATE_LIMIT)
                 .forEach { recentSong ->
                 add(
@@ -270,49 +294,50 @@ internal class NotificationCandidateProvider(
 
     private suspend fun recapCandidates(now: Long): List<NotificationCandidate> {
         val today = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
-        val zone = ZoneId.systemDefault()
-        val periods = buildList {
-            if (today.dayOfMonth in 3..5) {
-                val previous = today.minusMonths(1).withDayOfMonth(1)
-                add(Triple("month", previous, previous.plusMonths(1)))
+        fun candidate(kind: String, range: StatsRange): NotificationCandidate = NotificationCandidate(
+            id = "recap:$kind:${range.year}:${range.month}",
+            type = NotificationCandidateType.RECAP_AVAILABLE,
+            priority = NotificationPolicy.Priority.RECAP,
+            title = range.label,
+            contentId = "$kind:${range.year}:${range.month}",
+            contentType = NotificationContentType.RECAP,
+            deepLink = "fridamusic://recap?period=$kind&year=${range.year}&month=${range.month}",
+            source = "local_listening_recap",
+            reason = "Recap unlocked by the same local listening rules as its screen",
+            timestamp = minOf(now, range.endExclusive.toStoredMillis()),
+        )
+        return buildList {
+            rewrapYearFor(today)?.let { year ->
+                val range = StatsRange.yearOf(LocalDate.of(year, 1, 1))
+                if (database.notificationPlayCountInRange(range.start.toStoredMillis(), range.endExclusive.toStoredMillis()) >= RewrapMinSongs &&
+                    loadRewarpYear(database, today)?.first?.range == range
+                ) add(candidate("year", range))
             }
-            if (today.monthValue == 1 && today.dayOfMonth in 3..7) {
-                val previous = today.minusYears(1).withDayOfYear(1)
-                add(Triple("year", previous, previous.plusYears(1)))
+            val monthDate = if (today.dayOfMonth < RecapFirstDay) today.minusMonths(1) else today
+            val range = StatsRange.monthOf(monthDate)
+            if (database.notificationPlayCountInRange(range.start.toStoredMillis(), range.endExclusive.toStoredMillis()) >= RecapMinSongs) {
+                val available = RecapRepository.recapFor(database, today) as? RecapAvailability.Ready
+                if (available?.stats?.range == range) add(candidate("month", range))
             }
-        }
-        return periods.mapNotNull { (kind, from, until) ->
-            val start = from.atStartOfDay(zone).toInstant().toEpochMilli()
-            val end = until.atStartOfDay(zone).toInstant().toEpochMilli()
-            if (database.notificationPlayCountInRange(start, end) < RecapMinSongs) return@mapNotNull null
-            NotificationCandidate(
-                id = "recap:$kind:$start",
-                type = NotificationCandidateType.RECAP_AVAILABLE,
-                priority = NotificationPolicy.Priority.RECAP,
-                title = if (kind == "year") from.year.toString() else from.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()),
-                contentId = "$kind:$start",
-                contentType = NotificationContentType.RECAP,
-                deepLink = "fridamusic://recap?period=$kind&year=${from.year}&month=${from.monthValue}",
-                source = "local_listening_recap",
-                reason = "Completed local listening period",
-                timestamp = end,
-            )
         }
     }
     private companion object {
-        const val QUERY_LIMIT = 20
-        const val TYPE_LIMIT = 10
-        const val UNSEEN_QUERY_LIMIT = 40
-        const val CACHED_UNSEEN_QUERY_LIMIT = 80
-        const val RECENT_SONG_QUERY_LIMIT = 40
-        const val ALBUM_QUERY_LIMIT = 40
-        const val RETENTION_CANDIDATE_LIMIT = 16
+        const val QUERY_LIMIT = 40
+        const val TYPE_LIMIT = 32
+        const val SONG_TYPE_LIMIT = 40
+        const val SONG_CACHE_SHARE = 20
+        const val FAVORITE_SHARE = 8
+        const val UNSEEN_QUERY_LIMIT = 80
+        const val CACHED_UNSEEN_QUERY_LIMIT = 120
+        const val RECENT_SONG_QUERY_LIMIT = 80
+        const val ALBUM_QUERY_LIMIT = 60
+        const val RETENTION_CANDIDATE_LIMIT = 32
         const val DAILY_DISCOVER_ROTATION_SALT = 13
         const val ALBUM_ROTATION_SALT = 7
-        const val RELEASE_CACHE_WINDOW_DAYS = 120L
-        const val MIN_RECAP_PLAYS = 5
-        val FORGOTTEN_RECENT_WINDOW_MILLIS = TimeUnit.DAYS.toMillis(30)
-        val FORGOTTEN_FALLBACK_WINDOW_MILLIS = TimeUnit.DAYS.toMillis(7)
-        val ARTIST_FAMILIARITY_MILLIS = TimeUnit.DAYS.toMillis(180)
+        const val ARTIST_ROTATION_SALT = 19
+        const val PLAYLIST_ROTATION_SALT = 31
+        const val FORGOTTEN_ROTATION_SALT = 23
+        const val KEEP_LISTENING_ROTATION_SALT = 37
+        const val RETENTION_ROTATION_SALT = 41
     }
 }

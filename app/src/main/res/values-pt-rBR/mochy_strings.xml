@@ -1247,9 +1247,9 @@ acesso rápido</string>
     <string name="transition_off">Desativada (não gosto de diversão)</string>
     <string name="transition_off_desc">Cada música termina antes de a próxima começar</string>
     <string name="transition_selected">Selecionada</string>
-    <string name="transition_auto">Transição automática</string>
+    <string name="transition_auto">Fade auto</string>
     <string name="transition_auto_desc">Uma transição suave de %1$d segundos entre cada música e a próxima</string>
-    <string name="transition_manual">Transição manual</string>
+    <string name="transition_manual">Fade manual</string>
     <string name="transition_manual_desc">Escolha por quanto tempo cada música se mistura à próxima</string>
     <string name="transition_manual_length">Duração</string>
     <string name="transition_seconds">%1$ds</string>

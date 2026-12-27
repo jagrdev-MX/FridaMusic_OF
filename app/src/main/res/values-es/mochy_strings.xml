@@ -1143,8 +1143,8 @@
     <string name="transition_music_heading">Transiciones musicales</string>
     <string name="transition_off">Desactivadas</string>
     <string name="transition_selected">Seleccionado</string>
-    <string name="transition_auto">Fundido cruzado automático</string>
-    <string name="transition_manual">Fundido cruzado manual</string>
+    <string name="transition_auto">Fundido auto</string>
+    <string name="transition_manual">Fundido manual</string>
     <string name="transition_manual_length">Duración</string>
     <string name="transition_seconds">%1$ds</string>
     <string name="transition_crossmix">CrossMix</string>

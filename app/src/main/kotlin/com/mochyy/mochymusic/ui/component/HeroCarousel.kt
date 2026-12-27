@@ -782,17 +782,14 @@ private fun HeroPager(
             if (dragging) return@LaunchedEffect
             // paused while backgrounded so the hero stops waking every 5.5 s and prefetching 1200 px covers
             heroLifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                // An interrupted swipe or transition must not leave two half-visible covers on return.
-                if (!dragging && abs(pagerState.currentPageOffsetFraction) > 0.001f) {
-                    pagerState.scrollToPage(pagerState.currentPage)
-                }
                 while (true) {
                     val onGacha = items[pagerState.currentPage.mod(items.size)] is GachaItem
                     // the gacha card waits for you, twice as long while idle, and once it has rolled it stays until you swipe on
                     if (onGacha && gacha.phase != GachaPhase.Idle) return@repeatOnLifecycle
                     delay(if (onGacha) HeroAdvanceMillis * 2 else HeroAdvanceMillis)
                     // scrolled away there's nothing to show the next card to, and mid transition or under the player nobody's looking either
-                    if (heroScrollProgressProvider() > HeroStillFrom || heroHeld() || pagerState.isScrollInProgress) continue
+                    if (heroScrollProgressProvider() > HeroStillFrom || heroHeld()) continue
+                    var hiddenDuringAdvance = false
                     try {
                         coroutineScope {
                             val advance = launch {
@@ -804,12 +801,17 @@ private fun HeroPager(
                             val hidden = launch {
                                 snapshotFlow { heroHeld() || heroScrollProgressProvider() > HeroStillFrom }
                                     .first { it }
+                                hiddenDuringAdvance = true
                                 advance.cancel()
                             }
                             try { advance.join() } finally { hidden.cancel() }
                         }
                     } finally {
-                        if (!draggingState.value && abs(pagerState.currentPageOffsetFraction) > 0.001f) {
+                        // Only clean up an automatic advance interrupted by leaving Home/backgrounding.
+                        // A finger drag and its fling belong entirely to HorizontalPager.
+                        if ((hiddenDuringAdvance || heroHeld() || !heroLifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) &&
+                            !draggingState.value && abs(pagerState.currentPageOffsetFraction) > 0.001f
+                        ) {
                             withContext(NonCancellable) { pagerState.scrollToPage(pagerState.currentPage) }
                         }
                     }

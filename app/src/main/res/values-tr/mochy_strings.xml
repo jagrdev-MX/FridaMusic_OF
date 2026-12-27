@@ -1093,9 +1093,9 @@
     <string name="transition_off">Kapalı (eğlenmekten nefret ediyorum)</string>
     <string name="transition_off_desc">Her şarkı bir sonraki başlamadan sonlanır</string>
     <string name="transition_selected">Seçili</string>
-    <string name="transition_auto">Otomatik Crossfade</string>
+    <string name="transition_auto">Oto Fade</string>
     <string name="transition_auto_desc">Her şarkıdan sonrakine yumuşak, %1$d saniyelik bir geçiş</string>
-    <string name="transition_manual">Manuel Crossfade</string>
+    <string name="transition_manual">Manuel Fade</string>
     <string name="transition_manual_desc">Her şarkının sonrakine ne kadar sürede karışacağını seç</string>
     <string name="transition_manual_length">Uzunluk</string>
     <string name="transition_seconds">%1$ds</string>

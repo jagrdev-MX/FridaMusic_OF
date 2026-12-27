@@ -82,6 +82,7 @@ internal object NotificationScoreEngine {
     private fun relevance(candidate: NotificationCandidate): Int = when {
         candidate.source.contains("followed_artist") -> 22
         candidate.source.contains("liked_") -> 18
+        candidate.source.contains("related_artists") -> 20
         candidate.source.contains("local_recent_history") -> 14
         candidate.source.contains("forgotten") -> 12
         candidate.type == NotificationCandidateType.RECAP_AVAILABLE -> 26

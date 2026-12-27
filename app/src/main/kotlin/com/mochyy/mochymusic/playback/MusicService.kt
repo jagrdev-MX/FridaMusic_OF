@@ -6107,7 +6107,9 @@ class MusicService :
         var heardMs = 0L
         var lastClock = android.os.SystemClock.elapsedRealtime()
         var lastPosition = incoming.currentPosition
-        while (currentCoroutineContext().isActive && heardMs < durationMs) {
+        var bufferingCover = 0f
+        var stalledSince = 0L
+        while (currentCoroutineContext().isActive && (heardMs < durationMs || bufferingCover > 0f)) {
             delay(frameMs)
             val now = android.os.SystemClock.elapsedRealtime()
             if (player !== incoming || fadingPlayer !== outgoing) break
@@ -6115,12 +6117,22 @@ class MusicService :
             val wallMs = now - lastClock
             val movedMs = position - lastPosition
             val speed = incoming.playbackParameters.speed.takeIf { it > 0f } ?: 1f
+            val incomingStalled = incoming.playWhenReady && !incoming.isPlaying && outgoing.isPlaying
+            if (incoming.playWhenReady && !incoming.isPlaying) {
+                if (stalledSince == 0L) stalledSince = now
+                if (now - stalledSince >= CrossfadeStartWaitMs) break
+            } else stalledSince = 0L
+            // A short provider/decoder stall must not leave both songs inaudible halfway
+            // through a plain fade. Ease the outgoing song back in until the new one plays.
+            val coverStep = (wallMs.toFloat() / 180f).coerceIn(0f, 1f)
+            bufferingCover = if (incomingStalled) (bufferingCover + coverStep).coerceAtMost(1f)
+                else (bufferingCover - coverStep).coerceAtLeast(0f)
             heardMs += when {
+                !incoming.isPlaying -> 0L
                 // the ordinary case: as far as the song really got, at the speed it plays at
                 movedMs in 0..(wallMs * 4 + 250) -> (movedMs / speed).toLong()
-                // a seek or another song picked mid-fade: the clock carries it on; a pause holds both songs where they are
-                incoming.isPlaying -> wallMs
-                else -> 0L
+                // a seek or another song picked mid-fade: the clock carries it on
+                else -> wallMs
             }
             lastClock = now
             lastPosition = position
@@ -6140,8 +6152,8 @@ class MusicService :
             }
             try {
                 // the new song fades up to the volume it should have now, starting from the old one's ended at 0 or a fifth when muted or ducked
-                incoming.volume = targetVolume() * inGain.toFloat()
-                outgoing.volume = startVolume * outGain.toFloat()
+                incoming.volume = targetVolume() * inGain.toFloat() * (1f - bufferingCover)
+                outgoing.volume = startVolume * maxOf(outGain.toFloat(), bufferingCover)
             } catch (e: Exception) {
                 break
             }
@@ -6871,20 +6883,25 @@ class MusicService :
             crossmixPairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
             val pairedOutgoing = outgoing
             val pairListener = object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                private fun followPlaybackIntent() {
                     if (!crossmixDirector.isTransitioning || fadingPlayer !== pairedOutgoing) {
                         incoming.removeListener(this)
                         return
                     }
-                    // pause and resume both sides together; an outgoing side that has played out stays put
-                    if (isPlaying) {
-                        val finished = pairedOutgoing.playbackState == Player.STATE_ENDED ||
-                            (pairedOutgoing.duration > 0 && pairedOutgoing.currentPosition >= pairedOutgoing.duration - 250)
-                        if (!finished) pairedOutgoing.play()
-                    } else {
+                    // Buffering is not a user pause. Keep the outgoing song audible while the
+                    // incoming provider/decoder briefly stalls during an active overlap.
+                    if (!incoming.playWhenReady) {
                         pairedOutgoing.pause()
+                        return
                     }
+                    val finished = pairedOutgoing.playbackState == Player.STATE_ENDED ||
+                        (pairedOutgoing.duration > 0 && pairedOutgoing.currentPosition >= pairedOutgoing.duration - 250)
+                    if (!finished && !pairedOutgoing.playWhenReady) pairedOutgoing.play()
                 }
+
+                override fun onIsPlayingChanged(isPlaying: Boolean) = followPlaybackIntent()
+
+                override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = followPlaybackIntent()
             }
             incoming.addListener(pairListener)
             crossmixPairListener = incoming to pairListener

@@ -1277,8 +1277,8 @@
     <string name="transition_music_heading">Music transitions</string>
     <string name="transition_off">Off (I hate having fun)</string>
     <string name="transition_selected">Selected</string>
-    <string name="transition_auto">Auto Crossfade</string>
-    <string name="transition_manual">Manual Crossfade</string>
+    <string name="transition_auto">Auto fade</string>
+    <string name="transition_manual">Manual fade</string>
     <string name="transition_manual_length">Length</string>
     <string name="transition_seconds">%1$ds</string>
     <string name="transition_crossmix">CrossMix</string>

@@ -1070,9 +1070,9 @@
     <string name="transition_off">끄기</string>
     <string name="transition_off_desc">곡이 끝난 뒤 다음 곡을 시작합니다</string>
     <string name="transition_selected">선택됨</string>
-    <string name="transition_auto">자동 크로스페이드</string>
+    <string name="transition_auto">자동 페이드</string>
     <string name="transition_auto_desc">모든 곡을 다음 곡과 %1$d초 동안 부드럽게 연결합니다</string>
-    <string name="transition_manual">수동 크로스페이드</string>
+    <string name="transition_manual">수동 페이드</string>
     <string name="transition_manual_desc">다음 곡과 연결할 시간을 선택합니다</string>
     <string name="transition_manual_length">길이</string>
     <string name="transition_seconds">%1$d초</string>

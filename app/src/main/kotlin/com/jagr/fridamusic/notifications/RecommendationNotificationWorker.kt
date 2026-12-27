@@ -34,6 +34,7 @@ import com.mochyy.mochymusic.constants.LastAppOpenAtKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.concurrent.TimeUnit
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -90,7 +91,18 @@ class RecommendationNotificationWorker(
                 applicationContext,
                 RecommendationNotificationWorkerEntryPoint::class.java,
             ).musicDatabase()
-            val candidates = NotificationCandidateProvider(database).getCandidates(now, preferences[MutedArtistReleaseNotificationsKey].orEmpty())
+            if (isForcedInternalTest && inputData.getString(FORCE_TEST_TYPE_INPUT_KEY) == NotificationCandidateType.NEW_RELEASE.name &&
+                database.verifiedNotificationReleases(now - TimeUnit.DAYS.toMillis(14), now, 1).isEmpty()
+            ) {
+                NotificationReleaseRefreshWorker.scanForVerifiedReleases(
+                    database, preferences[MutedArtistReleaseNotificationsKey].orEmpty(), followedLimit = 1, relatedLimit = 1,
+                )
+            }
+            val candidates = NotificationCandidateProvider(database).getCandidates(
+                now,
+                preferences[MutedArtistReleaseNotificationsKey].orEmpty(),
+                includeVerifiedReleasePreview = isForcedInternalTest,
+            )
                 .filter { RecommendationNotificationManager.canPost(applicationContext, it.type) }
             Timber.tag(TAG).d("Candidate count=%d", candidates.size)
 

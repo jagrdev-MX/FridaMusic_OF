@@ -23,7 +23,7 @@ internal object RecommendationNotificationManager {
     const val LOCAL_PLAYLIST_DEEP_LINK_PATTERN = "fridamusic://local-playlist/{playlistId}"
     const val HISTORY_DEEP_LINK_PATTERN = "fridamusic://history"
     const val NOTIFICATIONS_DEEP_LINK_PATTERN = "fridamusic://notifications"
-    const val RECAP_DEEP_LINK_PATTERN = "fridamusic://recap?period={period}&offset={offset}"
+    const val RECAP_DEEP_LINK_PATTERN = "fridamusic://recap?period={period}&year={year}&month={month}"
 
     private const val RECOMMENDATIONS_CHANNEL_ID = "music_recommendations"
     private const val RECAP_CHANNEL_ID = "frida_recaps"

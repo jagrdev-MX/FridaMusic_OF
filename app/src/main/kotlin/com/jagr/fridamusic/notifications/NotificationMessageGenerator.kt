@@ -31,10 +31,12 @@ internal object NotificationMessageGenerator {
             )
         }.toMutableList()
 
-        if (
-            candidate.type != NotificationCandidateType.NEW_RELEASE &&
-            candidate.type != NotificationCandidateType.RECAP_AVAILABLE
-        ) {
+        if (candidate.type in setOf(
+                NotificationCandidateType.RECOMMENDED_SONG,
+                NotificationCandidateType.DAILY_DISCOVER,
+                NotificationCandidateType.FORGOTTEN_FAVORITE,
+                NotificationCandidateType.KEEP_LISTENING,
+            )) {
             val timeIndex = timeOfDayIndex(now)
             templates += MessageTemplate(
                 id = "${candidate.type.name}:time:$timeIndex",

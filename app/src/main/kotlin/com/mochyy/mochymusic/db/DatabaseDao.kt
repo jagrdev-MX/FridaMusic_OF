@@ -2260,6 +2260,17 @@ interface DatabaseDao {
     fun notificationUnplayedCachedSongs(limit: Int = 80): Flow<List<Song>>
 
     @Transaction
+    @Query("""
+        SELECT song.* FROM song
+        WHERE song.liked = 1
+          AND (song.likedDate IS NULL OR song.likedDate <= :olderThan OR song.totalPlayTime > 0)
+          AND NOT EXISTS (SELECT 1 FROM event WHERE event.songId = song.id AND event.timestamp >= :recentSince)
+        ORDER BY song.totalPlayTime DESC, song.rowId DESC
+        LIMIT :limit
+    """)
+    fun notificationForgottenLikedSongs(olderThan: LocalDateTime, recentSince: Long, limit: Int): Flow<List<Song>>
+
+    @Transaction
     @Query("SELECT album.*, 0 AS songCountListened, 0 AS timeListened FROM album WHERE bookmarkedAt IS NOT NULL AND isLocal = 0 ORDER BY bookmarkedAt DESC LIMIT :limit")
     fun notificationFavoriteAlbums(limit: Int = 10): Flow<List<Album>>
 
@@ -2326,6 +2337,7 @@ interface DatabaseDao {
         JOIN song_artist_map candidate_artist_song ON candidate_artist_song.artistId = artist.id
         JOIN related_song_map candidate_relation
           ON candidate_relation.relatedSongId = candidate_artist_song.songId
+        LEFT JOIN notification_artist_scan scan ON scan.artistId = artist.id
         WHERE artist.isLocal = 0
           AND NOT EXISTS (
               SELECT 1
@@ -2334,7 +2346,7 @@ interface DatabaseDao {
               WHERE heard_artist_song.artistId = artist.id
           )
         GROUP BY artist.id
-        ORDER BY artist.lastUpdateTime DESC, songCount DESC
+        ORDER BY COALESCE(scan.scannedAt, 0) ASC, songCount DESC, artist.lastUpdateTime DESC
         LIMIT :limit
         """,
     )
@@ -2346,10 +2358,12 @@ interface DatabaseDao {
         SELECT *,
                (SELECT COUNT(*) FROM playlist_song_map WHERE playlistId = playlist.id) AS songCount
         FROM playlist
-        WHERE browseId IS NOT NULL
-          AND bookmarkedAt IS NULL
-          AND isLocal = 0
-        ORDER BY lastUpdateTime DESC
+        WHERE playlist.id NOT IN ('LP_LIKED', 'LP_DOWNLOADED')
+          AND (browseId IS NOT NULL OR EXISTS (
+              SELECT 1 FROM playlist_song_map WHERE playlistId = playlist.id
+          ))
+        ORDER BY CASE WHEN browseId IS NOT NULL AND bookmarkedAt IS NULL THEN 0 ELSE 1 END,
+                 lastUpdateTime DESC
         LIMIT :limit
         """,
     )
@@ -2381,8 +2395,12 @@ interface DatabaseDao {
     suspend fun knownNotificationReleaseIds(artistId: String): List<String>
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertKnownNotificationReleases(releases: List<KnownNotificationRelease>)
-    @Query("SELECT known.* FROM notification_known_release AS known JOIN artist ON artist.id = known.artistId WHERE known.pending = 1 AND artist.bookmarkedAt IS NOT NULL AND known.releaseAt >= :since ORDER BY known.releaseAt DESC LIMIT :limit")
+    @Query("SELECT known.* FROM notification_known_release AS known JOIN artist ON artist.id = known.artistId WHERE known.pending = 1 AND known.releaseAt >= :since ORDER BY known.releaseAt DESC LIMIT :limit")
     suspend fun pendingNotificationReleases(since: Long, limit: Int): List<KnownNotificationRelease>
+    @Query("SELECT known.* FROM notification_known_release AS known JOIN artist ON artist.id = known.artistId WHERE known.releaseAt >= :since AND known.releaseAt <= :now ORDER BY known.releaseAt DESC LIMIT :limit")
+    suspend fun verifiedNotificationReleases(since: Long, now: Long, limit: Int): List<KnownNotificationRelease>
+    @Query("UPDATE notification_known_release SET releaseAt = :releaseAt WHERE artistId = :artistId AND releaseId = :releaseId AND releaseAt = 0")
+    suspend fun dateKnownNotificationRelease(artistId: String, releaseId: String, releaseAt: Long)
     @Query("UPDATE notification_known_release SET pending = 0 WHERE releaseId = :releaseId")
     fun markNotificationReleaseDelivered(releaseId: String)
     @Query("DELETE FROM notification_known_release WHERE observedAt < :cutoff")
