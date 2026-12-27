@@ -96,7 +96,7 @@ internal object RecommendationNotificationManager {
         )
 
         val builder = NotificationCompat.Builder(context, channelFor(candidate.type))
-            .setSmallIcon(R.drawable.ic_stat_name)
+            .setSmallIcon(R.drawable.mochy_notification)
             .setContentTitle(message.title)
             .setContentText(message.body)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)

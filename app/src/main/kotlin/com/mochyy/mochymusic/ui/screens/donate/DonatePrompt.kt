@@ -16,6 +16,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.mochyy.mochymusic.ui.launch.LaunchGate
 import com.mochyy.mochymusic.core.MonochromeAccess
 import com.mochyy.mochymusic.modules.browser.WebCheckRunner
 import com.mochyy.mochymusic.ui.component.BottomSheetState
@@ -84,6 +85,8 @@ fun DonatePromptScheduler(enabled: Boolean) {
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(context, lifecycle, sheet, otherSheets, playerSheet) {
+        LaunchGate.awaitIntro(timeoutMillis = 15_000L)
+        delay(3_500L)
         while (true) {
             if (enabledState.value && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                 (fridaDue(context, System.currentTimeMillis()) || MonochromeAccess.shouldRemind(context))
