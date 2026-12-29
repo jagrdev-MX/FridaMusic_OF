@@ -31,16 +31,16 @@ class DocumentTree(private val resolver: ContentResolver, private val tree: Uri)
         return id
     }
 
-    // writes a file called [name] inside [parentId], replacing one that's already there so an export run twice stays tidy
+    // Keep an earlier export when its contents changed; discard a newly written identical copy.
     fun write(parentId: String, name: String, block: (OutputStream) -> Unit) {
         val children = childrenOf(parentId)
-        val key = name.lowercase()
-        children.remove(key)?.let { old -> runCatching { DocumentsContract.deleteDocument(resolver, documentUri(old)) } }
+        val earlier = children.filterKeys { isVersionOf(it, name) }.values.toList()
+        val candidate = if (earlier.isEmpty()) name else availableName(children, name)
         // a generic type, so the provider never tacks a second extension onto the name
-        val uri = DocumentsContract.createDocument(resolver, documentUri(parentId), "application/octet-stream", name)
-            ?: throw IOException("couldn't make the file $name")
+        val uri = DocumentsContract.createDocument(resolver, documentUri(parentId), "application/octet-stream", candidate)
+            ?: throw IOException("couldn't make the file $candidate")
         try {
-            val raw = resolver.openOutputStream(uri, "w") ?: throw IOException("couldn't open $name")
+            val raw = resolver.openOutputStream(uri, "w") ?: throw IOException("couldn't open $candidate")
             val buffered = BufferedOutputStream(raw, 256 * 1024)
             buffered.use { out ->
                 block(out)
@@ -52,8 +52,50 @@ class DocumentTree(private val resolver: ContentResolver, private val tree: Uri)
             runCatching { DocumentsContract.deleteDocument(resolver, uri) }
             throw error
         }
-        children[key] = DocumentsContract.getDocumentId(uri)
+        if (earlier.any { sameContent(uri, documentUri(it)) }) {
+            if (!DocumentsContract.deleteDocument(resolver, uri)) throw IOException("couldn't remove an identical export")
+            return
+        }
+        children[candidate.lowercase()] = DocumentsContract.getDocumentId(uri)
     }
+
+    private fun isVersionOf(candidate: String, original: String): Boolean {
+        val key = original.lowercase()
+        if (candidate == key) return true
+        val dot = key.lastIndexOf('.')
+        val stem = if (dot > 0) key.substring(0, dot) else key
+        val extension = if (dot > 0) key.substring(dot) else ""
+        return candidate.startsWith("$stem (") && candidate.endsWith(")$extension") &&
+            candidate.removePrefix("$stem (").removeSuffix(")$extension").toIntOrNull() != null
+    }
+
+    private fun availableName(children: Map<String, String>, original: String): String {
+        val dot = original.lastIndexOf('.')
+        val stem = if (dot > 0) original.substring(0, dot) else original
+        val extension = if (dot > 0) original.substring(dot) else ""
+        for (number in 2..9999) {
+            val candidate = "$stem ($number)$extension"
+            if (candidate.lowercase() !in children) return candidate
+        }
+        throw IOException("too many exported copies of $original")
+    }
+
+    private fun sameContent(first: Uri, second: Uri): Boolean = runCatching {
+        fun digest(uri: Uri): ByteArray {
+            val input = resolver.openInputStream(uri) ?: throw IOException("couldn't compare export")
+            val hash = java.security.MessageDigest.getInstance("SHA-256")
+            input.use { stream ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = stream.read(buffer)
+                    if (count < 0) break
+                    hash.update(buffer, 0, count)
+                }
+            }
+            return hash.digest()
+        }
+        digest(first).contentEquals(digest(second))
+    }.getOrDefault(false)
 
     private fun documentUri(id: String): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
 
@@ -61,13 +103,13 @@ class DocumentTree(private val resolver: ContentResolver, private val tree: Uri)
         val out = HashMap<String, String>()
         val query = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
         val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-        runCatching {
-            resolver.query(query, columns, null, null, null)?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    val id = cursor.getString(0) ?: continue
-                    val name = cursor.getString(1) ?: continue
-                    out[name.lowercase()] = id
-                }
+        val cursor = resolver.query(query, columns, null, null, null)
+            ?: throw IOException("couldn't list the selected folder")
+        cursor.use {
+            while (cursor.moveToNext()) {
+                val id = cursor.getString(0) ?: continue
+                val name = cursor.getString(1) ?: continue
+                out[name.lowercase()] = id
             }
         }
         out

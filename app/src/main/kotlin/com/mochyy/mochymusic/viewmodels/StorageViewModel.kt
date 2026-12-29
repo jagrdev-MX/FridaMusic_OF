@@ -3,10 +3,13 @@
 package com.mochyy.mochymusic.viewmodels
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Environment
 import android.os.StatFs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.documentfile.provider.DocumentFile
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadService
 import coil3.SingletonImageLoader
@@ -85,6 +88,8 @@ data class PlaceChoice(
     val places: List<StoragePlace>,
     val current: StoragePlace,
     val bytesToMove: Long,
+    val unavailable: Boolean,
+    val legacySharedPath: String?,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -97,6 +102,8 @@ class StorageViewModel @Inject constructor(
     private val mover: StorageMover,
     private val exporter: DownloadExporter,
 ) : ViewModel() {
+
+    private val exportFolderPrefs = context.getSharedPreferences("storage_export_folder", Context.MODE_PRIVATE)
 
     val moveStep: StateFlow<MoveStep> = mover.step
     val exportStep: StateFlow<ExportStep> = exporter.step
@@ -155,15 +162,37 @@ class StorageViewModel @Inject constructor(
 
     /** the drives on offer for [kind], read off the main thread since it measures the folder */
     suspend fun placeChoice(kind: StoredKind): PlaceChoice = withContext(Dispatchers.IO) {
-        PlaceChoice(StoragePlaces.places(context), StoragePlaces.placeOf(context, kind), mover.bytesToMove(kind))
+        PlaceChoice(
+            StoragePlaces.places(context), StoragePlaces.placeOf(context, kind), mover.bytesToMove(kind),
+            StoragePlaces.hasUnavailablePlace(context, kind), StoragePlaces.legacySharedRoot(context, kind)?.path,
+        )
     }
 
-    // a folder from the folder picker as the place mochy would save into, or null when it isn't on the phone or a card
-    suspend fun pickedFolder(tree: android.net.Uri): StoragePlace? = withContext(Dispatchers.IO) {
-        StoragePlaces.folderFromTree(context, tree)?.let { StoragePlaces.folderPlace(context, StoragePlaces.rootForPicked(it)) }
+    fun recoverLegacyDownloads(tree: android.net.Uri) = mover.recoverLegacyDownloads(tree)
+
+    /** A SAF folder is for exported plain files only, never Media3's active cache. */
+    suspend fun selectedExportFolder(): Pair<Uri, String>? = withContext(Dispatchers.IO) {
+        runCatching {
+            val tree = exportFolderPrefs.getString("tree", null)?.let(Uri::parse) ?: return@runCatching null
+            if (context.contentResolver.persistedUriPermissions.none { it.uri == tree && it.isWritePermission }) return@runCatching null
+            val folder = DocumentFile.fromTreeUri(context, tree)?.takeIf { it.isDirectory && it.canWrite() }
+                ?: return@runCatching null
+            tree to (folder.name ?: tree.lastPathSegment.orEmpty())
+        }.getOrNull()
     }
 
-    fun needsFolderAccess(place: StoragePlace): Boolean = StoragePlaces.needsFolderAccess(context, place.root)
+    suspend fun selectExportFolder(tree: Uri): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+            val folder = DocumentFile.fromTreeUri(context, tree)
+                ?.takeIf { it.isDirectory && it.canRead() && it.canWrite() }
+                ?: error("Selected folder is unavailable or read-only")
+            check(exportFolderPrefs.edit().putString("tree", tree.toString()).commit())
+            folder.name ?: tree.lastPathSegment.orEmpty()
+        }
+    }
 
     fun move(kind: StoredKind, to: StoragePlace) = mover.move(kind, to)
 
@@ -210,7 +239,9 @@ class StorageViewModel @Inject constructor(
         val db = sizeOf(databases)
         val localCovers = com.mochyy.mochymusic.importer.LocalArtwork.sizeOnDisk(context)
         // only what sits in the data folder comes off it before the rest is counted, a folder on a card was never in it
-        val onCards = listOf(songCacheDir to songCache, downloadDir to downloadedSongs).filter { (dir, _) -> dir.parentFile != context.filesDir }
+        val onCards = listOf(songCacheDir to songCache, downloadDir to downloadedSongs).filter { (dir, _) ->
+            !dir.canonicalFile.toPath().startsWith(context.dataDir.canonicalFile.toPath())
+        }
         val rest = (sizeOf(dataDir) - (cache + downloads - onCards.sumOf { it.second }) - db - localCovers).coerceAtLeast(0L)
         val apk = context.applicationInfo.run {
             (listOf(sourceDir) + splitSourceDirs.orEmpty()).sumOf { File(it).length() }

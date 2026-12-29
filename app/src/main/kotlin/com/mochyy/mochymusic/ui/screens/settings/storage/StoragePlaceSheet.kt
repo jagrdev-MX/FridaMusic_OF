@@ -1,11 +1,7 @@
-// storage → choose where downloads or the cache are saved: this phone or any folder picked with the folder picker, then a move and one restart
+// storage → Media3 cache locations stay in app-private storage; legacy shared folders can be recovered through SAF
 
 package com.mochyy.mochymusic.ui.screens.settings.storage
 
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -84,15 +80,16 @@ fun PopupSheetState.showStoragePlaceSheet(viewModel: StorageViewModel, kind: Sto
             val choice = pick.choice
             val target = pick.picked
             val moving = step as? MoveStep.Working
-            val canMove = moving == null && choice != null && target != null && target.root != choice.current.root && pick.fits(target)
+            val canMove = moving == null && choice != null && target != null && target.root != choice.current.root && pick.fits(target) &&
+                !(kind == StoredKind.Downloads && choice.unavailable)
             val title = stringResource(
                 if (kind == StoredKind.Downloads) R.string.storage_place_move_downloads_title else R.string.storage_place_move_cache_title,
                 target?.label.orEmpty(),
             )
             val message = if (kind == StoredKind.Downloads) {
-                stringResource(R.string.storage_place_move_downloads_message, formatSize(choice?.bytesToMove ?: 0L))
+                stringResource(R.string.storage_place_private_move_downloads_message, formatSize(choice?.bytesToMove ?: 0L))
             } else {
-                stringResource(R.string.storage_place_move_cache_message)
+                stringResource(R.string.storage_place_private_move_cache_message)
             }
             val action = stringResource(R.string.storage_place_move_action)
             SheetPillButton(
@@ -108,56 +105,34 @@ fun PopupSheetState.showStoragePlaceSheet(viewModel: StorageViewModel, kind: Sto
             )
         },
     ) {
-        PlaceSheetContent(viewModel, kind, pick)
+        PlaceSheetContent(viewModel, kind, pick, popup)
     }
 }
 
 @Composable
-private fun PlaceSheetContent(viewModel: StorageViewModel, kind: StoredKind, pick: PlacePick) {
+private fun PlaceSheetContent(viewModel: StorageViewModel, kind: StoredKind, pick: PlacePick, popup: PopupSheetState) {
     LaunchedEffect(kind) { if (pick.choice == null) pick.choice = viewModel.placeChoice(kind) }
     val step by viewModel.moveStep.collectAsState()
     val choice = pick.choice
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // a picked folder waiting on all files access before it can be moved to
-    var waiting by remember { mutableStateOf<StoragePlace?>(null) }
-    var problem by remember { mutableStateOf<Int?>(null) }
-
-    fun accessAnswered() {
-        val place = waiting ?: return
-        if (viewModel.needsFolderAccess(place)) {
-            problem = R.string.storage_place_no_access
-        } else {
-            waiting = null
-            problem = null
-            pick.picked = place
-        }
+    var exportFolderLabel by remember { mutableStateOf<String?>(null) }
+    var folderProblem by remember { mutableStateOf(false) }
+    LaunchedEffect(kind) {
+        if (kind == StoredKind.Downloads) exportFolderLabel = viewModel.selectedExportFolder()?.second
     }
-    val accessSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { accessAnswered() }
-    val storagePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accessAnswered() }
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val place = viewModel.pickedFolder(tree)
-            problem = null
-            when {
-                place == null -> problem = R.string.storage_place_folder_unsupported
-                viewModel.needsFolderAccess(place) -> waiting = place
-                else -> {
-                    waiting = null
-                    pick.picked = place
-                }
-            }
-        }
+    val recoveryPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) popup.showConfirm(
+            title = context.getString(R.string.storage_recovery_title),
+            message = context.getString(R.string.storage_recovery_confirm),
+            action = context.getString(R.string.storage_recovery_action),
+        ) { viewModel.recoverLegacyDownloads(tree) }
     }
-    fun askForAccess() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val own = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.fromParts("package", context.packageName, null))
-            // some phones don't have the page for one app, only the list of them
-            runCatching { accessSettings.launch(own) }
-                .onFailure { runCatching { accessSettings.launch(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } }
-        } else {
-            storagePermission.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+    val exportFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) scope.launch {
+            viewModel.selectExportFolder(tree)
+                .onSuccess { exportFolderLabel = it; folderProblem = false }
+                .onFailure { folderProblem = true }
         }
     }
 
@@ -173,11 +148,10 @@ private fun PlaceSheetContent(viewModel: StorageViewModel, kind: StoredKind, pic
             Spacer(Modifier.height(140.dp))
             return@Column
         }
-        // this phone, every mounted memory card (no extra permissions needed), plus the current or picked custom folder
+        // The phone and mounted app-private card folders are the only active Media3 destinations.
         val rows = buildList {
             addAll(choice.places)
             if (none { it.root == choice.current.root }) add(choice.current)
-            pick.picked?.let { picked -> if (none { it.root == picked.root }) add(picked) }
         }
         val activePlace = pick.picked ?: choice.current
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -190,27 +164,38 @@ private fun PlaceSheetContent(viewModel: StorageViewModel, kind: StoredKind, pic
                     onClick = { pick.picked = place },
                 )
             }
-            ChooseFolderRow(onClick = { folderPicker.launch(null) })
+            if (kind == StoredKind.Downloads && choice.legacySharedPath != null) {
+                ChooseFolderRow(stringResource(R.string.storage_recovery_pick), onClick = { recoveryPicker.launch(null) })
+            }
+            if (kind == StoredKind.Downloads) {
+                ChooseFolderRow(stringResource(R.string.storage_place_choose_export_folder), onClick = { exportFolderPicker.launch(null) })
+                exportFolderLabel?.let { label ->
+                    Text(stringResource(R.string.storage_place_export_folder_selected, label),
+                        style = storageText(12f, FontWeight.Medium, StorageMuted, -0.1f))
+                }
+            }
         }
-        waiting?.let { place -> AccessCard(place.label, onAllow = ::askForAccess) }
         val failed = step is MoveStep.Failed
         val note = when {
-            failed -> stringResource(R.string.storage_move_failed)
-            problem != null -> stringResource(problem!!)
+            failed -> (step as MoveStep.Failed).message
+            folderProblem -> stringResource(R.string.storage_place_export_folder_failed)
+            choice.legacySharedPath != null && kind == StoredKind.Downloads -> stringResource(R.string.storage_recovery_note, choice.legacySharedPath)
+            choice.legacySharedPath != null -> stringResource(R.string.storage_place_cache_legacy, choice.legacySharedPath)
+            choice.unavailable -> stringResource(R.string.storage_place_unavailable)
             !activePlace.isPhone && !activePlace.isFolder -> stringResource(R.string.storage_place_card_note)
-            else -> stringResource(R.string.storage_place_folder_note)
+            else -> stringResource(R.string.storage_place_private_note)
         }
         Text(
             note,
-            style = storageText(12f, FontWeight.Medium, if (failed || problem != null) StorageDanger else StorageMuted, -0.1f),
+            style = storageText(12f, FontWeight.Medium, if (failed || folderProblem || choice.unavailable) StorageDanger else StorageMuted, -0.1f),
             modifier = Modifier.padding(top = 14.dp, start = 4.dp, end = 4.dp),
         )
     }
 }
 
-// the button that opens android's folder picker, in the rows' own style
+// The picker only reads a legacy cache for an explicit recovery.
 @Composable
-private fun ChooseFolderRow(onClick: () -> Unit) {
+private fun ChooseFolderRow(label: String, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -226,41 +211,7 @@ private fun ChooseFolderRow(onClick: () -> Unit) {
     ) {
         PlaceIcon(rememberVectorPainter(Icons.Rounded.CreateNewFolder))
         Spacer(Modifier.width(14.dp))
-        Text(stringResource(R.string.storage_place_choose_folder), style = storageText(16f, FontWeight.SemiBold, tracking = -0.3f))
-    }
-}
-
-// why mochy needs all files access for the picked folder, and the way to give it
-@Composable
-private fun AccessCard(folder: String, onAllow: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .padding(top = 10.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(MenuRowSurface)
-            .padding(16.dp),
-    ) {
-        Text(
-            stringResource(R.string.storage_place_access_needed, folder),
-            style = storageText(13f, FontWeight.Medium, Color.White, -0.1f),
-        )
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .padding(top = 12.dp)
-                .fillMaxWidth()
-                .height(42.dp)
-                .clip(CircleShape)
-                .background(Color.White)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = RemoteFocus,
-                    onClick = onAllow,
-                ),
-        ) {
-            Text(stringResource(R.string.storage_place_allow_access), style = storageText(14f, FontWeight.SemiBold, Color.Black, -0.2f))
-        }
+        Text(label, style = storageText(16f, FontWeight.SemiBold, tracking = -0.3f))
     }
 }
 

@@ -68,6 +68,21 @@
     <string name="storage_place_move_downloads_message">Las descargas se pausarán mientras se copia %1$s. FridaMusic se reiniciará al terminar y se eliminará la copia anterior.</string>
     <string name="storage_place_move_cache_message">Se borrará la caché actual y FridaMusic se reiniciará. Después, las canciones que reproduzcas se guardarán en la nueva ubicación.</string>
     <string name="storage_place_move_action">Mover y reiniciar</string>
+    <string name="storage_place_private_note">Las descargas y la caché de reproducción usan almacenamiento privado de la app en este teléfono o en una tarjeta montada. Para copiar canciones a otra carpeta, usa Exportar descargas.</string>
+    <string name="storage_place_choose_export_folder">Seleccionar carpeta de exportación</string>
+    <string name="storage_place_export_folder_selected">Las exportaciones irán a %1$s. Las descargas activas permanecen en el almacenamiento privado.</string>
+    <string name="storage_place_export_folder_failed">No se puede exportar a esa carpeta. Selecciona una carpeta con permiso de escritura.</string>
+    <string name="storage_place_private_move_downloads_message">Las descargas se pausarán mientras se copia %1$s. FridaMusic se reiniciará al terminar. Se conservará la copia anterior.</string>
+    <string name="storage_place_private_move_cache_message">Tras reiniciar comenzará una caché nueva en la carpeta privada seleccionada. Se conservará la caché anterior.</string>
+    <string name="storage_place_unavailable">La ubicación guardada no está disponible. Vuelve a conectar la tarjeta antes de mover descargas; los archivos y la ubicación no cambiaron.</string>
+    <string name="storage_place_cache_legacy">La caché anterior en %1$s está fuera del almacenamiento privado. Elige este teléfono o la carpeta de la app en una tarjeta. Se conservarán los archivos anteriores.</string>
+    <string name="storage_recovery_pick">Recuperar descargas anteriores</string>
+    <string name="storage_recovery_title">¿Recuperar descargas anteriores?</string>
+    <string name="storage_recovery_note">Las descargas anteriores siguen en %1$s. Selecciona esa carpeta o su subcarpeta download para copiarlas mediante el selector de Android. Los archivos originales no se modificarán.</string>
+    <string name="storage_recovery_confirm">¿Copiar la caché de descargas de la carpeta elegida al almacenamiento privado? Comprueba que sea la carpeta original de FridaMusic. Se requiere espacio suficiente y no se borrarán los archivos originales.</string>
+    <string name="storage_recovery_action">Copiar y reiniciar</string>
+    <string name="storage_recovery_failed">No se pudo completar la recuperación. La carpeta original y la ubicación guardada no cambiaron. Comprueba el acceso y el espacio libre e inténtalo de nuevo.</string>
+    <string name="storage_recovery_existing">Ya hay descargas nuevas en el almacenamiento privado. La recuperación se detuvo para conservarlas. Puedes exportarlas y, si decides recuperar la caché anterior, eliminarlas desde Descargas. La carpeta antigua no se modificó.</string>
 
     <string name="storage_export_sheet_title">Exportar canciones descargadas</string>
     <string name="storage_export_note">Se copian en una carpeta llamada FridaMusic Exportaciones en la ubicación que elijas. Tus descargas permanecen donde están.</string>
@@ -94,6 +109,9 @@
 
     <string name="storage_transfer_title">¿Cambias de teléfono? Llévate todo contigo</string>
     <string name="storage_export_user_data">Exportar datos de usuario</string>
+    <string name="storage_export_zip_to_downloads">Guardar ZIP en Download/FridaMusic</string>
+    <string name="storage_export_csv_pick">Exportar CSV de FridaMusic a un archivo elegido</string>
+    <string name="storage_export_csv_to_downloads">Guardar CSV en Download/FridaMusic</string>
     <string name="storage_import_user_data">Importar datos de usuario</string>
     <string name="storage_transfer_exporting">Exportando…</string>
     <string name="storage_transfer_exporting_percent">Exportando… %1$d%%</string>
@@ -107,6 +125,8 @@
 
     <string name="storage_export_destination">Destino de exportación</string>
     <string name="storage_export_to_card">Exportar a %1$s</string>
+    <string name="storage_export_to_folder">Exportar a %1$s</string>
+    <string name="storage_export_saved_folder_detail">Carpeta seleccionada antes; las descargas activas siguen en el almacenamiento privado</string>
     <string name="storage_export_card_detail">Se guarda en FridaMusic Exportaciones en tu tarjeta de memoria</string>
     <string name="storage_export_pick_folder">Otra carpeta</string>
     <string name="storage_export_pick_folder_detail">Elige cualquier carpeta de este teléfono o de una tarjeta de memoria</string>

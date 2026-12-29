@@ -71,6 +71,10 @@ class TransferViewModel @Inject constructor(
         exporter.startExport(target)
     }
 
+    fun exportToDownloads() {
+        exporter.startExportToDownloads(exportFileName())
+    }
+
     /** checks a picked zip before anything is unpacked, the failure message is ready to show */
     suspend fun check(source: Uri): Result<TransferManifest> =
         importer.peek(source).onSuccess { _manifest.value = it }

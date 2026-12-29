@@ -3,6 +3,7 @@
 package com.mochyy.mochymusic.ui.screens.settings.storage
 
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -26,15 +27,21 @@ import com.mochyy.mochymusic.ui.component.LocalMenuState
 import com.mochyy.mochymusic.ui.screens.library.showConfirm
 import com.mochyy.mochymusic.viewmodels.TransferStep
 import com.mochyy.mochymusic.viewmodels.TransferViewModel
+import com.mochyy.mochymusic.viewmodels.ImportSyncViewModel
 import kotlinx.coroutines.launch
 
 private val ZipTypes = arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
 
 // export your user data to one zip for a new phone, or bring such a zip back in
 @Composable
-internal fun TransferSection(viewModel: TransferViewModel = hiltViewModel()) {
+internal fun TransferSection(
+    viewModel: TransferViewModel = hiltViewModel(),
+    csvViewModel: ImportSyncViewModel = hiltViewModel(),
+) {
     val export by viewModel.export.collectAsState()
     val import by viewModel.import.collectAsState()
+    val csvMessage by csvViewModel.exportMessage.collectAsState()
+    val csvWorking = csvMessage == "Exporting…"
     val menuState = LocalMenuState.current
     val scope = rememberCoroutineScope()
     var checkError by remember { mutableStateOf<String?>(null) }
@@ -42,6 +49,9 @@ internal fun TransferSection(viewModel: TransferViewModel = hiltViewModel()) {
 
     val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) viewModel.exportTo(uri)
+    }
+    val csvPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) csvViewModel.export(uri)
     }
     // local songs come back through the phone's music library, a no still imports everything else
     val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -84,9 +94,29 @@ internal fun TransferSection(viewModel: TransferViewModel = hiltViewModel()) {
                 is TransferStep.Failed -> step.message
                 TransferStep.Idle -> null
             },
-            enabled = export !is TransferStep.Working && import !is TransferStep.Working,
+            enabled = export !is TransferStep.Working && import !is TransferStep.Working && !csvWorking,
             onClick = { exportPicker.launch(viewModel.exportFileName()) },
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            StorageActionButton(
+                label = stringResource(R.string.storage_export_zip_to_downloads),
+                enabled = export !is TransferStep.Working && import !is TransferStep.Working && !csvWorking,
+                onClick = viewModel::exportToDownloads,
+            )
+        }
+        StorageActionButton(
+            label = stringResource(R.string.storage_export_csv_pick),
+            detail = csvMessage,
+            enabled = export !is TransferStep.Working && import !is TransferStep.Working && !csvWorking,
+            onClick = { csvPicker.launch(csvViewModel.csvFileName()) },
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            StorageActionButton(
+                label = stringResource(R.string.storage_export_csv_to_downloads),
+                enabled = export !is TransferStep.Working && import !is TransferStep.Working && !csvWorking,
+                onClick = csvViewModel::exportToDownloads,
+            )
+        }
         StorageActionButton(
             label = stringResource(R.string.storage_import_user_data),
             detail = when (val step = import) {
@@ -97,7 +127,7 @@ internal fun TransferSection(viewModel: TransferViewModel = hiltViewModel()) {
                 TransferStep.Idle -> checkError
             },
             danger = true,
-            enabled = export !is TransferStep.Working && import !is TransferStep.Working && import !is TransferStep.Done,
+            enabled = export !is TransferStep.Working && import !is TransferStep.Working && import !is TransferStep.Done && !csvWorking,
             onClick = {
                 menuState.showConfirm(title = importTitle, message = importMessage, action = importAction) {
                     viewModel.clearImport()

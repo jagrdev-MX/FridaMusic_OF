@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mochyy.mochymusic.App
+import com.jagr.fridamusic.storage.PublicDownloads
 import com.mochyy.mochymusic.constants.SelectedYtmPlaylistsKey
 import com.mochyy.mochymusic.constants.YtSyncHoldKey
 import com.mochyy.mochymusic.db.MusicDatabase
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.time.LocalDate
 import javax.inject.Inject
 
 sealed interface PendingImport {
@@ -133,24 +135,40 @@ class ImportSyncViewModel @Inject constructor(
 
     fun clearFinishedImport() = importService.clearFinished()
 
-    fun export(uri: Uri) {
+    fun csvFileName(): String = "fridamusic-library-${LocalDate.now()}.csv"
+
+    fun export(uri: Uri) = launchCsvExport { writeCsv(uri) }
+
+    fun exportToDownloads() = launchCsvExport {
+        PublicDownloads.save(context, csvFileName(), "text/csv") { writeCsv(it) }
+    }
+
+    private fun launchCsvExport(write: suspend () -> Result<MochyCsvExporter.Summary>) {
+        if (_exportMessage.value == "Exporting…") return
         _exportMessage.value = "Exporting…"
         viewModelScope.launch(Dispatchers.IO) {
-            _exportMessage.value = try {
-                val (csv, summary) = MochyCsvExporter.build(database)
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    // the BOM makes Excel read names in any script correctly; our reader skips it
-                    out.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))
-                    out.write(csv.toByteArray(Charsets.UTF_8))
-                } ?: throw IllegalStateException("Couldn't write the file")
-                "Exported ${summary.likedSongs} liked songs and ${summary.playlists} playlists (${summary.playlistSongs} songs)."
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Export failed")
-                "Export failed: ${e.message ?: "unknown error"}"
-            }
+            val result = try { write() } catch (error: CancellationException) { throw error } catch (error: Exception) { Result.failure(error) }
+            _exportMessage.value = result
+                .fold(
+                    onSuccess = { "Exported ${it.likedSongs} liked songs and ${it.playlists} playlists (${it.playlistSongs} songs)." },
+                    onFailure = { error ->
+                        Timber.e(error, "Export failed")
+                        "Export failed: ${error.message ?: "unknown error"}"
+                    },
+                )
         }
+    }
+
+    private suspend fun writeCsv(uri: Uri): Result<MochyCsvExporter.Summary> = runCatching {
+        val (csv, summary) = MochyCsvExporter.build(database)
+        val output = runCatching { context.contentResolver.openOutputStream(uri, "wt") }.getOrNull()
+            ?: context.contentResolver.openOutputStream(uri, "w")
+        output?.use { out ->
+            // The BOM makes Excel read names in any script correctly; our reader skips it.
+            out.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))
+            out.write(csv.toByteArray(Charsets.UTF_8))
+        } ?: throw IllegalStateException("Couldn't write the file")
+        summary
     }
 
     fun clearExportMessage() {

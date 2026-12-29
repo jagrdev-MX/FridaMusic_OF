@@ -11,6 +11,7 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.media3.database.DatabaseProvider
+import com.jagr.fridamusic.storage.PublicDownloads
 import com.mochyy.mochymusic.BuildConfig
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.di.ApplicationScope
@@ -66,11 +67,19 @@ class TransferExporter @Inject constructor(
     val status: StateFlow<TransferExportStatus> = _status.asStateFlow()
 
     /** runs the export on the application scope so navigating away from Storage Settings never cancels it or leaves a 0-byte zip */
-    fun startExport(target: Uri) {
+    fun startExport(target: Uri) = launchExport { export(target) { _status.value = TransferExportStatus.Working(it) } }
+
+    fun startExportToDownloads(name: String) = launchExport {
+        PublicDownloads.save(context, name, "application/zip") { target ->
+            export(target) { _status.value = TransferExportStatus.Working(it) }
+        }
+    }
+
+    private fun launchExport(block: suspend () -> Result<TransferManifest>) {
         if (_status.value is TransferExportStatus.Working) return
         _status.value = TransferExportStatus.Working(0f)
         applicationScope.launch {
-            export(target) { _status.value = TransferExportStatus.Working(it) }
+            block()
                 .onSuccess { _status.value = TransferExportStatus.Done }
                 .onFailure {
                     Timber.e(it, "User data export failed")

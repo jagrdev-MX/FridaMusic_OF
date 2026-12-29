@@ -70,6 +70,21 @@
     <string name="storage_place_move_downloads_message">Downloads pause while %1$s is copied over. FridaMusic restarts once it\'s done, and the old copy is cleared.</string>
     <string name="storage_place_move_cache_message">The cache you have now is cleared and FridaMusic restarts, then songs you play are kept in the new place.</string>
     <string name="storage_place_move_action">Move and restart</string>
+    <string name="storage_place_private_note">Downloads and playback cache use app-private storage on this phone or a mounted memory card. To copy songs to another folder, use Export downloaded songs.</string>
+    <string name="storage_place_choose_export_folder">Select export folder</string>
+    <string name="storage_place_export_folder_selected">Exports go to %1$s. Active downloads stay in app-private storage.</string>
+    <string name="storage_place_export_folder_failed">This folder cannot be used for exports. Select a writable folder.</string>
+    <string name="storage_place_private_move_downloads_message">Downloads pause while %1$s is copied. FridaMusic restarts when the copy is ready. The previous copy is kept.</string>
+    <string name="storage_place_private_move_cache_message">A fresh cache starts in the selected app-private folder after restart. The previous cache is kept.</string>
+    <string name="storage_place_unavailable">The saved storage is unavailable. Reconnect the memory card before moving downloads; your saved location and files are unchanged.</string>
+    <string name="storage_place_cache_legacy">The old cache at %1$s is outside app-private storage. Choose this phone or an app folder on a memory card. The old files are kept.</string>
+    <string name="storage_recovery_pick">Recover old downloads</string>
+    <string name="storage_recovery_title">Recover old downloads?</string>
+    <string name="storage_recovery_note">Old downloads are still at %1$s. Select that folder, or its download subfolder, to copy them through Android\'s folder picker. The original files stay untouched.</string>
+    <string name="storage_recovery_confirm">Copy the selected folder\'s download cache into private app storage? Check that it is the original FridaMusic folder. Enough free space is required. The original files will not be deleted.</string>
+    <string name="storage_recovery_action">Copy and restart</string>
+    <string name="storage_recovery_failed">Recovery could not be completed. The original folder and saved location are unchanged. Check access and free space, then try again.</string>
+    <string name="storage_recovery_existing">New downloads already exist in private storage. Recovery stopped to preserve them. You can export those songs, then remove them in Downloads if you choose to recover the old cache. The old folder is untouched.</string>
 
     <string name="storage_export_sheet_title">Export downloaded songs</string>
     <string name="storage_export_note">They\'re copied into a FridaMusic Exportaciones folder wherever you pick. Your downloads stay where they are.</string>
@@ -82,6 +97,8 @@
     <string name="storage_export_pick">Pick a folder</string>
     <string name="storage_export_destination">Where to export</string>
     <string name="storage_export_to_card">Export to %1$s</string>
+    <string name="storage_export_to_folder">Export to %1$s</string>
+    <string name="storage_export_saved_folder_detail">Previously selected folder; active downloads remain in app-private storage</string>
     <string name="storage_export_card_detail">Saves into FridaMusic Exportaciones on your memory card</string>
     <string name="storage_export_pick_folder">Another folder</string>
     <string name="storage_export_pick_folder_detail">Choose any folder on this phone or a memory card</string>
@@ -104,6 +121,9 @@
     <!-- moving to a new phone -->
     <string name="storage_transfer_title">Moving to a new phone? Take everything with you</string>
     <string name="storage_export_user_data">Export user data</string>
+    <string name="storage_export_zip_to_downloads">Save ZIP in Download/FridaMusic</string>
+    <string name="storage_export_csv_pick">Export FridaMusic CSV to a selected file</string>
+    <string name="storage_export_csv_to_downloads">Save CSV in Download/FridaMusic</string>
     <string name="storage_import_user_data">Import user data</string>
     <string name="storage_transfer_exporting">Exporting…</string>
     <string name="storage_transfer_exporting_percent">Exporting… %1$d%%</string>

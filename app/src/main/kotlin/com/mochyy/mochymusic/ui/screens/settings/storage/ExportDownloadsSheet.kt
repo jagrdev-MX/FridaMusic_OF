@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.settings.storage
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -28,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +54,7 @@ import com.mochyy.mochymusic.ui.player.menu.MenuRowSurface
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.viewmodels.StorageViewModel
+import kotlinx.coroutines.launch
 
 // what the export will do, shared by the options and the button under them
 @Stable
@@ -60,7 +63,10 @@ private class ExportOptions {
     var covers by mutableStateOf(true)
     var lyrics by mutableStateOf(true)
     var sdCards by mutableStateOf<List<StoragePlace>>(emptyList())
-    // non-null when exporting directly to a detected SD card; null opens the folder picker
+    var savedFolder by mutableStateOf<Pair<Uri, String>?>(null)
+    var folderProblem by mutableStateOf(false)
+    var useSavedFolder by mutableStateOf(true)
+    // A card, the remembered SAF folder, or a newly picked SAF folder.
     var targetCard by mutableStateOf<StoragePlace?>(null)
 
     fun choice() = ExportChoice(layout, covers, lyrics)
@@ -73,14 +79,25 @@ fun PopupSheetState.showExportDownloadsSheet(viewModel: StorageViewModel) {
     show(
         buttonBar = {
             val step by viewModel.exportStep.collectAsState()
+            val scope = rememberCoroutineScope()
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-                if (tree != null) viewModel.export(tree, options.choice())
+                if (tree != null) scope.launch {
+                    viewModel.selectExportFolder(tree).onSuccess { label ->
+                        options.savedFolder = tree to label
+                        options.useSavedFolder = true
+                        options.folderProblem = false
+                        viewModel.export(tree, options.choice())
+                    }
+                    .onFailure { options.folderProblem = true }
+                }
             }
             val working = step as? ExportStep.Working
             val card = options.targetCard
             SheetPillButton(
                 text = when {
                     working == null && card != null -> stringResource(R.string.storage_export_to_card, card.label)
+                    working == null && options.useSavedFolder && options.savedFolder != null ->
+                        stringResource(R.string.storage_export_to_folder, options.savedFolder!!.second)
                     working == null -> stringResource(R.string.storage_export_pick)
                     working.total == 0 -> stringResource(R.string.storage_export_starting)
                     else -> stringResource(R.string.storage_export_progress, working.done + 1, working.total)
@@ -89,6 +106,8 @@ fun PopupSheetState.showExportDownloadsSheet(viewModel: StorageViewModel) {
                 onClick = {
                     if (card != null) {
                         viewModel.exportToFolder(card.root, options.choice())
+                    } else if (options.useSavedFolder && options.savedFolder != null) {
+                        viewModel.export(options.savedFolder!!.first, options.choice())
                     } else {
                         picker.launch(null)
                     }
@@ -102,7 +121,10 @@ fun PopupSheetState.showExportDownloadsSheet(viewModel: StorageViewModel) {
 
 @Composable
 private fun ExportSheetContent(viewModel: StorageViewModel, options: ExportOptions) {
-    LaunchedEffect(Unit) { options.sdCards = viewModel.sdCards() }
+    LaunchedEffect(Unit) {
+        options.sdCards = viewModel.sdCards()
+        options.savedFolder = viewModel.selectedExportFolder()
+    }
     val step by viewModel.exportStep.collectAsState()
     val locked = step is ExportStep.Working
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
@@ -141,13 +163,12 @@ private fun ExportSheetContent(viewModel: StorageViewModel, options: ExportOptio
             SwitchRow(R.drawable.image, stringResource(R.string.storage_export_covers), options.covers, !locked) { options.covers = it }
             SwitchRow(R.drawable.lyrics, stringResource(R.string.storage_export_lyrics), options.lyrics, !locked) { options.lyrics = it }
         }
-        if (options.sdCards.isNotEmpty()) {
-            Text(
+        Text(
                 stringResource(R.string.storage_export_destination),
                 style = storageText(13f, FontWeight.SemiBold, StorageMuted, -0.1f),
                 modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 4.dp),
             )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.sdCards.forEach { card ->
                     LayoutCard(
                         icon = R.drawable.sd_card,
@@ -155,20 +176,34 @@ private fun ExportSheetContent(viewModel: StorageViewModel, options: ExportOptio
                         detail = stringResource(R.string.storage_export_card_detail),
                         selected = options.targetCard?.root == card.root,
                         enabled = !locked,
-                        onClick = { options.targetCard = card },
+                        onClick = { options.targetCard = card; options.useSavedFolder = false },
+                    )
+                }
+                options.savedFolder?.let { saved ->
+                    LayoutCard(
+                        icon = R.drawable.storage,
+                        title = saved.second,
+                        detail = stringResource(R.string.storage_export_saved_folder_detail),
+                        selected = options.targetCard == null && options.useSavedFolder,
+                        enabled = !locked,
+                        onClick = { options.targetCard = null; options.useSavedFolder = true },
                     )
                 }
                 LayoutCard(
                     icon = R.drawable.storage,
                     title = stringResource(R.string.storage_export_pick_folder),
                     detail = stringResource(R.string.storage_export_pick_folder_detail),
-                    selected = options.targetCard == null,
+                    selected = options.targetCard == null && (!options.useSavedFolder || options.savedFolder == null),
                     enabled = !locked,
-                    onClick = { options.targetCard = null },
+                    onClick = { options.targetCard = null; options.useSavedFolder = false },
                 )
-            }
         }
         ExportStatus(step)
+        if (options.folderProblem) Text(
+            stringResource(R.string.storage_place_export_folder_failed),
+            style = storageText(13f, FontWeight.Medium, StorageDanger, -0.1f),
+            modifier = Modifier.padding(top = 12.dp),
+        )
     }
 }
 

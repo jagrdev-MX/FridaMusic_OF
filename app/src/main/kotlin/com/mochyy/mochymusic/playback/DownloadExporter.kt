@@ -92,8 +92,9 @@ private class FileExportSink(baseDir: File) : ExportSink {
 
     override fun write(folderKey: String, name: String, block: (OutputStream) -> Unit) {
         val dir = folders[folderKey] ?: File(folderKey)
-        val target = File(dir, name)
-        val tmp = File(dir, ".$name.tmp")
+        val earlier = dir.listFiles().orEmpty().filter { it.isFile && isVersionOf(it.name, name) }
+        val target = File(dir, if (earlier.isEmpty()) name else availableName(dir, name))
+        val tmp = File(dir, ".$name.${System.nanoTime()}.tmp")
         try {
             FileOutputStream(tmp).use { raw ->
                 BufferedOutputStream(raw, 256 * 1024).use { out ->
@@ -102,15 +103,55 @@ private class FileExportSink(baseDir: File) : ExportSink {
                     runCatching { raw.fd.sync() }
                 }
             }
-            if (target.exists()) target.delete()
+            if (earlier.any { sameContent(tmp, it) }) {
+                tmp.delete()
+                return
+            }
+            if (target.exists()) throw IOException("export destination already exists")
             if (!tmp.renameTo(target)) {
-                tmp.copyTo(target, overwrite = true)
+                tmp.copyTo(target, overwrite = false)
                 tmp.delete()
             }
         } catch (error: Throwable) {
             tmp.delete()
             throw error
         }
+    }
+
+    private fun isVersionOf(candidate: String, original: String): Boolean {
+        if (candidate.equals(original, ignoreCase = true)) return true
+        val dot = original.lastIndexOf('.')
+        val stem = if (dot > 0) original.substring(0, dot) else original
+        val extension = if (dot > 0) original.substring(dot) else ""
+        return candidate.startsWith("$stem (", ignoreCase = true) && candidate.endsWith(")$extension", ignoreCase = true) &&
+            candidate.substring(stem.length + 2, candidate.length - extension.length - 1).toIntOrNull() != null
+    }
+
+    private fun availableName(dir: File, original: String): String {
+        val dot = original.lastIndexOf('.')
+        val stem = if (dot > 0) original.substring(0, dot) else original
+        val extension = if (dot > 0) original.substring(dot) else ""
+        for (number in 2..9999) {
+            val candidate = "$stem ($number)$extension"
+            if (!File(dir, candidate).exists()) return candidate
+        }
+        throw IOException("too many exported copies of $original")
+    }
+
+    private fun sameContent(first: File, second: File): Boolean {
+        if (first.length() != second.length()) return false
+        fun digest(file: File): ByteArray = java.security.MessageDigest.getInstance("SHA-256").let { hash ->
+            file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    hash.update(buffer, 0, count)
+                }
+            }
+            hash.digest()
+        }
+        return runCatching { digest(first).contentEquals(digest(second)) }.getOrDefault(false)
     }
 }
 

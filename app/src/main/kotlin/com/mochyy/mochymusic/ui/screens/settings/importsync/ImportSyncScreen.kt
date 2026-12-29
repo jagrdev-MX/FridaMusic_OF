@@ -29,7 +29,6 @@ import com.mochyy.mochymusic.ui.screens.devices.rememberDevicesLink
 import com.mochyy.mochymusic.ui.screens.devices.showDeviceIntegration
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.viewmodels.ImportSyncViewModel
-import java.time.LocalDate
 
 /** experimental hub: import from other services, sync a youtube account, tunemymusic csv, and backup */
 @Composable
@@ -149,7 +148,7 @@ fun ImportSyncScreen(
                     highlightKey = "Export to FridaMusic CSV",
                     icon = painterResource(R.drawable.backup),
                     iconShape = CircleShape,
-                    onClick = { exportLauncher.launch("fridamusic-library-${LocalDate.now()}.csv") },
+                    onClick = { exportLauncher.launch(viewModel.csvFileName()) },
                 ),
             ),
         )
