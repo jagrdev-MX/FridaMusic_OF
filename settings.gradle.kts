@@ -19,7 +19,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "mochy"
+rootProject.name = "FridaMusic v3.0"
 include(":app")
 include(":providers:lastfm")
 include(":providers:shazamkit")
