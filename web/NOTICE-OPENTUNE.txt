@@ -1,0 +1,8 @@
+FridaMusic web motion code in opentune-port.js adapts interaction patterns and
+parts of the implementation from OpenTune-Web by Arturo254 and contributors:
+https://github.com/Arturo254/OpenTune-Web
+
+OpenTune-Web's LICENSE file states GNU GPL version 3. The adapted code is
+distributed under GPL-3.0 together with the source and web/LICENSE.
+
+No OpenTune images, logos, product copy or branding are included.

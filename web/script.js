@@ -1,7 +1,7 @@
 const RELEASE_ENDPOINT = 'https://api.github.com/repos/jagrdev-MX/FridaMusic_OF/releases?per_page=30';
 const RELEASES_URL = 'https://github.com/jagrdev-MX/FridaMusic_OF/releases';
 const CHANGELOG_URL = 'https://github.com/jagrdev-MX/FridaMusic_OF/blob/master/web/release/CHANGELOG.md';
-const DESKTOP_RELEASE_ENDPOINT = 'https://api.github.com/repos/jagrdev-MX/FridaMusic-Desktop-Releases/releases?per_page=10';
+const DESKTOP_RELEASE_ENDPOINT = 'https://api.github.com/repos/jagrdev-MX/FridaMusic-Desktop-Releases/releases?per_page=100';
 const DESKTOP_RELEASES_URL = 'https://github.com/jagrdev-MX/FridaMusic-Desktop-Releases/releases';
 
 const translations = {
@@ -11,7 +11,7 @@ const translations = {
     'nav.features': 'Características',
     'nav.interface': 'Interfaz',
     'nav.downloads': 'Descargas',
-    'nav.closedBeta': 'Acceso beta cerrada',
+    'nav.closedBeta': 'Beta cerrada',
     'nav.repository': 'Repositorio',
     'nav.support': 'Soporte',
     'nav.menu': 'Abrir navegación',
@@ -84,22 +84,22 @@ const translations = {
     'downloads.macos': 'macOS',
     'downloads.linux': 'Linux',
     'downloads.googlePlay': 'Google Play',
-    'downloads.androidReleases': 'GitHub Releases Android',
+    'downloads.androidReleases': 'GitHub Releases',
     'downloads.versionLabel': 'Versión actual',
-    'downloads.loading': 'Consultando la última release Android pública...',
-    'downloads.readyWithApk': 'APK detectada en la última release Android pública.',
-    'downloads.readyWithoutApk': 'La última release Android pública existe, pero no expone un APK descargable.',
-    'downloads.empty': 'Todavía no hay una release Android pública disponible.',
-    'downloads.error': 'No se pudo consultar GitHub en este momento. Usa el enlace de releases para revisar la descarga manualmente.',
+    'downloads.loading': 'Buscando versión...',
+    'downloads.readyWithApk': 'APK disponible.',
+    'downloads.readyWithoutApk': 'Esta versión no incluye APK.',
+    'downloads.empty': 'Sin releases públicas por ahora.',
+    'downloads.error': 'GitHub no respondió. Abre Releases para descargar.',
     'downloads.downloadApk': 'Descargar APK',
     'downloads.unavailable': 'APK no disponible',
     'downloads.releases': 'Ver releases',
     'downloads.changelog': 'Ver changelog',
     'downloads.previous': 'Versiones anteriores',
-    'downloads.desktopLoading': 'Consultando la última release Desktop pública...',
-    'downloads.desktopReady': 'Última release Desktop pública disponible.',
-    'downloads.desktopEmpty': 'Todavía no hay una release Desktop pública disponible.',
-    'downloads.desktopError': 'No se pudo consultar GitHub en este momento. El botón de descarga sigue disponible para revisar las releases manualmente.',
+    'downloads.desktopLoading': 'Buscando versión Rust...',
+    'downloads.desktopReady': 'Versión Rust disponible.',
+    'downloads.desktopEmpty': 'Sin releases Rust públicas por ahora.',
+    'downloads.desktopError': 'GitHub no respondió. Abre Releases para descargar.',
     'downloads.downloadDesktop': 'Descargar FridaMusic Desktop',
     'downloads.downloadWindows': 'Descargar para Windows',
     'downloads.downloadMacos': 'Descargar para macOS',
@@ -131,7 +131,7 @@ const translations = {
     'beta.formFrameTitle': 'Formulario de acceso a la beta cerrada de FridaMusic',
     'support.kicker': 'Soporte',
     'support.title': 'Ayuda y seguimiento',
-    'support.copy': 'Canales reales del proyecto para soporte, incidencias y seguimiento público.',
+    'support.copy': '¿Necesitas ayuda? Escríbenos o abre un issue en GitHub. Indica tu versión, dispositivo y qué ocurrió para que podamos revisarlo.',
     'support.emailTitle': 'Soporte directo',
     'support.emailCopy': 'Usa el correo oficial ya publicado en la landing para consultas de soporte.',
     'support.emailAction': 'Escribir por correo',
@@ -155,7 +155,7 @@ const translations = {
     'nav.features': 'Features',
     'nav.interface': 'Interface',
     'nav.downloads': 'Downloads',
-    'nav.closedBeta': 'Closed beta access',
+    'nav.closedBeta': 'Closed beta',
     'nav.repository': 'Repository',
     'nav.support': 'Support',
     'nav.menu': 'Open navigation',
@@ -228,22 +228,22 @@ const translations = {
     'downloads.macos': 'macOS',
     'downloads.linux': 'Linux',
     'downloads.googlePlay': 'Google Play',
-    'downloads.androidReleases': 'Android GitHub Releases',
+    'downloads.androidReleases': 'GitHub Releases',
     'downloads.versionLabel': 'Current version',
-    'downloads.loading': 'Checking the latest public Android release...',
-    'downloads.readyWithApk': 'APK detected in the latest public Android release.',
-    'downloads.readyWithoutApk': 'The latest public Android release exists, but it does not expose a downloadable APK.',
-    'downloads.empty': 'There is no public Android release available yet.',
-    'downloads.error': 'GitHub could not be queried right now. Use the releases link to check the download manually.',
+    'downloads.loading': 'Checking version...',
+    'downloads.readyWithApk': 'APK available.',
+    'downloads.readyWithoutApk': 'No APK in this release.',
+    'downloads.empty': 'No public releases yet.',
+    'downloads.error': 'GitHub did not respond. Open Releases to download.',
     'downloads.downloadApk': 'Download APK',
     'downloads.unavailable': 'APK unavailable',
     'downloads.releases': 'View releases',
     'downloads.changelog': 'View changelog',
     'downloads.previous': 'Previous versions',
-    'downloads.desktopLoading': 'Checking the latest public Desktop release...',
-    'downloads.desktopReady': 'Latest public Desktop release available.',
-    'downloads.desktopEmpty': 'There is no public Desktop release available yet.',
-    'downloads.desktopError': 'GitHub could not be queried right now. The download button remains available to check releases manually.',
+    'downloads.desktopLoading': 'Checking Rust version...',
+    'downloads.desktopReady': 'Rust release available.',
+    'downloads.desktopEmpty': 'No public Rust releases yet.',
+    'downloads.desktopError': 'GitHub did not respond. Open Releases to download.',
     'downloads.downloadDesktop': 'Download FridaMusic Desktop',
     'downloads.downloadWindows': 'Download for Windows',
     'downloads.downloadMacos': 'Download for macOS',
@@ -275,7 +275,7 @@ const translations = {
     'beta.formFrameTitle': 'FridaMusic closed beta access form',
     'support.kicker': 'Support',
     'support.title': 'Help and tracking',
-    'support.copy': 'Real project channels for support, issues, and public tracking.',
+    'support.copy': 'Need help? Email us or open a GitHub issue. Include your version, device and what happened so we can look into it.',
     'support.emailTitle': 'Direct support',
     'support.emailCopy': 'Use the official email already published on the landing page for support questions.',
     'support.emailAction': 'Send email',
@@ -299,7 +299,7 @@ const translations = {
     'nav.features': 'Características',
     'nav.interface': 'Interface',
     'nav.downloads': 'Downloads',
-    'nav.closedBeta': 'Acesso beta fechado',
+    'nav.closedBeta': 'Beta fechada',
     'nav.repository': 'Repositório',
     'nav.support': 'Suporte',
     'nav.menu': 'Abrir navegação',
@@ -372,22 +372,22 @@ const translations = {
     'downloads.macos': 'macOS',
     'downloads.linux': 'Linux',
     'downloads.googlePlay': 'Google Play',
-    'downloads.androidReleases': 'GitHub Releases Android',
+    'downloads.androidReleases': 'GitHub Releases',
     'downloads.versionLabel': 'Versão atual',
-    'downloads.loading': 'Consultando a release Android pública mais recente...',
-    'downloads.readyWithApk': 'APK detectado na release Android pública mais recente.',
-    'downloads.readyWithoutApk': 'A release Android pública mais recente existe, mas não expõe um APK para download.',
-    'downloads.empty': 'Ainda não há uma release Android pública disponível.',
-    'downloads.error': 'Não foi possível consultar o GitHub agora. Use o link de releases para revisar o download manualmente.',
+    'downloads.loading': 'Buscando versão...',
+    'downloads.readyWithApk': 'APK disponível.',
+    'downloads.readyWithoutApk': 'Esta versão não inclui APK.',
+    'downloads.empty': 'Ainda sem releases públicas.',
+    'downloads.error': 'O GitHub não respondeu. Abra Releases para baixar.',
     'downloads.downloadApk': 'Baixar APK',
     'downloads.unavailable': 'APK indisponível',
     'downloads.releases': 'Ver releases',
     'downloads.changelog': 'Ver changelog',
     'downloads.previous': 'Versões anteriores',
-    'downloads.desktopLoading': 'Consultando a release Desktop pública mais recente...',
-    'downloads.desktopReady': 'Release Desktop pública mais recente disponível.',
-    'downloads.desktopEmpty': 'Ainda não há uma release Desktop pública disponível.',
-    'downloads.desktopError': 'Não foi possível consultar o GitHub agora. O botão de download continua disponível para revisar as releases manualmente.',
+    'downloads.desktopLoading': 'Buscando versão Rust...',
+    'downloads.desktopReady': 'Versão Rust disponível.',
+    'downloads.desktopEmpty': 'Ainda sem releases Rust públicas.',
+    'downloads.desktopError': 'O GitHub não respondeu. Abra Releases para baixar.',
     'downloads.downloadDesktop': 'Baixar FridaMusic Desktop',
     'downloads.downloadWindows': 'Baixar para Windows',
     'downloads.downloadMacos': 'Baixar para macOS',
@@ -419,7 +419,7 @@ const translations = {
     'beta.formFrameTitle': 'Formulário de acesso à beta fechada do FridaMusic',
     'support.kicker': 'Suporte',
     'support.title': 'Ajuda e acompanhamento',
-    'support.copy': 'Canais reais do projeto para suporte, incidências e acompanhamento público.',
+    'support.copy': 'Precisa de ajuda? Envie um e-mail ou abra uma issue no GitHub. Informe a versão, o dispositivo e o que aconteceu.',
     'support.emailTitle': 'Suporte direto',
     'support.emailCopy': 'Use o e-mail oficial já publicado na landing para dúvidas de suporte.',
     'support.emailAction': 'Enviar e-mail',
@@ -438,6 +438,10 @@ const translations = {
     'footer.copy': '© 2026 Frida Labs MX. Feito com paixão por design.',
   },
 };
+
+Object.keys(translations).forEach((language) => {
+  Object.assign(translations[language], window.v3Translations?.[language] || {});
+});
 
 const localeMap = {
   es: 'es-MX',
@@ -458,7 +462,9 @@ let desktopReleaseState = {
   version: '',
   publishedAt: '',
   htmlUrl: DESKTOP_RELEASES_URL,
+  assets: [],
 };
+let selectedDesktopPlatform = detectDesktopPlatform();
 let interfaceSlideIndex = 0;
 let interfaceAnimationTimer = 0;
 
@@ -520,6 +526,10 @@ function applyTranslations(language) {
     element.textContent = translate(element.dataset.i18n);
   });
 
+  document.querySelectorAll('[data-i18n-content]').forEach((element) => {
+    element.setAttribute('content', translate(element.dataset.i18nContent));
+  });
+
   document.querySelectorAll('[data-i18n-aria-label]').forEach((element) => {
     element.setAttribute('aria-label', translate(element.dataset.i18nAriaLabel));
   });
@@ -537,6 +547,7 @@ function applyTranslations(language) {
   });
 
   renderInterfaceSlide(interfaceSlideIndex, { animate: false });
+  renderAllGalleries();
   renderReleaseState();
   renderDesktopReleaseState();
 }
@@ -659,6 +670,148 @@ function setupInterfaceCarousel() {
   renderInterfaceSlide(0, { animate: false });
 }
 
+const showcaseGalleries = {
+  android: [
+    'android-home.png', 'android-discovery.png', 'android-library.png',
+    'android-playlists.png', 'android-search.png', 'android-player.png',
+    'android-artists.png', 'android-lyrics.png', 'android-navigation.png',
+    'android-quality.png',
+  ].map((file, index) => ({ file, textIndex: index + 1, width: 1080, height: 1920 })),
+  desktop: [
+    { file: 'desktop-home.png', textIndex: 11, width: 1448, height: 903 },
+    { file: 'desktop-player.png', textIndex: 12, width: 1448, height: 903 },
+    { file: 'desktop-welcome.png', textIndex: 13, width: 1550, height: 1000 },
+    { file: 'desktop-audio-lab.png', textIndex: 14, width: 1550, height: 1000 },
+  ],
+};
+const showcaseIndex = { android: 0, desktop: 0 };
+let lightboxGallery = null;
+let lightboxTrigger = null;
+
+function showcaseSrc(slide) {
+  return `/assets/showcase/${slide.file}`;
+}
+
+function renderGallery(name) {
+  const root = document.querySelector(`[data-gallery="${name}"]`);
+  if (!root) return;
+  const slides = showcaseGalleries[name];
+  const index = showcaseIndex[name];
+  const slide = slides[index];
+  const image = root.querySelector('[data-gallery-image]');
+  const nextImage = showcaseSrc(slide);
+  if (image.getAttribute('src') !== nextImage) {
+    root.classList.add('is-image-loading');
+    image.classList.remove('gallery-swap');
+    void image.offsetWidth;
+    image.classList.add('gallery-swap');
+    image.src = nextImage;
+    if (image.complete && image.naturalWidth) root.classList.remove('is-image-loading');
+  }
+  image.width = slide.width;
+  image.height = slide.height;
+  image.alt = translate(`v3.gallery${slide.textIndex}`);
+  root.querySelector('[data-gallery-title]').textContent = translate(`v3.gallery${slide.textIndex}`);
+  root.querySelector('[data-gallery-description]').textContent = translate(`v3.galleryDesc${slide.textIndex}`);
+  root.querySelector('[data-gallery-counter]').textContent = `${String(index + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+  root.querySelectorAll('[data-gallery-thumb]').forEach((button, thumbIndex) => {
+    button.setAttribute('aria-pressed', String(index === thumbIndex));
+    button.setAttribute('aria-current', String(index === thumbIndex));
+    button.setAttribute('aria-label', `${translate(`v3.gallery${slides[thumbIndex].textIndex}`)} · ${thumbIndex + 1}/${slides.length}`);
+    button.querySelector('img').alt = '';
+    button.querySelector('.port-thumb-label').textContent = translate(`v3.gallery${slides[thumbIndex].textIndex}`);
+  });
+  if (lightboxGallery === name) {
+    const dialog = document.querySelector('[data-lightbox]');
+    const enlarged = dialog.querySelector('[data-lightbox-image]');
+    enlarged.src = showcaseSrc(slide);
+    enlarged.alt = translate(`v3.gallery${slide.textIndex}`);
+    dialog.querySelector('[data-lightbox-caption]').textContent = `${translate(`v3.gallery${slide.textIndex}`)} · ${index + 1}/${slides.length}`;
+  }
+}
+
+function renderAllGalleries() {
+  Object.keys(showcaseGalleries).forEach(renderGallery);
+}
+
+function moveGallery(name, step) {
+  showcaseIndex[name] = (showcaseIndex[name] + step + showcaseGalleries[name].length) % showcaseGalleries[name].length;
+  renderGallery(name);
+}
+
+function setupShowcaseGalleries() {
+  document.querySelectorAll('[data-gallery]').forEach((root) => {
+    const name = root.dataset.gallery;
+    const slides = showcaseGalleries[name];
+    if (!slides) return;
+    const stageImage = root.querySelector('[data-gallery-image]');
+    stageImage.addEventListener('load', () => root.classList.remove('is-image-loading'));
+    stageImage.addEventListener('error', () => root.classList.remove('is-image-loading'));
+    if (!stageImage.complete) root.classList.add('is-image-loading');
+    const thumbs = root.querySelector('[data-gallery-thumbs]');
+    slides.forEach((slide, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'v3-gallery-thumb';
+      button.dataset.galleryThumb = String(index);
+      const image = document.createElement('img');
+      image.src = showcaseSrc(slide);
+      image.width = slide.width;
+      image.height = slide.height;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.alt = '';
+      button.append(image);
+      const title = document.createElement('span');
+      title.className = 'port-thumb-label';
+      button.append(title);
+      button.addEventListener('click', () => { showcaseIndex[name] = index; renderGallery(name); });
+      thumbs.append(button);
+    });
+    root.querySelector('[data-gallery-prev]').addEventListener('click', () => moveGallery(name, -1));
+    root.querySelector('[data-gallery-next]').addEventListener('click', () => moveGallery(name, 1));
+    root.querySelector('[data-gallery-open]').addEventListener('click', (event) => {
+      lightboxGallery = name;
+      lightboxTrigger = event.currentTarget;
+      renderGallery(name);
+      document.querySelector('[data-lightbox]').showModal();
+    });
+    root.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        moveGallery(name, event.key === 'ArrowLeft' ? -1 : 1);
+      }
+    });
+    let touchStart = null;
+    root.querySelector('.v3-gallery-stage').addEventListener('touchstart', (event) => {
+      touchStart = event.changedTouches[0].clientX;
+    }, { passive: true });
+    root.querySelector('.v3-gallery-stage').addEventListener('touchend', (event) => {
+      if (touchStart === null) return;
+      const delta = event.changedTouches[0].clientX - touchStart;
+      if (Math.abs(delta) > 48) moveGallery(name, delta > 0 ? -1 : 1);
+      touchStart = null;
+    }, { passive: true });
+  });
+  const dialog = document.querySelector('[data-lightbox]');
+  if (!dialog) return;
+  dialog.querySelector('[data-lightbox-close]').addEventListener('click', () => dialog.close());
+  dialog.querySelector('[data-lightbox-prev]').addEventListener('click', () => moveGallery(lightboxGallery, -1));
+  dialog.querySelector('[data-lightbox-next]').addEventListener('click', () => moveGallery(lightboxGallery, 1));
+  dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      moveGallery(lightboxGallery, event.key === 'ArrowLeft' ? -1 : 1);
+    }
+  });
+  dialog.addEventListener('close', () => {
+    lightboxGallery = null;
+    lightboxTrigger?.focus();
+    lightboxTrigger = null;
+  });
+}
+
 function renderReleaseState() {
   const versionValue = document.querySelector('[data-release-version]');
   const statusValue = document.querySelector('[data-release-status]');
@@ -670,10 +823,16 @@ function renderReleaseState() {
   if (!versionValue || !statusValue || !releaseLink || !changelogLink || !previousLink || !releaseDate) {
     return;
   }
+  versionValue.closest('.v3-download-android')?.setAttribute('data-release-state', releaseState.status);
 
   releaseLink.href = releaseState.htmlUrl || RELEASES_URL;
   changelogLink.href = CHANGELOG_URL;
   previousLink.href = RELEASES_URL;
+  const apkLink = document.querySelector('[data-android-apk-link]');
+  if (apkLink) {
+    apkLink.hidden = !(releaseState.status === 'ready' && releaseState.assetUrl);
+    if (!apkLink.hidden) apkLink.href = releaseState.assetUrl;
+  }
 
   if (releaseState.status === 'ready') {
     versionValue.textContent = releaseState.version;
@@ -710,7 +869,7 @@ function renderReleaseState() {
   statusValue.textContent = translate('downloads.loading');
 }
 
-function getDesktopDownloadKey() {
+function detectDesktopPlatform() {
   const detectedPlatform = [
     navigator.userAgentData?.platform,
     navigator.platform,
@@ -719,18 +878,100 @@ function getDesktopDownloadKey() {
   const isMobile = /android|iphone|ipad|ipod|mobile/.test(detectedPlatform);
 
   if (/windows|win32|win64/.test(detectedPlatform)) {
-    return 'downloads.downloadWindows';
+    return 'windows';
   }
 
   if (!isMobile && /macintosh|mac os|macintel|darwin/.test(detectedPlatform)) {
-    return 'downloads.downloadMacos';
+    return 'macos';
   }
 
   if (!isMobile && /linux|x11/.test(detectedPlatform)) {
-    return 'downloads.downloadLinux';
+    return 'linux';
   }
 
-  return 'downloads.downloadDesktop';
+  return null;
+}
+
+function classifyDesktopAsset(asset) {
+  const file = asset.name || '';
+  const name = file.toLowerCase();
+  const extension = name.match(/\.(exe|msi|msix|zip|dmg|pkg|deb|rpm|appimage|tar\.gz|pkg\.tar\.zst)$/i)?.[1];
+  if (!extension || !asset.browser_download_url) return null;
+  let platform = null;
+  if (/windows|win32|win64|\.exe$|\.msi$|\.msix$/.test(name)) platform = 'windows';
+  else if (/macos|darwin|osx|\.dmg$|\.pkg$/.test(name)) platform = 'macos';
+  else if (/linux|\.deb$|\.rpm$|\.appimage$|\.tar\.gz$|\.pkg\.tar\.zst$/.test(name)) platform = 'linux';
+  if (!platform) return null;
+  const architecture = /universal/.test(name) ? 'Universal'
+    : /arm64|aarch64/.test(name) ? 'ARM64'
+      : /x86_64|x64|amd64/.test(name) ? 'x64'
+        : /x86|i386|i686/.test(name) ? 'x86' : null;
+  return { file, url: asset.browser_download_url, platform, architecture, format: extension.toUpperCase() };
+}
+
+function renderDesktopAssets() {
+  const list = document.querySelector('[data-desktop-assets]');
+  if (!list) return;
+  list.replaceChildren();
+  document.querySelectorAll('[data-desktop-platform]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.desktopPlatform === selectedDesktopPlatform));
+  });
+  if (desktopReleaseState.status !== 'ready') {
+    if (desktopReleaseState.status === 'loading') {
+      const skeleton = document.createElement('div');
+      skeleton.className = 'port-skeleton-stack';
+      skeleton.setAttribute('aria-hidden', 'true');
+      for (let index = 0; index < 2; index += 1) {
+        const row = document.createElement('div');
+        row.className = 'port-skeleton-row';
+        row.append(document.createElement('span'), document.createElement('span'));
+        skeleton.append(row);
+      }
+      list.append(skeleton);
+      return;
+    }
+    const statusKey = desktopReleaseState.status === 'error' ? 'v3.assetError'
+      : desktopReleaseState.status === 'empty' ? 'v3.assetEmpty' : 'v3.assetLoading';
+    list.textContent = translate(statusKey);
+    return;
+  }
+  if (!selectedDesktopPlatform) {
+    list.textContent = translate('v3.assetChoose');
+    return;
+  }
+  const assets = desktopReleaseState.assets.map(classifyDesktopAsset)
+    .filter((asset) => asset?.platform === selectedDesktopPlatform);
+  if (!assets.length) {
+    list.textContent = translate('v3.assetEmpty');
+    return;
+  }
+  assets.forEach((asset) => {
+    const row = document.createElement('div');
+    row.className = 'v3-asset-row';
+    const info = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = asset.file;
+    const detail = document.createElement('span');
+    detail.textContent = `${asset.format} · ${asset.architecture || translate('v3.archUnknown')}`;
+    info.append(title, detail);
+    const link = document.createElement('a');
+    link.href = asset.url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = translate('v3.assetDownload');
+    link.setAttribute('aria-label', `${translate('v3.assetDownload')} ${asset.file}`);
+    row.append(info, link);
+    list.append(row);
+  });
+}
+
+function setupDesktopPlatformPicker() {
+  document.querySelectorAll('[data-desktop-platform]').forEach((button) => {
+    button.addEventListener('click', () => {
+      selectedDesktopPlatform = button.dataset.desktopPlatform;
+      renderDesktopAssets();
+    });
+  });
 }
 
 function renderDesktopReleaseState() {
@@ -744,11 +985,13 @@ function renderDesktopReleaseState() {
   if (!versionValue || !statusValue || !releaseLink || !allReleasesLink || !downloadButton || !releaseDate) {
     return;
   }
+  versionValue.closest('.v3-download-desktop')?.setAttribute('data-release-state', desktopReleaseState.status);
 
   downloadButton.href = DESKTOP_RELEASES_URL;
-  downloadButton.textContent = translate(getDesktopDownloadKey());
+  downloadButton.textContent = translate('v3.releaseFallback');
   allReleasesLink.href = DESKTOP_RELEASES_URL;
   releaseLink.href = desktopReleaseState.htmlUrl || DESKTOP_RELEASES_URL;
+  renderDesktopAssets();
 
   if (desktopReleaseState.status === 'ready') {
     versionValue.textContent = desktopReleaseState.version;
@@ -759,7 +1002,8 @@ function renderDesktopReleaseState() {
         year: 'numeric',
       }).format(new Date(desktopReleaseState.publishedAt))
       : '—';
-    statusValue.textContent = translate('downloads.desktopReady');
+    statusValue.textContent = desktopReleaseState.prerelease
+      ? translate('v3.desktopPrerelease') : translate('downloads.desktopReady');
     return;
   }
 
@@ -835,9 +1079,19 @@ async function loadLatestDesktopRelease() {
     }
 
     const releases = await response.json();
-    const release = Array.isArray(releases)
-      ? releases.find((candidate) => !candidate.draft && !candidate.prerelease)
-      : null;
+    const rustReleases = Array.isArray(releases)
+      ? releases.filter((candidate) => !candidate.draft && /^rust-v\d+(?:\.\d+){1,3}(?:[-+].*)?$/i.test(candidate.tag_name || ''))
+      : [];
+    rustReleases.sort((a, b) => {
+      const left = (a.tag_name.match(/^rust-v(\d+(?:\.\d+){1,3})/i)?.[1] || '').split('.').map(Number);
+      const right = (b.tag_name.match(/^rust-v(\d+(?:\.\d+){1,3})/i)?.[1] || '').split('.').map(Number);
+      for (let index = 0; index < 4; index += 1) {
+        const difference = (right[index] || 0) - (left[index] || 0);
+        if (difference) return difference;
+      }
+      return Number(a.prerelease) - Number(b.prerelease);
+    });
+    const release = rustReleases[0];
 
     if (!release) {
       desktopReleaseState = { ...desktopReleaseState, status: 'empty' };
@@ -850,6 +1104,8 @@ async function loadLatestDesktopRelease() {
       version: release.tag_name || release.name || '',
       publishedAt: release.published_at || release.created_at || '',
       htmlUrl: release.html_url || DESKTOP_RELEASES_URL,
+      prerelease: Boolean(release.prerelease),
+      assets: Array.isArray(release.assets) ? release.assets : [],
     };
   } catch (error) {
     desktopReleaseState = { ...desktopReleaseState, status: 'error' };
@@ -905,6 +1161,7 @@ function setupNavbar() {
 }
 
 function setupActiveSection() {
+  if (window.gsap && window.ScrollTrigger && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const sectionLinks = Array.from(document.querySelectorAll('.nav-link[href^="#"]'));
   const sections = sectionLinks
     .map((link) => document.querySelector(link.hash))
@@ -1058,6 +1315,8 @@ document.addEventListener('DOMContentLoaded', () => {
   setupActiveSection();
   setupLanguageSwitcher();
   setupInterfaceCarousel();
+  setupShowcaseGalleries();
+  setupDesktopPlatformPicker();
   setupBackgroundCanvas();
   preserveExistingRestrictions();
   applyTranslations(currentLanguage);
