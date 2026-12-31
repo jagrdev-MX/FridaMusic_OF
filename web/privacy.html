@@ -22,6 +22,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;900&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/opentune-port.css">
   <link rel="icon" type="image/png" href="/logo1.png?v=2">
 
   <!-- TODO(owner): Confirm that "Frida Labs" exactly matches the public developer identity in Google Play. -->
@@ -30,14 +32,13 @@
 </head>
 
 <body class="privacy-page">
-  <canvas id="bg-canvas" aria-hidden="true"></canvas>
-  <div class="bg-overlay" aria-hidden="true"></div>
+  <a class="skip-link" href="#contenido" data-i18n="nav.skip">Ir al contenido</a>
 
   <header class="site-header">
     <nav class="nav-shell" aria-label="Navegación principal" data-i18n-aria-label="nav.label">
       <a class="nav-brand" href="/" aria-label="FridaMusic">
         <img class="nav-brand-mark" src="/logo1.png?v=2" alt="">
-        <span class="nav-brand-text">FridaMusic TM</span>
+        <span class="nav-brand-text">FridaMusic</span>
       </a>
 
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"
@@ -48,14 +49,17 @@
 
       <div class="nav-links" id="site-nav">
         <a class="nav-link" href="/#inicio" data-i18n="nav.home">Inicio</a>
+        <a class="nav-link" href="/#android" data-i18n="nav.android">Android</a>
+        <a class="nav-link" href="/#desktop" data-i18n="nav.desktop">Desktop</a>
         <a class="nav-link" href="/#caracteristicas" data-i18n="nav.features">Características</a>
         <a class="nav-link" href="/#descargas" data-i18n="nav.downloads">Descargas</a>
-        <a class="nav-link" href="/beta" data-i18n="nav.closedBeta">Acceso beta cerrada</a>
+        <a class="nav-link" href="/beta.html#formulario-beta" data-i18n="nav.closedBeta">Beta cerrada</a>
         <a class="nav-link" href="/#soporte" data-i18n="nav.support">Soporte</a>
-        <a class="nav-link is-active" href="/privacy" aria-current="page" data-i18n="nav.privacy">Privacidad</a>
+        <a class="nav-link is-active" href="/privacy.html" aria-current="page" data-i18n="nav.privacy">Privacidad</a>
       </div>
 
       <div class="nav-meta" aria-label="Selector de idioma" data-i18n-aria-label="language.label">
+        <button class="theme-toggle" type="button" aria-label="Cambiar tema" data-i18n-aria-label="nav.theme" aria-pressed="false"><span aria-hidden="true">◐</span></button>
         <div class="language-switcher" role="group" aria-label="Idioma" data-i18n-aria-label="language.label">
           <button class="language-option" type="button" data-lang="es" aria-pressed="true">ES</button>
           <button class="language-option" type="button" data-lang="en" aria-pressed="false">EN</button>
@@ -330,8 +334,9 @@
     </div>
   </main>
 
-  <footer data-i18n="footer.copy">© 2026 Frida Labs MX. Hecho con pasión por el diseño.</footer>
+  <footer data-i18n="footer.copy">© 2026 Frida Labs MX. Proyecto de código abierto.</footer>
   <script src="/privacy.js"></script>
+  <script src="/opentune-port.js"></script>
 </body>
 
 </html>
