@@ -1,9 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
-  "cleanUrls": true,
+  "cleanUrls": false,
   "trailingSlash": false,
   "ignoreCommand": "node web/scripts/vercel-ignore-build.cjs",
   "buildCommand": "node web/scripts/build-vercel.cjs",
-  "outputDirectory": ".vercel-static"
+  "outputDirectory": ".vercel-static",
+  "rewrites": [
+    {
+      "source": "/beta",
+      "destination": "/beta.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    }
+  ]
 }
