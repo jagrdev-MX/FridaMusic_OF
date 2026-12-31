@@ -18,8 +18,44 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.protobufPlugin)
-    alias(libs.plugins.google.services)
-    alias(libs.plugins.firebase.crashlytics)
+    alias(libs.plugins.google.services) apply false
+    alias(libs.plugins.firebase.crashlytics) apply false
+}
+
+// Use the Google Services plugin's own search paths, including variant-specific JSONs.
+val firebaseConfigs = buildMap {
+    for (abi in listOf("universal", "arm64", "armeabi", "x86", "x86_64")) {
+        for (flavor in listOf("foss", "fdroid", "gms")) {
+            for (buildType in listOf("debug", "release", "profileable", "fast")) {
+                val variantName = abi + flavor.replaceFirstChar { it.titlecase() } +
+                    buildType.replaceFirstChar { it.titlecase() }
+                put(variantName, com.google.gms.googleservices.GoogleServicesPlugin
+                    .getJsonFiles(buildType, listOf(abi, flavor), projectDir).firstOrNull { it.isFile })
+            }
+        }
+    }
+}
+if (firebaseConfigs.values.any { it != null }) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+
+    // The plugins register tasks for every variant, even those without a JSON.
+    tasks.withType<com.google.gms.googleservices.GoogleServicesTask>().configureEach {
+        val variantName = name.removePrefix("process").removeSuffix("GoogleServices")
+            .replaceFirstChar { it.lowercase() }
+        if (firebaseConfigs[variantName] == null) {
+            enabled = false
+            outputDirectory.set(layout.buildDirectory.dir("generated/res/firebaseDisabled/$name"))
+        }
+    }
+    val unconfiguredVariants = firebaseConfigs.filterValues { it == null }.keys.map {
+        it.replaceFirstChar { char -> char.titlecase() }
+    }
+    tasks.configureEach {
+        if (name.contains("Crashlytics") && unconfiguredVariants.any { name.contains(it) }) {
+            enabled = false
+        }
+    }
 }
 
 // Studio's signed-artifact wizard injects these four properties for this invocation.
@@ -464,6 +500,12 @@ extensions.configure<ApplicationExtension> {
     }
 }
 
+androidComponents.onVariants { variant ->
+    variant.sources.kotlin!!.addStaticSourceDirectory(
+        if (firebaseConfigs[variant.name] != null) "src/firebase/kotlin" else "src/noFirebase/kotlin"
+    )
+}
+
 kotlin {
     jvmToolchain(21)
     compilerOptions {
@@ -526,9 +568,12 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 dependencies {
     implementation("androidx.documentfile:documentfile:1.0.0")
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.analytics)
-    implementation(libs.firebase.crashlytics)
+    firebaseConfigs.filterValues { it != null }.keys.forEach { variantName ->
+        configurations.maybeCreate("${variantName}Implementation")
+        add("${variantName}Implementation", platform(libs.firebase.bom))
+        add("${variantName}Implementation", libs.firebase.analytics)
+        add("${variantName}Implementation", libs.firebase.crashlytics)
+    }
     implementation(libs.guava)
     implementation(libs.coroutines.guava)
     implementation(libs.concurrent.futures)
